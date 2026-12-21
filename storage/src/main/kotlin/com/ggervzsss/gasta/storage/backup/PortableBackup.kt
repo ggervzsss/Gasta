@@ -1,0 +1,157 @@
+package com.ggervzsss.gasta.storage.backup
+
+import java.io.DataInputStream
+import java.io.EOFException
+import java.io.IOException
+import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.security.SecureRandom
+import java.util.Base64
+import javax.crypto.BadPaddingException
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Portable encrypted file for a separately versioned ledger snapshot.
+ *
+ * V1 uses a fixed big-endian header, authenticated as GCM associated data:
+ * GASTABK | version (1 byte) | payload length (4) | salt (16) | nonce (12).
+ * The encrypted payload and 16-byte GCM tag follow immediately. There are no
+ * file-supplied algorithm names, work factors, or unauthenticated metadata.
+ *
+ * Run off the UI thread. Callers own and clear the plaintext and passphrase.
+ */
+object PortableBackup {
+    const val MIN_PASSPHRASE_LENGTH = 12
+    const val MAX_PASSPHRASE_LENGTH = 256
+    const val MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024
+
+    private val magic = "GASTABK".toByteArray(Charsets.US_ASCII)
+    private const val VERSION: Byte = 1
+    private const val SALT_BYTES = 16
+    private const val NONCE_BYTES = 12
+    private const val TAG_BYTES = 16
+    private const val HEADER_BYTES = 8 + 4 + SALT_BYTES + NONCE_BYTES
+    private const val ITERATIONS = 600_000
+    const val MAX_FILE_BYTES = HEADER_BYTES + MAX_SNAPSHOT_BYTES + TAG_BYTES
+
+    private val random = SecureRandom()
+
+    fun seal(snapshot: ByteArray, passphrase: CharArray): ByteArray {
+        require(snapshot.size in 1..MAX_SNAPSHOT_BYTES) {
+            "The backup must contain a snapshot of at most 16 MiB."
+        }
+        val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
+        val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
+        val file = ByteArray(HEADER_BYTES + snapshot.size + TAG_BYTES)
+        ByteBuffer.wrap(file).put(magic).put(VERSION).putInt(snapshot.size).put(salt).put(nonce)
+        val cipher = initCipher(Cipher.ENCRYPT_MODE, passphrase, salt, nonce, file)
+        val written = cipher.doFinal(snapshot, 0, snapshot.size, file, HEADER_BYTES)
+        check(written == snapshot.size + TAG_BYTES) { "Could not finish encrypting the backup." }
+        return file
+    }
+
+    /** Read one bounded file from a document provider. The caller closes [input]. */
+    fun read(input: InputStream): ByteArray {
+        val stream = DataInputStream(input)
+        try {
+            val header = ByteArray(HEADER_BYTES)
+            stream.readFully(header)
+            val file = header.copyOf(fileLength(header))
+            stream.readFully(file, HEADER_BYTES, file.size - HEADER_BYTES)
+            if (stream.read() != -1) throw IOException("The backup has unexpected trailing data.")
+            return file
+        } catch (_: EOFException) {
+            throw IOException("The backup is incomplete.")
+        }
+    }
+
+    /** Authenticate before releasing any bytes for decoding and financial validation. */
+    fun open(file: ByteArray, passphrase: CharArray): ByteArray {
+        if (file.size != fileLength(file)) throw IOException("The backup size is incorrect.")
+        val salt = ByteArray(SALT_BYTES)
+        val nonce = ByteArray(NONCE_BYTES)
+        ByteBuffer.wrap(file, HEADER_BYTES - SALT_BYTES - NONCE_BYTES, SALT_BYTES + NONCE_BYTES)
+            .get(salt).get(nonce)
+        val cipher = initCipher(Cipher.DECRYPT_MODE, passphrase, salt, nonce, file)
+        return try {
+            cipher.doFinal(file, HEADER_BYTES, file.size - HEADER_BYTES)
+        } catch (_: BadPaddingException) {
+            // Includes AEADBadTagException. Do not expose provider-specific details.
+            throw IOException("Check the backup passphrase or try another copy of the file.")
+        }
+    }
+
+    private fun fileLength(header: ByteArray): Int {
+        if (header.size < HEADER_BYTES || magic.indices.any { header[it] != magic[it] }) {
+            throw IOException("Choose a Gasta backup file.")
+        }
+        if (header[magic.size] != VERSION) throw IOException("Unsupported Gasta backup version.")
+        val length = ByteBuffer.wrap(header).getInt(magic.size + 1)
+        if (length !in 1..MAX_SNAPSHOT_BYTES) throw IOException("Invalid backup payload size.")
+        return HEADER_BYTES + length + TAG_BYTES
+    }
+
+    private fun initCipher(
+        mode: Int,
+        passphrase: CharArray,
+        salt: ByteArray,
+        nonce: ByteArray,
+        file: ByteArray,
+    ): Cipher {
+        val spec = passwordSpec(passphrase, salt)
+        val keyBytes = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+        try {
+            return Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(mode, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(TAG_BYTES * 8, nonce))
+                updateAAD(file, 0, HEADER_BYTES)
+            }
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    fun validatePassphrase(passphrase: CharArray) {
+        require(passphrase.size <= 2 * MAX_PASSPHRASE_LENGTH &&
+            Character.codePointCount(passphrase, 0, passphrase.size) in
+                MIN_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH &&
+            passphrase.any { !it.isWhitespace() }
+        ) { "Enter a backup passphrase of 12 to 256 characters." }
+        require(Charsets.UTF_8.newEncoder().canEncode(CharBuffer.wrap(passphrase))) {
+            "The passphrase contains an incomplete character."
+        }
+    }
+
+    // Give PBEKeySpec only ASCII so the provider's password character encoding
+    // cannot change the derived key. V1 uses standard padded Base64 of the exact
+    // UTF-8 input, preserving spaces and combining marks without normalization.
+    private fun passwordSpec(passphrase: CharArray, salt: ByteArray): PBEKeySpec {
+        validatePassphrase(passphrase)
+        val utf8 = ByteArray(3 * passphrase.size)
+        val buffer = ByteBuffer.wrap(utf8)
+        val encoder = Charsets.UTF_8.newEncoder()
+        try {
+            check(encoder.encode(CharBuffer.wrap(passphrase), buffer, true).isUnderflow)
+            check(encoder.flush(buffer).isUnderflow)
+            buffer.flip()
+            val ascii = Base64.getEncoder().encode(buffer)
+            val chars = CharArray(ascii.remaining()) { ascii.get(it).toInt().toChar() }
+            try {
+                return PBEKeySpec(chars, salt, ITERATIONS, 256)
+            } finally {
+                chars.fill('\u0000')
+                while (ascii.hasRemaining()) ascii.put(0)
+            }
+        } finally {
+            utf8.fill(0)
+        }
+    }
+}

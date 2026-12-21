@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name" translatable="false">Gasta</string>
+    <string name="budget_options">Budget Options</string>
+    <string name="manual_expense">Manual Expense</string>
+    <string name="app_menu">App Menu</string>
+    <string name="budget_add">Add</string>
+    <string name="budget_decrease">Decrease</string>
+    <string name="budget_transfer">Transfer</string>
+</resources>

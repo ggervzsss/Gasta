@@ -1,0 +1,81 @@
+package com.ggervzsss.gasta.ledger
+
+import java.time.LocalDate
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable @SerialName("bundleLoans")
+data class BundleLoans(val loans: List<String>, val separate: Boolean = false) : Action
+
+@Serializable @SerialName("loanDates")
+data class LoanDates(val loan: String, val plan: Installments?) : Action
+
+@Serializable
+data class Installments(
+    val first: String,
+    val count: Int,
+    val total: Long,
+    val weekly: Boolean = false,
+) {
+    fun dates(remaining: Long): List<Due> {
+        val start = LocalDate.parse(first)
+        require(start.year in 1..9999 && count in 1..120 && total >= count && remaining in 0..total)
+        var paid = total - remaining
+        return splitEqually(total,count).mapIndexed { index, cents ->
+            val whenDue = if (weekly) start.plusWeeks(index.toLong()) else start.plusMonths(index.toLong())
+            val applied = minOf(cents,paid)
+            paid -= applied
+            Due(whenDue,cents,cents-applied)
+        }
+    }
+}
+
+data class Due(val date: LocalDate, val planned: Long, val remaining: Long)
+
+fun Position.loanComponents(id: String): Map<String,Debt> {
+    val debt = debts.getValue(id)
+    val bundle = debt.bundle ?: return mapOf(id to debt)
+    return debts.filterValues { it.bundle == bundle }
+}
+
+/** Quote a combined repayment against the current revision. Store the exact allocation on the receipt. */
+fun Map<String,Debt>.principalParts(cents: Long): Map<String,Long> {
+    require(cents in 1..values.map { it.due }.total())
+    var left = cents
+    return buildMap {
+        for ((id,debt) in this@principalParts) {
+            val amount = minOf(left,debt.due)
+            if (amount > 0L) put(id,amount)
+            left -= amount
+        }
+    }
+}
+
+internal fun Posting.plan(a: LoanDates): Effect {
+    val loan = position.debts.getValue(a.loan)
+    if (a.plan != null) {
+        require(a.plan.total == loan.due) { "Review the new outstanding balance before scheduling." }
+        a.plan.dates(loan.due)
+    }
+    position = position.copy(debts = position.debts + (a.loan to loan.copy(plan = a.plan)))
+    return Effect()
+}
+
+internal fun Posting.bundle(a: BundleLoans): Effect {
+    require(a.loans.size >= 2 && a.loans.distinct().size == a.loans.size)
+    val parts = a.loans.associateWith { requireNotNull(position.debts[it]) { "Separate the combined loans first." } }
+    val first = parts.values.first()
+    require(parts.values.all { it.person.trim().equals(first.person.trim(),true) && it.direction == first.direction }) {
+        "Choose the same person and direction."
+    }
+    if (a.separate) {
+        require(first.bundle != null && position.loanComponents(a.loans.first()).keys == parts.keys)
+    } else {
+        require(parts.values.all { it.due > 0 && it.bundle == null }) { "Choose separate open loans." }
+        parts.values.map { it.due }.total()
+    }
+    position = position.copy(debts = position.debts + parts.mapValues { (_,debt) ->
+        debt.copy(bundle = if (a.separate) null else entry.id)
+    })
+    return Effect()
+}

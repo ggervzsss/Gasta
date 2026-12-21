@@ -1,0 +1,31 @@
+# Gradle, Kotlin and Android build outputs
+.gradle/
+.kotlin/
+build/
+/dist/
+*.apk
+*.aab
+*.apks
+*.aar.metadata
+.cxx/
+.externalNativeBuild/
+captures/
+*.hprof
+
+# Local SDK paths and signing credentials
+local.properties
+keystore.properties
+signing.properties
+*.jks
+*.keystore
+*.p12
+.env
+.env.local
+
+# Android Studio and local editor files
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db

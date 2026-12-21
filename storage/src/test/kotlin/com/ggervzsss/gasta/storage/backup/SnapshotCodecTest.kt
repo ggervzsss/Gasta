@@ -1,0 +1,154 @@
+package com.ggervzsss.gasta.storage.backup
+
+import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.Claim
+import com.ggervzsss.gasta.ledger.Command
+import com.ggervzsss.gasta.ledger.Cursor
+import com.ggervzsss.gasta.ledger.Entry
+import com.ggervzsss.gasta.ledger.Hold
+import com.ggervzsss.gasta.ledger.Journal
+import com.ggervzsss.gasta.ledger.OpenAccount
+import com.ggervzsss.gasta.ledger.Purchase
+import com.ggervzsss.gasta.ledger.Record
+import com.ggervzsss.gasta.ledger.Release
+import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.budgetDay
+import com.ggervzsss.gasta.ledger.calculate
+import com.ggervzsss.gasta.ledger.newId
+import com.ggervzsss.gasta.ledger.report
+import com.ggervzsss.gasta.storage.codec
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.util.zip.DeflaterOutputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SnapshotCodecTest {
+    private val first = Instant.parse("2026-12-31T20:05:00Z")
+    private val next = Instant.parse("2027-01-01T20:00:00Z")
+    private val source = Journal(newId())
+
+    private fun append(
+        vararg entries: Entry,
+        replace: List<Entry> = emptyList(),
+        at: Instant = first,
+    ): Command {
+        val command = Command(
+            source.cursor.generation, source.cursor.revision, budgetDay(at).toString(),
+            entries.toList(), replace, reason = if (replace.isEmpty()) "" else "Fare correction",
+        )
+        assertTrue(source.post(command, at))
+        return command
+    }
+
+    private suspend fun encode(
+        cursor: Cursor = source.cursor,
+        records: List<Record> = source.history(),
+    ) = SnapshotCodec.encode(cursor, next.toEpochMilli()) { after ->
+        records.subList(after.toInt(), minOf(records.size, after.toInt() + 2))
+    }
+
+    private suspend fun reject(bytes: ByteArray, now: Instant = next) {
+        try {
+            SnapshotCodec.stage(bytes, now)
+            throw AssertionError("Invalid snapshot was accepted.")
+        } catch (_: IOException) {
+            // No partial journal may escape.
+        }
+    }
+
+    @Test fun firstFlowReplaysCorrectedFareAndCarryOnce() = runBlocking {
+        val at = first.toEpochMilli()
+        val zone = "Asia/Manila"
+        val wallet = Entry(OpenAccount("Wallet", 100_000), at, zone)
+        val reserve = Entry(Hold("Lunch", 10_000), at, zone)
+        val fare = Entry(Purchase(calculate("50+35").cents), at, zone)
+        append(wallet)
+        append(Entry(Start(sources = mapOf(wallet.id to 50_000L)), at, zone))
+        append(reserve)
+        assertEquals(40_000L, source.cursor.position.available)
+        val charge = append(fare)
+        assertFalse(source.post(charge, first))
+        assertEquals(31_500L, source.cursor.position.available)
+        append(replace = listOf(fare.copy(action = Purchase(8_000))))
+        assertEquals(32_000L, source.cursor.position.available)
+        append(Entry(Release(reserve.id), at, zone))
+        assertEquals(42_000L, source.cursor.position.available)
+        append(
+            Entry(Start(), next.toEpochMilli(), zone),
+            Entry(Claim("2027-01-01", CASH, 42_000), next.toEpochMilli(), zone),
+            at = next,
+        )
+
+        val restored = SnapshotCodec.stage(encode(), next).journal
+        assertEquals(source.cursor, restored.cursor)
+        assertEquals(source.active(), restored.active())
+        assertEquals(source.history(), restored.history())
+        assertEquals(92_000L, restored.cursor.position.holdings)
+        assertEquals(42_000L, restored.cursor.position.available)
+        assertTrue(restored.cursor.position.pending.isEmpty())
+        assertFalse(restored.post(charge, first))
+        assertEquals(1, restored.active().count { it.entry.action is Claim })
+        assertEquals(1, restored.active().count { it.entry.action is Purchase })
+        val report = restored.active().report(LocalDate.parse("2027-01-01"), LocalDate.parse("2027-12-31"))
+        assertEquals(8_000L, report.spending)
+    }
+
+    @Test fun replayRejectsInvalidBalancesDatesAndIdentities() = runBlocking {
+        val opening = Entry(Start(1_000), first.toEpochMilli(), "UTC")
+        val purchase = Entry(Purchase(500), first.toEpochMilli(), "UTC")
+        val a = append(opening)
+        val b = append(purchase)
+        val rows = source.history()
+        suspend fun rejectChange(command: Command) {
+            reject(encode(records = listOf(rows.first(), rows.last().copy(command = command))))
+        }
+        rejectChange(b.copy(id = a.id))
+        rejectChange(b.copy(generation = newId()))
+        rejectChange(b.copy(add = listOf(purchase.copy(id = opening.id))))
+        rejectChange(b.copy(add = listOf(purchase.copy(action = Purchase(1_001)))))
+        rejectChange(b.copy(add = listOf(purchase.copy(day = "2026-12-31"))))
+        rejectChange(b.copy(add = listOf(purchase.copy(at = next.toEpochMilli()))))
+        reject(encode(source.cursor.copy(position = source.cursor.position.copy(cash = 501))))
+        reject(encode(), first)
+    }
+
+    @Test fun framingRejectsMissingIdsUnknownVersionsAndLengthAbuse() = runBlocking {
+        fun build(version: Int = 1, frame: String? = null, length: Int = Int.MAX_VALUE): ByteArray {
+            val compressed = ByteArrayOutputStream()
+            DataOutputStream(DeflaterOutputStream(compressed)).use { out ->
+                out.writeInt(version)
+                out.writeLong(next.toEpochMilli())
+                val cursor = codec.encodeToString(source.cursor).toByteArray()
+                out.writeInt(cursor.size)
+                out.write(cursor)
+                val bytes = frame?.toByteArray()
+                out.writeInt(bytes?.size ?: length)
+                if (bytes != null) out.write(bytes)
+            }
+            return compressed.toByteArray()
+        }
+
+        assertEquals(source.cursor, SnapshotCodec.stage(encode(), next).journal.cursor)
+        val opening = append(Entry(Start(1_000), first.toEpochMilli(), "UTC"))
+        val json = codec.encodeToString(source.history().single())
+        val stripped = json.replace(",\"id\":\"${opening.id}\"", "")
+        assertTrue(stripped != json)
+        reject(build(frame = stripped))
+        reject(build(frame = json.replace("\"fresh\":1000", "\"fresh\":123,\"fresh\":1000")))
+        reject(build(version = 2, frame = json))
+        reject(build(length = Int.MAX_VALUE))
+        reject(build(length = -1))
+        val valid = encode()
+        reject(valid.copyOf(valid.size - 1))
+        reject(valid + 0)
+        reject(valid + valid)
+    }
+}

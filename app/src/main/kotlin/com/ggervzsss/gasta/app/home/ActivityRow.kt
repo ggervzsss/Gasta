@@ -1,0 +1,208 @@
+package com.ggervzsss.gasta.app.home
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.Claim
+import com.ggervzsss.gasta.ledger.CloseDebt
+import com.ggervzsss.gasta.ledger.Direction
+import com.ggervzsss.gasta.ledger.External
+import com.ggervzsss.gasta.ledger.FlowKind
+import com.ggervzsss.gasta.ledger.Hold
+import com.ggervzsss.gasta.ledger.Loan
+import com.ggervzsss.gasta.ledger.InterestCredit
+import com.ggervzsss.gasta.ledger.Settlement
+import com.ggervzsss.gasta.ledger.Move
+import com.ggervzsss.gasta.ledger.OpenAccount
+import com.ggervzsss.gasta.ledger.Position
+import com.ggervzsss.gasta.ledger.Posted
+import com.ggervzsss.gasta.ledger.Purchase
+import com.ggervzsss.gasta.ledger.Refill
+import com.ggervzsss.gasta.ledger.Refund
+import com.ggervzsss.gasta.ledger.Release
+import com.ggervzsss.gasta.ledger.Repay
+import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.UpdateAccount
+import com.ggervzsss.gasta.ledger.money
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+internal const val HIDDEN = "••••"
+
+private fun Position.names(sources: Map<String, Long>): String =
+    sources.keys.joinToString(" + ") { label(it) }
+
+fun Posted.title(position: Position): String = when (val action = entry.action) {
+    is Purchase -> entry.note.ifBlank { action.categorySnapshot?.name ?: position.catalog.category(action.category)?.name ?: "Expense" }
+    is Start -> when {
+        action.sources.isEmpty() -> "Daily budget"
+        action.fresh == 0L -> "From ${position.names(action.sources)}"
+        else -> "New cash + ${position.names(action.sources)}"
+    }
+    is Claim -> if (action.destination == CASH) "Carry over" else "Saved to ${position.label(action.destination)}"
+    is OpenAccount -> "Opened ${action.name}"
+    is UpdateAccount -> if (action.archived) "Archived ${action.name}" else "Updated ${action.name}"
+    is Move -> when {
+        action.destination == CASH -> "From ${position.names(action.sources)}"
+        action.sources.keys.singleOrNull() == CASH -> "To ${position.label(action.destination)}"
+        else -> "${position.names(action.sources)} → ${position.label(action.destination)}"
+    }
+    is Hold -> "Set aside · ${action.purpose}"
+    is Release -> if (action.cents == null) "Released remaining reserve" else "Released money"
+    is Refill -> "Added to reserve"
+    is External -> when (action.kind) {
+        FlowKind.Deposit -> "Deposit to ${position.label(action.account)}"
+        FlowKind.Withdrawal -> "Withdrawal from ${position.label(action.account)}"
+        FlowKind.OutsideTransfer -> "Sent from ${position.label(action.account)}"
+        FlowKind.Increase -> "Added to budget"
+        FlowKind.Decrease -> "Decreased budget"
+        FlowKind.Interest -> "Interest · ${position.label(action.account)}"
+    }
+    is Loan -> if (action.direction == Direction.IOwe) "Borrowed from ${action.person}" else "Lent to ${action.person}"
+    is Repay -> if (effect.principalReceived > 0L) "Repayment received" else "Loan repayment"
+    is CloseDebt -> if (action.gift) "Forgiven as a gift" else "Written off as a loss"
+    is Refund -> "Refund to ${position.label(action.destination)}"
+    is Settlement -> "Group settlement"
+    is InterestCredit -> "Interest · ${position.label(action.account)}"
+    else -> "Activity"
+}
+
+private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+private val datedClock = DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.ENGLISH)
+
+private fun Posted.caption(position: Position): String {
+    val timestamp = LocalDateTime.parse(entry.localTime)
+    val format = if (timestamp.toLocalDate().toString() == entry.day) clock else datedClock
+    val detail = when (val action = entry.action) {
+        is Purchase -> when {
+            action.sources.isEmpty() -> if (action.borrowed.isNotEmpty()) "Borrowed" else "Contributed"
+            action.sources.size > 1 || action.borrowed.isNotEmpty() || action.contributions.isNotEmpty() -> "Split"
+            action.sources.keys.singleOrNull() == CASH -> null
+            else -> position.names(action.sources)
+        }
+        is Release -> position.reserves[action.reserve]?.purpose
+        is Refill -> position.reserves[action.reserve]?.purpose
+        is Loan -> if (action.account == null) "Record only" else null
+        is Repay -> when {
+            action.link != null -> "Linked"
+            action.account == null -> "Record only"
+            else -> null
+        }
+        else -> null
+    }
+    return listOfNotNull(timestamp.format(format), detail).joinToString(" · ")
+}
+
+internal data class ActivityAmount(val cents: Long, val signed: Boolean = true) {
+    val incoming get() = signed && cents > 0
+    fun text() = (if (incoming) "+" else "") + money(cents)
+}
+
+// A Home row shows the tracked payment. Never present a direct loan or another person's
+// contribution as cash withdrawn from the owner's balances.
+internal fun Posted.activityAmount(account: String? = null): ActivityAmount? {
+    // A statement is always expressed from the selected balance's perspective.
+    if (account != null) return effect.changes[account]?.let { ActivityAmount(it) }
+    val cashChange = effect.changes[CASH]
+    val singleChange = effect.changes.values.singleOrNull()
+    return when (val action = entry.action) {
+        is Purchase -> if (effect.outflow > 0) ActivityAmount(-effect.outflow) else ActivityAmount(action.cents, signed = false)
+        is Start -> cashChange?.let { ActivityAmount(it) }
+        is Claim -> ActivityAmount(action.cents)
+        is Move -> if (cashChange != null) ActivityAmount(cashChange) else ActivityAmount(effect.transfer, signed = false)
+        is Hold -> ActivityAmount(action.cents, signed = false)
+        is Release -> action.cents?.let { ActivityAmount(it, signed = false) }
+        is Refill -> ActivityAmount(action.cents, signed = false)
+        is Loan -> if (singleChange != null) ActivityAmount(singleChange) else ActivityAmount(action.cents, signed = false)
+        is Repay -> if (singleChange != null) ActivityAmount(singleChange) else ActivityAmount(action.principal, signed = false)
+        is CloseDebt -> ActivityAmount(action.cents, signed = false)
+        else -> singleChange?.let { ActivityAmount(it) }
+    }
+}
+
+internal fun Posted.activityTitle(position: Position, account: String?): String {
+    if (account == null) return title(position)
+    return when (val action = entry.action) {
+        is Start -> if (account == CASH) title(position) else "To daily cash"
+        is Move -> if (account == action.destination) "From " + position.names(action.sources)
+            else "To " + position.label(action.destination)
+        is Claim -> "From " + action.fromDay + " leftover"
+        else -> title(position)
+    }
+}
+
+@Composable
+fun ActivityRow(
+    row: Posted, position: Position, masked: Boolean, account: String? = null, onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val title = row.activityTitle(position, account)
+    val caption = remember(row, position) { row.caption(position) }
+    val amount = if (masked) null else row.activityAmount(account)
+    val amountText = if (masked) HIDDEN else amount?.text()
+    val icon = when (row.entry.action) {
+        is Claim, is Move, is Start, is Repay -> R.drawable.ic_transfer
+        is Purchase, is Refund -> R.drawable.ic_receipt
+        else -> R.drawable.ic_wallet
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Surface(
+            color = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer,
+            shape = MaterialTheme.shapes.small,
+        ) {
+            Icon(painterResource(icon), null, Modifier.padding(9.dp).size(20.dp))
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val style = MaterialTheme.typography.titleSmall
+            val measurer = rememberTextMeasurer()
+            val stack = !amountText.isNullOrEmpty() && measurer.measure(
+                text = amountText, style = style, softWrap = false,
+            ).size.width > constraints.maxWidth * 0.48f
+            val amountColor = if (amount?.incoming == true) scheme.primary else scheme.onSurface
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    if (stack) Text(amountText, style = style, color = amountColor)
+                }
+                if (!stack && amountText != null) Text(amountText, style = style, color = amountColor)
+            }
+        }
+    }
+}

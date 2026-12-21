@@ -1,0 +1,3 @@
+<resources>
+    <item name="launcher_mark" type="drawable">@drawable/launcher_wallet</item>
+</resources>

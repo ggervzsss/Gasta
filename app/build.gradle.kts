@@ -1,0 +1,68 @@
+plugins {
+    alias(libs.plugins.app)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+android {
+    namespace = "com.ggervzsss.gasta.app"
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    defaultConfig {
+        applicationId = "com.ggervzsss.gasta.app"
+        minSdk = 33
+        targetSdk = 36
+        versionCode = 8
+        versionName = "0.1.7"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        debug { applicationIdSuffix = ".debug" }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation(project(":ledger"))
+    implementation(project(":storage"))
+    implementation(platform(libs.compose.bom))
+    implementation(libs.activity)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.animation)
+    implementation(libs.material)
+    implementation(libs.navigation.ui)
+    implementation(libs.navigation.runtime)
+    implementation(libs.lifecycle)
+    implementation(libs.viewmodel)
+    implementation(libs.hilt)
+    ksp(libs.hilt.compiler)
+    implementation(libs.json)
+    implementation(libs.coroutines.android)
+    implementation(libs.datastore)
+    implementation(libs.work)
+    testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test)
+    debugImplementation(libs.compose.manifest)
+    androidTestImplementation(libs.runner)
+    androidTestImplementation(libs.android.junit)
+}
+
+// Hilt 2.61's Java processor otherwise reads Kotlin 2.5 classes with a 2.3 metadata reader.
+val kotlinMetadataVersion = libs.versions.kotlin.get()
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(kotlinMetadataVersion)
+        }
+    }
+}

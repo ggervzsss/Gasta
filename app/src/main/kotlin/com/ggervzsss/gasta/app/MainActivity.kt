@@ -1,0 +1,120 @@
+package com.ggervzsss.gasta.app
+
+import android.os.Bundle
+import androidx.core.view.WindowCompat
+import android.view.HapticFeedbackConstants
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.design.GastaTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    private val model by viewModels<GastaModel>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) route(intent)
+        enableEdgeToEdge()
+        // The root Surface paints a solid app-theme background under the three-button bar.
+        window.isNavigationBarContrastEnforced = false
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                model.confirmed.collect { window.decorView.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+            }
+        }
+        setContent {
+            val prefs by model.appearance.collectAsStateWithLifecycle()
+            val home by model.home.collectAsStateWithLifecycle()
+            val message by model.errorMessage.collectAsStateWithLifecycle()
+            val busy by model.busy.collectAsStateWithLifecycle()
+            val dark = when (prefs?.mode) {
+                "Light" -> false
+                "Dark" -> true
+                "Schedule" -> {
+                    val local by produceState(java.time.LocalTime.now()) {
+                        repeatOnLifecycle(Lifecycle.State.STARTED) {
+                            while (true) {
+                                value = java.time.LocalTime.now()
+                                kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+                            }
+                        }
+                    }
+                    prefs?.darkAt(local) == true
+                }
+                else -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            GastaTheme(dark, prefs?.systemFont == true) {
+                Surface(Modifier.fillMaxSize()) {
+                    val snapshot = home
+                    val style = prefs
+                    // A replacement invalidates the entire navigation stack. Confirm it outside that stack.
+                    var shownGeneration by remember { mutableStateOf<String?>(null) }
+                    var replacement by remember { mutableStateOf(false) }
+                    LaunchedEffect(snapshot?.cursor?.generation) {
+                        val active = snapshot?.cursor?.generation ?: return@LaunchedEffect
+                        if (shownGeneration != null && shownGeneration != active) replacement = true
+                        shownGeneration = active
+                    }
+                    if (snapshot == null || style == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            if (message == null) CircularProgressIndicator()
+                            else Button(onClick = model::resume) { Text("Try again") }
+                        }
+                    } else key(snapshot.cursor.generation) {
+                        GastaNavigation(model, snapshot, style, busy)
+                    }
+                    if (replacement && message == null) {
+                        AlertDialog(
+                            onDismissRequest = { replacement = false },
+                            title = { Text("Ledger replaced") },
+                            text = { Text("The previous ledger is saved on this device. Find its encrypted rollback copy under Settings → Backup & recovery → Restore.") },
+                            confirmButton = { TextButton({ replacement = false }) { Text("Done") } },
+                        )
+                    }
+                    message?.let { text ->
+                        val dismiss = { model.errorMessage.value = null }
+                        AlertDialog(onDismissRequest = dismiss, text = { Text(text) }, confirmButton = {
+                            TextButton(onClick = dismiss) { Text("Close") }
+                        })
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        route(intent)
+    }
+
+    private fun route(intent: android.content.Intent) {
+        val action = intent.action ?: return
+        if (action in listOf("gasta.Home", "gasta.Loans", "gasta.Bills", "gasta.Reports"))
+            model.notificationTarget.value = action.substringAfter('.')
+    }
+
+    override fun onResume() {
+        super.onResume()
+        model.resume()
+    }
+}

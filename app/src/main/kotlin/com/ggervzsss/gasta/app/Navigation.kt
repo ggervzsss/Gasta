@@ -1,0 +1,240 @@
+package com.ggervzsss.gasta.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import com.ggervzsss.gasta.app.entry.EntryOverlay
+import com.ggervzsss.gasta.app.entry.DraftModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ggervzsss.gasta.app.home.HomeScreen
+import com.ggervzsss.gasta.app.presets.PresetsScreen
+import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+
+@Serializable data object Home : NavKey
+@Serializable data object Accounts : NavKey
+@Serializable data class Statement(val id: String) : NavKey
+@Serializable data object Settings : NavKey
+@Serializable data object History : NavKey
+@Serializable data class Presets(val slot: Int? = null, val edit: String? = null) : NavKey
+@Serializable data object Reports : NavKey
+@Serializable data object Reminders : NavKey
+@Serializable data object Recovery : NavKey
+@Serializable data object Loans : NavKey
+@Serializable data object Bills : NavKey
+@Serializable data object Groups : NavKey
+@Serializable data object Sheets : NavKey
+@Serializable data class Funds(val from: String?, val to: String?) : NavKey
+
+private enum class Sheet { Budget, Menu, Create, Setup, Add, Decrease, Reserve, Receipt, Unmask, Cancel }
+
+@Composable
+fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean) {
+    val stack = rememberNavBackStack(Home)
+    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+    var receipt by rememberSaveable { mutableStateOf("") }
+    val drafts: DraftModel = viewModel()
+    val draftState by drafts.state.collectAsStateWithLifecycle()
+    val draftError by drafts.failed.collectAsStateWithLifecycle()
+    val editor = draftState?.generation == home.cursor.generation && draftState?.working != null && !style.masked
+    LaunchedEffect(home.cursor.generation) { drafts.load(home.cursor.generation) }
+    LaunchedEffect(draftError) { if (draftError) model.errorMessage.value = "Unable to recover or store drafts. Check available storage." }
+    var origin by remember { mutableStateOf(Rect.Zero) }
+    val snacks = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val dismiss = { sheet = null }
+    val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
+    fun open(page: NavKey) {
+        dismiss()
+        stack.add(page)
+    }
+    fun show(which: Sheet) {
+        sheet = if (style.masked && which !in listOf(Sheet.Menu, Sheet.Receipt)) Sheet.Unmask else which
+    }
+    val notification by model.notificationTarget.collectAsStateWithLifecycle()
+    LaunchedEffect(notification, editor, draftState != null, sheet, style.masked, busy) {
+        val target = notification ?: return@LaunchedEffect
+        if (draftState == null || busy || editor || sheet != null) return@LaunchedEffect
+        if (style.masked && target != "Home") {
+            if (snacks.showSnackbar("Amounts hidden", "Show") != SnackbarResult.ActionPerformed) {
+                model.notificationTarget.value = null
+            } else model.preferences(style.copy(masked = false))
+            return@LaunchedEffect
+        }
+        val page = when (target) {
+            "Bills" -> Bills
+            "Loans" -> Loans
+            "Reports" -> Reports
+            else -> Home
+        }
+        if (page == Home) {
+            while (stack.size > 1) back()
+        } else if (stack.last() != page) open(page)
+        model.notificationTarget.value = null
+    }
+    fun details(id: String) {
+        receipt = id
+        show(Sheet.Receipt)
+    }
+    fun buy(preset: Preset, cents: Long, confirm: Boolean) {
+        if (home.position.catalog.presets.none { it == preset }) {
+            model.errorMessage.value = "This preset changed. Review its current price."
+            return
+        }
+        val quote = home.position.quote(preset.id, cents, preset.category)
+        val item = model.entry(quote.purchase.copy(supplementConfirmed = confirm), preset.note.ifBlank { preset.name })
+        val operation = draftState?.quickOperation ?: newId()
+        model.submit(home.command(add = listOf(item),id = operation)) {
+            if (stack.last() is Presets) back()
+            drafts.close()
+            scope.launch {
+                snacks.currentSnackbarData?.dismiss()
+                if (snacks.showSnackbar("Recorded ${preset.name}", "Undo") == SnackbarResult.ActionPerformed) {
+                    model.launchChecked {
+                        val current = model.store.home()
+                        val receipt = model.store.detail(item.id)
+                        if (current.today == home.today && current.cursor.generation == home.cursor.generation &&
+                            receipt?.entry == item && model.store.dependents(item.id).isEmpty())
+                            model.submit(current.command(remove = listOf(item.id), reason = "Undo Quick Add")) {}
+                        else if (receipt != null) details(item.id)
+                    }
+                }
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        NavDisplay(backStack = stack, onBack = back, entryProvider = entryProvider {
+            entry<Home> {
+                Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
+                    HomeScreen(
+                    home, style.masked,
+                    onMask = { model.preferences(style.copy(masked = !style.masked)) },
+                    onSettings = { open(Settings) }, onSetup = { show(Sheet.Setup) },
+                    onAccount = { show(Sheet.Create) }, onRollover = { show(Sheet.Setup) },
+                    onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
+                    onTransfer = { if (style.masked) show(Sheet.Unmask) else open(Funds(CASH, null)) },
+                    onHistory = { open(History) }, onReceipt = ::details,
+                    onBudget = { show(Sheet.Budget) },
+                    onEntry = {
+                        if (style.masked) show(Sheet.Unmask)
+                        else if (draftState?.generation == home.cursor.generation) drafts.open(home.today)
+                        else model.launchChecked {
+                            drafts.load(home.cursor.generation)
+                            drafts.open(home.today)
+                        }
+                    },
+                    onMenu = { show(Sheet.Menu) }, entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
+                    )
+                }
+                if (!style.masked) EntryLayer(editor, origin) {
+                    EntryOverlay(model, drafts, home, busy, onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) }, onBuy = ::buy)
+                }
+            }
+            entry<Accounts> {
+                AccountsScreen(home, model, back, { show(Sheet.Create) }) { open(Statement(it)) }
+            }
+            entry<Statement> { page ->
+                StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details)
+            }
+            entry<Funds> { page -> TransferScreen(home, model, page, busy, back) }
+            entry<History> {
+                Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
+                    HistoryScreen(home,model,style.masked,back,::details) { day ->
+                        val at = if (day == home.today) null else java.time.LocalDate.parse(day)
+                            .atTime(12,0).atZone(java.time.ZoneId.of("Asia/Manila")).toInstant().toEpochMilli()
+                        drafts.open(home.today,at)
+                    }
+                }
+                if (editor) EntryOverlay(model,drafts,home,busy,
+                    onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) },
+                    onBuy = ::buy, history = true)
+            }
+            entry<Reports> { ReportScreen(home, model, back, ::details) }
+            entry<Recovery> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back) }
+            entry<Loans> { LoansScreen(home, model, busy, back, ::details) }
+            entry<Bills> { BillsScreen(home, model, busy, back, ::details) }
+            entry<Groups> { GroupsScreen(home, model, busy, back) }
+            entry<Sheets> { SheetsScreen(home, model, busy, back) }
+            entry<Settings> { SettingsScreen(style, model, back, { open(Presets()) }, { open(Recovery) }, { open(Reminders) }) }
+            entry<Reminders> { com.ggervzsss.gasta.app.reminders.ReminderScreen(model, back) }
+            entry<Presets> { route ->
+                PresetsScreen(home.position, { catalog, done ->
+                    model.submit(home.command(add = listOf(model.entry(ChangeCatalog(catalog)))),done)
+                }, ::buy, back, busy, model, home, route.slot, route.edit)
+            }
+        })
+        SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
+    }
+
+    DayReview(model, home, stack.last() == Home && draftState != null && !editor &&
+        sheet == null && !style.masked && !busy && notification == null,
+        { show(Sheet.Setup) }, { open(History) })
+    when (sheet) {
+        null -> Unit
+        Sheet.Unmask -> Panel("Amounts hidden", dismiss) {
+            Primary("Show amounts to continue") { model.preferences(style.copy(masked = false)); dismiss() }
+        }
+        Sheet.Menu -> Panel("App Menu", dismiss) {
+            val destinations = listOf("Accounts" to Accounts, "History" to History, "Reports" to Reports, "Loans" to Loans, "Bills" to Bills, "Groups" to Groups, "Open Sheets" to Sheets,
+                "Presets" to Presets())
+            destinations.chunked(2).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((label, key) in line) Box(Modifier.weight(1f)) {
+                        Choice(label) {
+                            if (style.masked && key != History) show(Sheet.Unmask) else open(key)
+                        }
+                    }
+                }
+            }
+            TextButton({ open(Settings) }, Modifier.fillMaxWidth()) { Text("Settings")
+            }
+        }
+        Sheet.Budget -> BudgetPanel(model, home, busy, dismiss, { show(Sheet.Reserve) }, { show(Sheet.Cancel) }, { show(Sheet.Setup) })
+        Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
+        Sheet.Create -> CreateAccountPanel(model, home, busy, dismiss)
+        Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss) { open(Funds(null, CASH)) }
+        Sheet.Reserve -> ReservePanel(model, home, busy, dismiss)
+        Sheet.Cancel -> CancelPanel(model, home, busy, dismiss) { open(it) }
+        Sheet.Receipt -> ReceiptPanel(model, home, receipt, style.masked, busy, dismiss)
+    }
+}
+
+@Composable
+private fun EntryLayer(visible: Boolean, origin: Rect, content: @Composable () -> Unit) {
+    val transition = updateTransition(visible, label = "Entry")
+    val progress by transition.animateFloat(transitionSpec = { tween(if (targetState) 260 else 190) }, label = "Reveal") { if (it) 1f else 0f }
+    if (visible || transition.currentState) {
+        Box(Modifier.fillMaxSize().entryClip(progress, origin)) { content() }
+    }
+}
+
+private fun Modifier.entryClip(progress: Float, origin: Rect) = drawWithContent {
+    if (progress >= 1f || origin.isEmpty) drawContent() else {
+        val bounds = androidx.compose.ui.geometry.lerp(origin, Rect(0f, 0f, size.width, size.height), progress)
+        val radius = 26.dp.toPx() * (1f - progress)
+        val path = Path().apply { addRoundRect(RoundRect(bounds, radius, radius)) }
+        clipPath(path) { this@drawWithContent.drawContent() }
+    }
+}
