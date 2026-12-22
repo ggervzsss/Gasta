@@ -1,0 +1,60 @@
+# Gasta native redesign
+
+Work on `main` started from a clean `da8a2d3061ff4930d43717729e2b3bcd745bb98f`.
+Use `git log --reverse --oneline da8a2d3..HEAD` for the authoritative commit list.
+The design workspace is the sibling `../Gasta-Design`. Open `Illustrations/index.html`
+for interactions, `Gasta-Design.pdf` for the 14 sections and `Design-Audit.html`
+for acceptance scenarios. The newer visuals supersede older styling in
+[the handoff](HANDOFF.md). Preserve its P01–P16 capabilities and V01–V40 tests.
+
+## Checkpoints
+
+| Phase | Reference folders and scope | Functional coverage | Audit IDs |
+|---|---|---|---|
+| 0 · design baseline | All 14 final folders and Quick-Add/02-row | P01–16 baseline | 01 design approved, implementation open |
+| 1 · pending | Illustrations and First-Launch artwork, typography, controls, surfaces and motion | Shared UI | 20 foundation |
+| 2 · pending | First-Launch, Home and App-Menu, identity, privacy and routes | P01, P15 | 18 |
+| 3 · pending | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
+| 4 · pending | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
+| 5 · pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
+| 6 · pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
+| 7 · pending | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
+
+## Implementation checks
+
+- [ ] 01 Protect reserves, inspect without posting, confirm shortfalls and undo.
+- [ ] 02 Recover drafts with original time, Manila day choice and stale balances.
+- [ ] 03 Share the transfer flow, prefill the source and return to the caller.
+- [ ] 04 Explain blocked cancellation, opening corrections and linked receipts.
+- [ ] 05 Reconcile late expenses against closed days and later allocations.
+- [ ] 06 Replace split funding and allocate refunds, including settled shares.
+- [ ] 07 Preserve archived statements and explain removal blockers.
+- [ ] 08 Reconcile interest credits against estimates and midnight balances.
+- [ ] 09 Pick and unlink a specific movement without reversing the original.
+- [ ] 10 Trace a split-funded installment to one reversible receipt.
+- [ ] 11 Confirm compatible loans before combining, including namesakes.
+- [ ] 12 Record dated group refunds separately from purchase corrections.
+- [ ] 13 Support pinned amount-first notes with optional portions and no personal posting.
+- [ ] 14 Verify backup, recovery, replacement and safe reset.
+- [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
+- [ ] 16 Preview historical category changes and enforce the receipt limit.
+- [ ] 17 Separate principal, interest, gifts, losses and net refunds in reports.
+- [ ] 18 Separate temporary reveal from permanent unmasking.
+- [ ] 19 Preserve originating filters, position and receipt identity after a change.
+- [ ] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
+- [ ] 21 Exercise stale, interrupted and duplicate submissions, recovery and Undo.
+
+## Baseline evidence
+
+- Debug assembly succeeded. Forced unit suites passed with 64 ledger, 10 storage and 12 app cases, zero skips or failures. Debug APK size was 46,825,393 bytes. No device was connected at baseline. Historical device runs in the handoff do not verify this redesign.
+- Preserve exact cents and command validation in `:ledger`. Room schema 2 in `:storage` stores the cursor, intents, audit entries, activity, movements and dependency edges. Keep atomic writes, replay, backup compatibility and stale-command checks when changing models. Exercise old journals on upgrade.
+- Navigation currently combines a Navigation 3 stack with transient panels and a draft overlay. The wallet routes to budget options, Quick Add posts at the current time, and menu entries differ from the six approved destinations. Keep navigation and draft state distinct. Retain receipt links across destinations.
+- Current group shares divide the total across all members. Notes require portions. Account type lacks a provider identifier. These changes require backward-compatible defaults, replay checks and updated editors.
+- Regression focus from HANDOFF lines 711–750 includes day boundaries, reserves and allocation (V03–07, V17–18, V22, V25–27, V39), borrowing, settlement and refunds (V09–11, V19, V21, V23–24, V28–34), reporting (V01, V08, V16, V35–38), statements (V02, V12), recovery, shortcuts, gestures, reminders and interruptions (V13–15, V20, V40).
+- The approved reserve row is integrated in `FAB/07-final/fab.html#presets`. The unqualified FAB opens Manual Entry. Budget options uses one row. Shared reserve management is reachable from Budget, Home Actions, First Launch and the App Menu. The earlier approved originals are preserved in `../.gasta-design-history/before-phase0-da8a2d3.tar.gz`.
+- Browser checks exercised all 14 destinations and the nine embedded destinations in both themes. Tested holding, keyboard inspection, shortfall, undo, editing, empty balances, custom purposes and reopening reserves. The 106-page reference has 14 linked sections. The offline package contains 38 files.
+
+Phase 0 reference fingerprints (SHA-256)
+
+- Combined PDF `9d11c642010c24e8ad386ddf139f2f86a122000cc1d3b922be0623e0d91ee686`
+- Offline package `8638f4816c0deb220f4b863931b10cc940ac69c630e263f83ae27c0f7890fed6`
