@@ -1,0 +1,98 @@
+package com.ggervzsss.gasta.app.loans
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.ledger.*
+
+private enum class Method { Balance, Link, Outside }
+
+/** Both destinations submit one Repay using the same expected revision,
+ * including when one receipt has several component loans. */
+@Composable
+internal fun Repayment(
+    scope: List<LoanHistory>, home: Dashboard, model: GastaModel, busy: Boolean,
+    suggested: Long, close: () -> Unit, receipt: (String) -> Unit,
+) {
+    val first = scope.first()
+    val incoming = first.debt.direction == Direction.OwedToMe
+    val components = remember(scope) { scope.associate { it.id to it.debt } }
+    val due = components.values.map { it.due }.total()
+    val expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
+    val day by rememberSaveable { mutableStateOf(home.today) }
+    var amount by rememberSaveable { mutableStateOf(suggested.decimal()) }
+    var interest by rememberSaveable { mutableStateOf<String?>(null) }
+    var method by rememberSaveable { mutableStateOf(Method.Balance) }
+    var account by rememberSaveable { mutableStateOf<String?>(null) }
+    var link by rememberSaveable { mutableStateOf<String?>(null) }
+    var time by rememberSaveable { mutableStateOf<Long?>(null) }
+    val principal = amount.cents() ?: 0L
+    val fee = if (interest.isNullOrBlank()) 0L else interest?.cents()
+    val total = fee?.let { runCatching { Math.addExact(principal, it) }.getOrNull() }
+    val valid = principal in 1..due && total != null
+    val parts = if (valid && components.size > 1) components.principalParts(principal) else emptyMap()
+    val ready = when (method) {
+        Method.Balance -> account != null
+        Method.Link -> link != null
+        Method.Outside -> true
+    }
+    Panel(if (incoming) "Record money received" else "Record payment", close) {
+        if (expected != home.cursor.revision || day != home.today) {
+            Text("This balance changed. Review the latest activity before recording another payment.")
+            scope.flatMap { it.activity }.lastOrNull { it.entry.action is Repay }?.let {
+                Choice("Latest receipt") { receipt(it.entry.id) }
+            }
+            Primary("Review balance", click = close)
+            return@Panel
+        }
+        Line(first.debt.person, money(due) + " left")
+        GastaField(if (incoming) "Amount received (₱)" else "Amount paid (₱)", amount,
+            { amount = it; link = null }, decimal = true,
+            problem = if (principal > due) "Only ${money(due)} is outstanding." else null)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton({ amount = due.decimal(); link = null }, Modifier.weight(1f)) { Text("Full amount · " + money(due)) }
+            TextButton({
+                interest = if (interest == null) "" else null
+                link = null
+            }, Modifier.weight(1f)) { Text(if (interest == null) "+ Add interest" else "Remove interest") }
+        }
+        interest?.let { value ->
+            Input("Interest (₱)", value, { interest = it; link = null }, true)
+            if (valid) Line("Total payment", money(requireNotNull(total)))
+        }
+        OptionStrip(listOf("Balance", "Link existing", "Record only"), method.ordinal) {
+            method = Method.entries[it]
+            link = null
+        }
+        when (method) {
+            Method.Balance -> BalanceField(if (incoming) "Received in" else "Paid from", home.position, account,
+                { account = it }, includeCash = true)
+            Method.Link -> if (valid)
+                MovementPicker(home, model, if (incoming) total else -total, link) { link = it }
+            Method.Outside -> Text("Only the outstanding loan changes. No account movement will be created.")
+        }
+        if (method != Method.Link) PaymentTime("Payment date and time", time, model) { time = it }
+        if (parts.isNotEmpty()) {
+            Text("Oldest loan first", style = MaterialTheme.typography.titleSmall)
+            scope.forEach { item -> parts[item.id]?.let { Line(item.loanLabel(), money(it)) } }
+        }
+        if (valid) MoneyTotal("Remaining after payment", due - principal)
+        Primary(if (incoming) "Save repayment" else "Save payment", valid && ready && !busy) {
+            val action = Repay(first.id, principal, requireNotNull(fee), account.takeIf { method == Method.Balance },
+                link.takeIf { method == Method.Link }, parts)
+            model.launchChecked {
+                val paidAt = action.link?.let { id ->
+                    requireNotNull(model.store.detail(id)) { "Choose the recorded transaction again." }.entry.at
+                } ?: time ?: model.clock.millis()
+                val entry = model.entry(action, at = paidAt)
+                model.submit(home.command(add = listOf(entry))) { receipt(entry.id) }
+            }
+        }
+    }
+}
+
+internal fun LoanHistory.loanLabel() = description.ifBlank { "Loan #${origin.sequence}" }

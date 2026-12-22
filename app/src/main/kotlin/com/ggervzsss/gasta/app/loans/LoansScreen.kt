@@ -1,0 +1,143 @@
+package com.ggervzsss.gasta.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.loans.*
+import com.ggervzsss.gasta.app.presets.SearchField
+import com.ggervzsss.gasta.ledger.*
+import java.time.LocalDate
+
+@Composable
+fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var component by rememberSaveable { mutableStateOf<String?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var settled by rememberSaveable { mutableStateOf(false) }
+    var kind by rememberSaveable { mutableStateOf(Direction.IOwe) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var settledSearch by rememberSaveable { mutableStateOf("") }
+    var byDate by rememberSaveable { mutableStateOf(true) }
+    val list = rememberLazyListState()
+    val past = rememberLazyListState()
+    val history = rememberLoans(model.store, home)
+    val today = bankDate(model.clock.millis())
+    val exit = {
+        when {
+            component != null -> component = null
+            selected != null -> selected = null
+            settled -> settled = false
+            else -> back()
+        }
+    }
+    BackHandler(!creating && (selected != null || settled), onBack = exit)
+    if (history == null) {
+        Page("Loans", exit) { LoadingStatus("Reading loan activity") }
+        return
+    }
+    val loan = history[component ?: selected]
+    if (loan != null) {
+        val scope = if (component == null && loan.debt.bundle != null)
+            history.values.filter { it.debt.bundle == loan.debt.bundle } else listOf(loan)
+        key(loan.id, component) {
+            LoanDetail(scope, history.values, home, model, busy, today, exit, details, { component = it },
+                { selected = null; component = null })
+        }
+        return
+    }
+    val query = if (settled) settledSearch else search
+    val shown = remember(history, kind, query, settled, byDate) {
+        val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
+        groups.filter { group ->
+            (settled || group.first().debt.direction == kind) && settled == group.all { it.debt.due == 0L } &&
+                group.any { ("${it.debt.person} ${it.description}").contains(query.trim(), true) }
+        }.let { matches ->
+            if (settled) matches.sortedByDescending { group ->
+                group.maxOf { it.activity.lastOrNull()?.entry?.at ?: it.origin.entry.at }
+            }
+            else if (byDate) matches.sortedBy { it.nextDate() ?: LocalDate.MAX }
+            else matches.sortedBy { it.first().debt.person.lowercase() }
+        }
+    }
+    val totals = remember(history) {
+        listOf(Direction.IOwe, Direction.OwedToMe).map { d -> history.values.filter { it.debt.direction == d }.map { it.debt.due }.total() }
+    }
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
+        Top(if (settled) "Settled loans" else "Loans", exit) {
+            if (!settled) IconButton({ creating = true }) { Icon(painterResource(R.drawable.ic_plus), "New loan") }
+        }
+        LazyColumn(state = if (settled) past else list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                if (!settled) UnderlinedTabs(listOf("I owe", "Owed to me"), if (kind == Direction.IOwe) 0 else 1, totals) {
+                    kind = if (it == 0) Direction.IOwe else Direction.OwedToMe
+                }
+                Spacer(Modifier.height(14.dp))
+                SearchField(query, "Search people or loans") { if (settled) settledSearch = it else search = it }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (settled) "History" else "Open loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (!settled) TextButton({ byDate = !byDate }) { Text(if (byDate) "↓ Due date" else "↓ Name") }
+                }
+                if (shown.isEmpty()) StatusMessage(R.drawable.art_menu_loans,
+                    if (query.isNotBlank()) "No matching loans" else if (settled) "No settled loans" else "No open loans",
+                    if (query.isNotBlank()) "Try a different name or purpose." else if (settled) "Fully paid loans will appear here."
+                    else "Track money you borrow or lend and schedule each repayment.") {
+                    if (!settled && query.isBlank()) Primary("Record a loan") { creating = true }
+                }
+            }
+            items(shown, key = { it.first().id }) { group ->
+                LoanRow(group, today, settled) { selected = group.first().id }
+                HorizontalDivider(color = LocalGastaColors.current.hairline)
+            }
+            if (!settled) item {
+                TextButton({ settled = true }, Modifier.fillMaxWidth()) { Text("Settled loans") }
+            }
+        }
+    }
+    if (creating) LoanForm(home, model, busy, kind, { creating = false }) { id, direction ->
+        creating = false
+        kind = direction
+        selected = id
+    }
+}
+
+private fun List<LoanHistory>.nextDate() = mapNotNull { it.next?.due?.date }.minOrNull()
+
+@Composable
+private fun LoanRow(group: List<LoanHistory>, today: LocalDate, settled: Boolean, select: () -> Unit) {
+    val first = group.first()
+    val date = group.nextDate()
+    val purpose = if (group.size > 1) "${group.size} loans" else first.loanLabel()
+    val amount = group.map { if (settled) it.debt.principal else it.debt.due }.total()
+    val caption = if (settled) {
+        (if (first.debt.direction == Direction.IOwe) "Borrowed" else "Lent") + " · " + purpose
+    } else purpose
+    val timing = when {
+        settled -> group.mapNotNull { it.activity.lastOrNull()?.entry?.at }.maxOrNull()?.let { bankDate(it).format(shortDate) }.orEmpty()
+        date == null -> "No due date"
+        else -> date.dueLabel(today)
+    }
+    Surface(select, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.heightIn(min = 70.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Illustration(loanArt(purpose))
+            Column(Modifier.weight(1f)) {
+                Text(first.debt.person, style = MaterialTheme.typography.titleSmall)
+                Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(Modifier.widthIn(max = 136.dp), horizontalAlignment = Alignment.End) {
+                Text(money(amount), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+                Text(timing, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
+                    color = if (!settled && date != null && date < today) LocalGastaColors.current.debit else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
