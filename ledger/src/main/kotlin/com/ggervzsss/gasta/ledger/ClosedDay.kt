@@ -10,6 +10,7 @@ data class ClosedDayChange(
     val delta: Long,
     val needed: Long,
     val allocate: Long,
+    val nextDay: ClosedDayChange? = null,
 ) {
     /** Option A. Only change deposits the owner explicitly selects. */
     fun reviseClaims(claims: List<Entry>, reductions: Map<String, Long>): Command {
@@ -31,7 +32,7 @@ data class ClosedDayChange(
     /** Option C. Preserve the transfer and charge an explicitly chosen original source. */
     fun correctSource(account: String): Command {
         require(needed > 0 && account != CASH && account.isNotBlank())
-        val e = (command.add + command.replace).single()
+        val e = (command.add + command.replace).single { it.action is Purchase }
         val a = e.action as Purchase
         val funds = a.sources.toMutableMap()
         val current = funds.getValue(CASH)
@@ -42,7 +43,8 @@ data class ClosedDayChange(
         funds[account] = Math.addExact(funds[account] ?: 0L, needed)
         val revised = e.copy(action = a.copy(sources = funds))
         return command.copy(
-            add = command.add.map { revised }, replace = command.replace.map { revised },
+            add = command.add.map { if (it.id == e.id) revised else it },
+            replace = command.replace.map { if (it.id == e.id) revised else it },
             reason = "Correct expense source and preserve transfer",
         )
     }
@@ -58,19 +60,22 @@ data class ClosedDayChange(
 
 fun Dashboard.closedChange(command: Command, original: Entry?): ClosedDayChange? {
     val next = (command.add + command.replace).singleOrNull()
-    val moved = original != null && next != null && original.day != next.day
+    if ((next != null && next.action !is Purchase) ||
+        (original != null && original.action !is Purchase)) return null
     val fromCash = (original?.action as? Purchase)?.sources?.get(CASH) ?: 0L
     val toCash = (next?.action as? Purchase)?.sources?.get(CASH) ?: 0L
-    // Reassign freed cash from an earlier day. The timeline also validates the new day.
-    val day = if (moved && (fromCash == 0L || original.day == today)) requireNotNull(next).day
-        else original?.day ?: next?.day ?: return null
-    if (day >= today || (next != null && next.action !is Purchase) ||
-        (original != null && original.action !is Purchase)) return null
-    val before = if (original?.day == day) fromCash else 0L
-    val after = if (next?.day == day) toCash else 0L
-    val difference = before - after
-    val pending = position.pending[day] ?: 0L
-    val needed = if (difference < 0) (-difference - pending).coerceAtLeast(0L) else 0L
-    val allocate = if (cursor.lastStart?.let { it > day } == true) difference.coerceAtLeast(0L) else 0L
-    return ClosedDayChange(command, day, difference, needed, allocate)
+    val days = listOfNotNull(original?.day, next?.day).distinct().filter { it < today }
+    val changes = days.map { day ->
+        val before = if (original?.day == day) fromCash else 0L
+        val after = if (next?.day == day) toCash else 0L
+        val delta = before - after
+        val pending = position.pending[day] ?: 0L
+        val needed = if (delta < 0) (-delta - pending).coerceAtLeast(0L) else 0L
+        val allocate = if (cursor.lastStart?.let { it > day } == true) delta.coerceAtLeast(0L) else 0L
+        ClosedDayChange(command, day, delta, needed, allocate)
+    }
+    // Retiming can release money on one closed day and require a correction
+    // to a different day's allocation. Neither step posts independently.
+    val required = changes.filter { it.needed > 0L || it.allocate > 0L }
+    return required.firstOrNull()?.copy(nextDay = required.getOrNull(1)) ?: changes.firstOrNull()
 }

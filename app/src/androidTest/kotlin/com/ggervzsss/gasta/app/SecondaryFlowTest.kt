@@ -1,83 +1,12 @@
 package com.ggervzsss.gasta.app
 
-import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.lifecycle.viewModelScope
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.ledger.*
-import com.ggervzsss.gasta.storage.RoomLedger
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
-import org.junit.*
+import org.junit.Test
 import org.junit.Assert.*
-import org.junit.runner.RunWith
 
-/** Real panels, real Room and one disposable database per test. */
-@RunWith(AndroidJUnit4::class)
-class SecondaryFlowTest {
-    companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedFixture() = requireFixtureDevice()
-    }
-
-    @get:Rule val ui = createComposeRule()
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
-    private val clock = Clock.fixed(Instant.parse("2027-01-01T12:00:00Z"), ZoneId.of("Asia/Manila"))
-    private val db = "screens-" + newId() + ".db"
-    private lateinit var store: RoomLedger
-    private lateinit var model: GastaModel
-    private fun entry(a: Action) = Entry(a, clock.millis(), clock.zone.id)
-    private val wallet = entry(OpenAccount("Wallet", 100000))
-    private val day = Period("2027-01-01", "2027-01-01")
-
-    private fun show(vararg extra: Action, dark: Boolean = false, content: @Composable (Dashboard, Boolean) -> Unit) {
-        assertEquals(expectedTestTarget(), context.packageName)
-        store = RoomLedger.open(context, clock, db)
-        runBlocking {
-            store.save(store.home().command(add = listOf(wallet,entry(Start(50000))) + extra.map(::entry)))
-        }
-        model = ui.runOnIdle { GastaModel(store, clock, context) }
-        ui.setContent {
-            val home by model.home.collectAsState()
-            val busy by model.busy.collectAsState()
-            GastaTheme(dark, false) { home?.let { content(it, busy) } }
-        }
-    }
-
-    @After fun close() {
-        if (::model.isInitialized) ui.runOnIdle { model.viewModelScope.cancel() }
-        if (::store.isInitialized) {
-            store.close()
-            context.deleteDatabase(db)
-        }
-    }
-
-    private fun node(matcher: SemanticsMatcher): SemanticsNodeInteraction {
-        ui.waitUntil(30000) {
-            assertNull(model.errorMessage.value)
-            ui.onAllNodes(matcher).fetchSemanticsNodes().size == 1
-        }
-        return ui.onNode(matcher)
-    }
-    private fun tap(label: String) = node(hasText(label) and hasClickAction()).performScrollTo().performClick()
-    private fun field(label: String, value: String) =
-        node(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(value)
-    private fun save(label: String): Position {
-        val before = requireNotNull(model.home.value).cursor.revision
-        tap(label)
-        ui.waitUntil(30000) {
-            assertNull(model.errorMessage.value)
-            !model.busy.value && model.home.value?.cursor?.revision == before + 1
-        }
-        ui.waitForIdle()
-        return runBlocking { store.home().position }
-    }
-
+class SecondaryFlowTest : LedgerScreenFixture() {
     @Test fun groupSettlementDefaultsToNotesAndOnlyExplicitMovementChangesWallet() {
         show(dark = true) { h,b -> GroupsScreen(h,model,b,{}) }
         tap("Create a group")

@@ -20,13 +20,32 @@ fun ClosedDayPanel(
     model: GastaModel, home: Dashboard, change: ClosedDayChange,
     cancel: () -> Unit, ready: (Command) -> Unit,
 ) {
+    var current by remember(change) { mutableStateOf(change) }
+    key(current.day) {
+        AllocationPanel(model, home, current, cancel) { command ->
+            val following = current.nextDay
+            if (following != null) current = following.copy(command = command)
+            else ready(command)
+        }
+    }
+}
+
+@Composable
+private fun AllocationPanel(
+    model: GastaModel, home: Dashboard, change: ClosedDayChange,
+    cancel: () -> Unit, ready: (Command) -> Unit,
+) {
     val p = home.position
     val zone = ZoneId.systemDefault()
     var choice by rememberSaveable { mutableStateOf("") }
     val values = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var claims by remember { mutableStateOf<List<Entry>>(emptyList()) }
-    LedgerRead(change.day) { claims = model.store.claims(change.day) }
+    var summary by remember { mutableStateOf<DailyCash?>(null) }
+    LedgerRead(change.day, home.cursor.revision) {
+        claims = model.store.claims(change.day)
+        summary = dailyCash(change.day, model.store.all(Period(change.day, change.day)))
+    }
     fun choose(name: String) {
         choice = name
         values.clear()
@@ -35,15 +54,28 @@ fun ClosedDayPanel(
     fun check(build: () -> Command) {
         model.launchChecked {
             val cmd = build()
-            model.store.preview(cmd)
+            if (change.nextDay == null) model.store.preview(cmd)
             ready(cmd)
         }
     }
     Panel("Review closed day", cancel) {
-        Text(change.day)
+        Text("Budget day · " + change.day, style = MaterialTheme.typography.titleMedium)
+        val original = summary
+        if (original == null) {
+            com.ggervzsss.gasta.app.design.LoadingStatus("Checking recorded allocations")
+            return@Panel
+        }
+        Line("Original closing cash", money(original.closingCash))
         Line("Change in closing cash", money(change.delta))
+        val revised = runCatching { Math.addExact(original.closingCash, change.delta) }.getOrNull()
+        if (revised != null) Line("Revised closing cash", money(revised))
+        if (change.nextDay != null) Text("You’ll also review ${change.nextDay?.day} before saving.")
+        if (choice != "less") claims.forEach { entry ->
+            val claim = entry.action as Claim
+            Line(entry.day + " · " + p.label(claim.destination), money(claim.cents))
+        }
         if (change.needed > 0) {
-            Line("Already assigned", money(change.needed))
+            Line("Amount to reconcile", money(change.needed))
             Text("Which amount actually moved?")
             Choice("I transferred less", "Correct the recorded leftover too", choice == "less") { choose("less") }
             Choice("The transfer was right", "Choose how you paid the difference", choice == "keep") { choose("keep") }
@@ -54,11 +86,12 @@ fun ClosedDayPanel(
             } else if (choice == "less") {
                 for (entry in claims) {
                     val claim = entry.action as Claim
-                    val name = if (claim.destination == CASH) "Carried to ${entry.day}" else p.label(claim.destination)
+                    val name = entry.day + " · " + p.label(claim.destination)
                     Line(name, money(claim.cents))
                     Input("Reduce by (₱)", values[entry.id].orEmpty(), { values[entry.id] = it }, true)
                     val reduce = values[entry.id]?.cents() ?: 0L
-                    if (reduce > 0L) Line("Revised amount", money(claim.cents - reduce))
+                    if (reduce > claim.cents) Text("Reduce by at most ${money(claim.cents)}.", color = MaterialTheme.colorScheme.error)
+                    else if (reduce > 0L) Line("Revised amount", money(claim.cents - reduce))
                 }
             }
         } else {
@@ -73,9 +106,14 @@ fun ClosedDayPanel(
             val amounts = values.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1L }
             val sum = runCatching { amounts.values.total() }.getOrNull()
             val target = maxOf(change.allocate,change.needed)
-            val valid = sum != null && amounts.values.all { it > 0 }
-            if (valid) Line("Unassigned", money(target - sum))
-            Primary("Review changes", valid && sum == target) {
+            val valid = sum != null && amounts.values.all { it > 0 } && claims.all {
+                (amounts[it.id] ?: 0L) <= (it.action as Claim).cents
+            }
+            if (valid) {
+                if (sum > target) Line("Over by", money(sum - target))
+                else Line("Unassigned", money(target - sum))
+            }
+            Primary(if (change.nextDay == null) "Review changes" else "Review next day", valid && sum == target) {
                 check {
                     if (change.allocate > 0) change.distribute(amounts, model.clock.instant(), zone)
                     else change.reviseClaims(claims, amounts)
