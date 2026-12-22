@@ -13,15 +13,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ggervzsss.gasta.app.Primary
+import com.ggervzsss.gasta.app.design.LocalGastaColors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -51,11 +51,9 @@ fun ManualPanel(
     category: String?,
     note: String,
     source: String,
-    time: String,
     onCategory: () -> Unit,
     onNote: () -> Unit,
     onSource: () -> Unit,
-    onTime: () -> Unit,
     onSave: () -> Unit,
     valid: Boolean,
     busy: Boolean,
@@ -73,58 +71,41 @@ fun ManualPanel(
     val incomplete = expression.isEmpty() || expression.last() in ".+−×÷-*/"
     val issue = if (incomplete) null else calculation.exceptionOrNull()?.message
     val colors = MaterialTheme.colorScheme
+    var navigation by rememberSaveable { mutableStateOf(false) }
+    var caret by rememberSaveable { mutableIntStateOf(expression.length) }
+    val current = AmountEditor(expression, caret.coerceIn(0, expression.length))
+    fun press(key: Char) {
+        val edited = current.press(key)
+        caret = edited.offset
+        if (edited.text != expression) onExpression(edited.text)
+    }
 
-    BoxWithConstraints(modifier.fillMaxWidth().calculatorKeys(expression, onExpression)) {
-        // Center the amount in extra height. A short window scrolls as a unit, including Save.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.weight(1f))
-            Timestamp(time, onTime)
-            AmountExpression(expression)
-            Text(
-                text = issue ?: hint,
-                color = if (issue != null || (complete && !valid)) colors.error else colors.primary,
-                style = MaterialTheme.typography.labelMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 3.dp, bottom = 12.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EntryField("Category", category.orEmpty(), R.drawable.ic_category, onCategory, Modifier.weight(1.1f))
-                EntryField("Add note", note, R.drawable.ic_edit, onNote, Modifier.weight(1f))
-            }
-            FundingSource(source, onSource, Modifier.padding(top = 7.dp))
-            MoneyKeypad(expression, onExpression, Modifier.padding(vertical = 10.dp))
-            Button(
-                onClick = onSave,
-                enabled = valid && complete && !busy,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                    disabledContainerColor = colors.surfaceVariant,
-                    disabledContentColor = colors.onSurfaceVariant,
-                ),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) {
-                val label = when {
-                    amount == null || amount.cents <= 0 -> "Save expense"
-                    amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
-                    else -> "Save expense · ${money(amount.cents)}"
-                }
-                Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-            }
+    Column(modifier.fillMaxWidth().calculatorKeys(::press).verticalScroll(rememberScrollState())
+        .padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        AmountExpression(if (navigation || current.offset < expression.length)
+            expression.take(current.offset) + "│" + expression.drop(current.offset) else expression)
+        Text(
+            text = issue ?: hint,
+            color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+        )
+        EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory)
+        EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
+        EntryField("Add note", note, R.drawable.ic_edit, onNote)
+        MoneyKeypad(navigation, { navigation = !navigation }, ::press, Modifier.padding(vertical = 6.dp))
+        val label = when {
+            amount == null || amount.cents <= 0 -> "Save expense"
+            amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
+            else -> "Save expense · ${money(amount.cents)}"
         }
+        Primary(label, valid && complete && !busy, onSave)
+        Spacer(Modifier.size(8.dp))
     }
 }
 
 @Composable
-private fun Timestamp(time: String, onClick: () -> Unit) {
+internal fun Timestamp(time: String, onClick: () -> Unit) {
     val color = MaterialTheme.colorScheme.primary
     TextButton(
         onClick = onClick,
@@ -156,6 +137,7 @@ private fun AmountExpression(expression: String) {
             text = value,
             textAlign = TextAlign.Center,
             style = style,
+            color = LocalGastaColors.current.amount,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             fontSize = if (wrap) minimumSize else style.fontSize,
             maxLines = if (wrap) Int.MAX_VALUE else 1,
@@ -165,64 +147,24 @@ private fun AmountExpression(expression: String) {
 }
 
 @Composable
-private fun EntryField(
-    label: String,
-    value: String,
-    icon: Int,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
+private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.heightIn(min = 48.dp).semantics {
-            role = Role.Button
-            if (value.isNotBlank()) contentDescription = label
-        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceContainer,
-        contentColor = colors.onSurface,
+        color = androidx.compose.ui.graphics.Color.Transparent,
     ) {
-        Row(
-            Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(18.dp), tint = colors.primary)
-            Text(
-                text = value.ifBlank { label },
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = if (value.isBlank()) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            if (value.isNotBlank()) {
+                Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary,
+                    textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 3,
+                    overflow = TextOverflow.Ellipsis)
+            } else Spacer(Modifier.weight(1f))
+            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = colors.primary)
         }
     }
-}
-
-@Composable
-private fun FundingSource(source: String, onClick: () -> Unit, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
-        onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = colors.surfaceContainer,
-        contentColor = colors.onSurface,
-    ) {
-        Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(painterResource(R.drawable.ic_wallet), null, Modifier.size(18.dp), tint = colors.primary)
-            Text("Pay from", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            Text(
-                source,
-                style = MaterialTheme.typography.titleSmall,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = colors.primary)
-        }
-    }
+    androidx.compose.material3.HorizontalDivider(color = LocalGastaColors.current.hairline)
 }

@@ -23,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.app.presets.QuickPanel
 import com.ggervzsss.gasta.app.presets.QuickExpense
+import com.ggervzsss.gasta.app.presets.timeLabel
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
@@ -40,7 +42,7 @@ fun EntryOverlay(
     model: GastaModel, drafts: DraftModel, home: Dashboard, busy: Boolean,
     onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (QuickExpense) -> Unit,
     onSetup: () -> Unit, onReserves: () -> Unit,
-    history: Boolean = false,
+    navigate: (NavKey) -> Unit, history: Boolean = false,
 ) {
     val saved by drafts.state.collectAsStateWithLifecycle()
     // Retain only the final frame during the FAB's exit. The draft has already closed.
@@ -77,7 +79,8 @@ fun EntryOverlay(
     val purchase = cents?.takeIf { it > 0 }?.let { runCatching { draft.plan.purchase(it, draft.category) }.getOrNull() }
     val primary = draft.plan.primary ?: CASH
     val source = if (draft.plan.people.isNotEmpty() || draft.plan.portions.isNotEmpty()) "Split payment" else position.label(primary)
-    val time = draft.at?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d · h:mm a")) } ?: "Now"
+    var quickTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    val time = timeLabel(if (quick) quickTime else draft.at)
     val prior = draft.at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
@@ -136,33 +139,21 @@ fun EntryOverlay(
         shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * backMotion).dp)
         clip = backMotion > 0
     }) {
-        Column(Modifier.systemBarsPadding().imePadding()) {
-            Top(if (quick) "Quick Add" else "Manual Entry", exit) {
-                if (!quick && !draft.dirty && state.saved.isNotEmpty())
-                    TextButton({ dialog = Dialog.Drafts }) { Text("Resume draft") }
-                else if (!quick) TextButton({ change(ManualDraft(home.today)) }) { Text("Clear") }
-            }
-            if (!history) Surface(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge) {
-                Row(Modifier.fillMaxWidth().padding(3.dp)) {
-                    listOf("Quick Add", "Manual Entry").forEachIndexed { index, label ->
-                        val selected = pager.currentPage == index
-                        TextButton(
-                            onClick = { scope.launch { pager.animateScrollToPage(index) } },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColors(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                                contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        ) { Text(label) }
-                    }
-                }
-            }
+        EntryFrame(
+            history = history, quick = quick, time = time, onTime = { dialog = Dialog.Time },
+            close = exit, navigate = navigate,
+            selectPage = { index -> scope.launch { pager.animateScrollToPage(index) } },
+            resume = if (!quick && !draft.dirty && state.saved.isNotEmpty()) ({ dialog = Dialog.Drafts }) else null,
+        ) {
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
-                if (!history && page == 0) QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize())
-                else ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
-                    catalog.category(draft.category)?.name, draft.note, source, time,
-                    { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
-                    { dialog = Dialog.Time }, ::submit, purchase != null && problem == null, busy, Modifier.fillMaxSize())
+                if (!history && page == 0) {
+                    QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize(), quickTime)
+                } else key(draft.id) {
+                    ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
+                        catalog.category(draft.category)?.name, draft.note, source,
+                        { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
+                        ::submit, purchase != null && problem == null, busy, Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -196,8 +187,9 @@ fun EntryOverlay(
             Primary("Done") { change(draft.copy(note = value)); close() }
         }
         Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null) { change(draft.copy(plan = it)); close() }
-        Dialog.Time -> TimePanel(draft.at ?: model.clock.millis(), model.clock.millis(), close) {
-            change(draft.copy(at = it, day = home.today)); close()
+        Dialog.Time -> TimePanel((if (quick) quickTime else draft.at) ?: model.clock.millis(), model.clock.millis(), close) {
+            if (quick) quickTime = it else change(draft.copy(at = it, day = home.today))
+            close()
         }
         Dialog.NewDay -> Panel("Your budget day changed", close) {
             Choice("Use today", home.today) { change(draft.copy(day = home.today, at = null)); close() }

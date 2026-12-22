@@ -172,7 +172,10 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         )
                     }
                     EntryLayer(editor, origin) {
-                        EntryOverlay(model, drafts, home, busy, onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) }, onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) })
+                        EntryOverlay(model, drafts, home, busy,
+                            onClose = { drafts.close() }, onManage = { slot, id -> open(Presets(slot, id)) },
+                            onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
+                            navigate = { page -> drafts.close(); open(page) })
                     }
                 }
                 entry<SetAside> {
@@ -195,7 +198,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     }
                     if (editor) EntryOverlay(model,drafts,home,busy,
                         onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) },
-                        onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) }, history = true)
+                        onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) }, navigate = ::open, history = true)
                 }
                 entry<Reports> { ReportScreen(home, model, back, ::details) }
                 entry<Restore> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back, restoreFirst = true) }

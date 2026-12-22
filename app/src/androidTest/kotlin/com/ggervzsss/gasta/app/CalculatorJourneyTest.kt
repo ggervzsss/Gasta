@@ -1,0 +1,66 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+
+class CalculatorJourneyTest {
+    companion object {
+        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+    }
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private fun await(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        ui.waitUntil(15_000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return ui.onAllNodes(matcher).onLast()
+    }
+    private fun icon(label: String) = await(hasContentDescription(label)).performClick()
+    private fun tap(label: String) = await(hasText(label) and hasClickAction()).performClick()
+
+    @Test fun navigateWithinAmountCalculateWithoutPostingAndCloseFromDock() {
+        val store = (ui.activity.application as GastaApplication).ledger.get()
+        val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+        await(hasText("Set budget"))
+        icon("Settings")
+        tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
+        val before = runBlocking {
+            val home = store.home()
+            assertEquals(0L, home.cursor.revision)
+            store.save(home.command(add = listOf(Entry(Start(50000), System.currentTimeMillis(), "Asia/Manila"))))
+            store.home()
+        }
+        await(hasText("₱500.00"))
+        icon("Manual Expense")
+        await(hasText("Manual Entry")).assertIsSelected()
+        tap("8")
+        tap("5")
+        icon("Plus")
+        tap("3")
+        tap("0")
+        await(hasText("Save expense · ₱115.00")).assertIsEnabled()
+        captureFixtureWindow("manual-$theme")
+        icon("Show cursor navigation")
+        icon("Move cursor left")
+        captureFixtureWindow("cursor-$theme")
+        icon("Backspace")
+        tap("2")
+        icon("End of amount")
+        icon("Show operators")
+        icon("Calculate")
+        await(hasText("₱105")).assertIsDisplayed()
+        assertEquals(before.cursor, runBlocking { store.home().cursor })
+        icon("Clear amount")
+        await(hasText("Save expense")).assertIsNotEnabled()
+        tap("Quick Add")
+        await(hasText("Pinned presets")).assertIsDisplayed()
+        icon("Close expense entry")
+        await(hasContentDescription("Manual Expense"))
+        assertEquals(before.cursor, runBlocking { store.home().cursor })
+    }
+}

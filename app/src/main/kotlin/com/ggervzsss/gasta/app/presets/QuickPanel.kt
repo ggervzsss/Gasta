@@ -28,7 +28,6 @@ import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.app.design.LocalGastaColors
 import com.ggervzsss.gasta.app.Panel
 import com.ggervzsss.gasta.app.Primary
-import com.ggervzsss.gasta.app.entry.TimePanel
 import com.ggervzsss.gasta.ledger.*
 
 private data class QuickItem(val preset: Preset?, val held: SetAsideItem?, val slot: Int?) {
@@ -45,13 +44,12 @@ fun QuickPanel(
     onReserves: () -> Unit,
     busy: Boolean,
     modifier: Modifier = Modifier,
+    at: Long? = null,
 ) {
     val catalog = position.catalog
     var query by rememberSaveable { mutableStateOf("") }
     var editFirst by rememberSaveable { mutableStateOf(false) }
     var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
-    var at by rememberSaveable { mutableStateOf<Long?>(null) }
-    var choosingTime by rememberSaveable { mutableStateOf(false) }
     val saved = remember(position) {
         position.setAsideItems().filter { it.reserve.cents > 0 }.map {
             QuickItem(it.preset, it, null)
@@ -92,7 +90,6 @@ fun QuickPanel(
                     Text(money(position.available), style = MaterialTheme.typography.titleLarge,
                         color = LocalGastaColors.current.amount)
                 }
-                TextButton({ choosingTime = true }) { Text(timeLabel(at)) }
                 TextButton({ editFirst = !editFirst }) { Text("Edit first") }
                 Switch(editFirst, { editFirst = it }, Modifier.semantics { contentDescription = "Edit first" })
             }
@@ -145,10 +142,7 @@ fun QuickPanel(
             Primary("Done") { inspecting = null }
         }
     }
-    if (choosingTime) {
-        val now = System.currentTimeMillis()
-        TimePanel(at ?: now, now, { choosingTime = false }) { at = it; choosingTime = false }
-    }
+
 }
 
 @Composable
