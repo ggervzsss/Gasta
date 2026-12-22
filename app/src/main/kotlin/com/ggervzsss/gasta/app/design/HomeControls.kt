@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.launch.Anchor
+import com.ggervzsss.gasta.app.launch.arrival
 
 /** Attach the editor's transition anchor to entryModifier. Leave system insets to the Home host. */
 @Composable
@@ -100,7 +102,7 @@ private fun FloatingControl(
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (icon == R.drawable.art_face) Illustration(icon, 54.dp, description = label)
-            else Icon(painterResource(icon), label, Modifier.size(GastaSize.toolbarIcon))
+            else Icon(painterResource(icon), label, (if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier).size(GastaSize.toolbarIcon))
         }
     }
 }

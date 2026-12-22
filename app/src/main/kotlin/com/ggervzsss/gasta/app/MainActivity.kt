@@ -21,15 +21,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.design.LoadingStatus
 import com.ggervzsss.gasta.app.design.StatusMessage
+import com.ggervzsss.gasta.app.launch.FirstFlight
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    // Activity creation runs on the main thread. A warm start, recreation or
+    // direct notification entry consumes this initial opportunity without replay.
+    private companion object { var firstActivity = true }
     private val model by viewModels<GastaModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) route(intent)
+        val cold = firstActivity && savedInstanceState == null && model.notificationTarget.value == null
+        firstActivity = false
         enableEdgeToEdge()
         // The root Surface paints a solid app-theme background under the three-button bar.
         window.isNavigationBarContrastEnforced = false
@@ -77,15 +83,18 @@ class MainActivity : ComponentActivity() {
                         if (shownGeneration != null && shownGeneration != active) replacement = true
                         shownGeneration = active
                     }
-                    if (snapshot == null || style == null) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (message == null) LoadingStatus("Opening Gasta")
-                            else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
-                                Primary("Try again") { model.errorMessage.value = null; model.resume() }
+                    val notification by model.notificationTarget.collectAsStateWithLifecycle()
+                    FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
+                        if (snapshot == null || style == null) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                if (message == null) LoadingStatus("Opening Gasta")
+                                else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
+                                    Primary("Try again") { model.errorMessage.value = null; model.resume() }
+                                }
                             }
+                        } else key(snapshot.cursor.generation) {
+                            GastaNavigation(model, snapshot, style, busy, flying)
                         }
-                    } else key(snapshot.cursor.generation) {
-                        GastaNavigation(model, snapshot, style, busy)
                     }
                     if (replacement && message == null) {
                         AlertDialog(

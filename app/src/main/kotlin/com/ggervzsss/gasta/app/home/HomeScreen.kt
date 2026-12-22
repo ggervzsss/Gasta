@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app.home
 
+import com.ggervzsss.gasta.app.launch.Anchor
+import com.ggervzsss.gasta.app.launch.arrival
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -55,12 +57,9 @@ fun HomeScreen(
     onRestore: () -> Unit = onSettings,
     onLog: () -> Unit = onHistory,
     onReserves: () -> Unit = onBudget,
-    walletModifier: Modifier = Modifier,
-    birdModifier: Modifier = Modifier,
     menuOpen: Boolean = false,
     onDismissMenu: () -> Unit = {},
     onDestination: (NavKey) -> Unit = {},
-    dockModifier: Modifier = Modifier,
 ) {
     val gesture = remember { MenuGesture() }
     val position = home.position
@@ -74,9 +73,9 @@ fun HomeScreen(
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
                     top = 8.dp, bottom = 118.dp),
             ) {
-                item(key = "header") { HomeHeader(birdModifier, onSettings) }
+                item(key = "header") { HomeHeader(onSettings) }
                 item(key = "budget") {
-                    BudgetCard {
+                    BudgetCard(Modifier.arrival(Anchor.Card)) {
                         if (home.active || position.pending.isNotEmpty()) {
                             DailyBalance(home, masked, onMask, onBudget, onReserves, onRollover)
                             if (home.active) {
@@ -93,7 +92,7 @@ fun HomeScreen(
                 }
                 item(key = "today") {
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).heightIn(min = 52.dp),
+                        Modifier.fillMaxWidth().arrival(Anchor.Activity).padding(top = 8.dp, start = 4.dp).heightIn(min = 52.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val populated = home.recent.isNotEmpty()
@@ -117,17 +116,17 @@ fun HomeScreen(
                     }
                 }
                 if (home.recent.isEmpty()) item(key = "empty") {
-                    EmptyLog(walletModifier, !hasAccount && home.cursor.revision == 0L, onRestore)
+                    EmptyLog(!hasAccount && home.cursor.revision == 0L, onRestore)
                 }
                 itemsIndexed(home.recent, key = { _, row -> "tx-" + row.entry.id }) { i, row ->
                     if (i > 0) HorizontalDivider(Modifier.padding(start = 51.dp, end = 4.dp), color = details.hairline)
-                    ActivityRow(row, position, masked) { onReceipt(row.entry.id) }
+                    Box(Modifier.arrival(Anchor.Activity)) { ActivityRow(row, position, masked) { onReceipt(row.entry.id) } }
                 }
             }
             AppMenu(menuOpen, gesture, onDismissMenu, onDestination)
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).then(dockModifier),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).arrival(Anchor.Dock),
                 entryModifier = entryModifier, menuOpen = menuOpen,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
@@ -136,14 +135,14 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(birdModifier: Modifier, onSettings: () -> Unit) {
+private fun HomeHeader(onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Gasta", Modifier.semantics { heading() }, color = LocalGastaColors.current.brand,
+        Text("Gasta", Modifier.arrival(Anchor.Logo).semantics { heading() }, color = LocalGastaColors.current.brand,
             style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
         Spacer(Modifier.width(7.dp))
-        Mascot(birdModifier, 40.dp)
+        Mascot(Modifier.arrival(Anchor.Mascot), 40.dp)
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onSettings) {
+        IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
             Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
         }
     }
@@ -207,10 +206,10 @@ private fun DailyBalance(
 }
 
 @Composable
-private fun EmptyLog(walletModifier: Modifier, allowRestore: Boolean, onRestore: () -> Unit) {
+private fun EmptyLog(allowRestore: Boolean, onRestore: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 31.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(if (LocalGastaColors.current.dark) R.drawable.art_wallet_dark
-            else R.drawable.art_wallet_light), null, walletModifier.size(141.dp, 99.dp), contentScale = ContentScale.Fit)
+            else R.drawable.art_wallet_light), null, Modifier.arrival(Anchor.Illustration).size(141.dp, 99.dp), contentScale = ContentScale.Fit)
         Text("No transactions yet", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium,
             fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
         Text("Tap the bird below to add an expense.", Modifier.padding(top = 6.dp).widthIn(max = 245.dp),

@@ -68,3 +68,5 @@ Phase 0 reference fingerprints (SHA-256)
 ## Home and navigation
 
 - Shared controls committed as `4713d4f`. On the isolated API 34 AOSP image, IllustrationsTest, SharedComponentsTest and AccessibleHomeTest passed on the Phase 1 build (3/3). No physical device was attached.
+- Phase 2 launcher `28efd4c` and Home/navigation `8027116` build successfully. API 34 confirmed four passing tests (large text and menu, tap to skip, drawing day and night at four times, zero motion). ADB disconnected after the third dot. Android TestRunner recorded all four, zero failed and zero ignored. The earlier launch attempt during a concurrent build timed out before Compose attached. Check long press separately on a quiet emulator.
+- Flight uses native vectors and a shared animation clock. Source paths and timings come from First-Launch/05-final/artwork and Illustrations/bird-flight.js and bird-delivery.js. The logo, wallet and mascot use measured Home coordinates. Actual screenshots for steps, animations and both themes are still required.

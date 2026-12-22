@@ -51,7 +51,7 @@ import kotlinx.serialization.Serializable
 private enum class Sheet { Budget, Menu, Create, Setup, Add, Decrease, Reserve, Receipt, Unmask, Cancel }
 
 @Composable
-fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean) {
+fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean) {
     val stack = rememberNavBackStack(Home)
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var receipt by rememberSaveable { mutableStateOf("") }
@@ -197,7 +197,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
     }
 
-    DayReview(model, home, stack.last() == Home && draftState != null && !editor &&
+    DayReview(model, home, !flying && stack.last() == Home && draftState != null && !editor &&
         sheet == null && !style.masked && !busy && notification == null,
         { show(Sheet.Setup) }, { open(History) })
     when (sheet) {
