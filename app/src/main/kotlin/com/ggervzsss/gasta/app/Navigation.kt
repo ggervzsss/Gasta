@@ -30,12 +30,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.app.home.TransactionLog
 import com.ggervzsss.gasta.app.budget.SetupPanel
+import com.ggervzsss.gasta.app.budget.BudgetPanel
+import com.ggervzsss.gasta.app.budget.SetAsideScreen
+import com.ggervzsss.gasta.app.presets.QuickExpense
+import com.ggervzsss.gasta.app.presets.recordQuickExpense
 import com.ggervzsss.gasta.app.presets.PresetsScreen
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable data object Home : NavKey
+@Serializable data object SetAside : NavKey
 @Serializable data object Accounts : NavKey
 @Serializable data class Statement(val id: String) : NavKey
 @Serializable data object Settings : NavKey
@@ -51,7 +56,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Sheets : NavKey
 @Serializable data class Funds(val from: String?, val to: String?) : NavKey
 
-private enum class Sheet { Budget, Menu, Log, Create, Setup, Add, Decrease, Reserve, Receipt, Cancel }
+private enum class Sheet { Budget, Menu, Log, Create, Setup, Add, Decrease, Receipt, Cancel }
 
 @Composable
 fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean) {
@@ -99,20 +104,14 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         receipt = id
         show(Sheet.Receipt)
     }
-    fun buy(preset: Preset, cents: Long, confirm: Boolean) {
-        if (home.position.catalog.presets.none { it == preset }) {
-            model.errorMessage.value = "This preset changed. Review its current price."
-            return
-        }
-        val quote = home.position.quote(preset.id, cents, preset.category)
-        val item = model.entry(quote.purchase.copy(supplementConfirmed = confirm), preset.note.ifBlank { preset.name })
+    fun buy(expense: QuickExpense) {
         val operation = draftState?.quickOperation ?: newId()
-        model.submit(home.command(add = listOf(item),id = operation)) {
-            if (stack.last() is Presets) back()
-            drafts.close()
+        model.recordQuickExpense(home, expense, operation) { item ->
+            if (stack.last() is Presets || stack.last() is SetAside) back()
+            if (editor) drafts.close()
             scope.launch {
                 snacks.currentSnackbarData?.dismiss()
-                if (snacks.showSnackbar("Recorded ${preset.name}", "Undo") == SnackbarResult.ActionPerformed) {
+                if (snacks.showSnackbar("Recorded ${expense.name}", "Undo") == SnackbarResult.ActionPerformed) {
                     model.launchChecked {
                         val current = model.store.home()
                         val receipt = model.store.detail(item.id)
@@ -155,7 +154,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
                         onTransfer = { open(Funds(CASH, null)) },
                         onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
-                        onBudget = { show(Sheet.Budget) },
+                        onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
                         onEntry = {
                             dismiss()
                             if (draftState?.generation == home.cursor.generation) drafts.open(home.today)
@@ -173,8 +172,11 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         )
                     }
                     EntryLayer(editor, origin) {
-                        EntryOverlay(model, drafts, home, busy, onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) }, onBuy = ::buy)
+                        EntryOverlay(model, drafts, home, busy, onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) }, onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) })
                     }
+                }
+                entry<SetAside> {
+                    SetAsideScreen(home, model, busy, back, { show(Sheet.Setup) }, ::buy)
                 }
                 entry<Accounts> {
                     AccountsScreen(home, model, back, { show(Sheet.Create) }) { open(Statement(it)) }
@@ -193,7 +195,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     }
                     if (editor) EntryOverlay(model,drafts,home,busy,
                         onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) },
-                        onBuy = ::buy, history = true)
+                        onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) }, history = true)
                 }
                 entry<Reports> { ReportScreen(home, model, back, ::details) }
                 entry<Restore> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back, restoreFirst = true) }
@@ -207,7 +209,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Presets> { route ->
                     PresetsScreen(home.position, { catalog, done ->
                         model.submit(home.command(add = listOf(model.entry(ChangeCatalog(catalog)))),done)
-                    }, ::buy, back, busy, model, home, route.slot, route.edit)
+                    }, ::buy, back, busy, model, home, route.slot, route.edit, { show(Sheet.Setup) })
                 }
             })
             SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
@@ -223,11 +225,12 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 open(History)
                 historyDay = day
             }
-            Sheet.Budget -> BudgetPanel(model, home, busy, dismiss, { show(Sheet.Reserve) }, { show(Sheet.Cancel) }, { show(Sheet.Setup) })
+            Sheet.Budget -> BudgetPanel(model, home, busy, dismiss,
+                reserve = { open(SetAside) }, cancel = { show(Sheet.Cancel) },
+                setup = { show(Sheet.Setup) }, activity = { show(Sheet.Log) })
             Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
             Sheet.Create -> CreateAccountPanel(model, home, busy, dismiss)
             Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss) { open(Funds(null, CASH)) }
-            Sheet.Reserve -> ReservePanel(model, home, busy, dismiss)
             Sheet.Cancel -> CancelPanel(model, home, busy, dismiss) { open(it) }
             Sheet.Receipt -> ReceiptPanel(model, home, receipt, style.masked && !showReceiptAmounts && stack.last().canBrowseMasked(),
                 busy, dismiss, reveal = { showReceiptAmounts = true })

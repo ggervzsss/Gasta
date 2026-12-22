@@ -24,39 +24,10 @@ internal fun DiscardDialog(discard: () -> Unit, dismiss: () -> Unit) {
 }
 
 @Composable
-internal fun PresetDetails(
-    position: Position, preset: Preset, dismiss: () -> Unit,
-    onBuy: (Preset, Long, Boolean) -> Unit, manage: () -> Unit,
-) {
-    var raw by rememberSaveable { mutableStateOf(preset.cents.decimal()) }
-    GastaSheet(preset.name, dismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Hint(listOfNotNull(position.catalog.category(preset.category)?.name, preset.note.ifBlank { null }).joinToString(" · "))
-            Line("Usual price", money(preset.cents))
-            PriceField("Amount this time", raw) { raw = it }
-            val cents = raw.positiveCents()
-            val quote = cents?.let { position.quote(preset.id, it, preset.category) }
-            if (position.cashDay == null) Text("Start a daily budget before using Quick Add.")
-            else if (quote != null) {
-                val reserved = quote.purchase.reservedCents
-                if (reserved > 0) Line("Set aside", money(reserved))
-                Line("From available cash", money(cents - reserved))
-                if (quote.after < 0) Text("Short by " + money(-quote.after), color = MaterialTheme.colorScheme.error)
-                else Line("Available after", money(quote.after))
-                Primary(if (quote.confirm) "Confirm and use free cash" else "Record " + money(cents), quote.after >= 0) {
-                    onBuy(preset, cents, quote.confirm)
-                }
-            }
-            TextButton(manage) { Text("Manage preset") }
-        }
-    }
-}
-
-@Composable
 fun PresetsScreen(
     position: Position, onSave: (Catalog, () -> Unit) -> Unit,
-    onBuy: (Preset, Long, Boolean) -> Unit, onBack: () -> Unit, busy: Boolean,
-    model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null,
+    onBuy: (QuickExpense) -> Unit, onBack: () -> Unit, busy: Boolean,
+    model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null, start: () -> Unit,
 ) {
     val catalog = position.catalog
     val startInGrid = initialSlot != null && catalog.presets.isNotEmpty()
@@ -151,7 +122,9 @@ fun PresetsScreen(
         }, dismissButton = { TextButton({ pins = catalog.pins; leaving = null; go() }) { Text("Discard") } })
     }
     catalog.presets.find { it.id == inspect }?.let { preset ->
-        PresetDetails(position, preset, { inspect = null }, onBuy) { editing = preset.id; inspect = null }
+        val linked = position.setAsideItems().find { it.preset?.id == preset.id && it.reserve.cents > 0 }
+        QuickDetails(position, preset, linked, { inspect = null }, onBuy, busy = busy,
+            manage = { editing = preset.id; inspect = null }, start = { inspect = null; start() })
     }
 }
 

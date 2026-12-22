@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.app.presets.QuickPanel
+import com.ggervzsss.gasta.app.presets.QuickExpense
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
@@ -37,7 +38,8 @@ private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay }
 @Composable
 fun EntryOverlay(
     model: GastaModel, drafts: DraftModel, home: Dashboard, busy: Boolean,
-    onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (Preset, Long, Boolean) -> Unit,
+    onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (QuickExpense) -> Unit,
+    onSetup: () -> Unit, onReserves: () -> Unit,
     history: Boolean = false,
 ) {
     val saved by drafts.state.collectAsStateWithLifecycle()
@@ -156,7 +158,7 @@ fun EntryOverlay(
                 }
             }
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
-                if (!history && page == 0) QuickPanel(position, onBuy, onManage, Modifier.fillMaxSize())
+                if (!history && page == 0) QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize())
                 else ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                     catalog.category(draft.category)?.name, draft.note, source, time,
                     { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },

@@ -42,7 +42,7 @@ class EntryInteractionTest {
                 }
             }
         }
-        val walletField = hasSetTextAction() and hasText("Wallet")
+        val walletField = hasSetTextAction() and hasContentDescription("Wallet")
         ui.onNode(walletField).performTextReplacement("80")
         ui.onNode(hasSetTextAction() and hasText("Jo")).performTextReplacement("Joanna")
         restore.emulateSavedInstanceStateRestore()
@@ -68,14 +68,15 @@ class EntryInteractionTest {
         val posted = mutableListOf<Purchase>()
         ui.setContent {
             GastaTheme(true,false) {
-                QuickPanel(p, { preset,amount,approved ->
-                    posted.add(p.quote(preset.id,amount,preset.category).purchase.copy(supplementConfirmed = approved))
-                }, { slot,_ -> position = slot })
+                QuickPanel(p, { expense ->
+                    posted.add(expense.quote.purchase.copy(supplementConfirmed = expense.confirmed))
+                }, { slot,_ -> position = slot }, {}, {}, false)
             }
         }
         ui.onNodeWithContentDescription("Position 1").performClick()
         assertEquals(0,position)
-        ui.onNodeWithContentDescription("Position 2").performClick()
+        ui.onAllNodesWithText("Jeepney").assertCountEquals(1)
+        ui.onNodeWithText("Jeepney").performClick()
         assertTrue(posted.isEmpty())
         ui.onNodeWithText("₱30.00").assertExists()
         ui.onNodeWithText("₱15.00").assertExists()

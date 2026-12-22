@@ -56,11 +56,11 @@ class DailyEntryTest {
         tap("Manual expense")
         button("Save expense · ₱85.00").assertIsEnabled()
         tap("Quick Add")
-        icon("Position 2")
+        icon("Position 1")
         field(0,"Fare")
         field(1,"15")
         button("Save preset").performScrollTo().performClick()
-        see("Pinned · 1/12")
+        see("Pinned presets")
         button("Fare").assertIsDisplayed().performTouchInput { doubleClick() }
         see("₱485.00")
         ui.activityRule.scenario.recreate()
@@ -81,8 +81,8 @@ class DailyEntryTest {
             assertEquals(40000,h.position.available)
             assertEquals(listOf(8500L,1500L),h.recent.filter { it.entry.action is Purchase }.map { it.effect.spending })
             assertEquals(10000,store.report(Period(h.today,h.today)).spending)
-            assertNull(h.position.catalog.pins[0])
-            assertEquals(h.position.catalog.presets.single().id,h.position.catalog.pins[1])
+            assertNull(h.position.catalog.pins[1])
+            assertEquals(h.position.catalog.presets.single().id,h.position.catalog.pins[0])
         }
     }
 }

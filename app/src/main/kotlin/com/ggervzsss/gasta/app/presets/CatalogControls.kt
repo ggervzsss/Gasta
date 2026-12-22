@@ -23,6 +23,8 @@ internal fun catalogIcon(icon: String?): Int = catalogArt[icon] ?: R.drawable.ar
 internal fun Long.price(): String = money(this).removeSuffix(".00")
 internal fun String.positiveCents(): Long? = try {
     parsePesos(trim()).takeIf { it > 0 }
+} catch (_: ArithmeticException) {
+    null
 } catch (_: IllegalArgumentException) {
     null
 }

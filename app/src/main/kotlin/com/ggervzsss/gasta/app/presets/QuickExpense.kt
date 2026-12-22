@@ -1,0 +1,122 @@
+package com.ggervzsss.gasta.app.presets
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.MoneyTotal
+import com.ggervzsss.gasta.app.entry.TimePanel
+import com.ggervzsss.gasta.ledger.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+data class QuickExpense(
+    val name: String,
+    val preset: Preset?,
+    val quote: PresetQuote,
+    val at: Long?,
+    val confirmed: Boolean = false,
+)
+
+internal fun GastaModel.recordQuickExpense(
+    home: Dashboard, expense: QuickExpense, operation: String, saved: (Entry) -> Unit,
+) {
+    val p = home.position
+    val preset = expense.preset
+    val quote = expense.quote
+    val purchase = quote.purchase
+    val now = clock.millis()
+    val time = expense.at ?: now
+    launchChecked {
+        require(home.active && time <= now && budgetDay(Instant.ofEpochMilli(time)).toString() == home.today) {
+            "Choose a time within the active budget day. Use History for an earlier day."
+        }
+        require(preset == null || preset in p.catalog.presets) { "This preset changed. Check the latest price." }
+        val current = purchase.reserve?.let { p.reserveQuote(it, purchase.cents) }
+            ?: p.quote(requireNotNull(preset).id, purchase.cents, preset.category)
+        require(quote == current && current.after >= 0 && (!current.confirm || expense.confirmed)) {
+            "Available money changed. Review this expense."
+        }
+        val item = entry(purchase.copy(supplementConfirmed = expense.confirmed),
+            preset?.note?.takeIf { it.isNotBlank() } ?: expense.name, time)
+        submit(home.command(add = listOf(item), id = operation)) { saved(item) }
+    }
+}
+
+internal fun usesLabel(uses: Long, extra: Long): String {
+    val count = if (uses == 1L) "1 full use" else "$uses full uses"
+    return if (extra == 0L) count else "$count · ${money(extra)} extra"
+}
+
+private val timeFormat = DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.ENGLISH)
+internal fun timeLabel(time: Long?): String =
+    time?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(timeFormat) } ?: "Now"
+
+@Composable
+internal fun QuickDetails(
+    position: Position, preset: Preset?, reserve: SetAsideItem?, dismiss: () -> Unit,
+    onBuy: (QuickExpense) -> Unit, initialTime: Long? = null, busy: Boolean = false,
+    manage: (() -> Unit)? = null, start: (() -> Unit)? = null,
+) {
+    val name = preset?.name ?: requireNotNull(reserve).name
+    var raw by rememberSaveable { mutableStateOf(preset?.cents?.decimal().orEmpty()) }
+    var at by rememberSaveable { mutableStateOf(initialTime) }
+    var choosingTime by rememberSaveable { mutableStateOf(false) }
+    val cents = raw.positiveCents()
+    val quote = cents?.let {
+        if (reserve != null) position.reserveQuote(reserve.id, it)
+        else position.quote(requireNotNull(preset).id, it, preset.category)
+    }
+    val validTime = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
+    val originalPrice = rememberSaveable { preset?.cents ?: 0L }
+    Panel(name, dismiss) {
+        if (preset != null) {
+            Line("Category", position.catalog.category(preset.category)?.name ?: "General")
+            if (preset.note.isNotBlank()) Text(preset.note)
+            Line("Usual price", money(preset.cents))
+            if (originalPrice != preset.cents) Hint("The usual price changed. Check the amount for this purchase.")
+        } else if (reserve?.reserve?.preset != null) {
+            Hint("This preset was removed. The money is still yours to spend or release.")
+        }
+        if (reserve != null) {
+            Line("Set aside", money(reserve.reserve.cents))
+            if (preset != null) Hint(usesLabel(requireNotNull(reserve.uses), requireNotNull(reserve.extra)))
+        }
+        PriceField("Amount this time", raw) { raw = it }
+        if (reserve != null && preset == null) {
+            TextButton({ raw = reserve.reserve.cents.decimal() }) { Text("Use all") }
+        }
+        TextButton({ choosingTime = true }, Modifier.fillMaxWidth()) { Text("Set time · " + timeLabel(at)) }
+        when {
+            position.cashDay == null -> {
+                Text("Start a daily budget before using Quick Add.")
+                if (start != null) Primary("Start budget", click = start)
+            }
+            !validTime -> Text("Choose a time in this budget day. For earlier days use History.",
+                color = MaterialTheme.colorScheme.error)
+            quote != null -> {
+                val covered = quote.purchase.reservedCents
+                if (reserve != null) Line("Left set aside", money(reserve.reserve.cents - covered))
+                Line("From available cash", money(cents - covered))
+                if (quote.after < 0) Text("Short by " + money(-quote.after), color = MaterialTheme.colorScheme.error)
+                else {
+                    MoneyTotal("Available after", quote.after)
+                    if (quote.confirm) Hint("Use ${money(cents - covered)} of available money to cover the difference?")
+                    Primary(if (quote.confirm) "Confirm and use free cash" else "Record " + money(cents), !busy) {
+                        onBuy(QuickExpense(name, preset, quote, at, confirmed = quote.confirm))
+                    }
+                }
+            }
+            raw.isNotBlank() -> Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
+        }
+        if (manage != null) TextButton(manage) { Text("Manage preset") }
+    }
+    if (choosingTime) {
+        val now = System.currentTimeMillis()
+        TimePanel(at ?: now, now, { choosingTime = false }) { at = it; choosingTime = false }
+    }
+}

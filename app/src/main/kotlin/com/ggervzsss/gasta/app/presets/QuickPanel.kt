@@ -25,85 +25,161 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.ledger.Catalog
-import com.ggervzsss.gasta.ledger.Position
-import com.ggervzsss.gasta.ledger.Preset
-import com.ggervzsss.gasta.ledger.money
-import com.ggervzsss.gasta.ledger.quote
+import com.ggervzsss.gasta.app.design.LocalGastaColors
+import com.ggervzsss.gasta.app.Panel
+import com.ggervzsss.gasta.app.Primary
+import com.ggervzsss.gasta.app.entry.TimePanel
+import com.ggervzsss.gasta.ledger.*
+
+private data class QuickItem(val preset: Preset?, val held: SetAsideItem?, val slot: Int?) {
+    val name get() = held?.name ?: requireNotNull(preset).name
+    val key get() = held?.let { "reserve-${it.id}" } ?: "preset-${requireNotNull(preset).id}"
+}
 
 @Composable
 fun QuickPanel(
     position: Position,
-    onBuy: (Preset, Long, Boolean) -> Unit,
-    onManage: (Int?,String?) -> Unit,
+    onBuy: (QuickExpense) -> Unit,
+    onManage: (Int?, String?) -> Unit,
+    onSetup: () -> Unit,
+    onReserves: () -> Unit,
+    busy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val catalog = position.catalog
     var query by rememberSaveable { mutableStateOf("") }
+    var editFirst by rememberSaveable { mutableStateOf(false) }
     var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
-    val matches = remember(catalog, query) { catalog.search(query) }
-    val inspect: (Preset) -> Unit = { inspecting = it.id }
-    val buy: (Preset) -> Unit = {
-        val preview = position.quote(it.id, it.cents, it.category)
-        if (position.cashDay == null || preview.confirm || preview.after < 0) inspect(it)
-        else onBuy(it, it.cents, false)
+    var at by rememberSaveable { mutableStateOf<Long?>(null) }
+    var choosingTime by rememberSaveable { mutableStateOf(false) }
+    val saved = remember(position) {
+        position.setAsideItems().filter { it.reserve.cents > 0 }.map {
+            QuickItem(it.preset, it, null)
+        }
     }
-    val pins = catalog.pins
-    val gridState = rememberLazyListState()
-    val searchState = rememberLazyListState()
-    LaunchedEffect(query) { if (query.isNotBlank()) searchState.scrollToItem(0) }
+    val hiddenPins = remember(saved) { saved.mapNotNull { it.preset?.id }.toSet() }
+    val shown = remember(catalog, saved, query) {
+        val search = catalog.search(query).map { it.id }.toSet()
+        val reserves = saved.filter { it.name.contains(query.trim(), true) || it.preset?.id in search }
+        val rest = if (query.isBlank()) catalog.pins.mapNotNull { id -> catalog.presets.find { it.id == id } }
+            else catalog.presets.filter { it.id in search }
+        val items = rest.filter { it.id !in hiddenPins }.map {
+            QuickItem(it, null, catalog.pins.indexOf(it.id).takeIf { slot -> slot >= 0 })
+        }
+        reserves to items
+    }
+    val validTime = at?.let { budgetDay(java.time.Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
+    fun inspect(item: QuickItem) { inspecting = item.key }
+    fun choose(item: QuickItem) {
+        if (busy) return
+        val p = item.preset
+        if (editFirst || p == null || position.cashDay == null || !validTime) return inspect(item)
+        val quote = position.quote(p.id, p.cents, p.category)
+        if (quote.confirm || quote.after < 0) inspect(item)
+        else onBuy(QuickExpense(item.name, p, quote, at))
+    }
+    val state = rememberLazyListState()
+    LaunchedEffect(query) { state.scrollToItem(0) }
+    LazyColumn(
+        modifier.imePadding().padding(horizontal = 18.dp), state = state,
+        contentPadding = PaddingValues(bottom = 20.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                if (position.cashDay == null) TextButton(onSetup, Modifier.weight(1f)) { Text("Start budget") }
+                else Column(Modifier.weight(1f)) {
+                    Hint("Available today")
+                    Text(money(position.available), style = MaterialTheme.typography.titleLarge,
+                        color = LocalGastaColors.current.amount)
+                }
+                TextButton({ choosingTime = true }) { Text(timeLabel(at)) }
+                TextButton({ editFirst = !editFirst }) { Text("Edit first") }
+                Switch(editFirst, { editFirst = it }, Modifier.semantics { contentDescription = "Edit first" })
+            }
+            SearchField(query, "Search presets and purposes") { query = it }
+        }
+        if (shown.first.isNotEmpty()) {
+            item {
+                SectionLink("Set aside", money(position.reserved) + "  ›", onReserves)
+            }
+            val visible = if (query.isBlank()) shown.first.take(3) else shown.first
+            items(visible.chunked(3), key = { it.first().key }) { row ->
+                QuickRow(row, ::choose, ::inspect)
+            }
+            if (visible.size < shown.first.size) item {
+                TextButton(onReserves, Modifier.fillMaxWidth()) { Text("See all ${shown.first.size} purposes") }
+            }
+        } else if (query.isBlank() && position.cashDay != null) item {
+            SectionLink("Set aside", "Add money  ›", onReserves)
+        }
+        item {
+            SectionLink(if (query.isBlank()) "Pinned presets" else "Results", "Browse  ›") { onManage(null, null) }
+        }
+        items(shown.second.chunked(3), key = { it.first().key }) { row ->
+            QuickRow(row, ::choose, ::inspect)
+        }
+        if (query.isBlank() && null in catalog.pins) {
+            item {
+                val gap = catalog.pins.indexOf(null)
+                TextButton({ onManage(gap, null) }, Modifier.semantics { contentDescription = "Position ${gap + 1}" }) {
+                    Text("+ Pin preset")
+                }
+            }
+        }
+        if (query.isNotBlank() && shown.first.isEmpty() && shown.second.isEmpty()) item {
+            Hint("No matches. Try another name, category or note.")
+        }
+    }
+    val selected = (shown.first + shown.second).find { it.key == inspecting }
+    if (selected != null) key(selected.key) {
+        val preset = selected.preset
+        QuickDetails(position, preset, selected.held, { inspecting = null }, {
+            inspecting = null
+            onBuy(it)
+        }, at, busy,
+            manage = preset?.let { { inspecting = null; onManage(null, it.id) } },
+            start = { inspecting = null; onSetup() })
+    } else if (inspecting != null) {
+        Panel("Preset changed", { inspecting = null }) {
+            Text("This item is no longer available. Review the current list.")
+            Primary("Done") { inspecting = null }
+        }
+    }
+    if (choosingTime) {
+        val now = System.currentTimeMillis()
+        TimePanel(at ?: now, now, { choosingTime = false }) { at = it; choosingTime = false }
+    }
+}
 
-    Column(modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(10.dp))
-        SearchField(query, if (catalog.presets.isEmpty()) "Search presets" else "Search all ${catalog.presets.size} presets") { query = it }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                if (query.isBlank()) "Pinned · ${pins.count { it != null }}/12" else "Results · ${matches.size}",
-                style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f),
-            )
-            Text(
-                if (position.cashDay == null) "No cash budget" else "${position.available.price()} available",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1.25f, fill = false),
-            )
-            TextButton({ onManage(null,null) }) { Text("Manage") }
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f), state = if (query.isBlank()) gridState else searchState,
-            verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(bottom = 12.dp),
-        ) {
-            if (query.isBlank()) {
-                if (catalog.presets.isEmpty()) item {
-                    Hint("Create a preset for a regular expense, then pin it to any position.")
-                }
-                item {
-                    PinGrid(
-                        catalog = catalog, pins = pins, inspect = inspect,
-                        onSlot = { slot, item -> if (item == null) onManage(slot,null) else buy(item) },
-                    )
-                }
-            } else {
-                if (matches.isEmpty()) item { Hint("No matching presets. Try a category or a word in the note.") }
-                items(matches, key = { it.id }) {
-                    PresetRow(it, catalog, onClick = { buy(it) }, onInspect = { inspect(it) })
+@Composable
+private fun SectionLink(title: String, action: String, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(click) { Text(action) }
+    }
+}
+
+@Composable
+private fun QuickRow(row: List<QuickItem>, buy: (QuickItem) -> Unit, inspect: (QuickItem) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+        row.forEach { item ->
+            Column(Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.small)
+                .presetClicks({ buy(item) }, { inspect(item) })
+                .semantics { item.slot?.let { contentDescription = "Position ${it + 1}" } }
+                .padding(horizontal = 3.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Illustration(catalogIcon(item.preset?.icon), 39.dp)
+                Text(item.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                Text(item.preset?.let { money(it.cents) + if (item.held != null) " each" else "" } ?: "Enter amount",
+                    textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+                item.held?.let {
+                    Text(money(it.reserve.cents) + " left", color = LocalGastaColors.current.amount,
+                        textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            if (matches.isNotEmpty()) item {
-                Hint("Tap to record · Hold for details", Modifier.padding(vertical = 6.dp))
-            }
         }
+        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
     }
-    catalog.presets.firstOrNull { it.id == inspecting }?.let { preset ->
-        PresetDetails(
-            position = position, preset = preset, dismiss = { inspecting = null },
-            onBuy = { item, cents, confirm -> inspecting = null; onBuy(item, cents, confirm) },
-            manage = { inspecting = null; onManage(null,preset.id) },
-        )
-    }
+    HorizontalDivider(color = LocalGastaColors.current.hairline)
 }
 
 private fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): Modifier =

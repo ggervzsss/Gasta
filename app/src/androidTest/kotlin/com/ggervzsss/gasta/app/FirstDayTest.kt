@@ -25,7 +25,9 @@ class FirstDayTest {
 
     private fun tap(value: String) {
         visible(value)
-        ui.onNode(hasText(value) and hasClickAction()).performClick()
+        val target = ui.onAllNodes(hasText(value) and hasClickAction()).onLast()
+        if (value in setOf("Review changes", "Confirm", "Set aside ₱100.00", "Release ₱100.00")) target.performScrollTo()
+        target.performClick()
     }
 
     private fun field(position: Int, value: String) {
@@ -58,9 +60,13 @@ class FirstDayTest {
         visible("₱500.00")
         action("Budget Options")
         tap("Set aside")
+        tap("Choose a purpose")
+        tap("Custom purpose")
         field(0, "Lunch")
         field(1, "100")
-        ui.onNode(hasText("Set aside") and hasClickAction()).performClick()
+        tap("Set aside ₱100.00")
+        visible("Lunch")
+        action("Back")
         visible("₱400.00")
         action("Manual Expense")
         tap("5")
@@ -77,8 +83,13 @@ class FirstDayTest {
         tap("Confirm")
         visible("₱320.00")
         action("Budget Options")
+        tap("Set aside")
         tap("Lunch")
+        tap("Release")
         tap("Release all")
+        tap("Release ₱100.00")
+        visible("Nothing set aside")
+        action("Back")
         visible("₱420.00")
         ui.activityRule.scenario.recreate()
         visible("₱420.00")
