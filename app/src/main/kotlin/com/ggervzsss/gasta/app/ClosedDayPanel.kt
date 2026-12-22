@@ -125,7 +125,7 @@ private fun AllocationPanel(
 }
 
 @Composable
-fun ChangedBalances(home: Dashboard, result: Commit) {
+fun ChangedBalances(home: Dashboard, result: Commit, debtLabels: Map<String, String> = emptyMap()) {
     val before = home.position
     val after = result.cursor.position.on(home.today)
     Line("Available cash", money(before.available) + " → " + money(after.available))
@@ -136,7 +136,11 @@ fun ChangedBalances(home: Dashboard, result: Commit) {
     (before.debts.keys + after.debts.keys).forEach { key ->
         val from = before.debts[key]
         val to = after.debts[key]
-        if (from != to) Line((to ?: from)!!.person, money(from?.due ?: 0) + " → " + money(to?.due ?: 0))
+        if (from != to) {
+            val debt = requireNotNull(to ?: from)
+            val label = debtLabels[key] ?: if (debt.direction == Direction.IOwe) "You owe ${debt.person}" else "${debt.person} owes you"
+            Line(label, money(from?.due ?: 0) + " → " + money(to?.due ?: 0))
+        }
     }
     result.changed.forEach { row ->
         val a = row.entry.action as? Claim ?: return@forEach

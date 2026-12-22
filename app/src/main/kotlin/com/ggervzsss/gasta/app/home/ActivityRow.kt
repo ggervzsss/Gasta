@@ -153,17 +153,7 @@ internal fun Posted.activityTitle(position: Position, account: String?): String 
     }
 }
 
-@Composable
-fun ActivityRow(
-    row: Posted, position: Position, masked: Boolean, account: String? = null, onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val title = row.activityTitle(position, account)
-    val caption = remember(row, position) { row.caption(position) }
-    val amount = if (masked) null else row.activityAmount(account)
-    val amountText = if (masked) HIDDEN else amount?.text()
-    val palette = LocalGastaColors.current
-    val icon = when (val action = row.entry.action) {
+internal fun Posted.activityArt(position: Position) = when (val action = entry.action) {
         is Purchase -> {
             val category = action.categorySnapshot ?: position.catalog.category(action.category)
             val preset = position.catalog.presets.firstOrNull { it.id == action.preset }
@@ -180,6 +170,18 @@ fun ActivityRow(
         is Repay, is Move, is Loan, is Settlement -> R.drawable.art_transfer
         else -> R.drawable.art_wallet
     }
+
+@Composable
+fun ActivityRow(
+    row: Posted, position: Position, masked: Boolean, account: String? = null, onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val title = row.activityTitle(position, account)
+    val caption = remember(row, position) { row.caption(position) }
+    val amount = if (masked) null else row.activityAmount(account)
+    val amountText = if (masked) HIDDEN else amount?.text()
+    val palette = LocalGastaColors.current
+    val icon = row.activityArt(position)
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -1,16 +1,11 @@
 package com.ggervzsss.gasta.app
 
-import androidx.activity.compose.BackHandler
+import com.ggervzsss.gasta.app.receipts.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
 
@@ -35,39 +30,38 @@ private fun Purchase.plan(): Plan {
 @Composable
 fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
     dismiss: () -> Unit, reveal: () -> Unit,
+) = ReceiptContent(model, home, id, masked, busy, dismiss, reveal, emptySet())
+
+@Composable
+private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
+    dismiss: () -> Unit, reveal: () -> Unit, ancestors: Set<String>,
 ) {
     var inspect by rememberSaveable(id) { mutableStateOf<String?>(null) }
     inspect?.let { next ->
-        key(next) { ReceiptPanel(model, home, next, masked, busy, { inspect = null }, reveal) }
+        key(next) { ReceiptContent(model, home, next, masked, busy, { inspect = null }, reveal, ancestors + id) }
         return
     }
-    var row by remember(id) { mutableStateOf<Posted?>(null) }
-    var mode by rememberSaveable(id) { mutableStateOf("") }
     val p = home.position
-    var missing by remember(id) { mutableStateOf(false) }
-    LedgerRead(home.cursor.revision, id) {
-        row = model.store.detail(id)
-        missing = row == null
+    var mode by rememberSaveable(id) { mutableStateOf("") }
+    var data by remember(home.cursor.revision, id, masked) { mutableStateOf<ReceiptDetails?>(null) }
+    var missing by remember(home.cursor.revision, id, masked) { mutableStateOf(false) }
+    LedgerRead(home.cursor.revision, id, masked) {
+        data = model.store.receiptDetails(id, p, masked)
+        missing = data == null
     }
-    val item = row
-    if (item == null) {
+    val details = data
+    if (details == null) {
         Panel(if (missing) "Entry unavailable" else "Transaction", dismiss) {
             if (missing) Text("Review Changes in History for earlier versions.")
             else LoadingStatus("Opening receipt")
         }
         return
     }
+    val item = details.item
+    val related = details.related
     val entry = item.entry
     val a = entry.action
     val purchase = a as? Purchase
-    var related by remember(id) { mutableStateOf<List<Posted>>(emptyList()) }
-    LedgerRead(home.cursor.revision,id,masked) {
-        if (masked) return@LedgerRead
-        val debts = p.debts.filterValues { it.origin == id }.keys
-        related = (debts + id).flatMap { model.store.dependents(it) }
-            .filter { it.entry.action is Repay || it.entry.action is Refund || it.entry.action is CloseDebt || it.entry.action is Settlement }
-            .distinctBy { it.entry.id }.sortedByDescending { it.entry.at }
-    }
     val title = item.title(p)
     val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
     var preview by remember { mutableStateOf<Command?>(null) }
@@ -88,14 +82,16 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
     @Composable fun confirmation() {
         if (preview == null || outcome == null) return
         val command = preview!!
-        Panel(command.reason, { preview = null; if (mode == "Remove") mode = "" }) {
+        Panel(command.reason, { preview = null }) {
             Text(title)
             Text(zone)
             command.replace.find { it.id == entry.id && it.at != entry.at }?.let { replacement ->
                 Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
                 Line("Revised budget day", replacement.day)
             }
-            ChangedBalances(home, outcome!!)
+            val refund = command.add.firstOrNull { it.action is Refund }
+            val labels = if (purchase != null && refund != null) purchase.refundLabels(refund) else emptyMap()
+            ChangedBalances(home, outcome!!, labels)
             command.add.mapNotNull { it.action as? Refund }.forEach {
                 Line("Received",money(it.cents))
                 Line("Your refund",money(it.mine))
@@ -103,14 +99,15 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
             }
             if (purchase != null && mode != "Refund")
                 Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
-            if (mode == "Remove") Text("This removes the entry from totals and keeps its correction history. No real money moves.")
+            if (command.remove.isNotEmpty()) Text("This removes the entry from totals and keeps its correction history. No real money moves.")
             Primary("Confirm", !busy) { model.submit(command, dismiss) }
-            TextButton({ preview = null; if (mode == "Remove") mode = "" }) { Text("Go back") }
+            TextButton({ preview = null }) { Text("Go back") }
         }
     }
-    val close = { if (mode.isEmpty()) dismiss() else mode = "" }
-    Panel(mode.ifEmpty { title }, close) {
-        Text(zone + " · " + entry.zone)
+    val close = { if (mode.isEmpty() || masked) dismiss() else mode = "" }
+    Panel(mode.ifEmpty { "Transaction details" }, close) {
+        if (mode.isEmpty()) ReceiptHeader(item, p, zone, masked)
+        else Text(zone + " · " + entry.zone)
         Line("Budget day", entry.day)
         if (masked) {
             Text("Amounts hidden")
@@ -163,79 +160,28 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
                 }
             }
             "Refund" -> if (purchase != null) {
-                var amount by rememberSaveable { mutableStateOf("") }
-                var destination by rememberSaveable { mutableStateOf<String?>(null) }
-                val cents = amount.cents() ?: 0
-                val shares = purchase.advanced + purchase.contributions
-                val others = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
-                var allocation by rememberSaveable { mutableStateOf(if (shares.isEmpty()) "My share" else "") }
-                var recipient by rememberSaveable { mutableStateOf<String?>(null) }
-                Input("Received (₱)", amount, {
-                    amount = it
-                    if (allocation == "Someone else’s share") recipient?.let { id -> others[id] = it }
-                }, true)
-                if (shares.isNotEmpty()) {
-                    Text("Whose part of the purchase was refunded?")
-                    listOf("My share","Someone else’s share","Split refund").forEach { label ->
-                        Choice(label,selected = allocation == label) {
-                            if (allocation != label) {
-                                allocation = label
-                                others.clear()
-                                recipient = null
-                            }
-                        }
-                    }
-                    if (allocation == "Someone else’s share") {
-                        shares.forEach { person ->
-                            Choice(person.person,money(person.cents),recipient == person.id) {
-                                recipient = person.id
-                                others.clear()
-                                others[person.id] = amount
-                            }
-                        }
-                    }
-                    if (allocation == "Split refund") {
-                        Text("Enter other people’s portions. The remainder is yours.")
-                        TextButton({
-                            val parts = proportional(cents, listOf(purchase.personal) + shares.map { it.cents })
-                            shares.forEachIndexed { i, person -> others[person.id] = parts[i + 1].decimal() }
-                        },enabled = cents > 0 && cents <= purchase.cents) { Text("Split proportionally") }
-                        shares.forEach { person ->
-                            Input(person.person, others[person.id].orEmpty(), { others[person.id] = it }, true)
-                        }
-                    }
+                val plan = remember(details, p) {
+                    p.refundPlan(id, purchase, related.mapNotNull { it.entry.action as? Refund })
                 }
-                val amounts = others.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1L }
-                val mine = runCatching { Math.subtractExact(cents, amounts.values.total()) }.getOrNull()
-                if (mine != null) Line("My refund", money(mine))
-                Text("Received in")
-                BalancePicker(p, destination, { destination = it })
-                val assigned = allocation.isNotEmpty() && (allocation != "Someone else’s share" || (recipient != null && mine == 0L))
-                Primary("Review refund", assigned && destination != null && cents > 0 && mine != null && mine >= 0 && amounts.values.none { it < 0 }) {
-                    val refund = Refund(id, destination!!, cents, mine!!, amounts.filterValues { it > 0 })
+                RefundFields(plan, p, busy) { refund ->
                     review(home.command(add = listOf(model.entry(refund)), reason = "Record refund"))
                 }
             }
             else -> {
-                if (purchase != null) {
-                    Line("Receipt", money(purchase.cents))
-                    Line("My share", money(purchase.personal))
-                    Line("Category", purchase.categorySnapshot?.name ?: p.catalog.category(purchase.category)?.name ?: "General")
-                    purchase.borrowed.forEach { Line("Borrowed from " + it.person, money(it.cents)) }
-                    purchase.contributions.forEach { Line(it.person + " contributed", money(it.cents)) }
-                    purchase.advanced.forEach { Line("Advanced to " + it.person, money(it.cents)) }
-                    (purchase.borrowed + purchase.advanced).forEach { person ->
-                        p.debts[person.id]?.let { debt ->
-                            Line("Outstanding · " + person.person,money(debt.due))
-                        }
-                    }
-                    val refunds = related.mapNotNull { it.entry.action as? Refund }
-                    if (refunds.isNotEmpty()) Line("Refunded so far",money(refunds.map { it.cents }.total()))
+                details.available?.let {
+                    Line("Available before", money(it.before))
+                    Line("Available after", money(it.after))
                 }
+                if (purchase != null) PurchaseDetails(purchase, p, related)
                 when (a) {
                     is Refund -> {
                         Line("Your refund",money(a.mine))
                         Line("Other participants",money(a.others.values.total()))
+                        details.source?.let { source ->
+                            Choice("Original receipt", source.title(p)) {
+                                if (source.entry.id in ancestors) dismiss() else inspect = source.entry.id
+                            }
+                        }
                     }
                     is Repay -> {
                         p.debts[a.loan]?.let { Text(it.person) }
@@ -252,27 +198,34 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
                     is Claim -> Line("From budget day",a.fromDay)
                     else -> Unit
                 }
-                item.effect.changes.forEach { (key, value) -> Line(p.label(key), money(value)) }
-                if (entry.note.isNotBlank() && title != entry.note) Text(entry.note)
-                if (purchase != null) {
-                    Choice("Edit expense") { mode = "Edit expense" }
-                    Choice("Record refund") { mode = "Refund" }
+                if (purchase == null) item.effect.changes.forEach { (key, value) ->
+                    if (key != CASH) Line(p.label(key), money(value))
                 }
+                if (entry.note.isNotBlank() && title != entry.note) Line("Note", entry.note)
+                if (a is External && a.kind in listOf(FlowKind.Increase, FlowKind.Decrease)) {
+                    Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
+                }
+                ReceiptActions(purchase != null, { mode = "Edit expense" }, { mode = "Refund" }, { mode = "Changes" })
                 if (related.isNotEmpty()) {
                     Text("Linked activity",style = MaterialTheme.typography.titleMedium)
                     Text("Review these entries before reversing their source.")
                     related.forEach { child ->
-                        Choice(child.title(p),child.entry.day) { inspect = child.entry.id }
+                        Choice(child.title(p),child.entry.day) {
+                            if (child.entry.id in ancestors) dismiss() else inspect = child.entry.id
+                        }
                     }
                 }
-                if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) Choice("Remove entry") {
-                    mode = "Remove"
-                    review(home.command(remove = listOf(id), reason = "Remove entry"))
+                if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
+                    TextButton({
+                        review(home.command(remove = listOf(id), reason = "Remove entry"))
+                    }, Modifier.fillMaxWidth(), enabled = !busy) {
+                        Text("Remove entry", color = MaterialTheme.colorScheme.error)
+                    }
                 }
-                TextButton({ mode = "Changes" }) { Text("Changes") }
             }
         }
     }
+    if (masked) return
     confirmation()
     reconciliation?.let {
         ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
