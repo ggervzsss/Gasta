@@ -55,20 +55,15 @@ internal fun Posting.refund(a: Refund): Effect {
         "A refund requires the original purchase."
     }
     val prior = links.dependents(a.receipt).mapNotNull { it.entry.action as? Refund }
-    require(a.cents > 0 && a.mine >= 0 && a.others.values.all { it > 0 })
-    require(Math.addExact(a.mine, a.others.values.total()) == a.cents) { "Assign the full refund." }
-    require(a.mine <= purchase.personal - prior.map { it.mine }.total()) { "Refund exceeds your remaining share." }
+    val plan = position.refundPlan(a.receipt, purchase, prior)
+    require(a.others.values.all { it > 0 } && plan.assign(a.cents, a.others) == a.mine) {
+        "Assign the full refund."
+    }
     a.others.forEach { (shareId, amount) ->
-        val share = requireNotNull((purchase.advanced + purchase.contributions).find { it.id == shareId }) {
-            "Choose an original participant."
-        }
-        require(amount <= share.cents - prior.mapNotNull { it.others[shareId] }.total()) {
-            "Refund exceeds this person's remaining share."
-        }
-        val due = if (share in purchase.advanced) position.debts.getValue(shareId).due else 0L
-        val applied = minOf(amount, due)
-        if (applied > 0) reduce(shareId, applied)
-        if (applied < amount) debt("${entry.id}/$shareId", share.person, amount - applied, Direction.IOwe)
+        val share = plan.shares.first { it.participant.id == shareId }
+        val owedBack = share.owedBack(amount)
+        if (amount > owedBack) reduce(shareId, amount - owedBack)
+        if (owedBack > 0) debt("${entry.id}/$shareId", share.participant.person, owedBack, Direction.IOwe)
     }
     change(a.destination, a.cents)
     return Effect(refund = a.mine)
