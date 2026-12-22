@@ -9,6 +9,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.ggervzsss.gasta.app.design.GastaField
+import com.ggervzsss.gasta.app.design.GastaSize
+import com.ggervzsss.gasta.app.design.LocalGastaColors
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.ledger.*
 
@@ -16,7 +25,7 @@ import com.ggervzsss.gasta.ledger.*
 fun Top(title: String, back: () -> Unit, action: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back) { Icon(painterResource(R.drawable.ic_back), "Back") }
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         action()
     }
 }
@@ -24,7 +33,7 @@ fun Top(title: String, back: () -> Unit, action: @Composable () -> Unit = {}) {
 @Composable
 fun Page(title: String, back: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = 16.dp)) {
+        Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             Top(title, back, action)
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
@@ -34,16 +43,45 @@ fun Page(title: String, back: () -> Unit, action: @Composable () -> Unit = {}, c
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Panel(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = dismiss) { Icon(painterResource(R.drawable.ic_close), "Close") }
+    GastaSheet(title, dismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
+        )
+    }
+}
+
+/** Keep the heading and dismiss action reachable while either a lazy list or a form scrolls. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    ModalBottomSheet(
+        onDismissRequest = dismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        shape = GastaSize.sheetShape,
+        dragHandle = null,
+        containerColor = colors.surfaceContainerLowest,
+        contentColor = colors.onSurface,
+        scrimColor = colors.scrim.copy(alpha = if (LocalGastaColors.current.dark) 0.47f else 0.32f),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().imePadding().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                TextButton(onClick = dismiss, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
+                }
             }
             content()
         }
@@ -69,30 +107,34 @@ fun Line(label: String, value: String) {
 @Composable
 fun Choice(label: String, detail: String = "", selected: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        color = if (selected) colors.primaryContainer else colors.surfaceContainer) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(onClick, Modifier.fillMaxWidth().semantics { if (selected) this.selected = true },
+        shape = MaterialTheme.shapes.small,
+        color = if (selected) colors.surfaceContainer else Color.Transparent, contentColor = colors.onSurface) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.titleMedium)
-                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium)
+                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            if (selected) Text("✓", fontWeight = FontWeight.Bold)
-            else Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp))
+            Icon(painterResource(if (selected) R.drawable.ic_check else R.drawable.ic_chevron),
+                null, Modifier.size(GastaSize.inlineIcon), tint = colors.primary)
         }
     }
 }
 
 @Composable
 fun Input(label: String, text: String, change: (String) -> Unit, amount: Boolean = false) {
-    OutlinedTextField(text, change, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
-        shape = MaterialTheme.shapes.medium, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-            keyboardType = if (amount) androidx.compose.ui.text.input.KeyboardType.Decimal else androidx.compose.ui.text.input.KeyboardType.Text))
+    GastaField(label, text, change, decimal = amount)
 }
 
 @Composable
 fun Primary(label: String, enabled: Boolean = true, click: () -> Unit) {
-    Button(onClick = click, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
+    Button(
+        onClick = click, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = GastaSize.actionHeight),
+        shape = GastaSize.actionShape,
+        colors = ButtonDefaults.buttonColors(containerColor = LocalGastaColors.current.button, contentColor = Color.White),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

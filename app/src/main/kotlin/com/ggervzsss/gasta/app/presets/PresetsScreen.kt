@@ -29,7 +29,7 @@ internal fun PresetDetails(
     onBuy: (Preset, Long, Boolean) -> Unit, manage: () -> Unit,
 ) {
     var raw by rememberSaveable { mutableStateOf(preset.cents.decimal()) }
-    CatalogSheet(preset.name, dismiss) {
+    GastaSheet(preset.name, dismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Hint(listOfNotNull(position.catalog.category(preset.category)?.name, preset.note.ifBlank { null }).joinToString(" · "))
             Line("Usual price", money(preset.cents))
@@ -43,7 +43,7 @@ internal fun PresetDetails(
                 Line("From available cash", money(cents - reserved))
                 if (quote.after < 0) Text("Short by " + money(-quote.after), color = MaterialTheme.colorScheme.error)
                 else Line("Available after", money(quote.after))
-                MainButton(if (quote.confirm) "Confirm and use free cash" else "Record " + money(cents), quote.after >= 0) {
+                Primary(if (quote.confirm) "Confirm and use free cash" else "Record " + money(cents), quote.after >= 0) {
                     onBuy(preset, cents, quote.confirm)
                 }
             }
@@ -142,7 +142,7 @@ fun PresetsScreen(
                     }
                 }
             }
-            if (tab == "Pinned") MainButton("Save pins", dirty && !busy) { onSave(catalog.copy(pins = pins)) { chosen = null; if (initialSlot != null) onBack() } }
+            if (tab == "Pinned") Primary("Save pins", dirty && !busy) { onSave(catalog.copy(pins = pins)) { chosen = null; if (initialSlot != null) onBack() } }
         }
     }
     leaving?.let { go ->
@@ -197,7 +197,7 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
             TextButton({ order-- }, enabled = order > 0) { Text("Up") }
             TextButton({ order++ }, enabled = order < others.size) { Text("Down") }
         }
-        MainButton("Save preset", !busy && name.isNotBlank() && cents != null) {
+        Primary("Save preset", !busy && name.isNotBlank() && cents != null) {
             val p = Preset(id, name.trim(), cents!!, category, note.trim(), icon)
             save(catalog.copy(presets = others.toMutableList().apply { add(order.coerceIn(0, size), p) },
                 pins = cleared.mapIndexed { i, value -> if (i == pin) id else value }))

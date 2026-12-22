@@ -1,7 +1,8 @@
 package com.ggervzsss.gasta.app.design
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +41,8 @@ fun HomeControls(
 ) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            modifier = Modifier.widthIn(max = 233.dp).fillMaxWidth().height(76.dp),
+            modifier = Modifier.widthIn(max = 226.dp).fillMaxWidth().height(66.dp)
+                .dockGlass(LocalGastaColors.current.dark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -69,23 +71,23 @@ private fun FloatingControl(
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 850f),
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = tween(GastaMotion.Press),
         label = "Home control press",
     )
     Surface(
         onClick = onClick,
         interactionSource = interactions,
         modifier = modifier
-            .size(width = if (primary) 74.dp else 50.dp, height = if (primary) 62.dp else 50.dp)
+            .size(width = if (primary) 54.dp else GastaSize.touch, height = if (primary) 54.dp else GastaSize.touch)
             .semantics { role = Role.Button }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             },
-        shape = if (primary) MaterialTheme.shapes.large else CircleShape,
-        color = if (primary) scheme.primaryContainer else scheme.secondaryContainer,
-        contentColor = if (primary) scheme.onPrimaryContainer else scheme.onSecondaryContainer,
+        shape = CircleShape,
+        color = if (primary) LocalGastaColors.current.button else androidx.compose.ui.graphics.Color.Transparent,
+        contentColor = if (primary) androidx.compose.ui.graphics.Color.White else scheme.onSurface,
         shadowElevation = if (primary) 4.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {

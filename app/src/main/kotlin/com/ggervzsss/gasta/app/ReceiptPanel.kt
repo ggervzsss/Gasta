@@ -14,6 +14,7 @@ import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
 
+import com.ggervzsss.gasta.app.design.LoadingStatus
 import com.ggervzsss.gasta.app.home.title
 import com.ggervzsss.gasta.app.entry.Plan
 import com.ggervzsss.gasta.app.entry.PlanPanel
@@ -48,7 +49,10 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
     }
     val item = row
     if (item == null) {
-        if (missing) Panel("Entry unavailable",dismiss) { Text("Review Changes in History for earlier versions.") }
+        Panel(if (missing) "Entry unavailable" else "Transaction", dismiss) {
+            if (missing) Text("Review Changes in History for earlier versions.")
+            else LoadingStatus("Opening receipt")
+        }
         return
     }
     val entry = item.entry

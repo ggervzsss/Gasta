@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.design.GastaTheme
+import com.ggervzsss.gasta.app.design.LoadingStatus
+import com.ggervzsss.gasta.app.design.StatusMessage
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -77,8 +79,10 @@ class MainActivity : ComponentActivity() {
                     }
                     if (snapshot == null || style == null) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            if (message == null) CircularProgressIndicator()
-                            else Button(onClick = model::resume) { Text("Try again") }
+                            if (message == null) LoadingStatus("Opening Gasta")
+                            else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
+                                Primary("Try again") { model.errorMessage.value = null; model.resume() }
+                            }
                         }
                     } else key(snapshot.cursor.generation) {
                         GastaNavigation(model, snapshot, style, busy)
@@ -91,7 +95,7 @@ class MainActivity : ComponentActivity() {
                             confirmButton = { TextButton({ replacement = false }) { Text("Done") } },
                         )
                     }
-                    message?.let { text ->
+                    if (snapshot != null && style != null) message?.let { text ->
                         val dismiss = { model.errorMessage.value = null }
                         AlertDialog(onDismissRequest = dismiss, text = { Text(text) }, confirmButton = {
                             TextButton(onClick = dismiss) { Text("Close") }

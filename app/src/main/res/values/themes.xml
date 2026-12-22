@@ -1,5 +1,5 @@
 <resources>
-    <color name="gasta_window">#FAFCFF</color>
+    <color name="gasta_window">#F4F8FF</color>
 
     <style name="Theme.Gasta" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/gasta_window</item>

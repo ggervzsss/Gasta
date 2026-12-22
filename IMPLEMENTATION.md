@@ -12,7 +12,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | Phase | Reference folders and scope | Functional coverage | Audit IDs |
 |---|---|---|---|
 | 0 · design baseline | All 14 final folders and Quick-Add/02-row | P01–16 baseline | 01 design approved, implementation open |
-| 1 · pending | Illustrations and First-Launch artwork, typography, controls, surfaces and motion | Shared UI | 20 foundation |
+| 1 · build passed, device checks open | Illustrations and First-Launch artwork, typography, controls, surfaces and motion | Shared UI | 20 foundation |
 | 2 · pending | First-Launch, Home and App-Menu, identity, privacy and routes | P01, P15 | 18 |
 | 3 · pending | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
 | 4 · pending | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
@@ -58,3 +58,9 @@ Phase 0 reference fingerprints (SHA-256)
 
 - Combined PDF `9d11c642010c24e8ad386ddf139f2f86a122000cc1d3b922be0623e0d91ee686`
 - Offline package `8638f4816c0deb220f4b863931b10cc940ac69c630e263f83ae27c0f7890fed6`
+
+## Native foundation
+
+- Phase 0 committed as `8d46efe`. Phase 1 artwork and catalog integration committed as `ed48f7b`. The 57 catalog images and five bird and wallet variants are Android vector resources. The per-theme cache resolves app appearance independently of device appearance.
+- Phase 1 shared controls unify primary buttons, amount fields and sheet presentation. Sheets retain the heading above independently scrollable content. Transaction rows distinguish signed outflows from neutral record-only amounts. The dock uses cached light and edge gradients as a lightweight glass treatment.
+- Debug app and instrumentation APK assembly and the three unit test tasks succeeded. Compose warns about the controlled BasicTextField overload. Verify the replacement against decimal editing and caller-driven resets. Two instrumentation launches timed out before executing on the busy API 36 Google image. Repeat on a clean AOSP image and keep connected checks open until verified.

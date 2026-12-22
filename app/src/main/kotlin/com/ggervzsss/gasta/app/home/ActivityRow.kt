@@ -8,22 +8,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.Illustration
+import com.ggervzsss.gasta.app.design.LocalGastaColors
+import com.ggervzsss.gasta.app.design.catalogArt
 import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Claim
 import com.ggervzsss.gasta.ledger.CloseDebt
@@ -163,35 +162,47 @@ fun ActivityRow(
     val caption = remember(row, position) { row.caption(position) }
     val amount = if (masked) null else row.activityAmount(account)
     val amountText = if (masked) HIDDEN else amount?.text()
-    val icon = when (row.entry.action) {
-        is Claim, is Move, is Start, is Repay -> R.drawable.ic_transfer
-        is Purchase, is Refund -> R.drawable.ic_receipt
-        else -> R.drawable.ic_wallet
+    val palette = LocalGastaColors.current
+    val icon = when (val action = row.entry.action) {
+        is Purchase -> {
+            val category = action.categorySnapshot ?: position.catalog.category(action.category)
+            val preset = position.catalog.presets.firstOrNull { it.id == action.preset }
+            catalogArt[preset?.icon] ?: catalogArt[category?.icon] ?: R.drawable.art_receipt
+        }
+        is Claim, is Start -> R.drawable.art_deposit
+        is Refund -> R.drawable.art_refund
+        is InterestCredit -> R.drawable.art_interest
+        is External -> when (action.kind) {
+            FlowKind.Deposit, FlowKind.Increase -> R.drawable.art_deposit
+            FlowKind.Interest -> R.drawable.art_interest
+            else -> R.drawable.art_withdraw
+        }
+        is Repay, is Move, is Loan, is Settlement -> R.drawable.art_transfer
+        else -> R.drawable.art_wallet
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .heightIn(min = 71.dp)
+            .padding(horizontal = 3.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        Surface(
-            color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer,
-            shape = MaterialTheme.shapes.small,
-        ) {
-            Icon(painterResource(icon), null, Modifier.padding(9.dp).size(20.dp))
-        }
+        Illustration(icon)
         BoxWithConstraints(Modifier.weight(1f)) {
-            val style = MaterialTheme.typography.titleSmall
+            val style = MaterialTheme.typography.titleMedium
             val measurer = rememberTextMeasurer()
             val stack = !amountText.isNullOrEmpty() && measurer.measure(
                 text = amountText, style = style, softWrap = false,
             ).size.width > constraints.maxWidth * 0.48f
-            val amountColor = if (amount?.incoming == true) scheme.primary else scheme.onSurface
+            val amountColor = when {
+                amount == null || !amount.signed -> scheme.onSurface
+                amount.incoming -> scheme.primary
+                amount.cents < 0 -> palette.debit
+                else -> scheme.onSurface
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

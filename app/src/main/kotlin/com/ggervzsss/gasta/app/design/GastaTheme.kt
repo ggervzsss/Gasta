@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ggervzsss.gasta.app.R
 
-private val Ink = Color(0xFF0B2840)
-private val Sky = Color(0xFF80CBFA)
-private val BrightSky = Color(0xFF97D7FF)
-private val Link = Color(0xFF075E92)
+private val Ink = Color(0xFF112746)
+private val Sky = Color(0xFFCBE4FF)
+private val BrightSky = Color(0xFF8CC4FF)
+private val Link = Color(0xFF0B5EC4)
 
 private val Day = lightColorScheme(
     primary = Link,
@@ -38,28 +38,28 @@ private val Day = lightColorScheme(
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFB3F4DD),
     onTertiaryContainer = Color(0xFF004334),
-    error = Color(0xFF993541),
+    error = Color(0xFFBA3041),
     onError = Color.White,
     errorContainer = Color(0xFFFFDADF),
     onErrorContainer = Color(0xFF730D26),
-    background = Color(0xFFFAFCFF),
-    onBackground = Color(0xFF122539),
-    surface = Color(0xFFFAFCFF),
-    onSurface = Color(0xFF122539),
-    surfaceVariant = Color(0xFFEAF0F6),
-    onSurfaceVariant = Color(0xFF51687B),
+    background = Color(0xFFF4F8FF),
+    onBackground = Color(0xFF112746),
+    surface = Color(0xFFF4F8FF),
+    onSurface = Color(0xFF112746),
+    surfaceVariant = Color(0xFFE6F0FD),
+    onSurfaceVariant = Color(0xFF516682),
     inverseSurface = Color(0xFF1B3042),
     inverseOnSurface = Color(0xFFEBF5FF),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF3F8FC),
-    surfaceContainer = Color(0xFFEAF4FC),
-    surfaceContainerHigh = Color(0xFFE4EEF6),
-    surfaceContainerHighest = Color(0xFFDFE9F1),
+    surfaceContainerLow = Color(0xFFF4F8FF),
+    surfaceContainer = Color(0xFFE6F0FD),
+    surfaceContainerHigh = Color(0xFFDEECFF),
+    surfaceContainerHighest = Color(0xFFD6E7FC),
     surfaceBright = Color.White,
     surfaceDim = Color(0xFFD8E2EB),
     outline = Color(0xFF667D90),
-    outlineVariant = Color(0xFFCEDCE7),
-    scrim = Color(0xFF071D37),
+    outlineVariant = Color(0xFFD9E5F3),
+    scrim = Color(0xFF071D3A),
 )
 
 private val Night = darkColorScheme(
@@ -80,25 +80,45 @@ private val Night = darkColorScheme(
     onError = Color(0xFF51091A),
     errorContainer = Color(0xFF751F30),
     onErrorContainer = Color(0xFFFFDADF),
-    background = Color(0xFF0F161E),
-    onBackground = Color(0xFFE8F1FB),
-    surface = Color(0xFF0F161E),
-    onSurface = Color(0xFFE8F1FB),
-    surfaceVariant = Color(0xFF223242),
-    onSurfaceVariant = Color(0xFFAEBED0),
-    inverseSurface = Color(0xFFE8F1FB),
-    inverseOnSurface = Color(0xFF122539),
-    surfaceContainerLowest = Color(0xFF0B1219),
-    surfaceContainerLow = Color(0xFF152230),
-    surfaceContainer = Color(0xFF192937),
-    surfaceContainerHigh = Color(0xFF223242),
-    surfaceContainerHighest = Color(0xFF293644),
+    background = Color(0xFF0C182A),
+    onBackground = Color(0xFFF2F7FF),
+    surface = Color(0xFF0C182A),
+    onSurface = Color(0xFFF2F7FF),
+    surfaceVariant = Color(0xFF203958),
+    onSurfaceVariant = Color(0xFFA8BED9),
+    inverseSurface = Color(0xFFF2F7FF),
+    inverseOnSurface = Color(0xFF112746),
+    surfaceContainerLowest = Color(0xFF152841),
+    surfaceContainerLow = Color(0xFF0E1E34),
+    surfaceContainer = Color(0xFF203958),
+    surfaceContainerHigh = Color(0xFF203958),
+    surfaceContainerHighest = Color(0xFF294765),
     surfaceBright = Color(0xFF344454),
-    surfaceDim = Color(0xFF0B1219),
+    surfaceDim = Color(0xFF152841),
     outline = Color(0xFF8DA2B6),
-    outlineVariant = Color(0xFF3D5062),
+    outlineVariant = Color(0xFF263E5C),
     scrim = Color(0xFF030912),
 )
+
+internal data class GastaColors(
+    val brand: Color,
+    val amount: Color,
+    val debit: Color,
+    val button: Color,
+    val field: Color,
+    val hairline: Color,
+    val dark: Boolean,
+)
+
+private val LightDetails = GastaColors(
+    Color(0xFF0A5ECB), Color(0xFF0B57B3), Color(0xFFC23B45), Color(0xFF0966D7),
+    Color(0xFFF4F8FF), Color(0xFFD9E5F3), dark = false,
+)
+private val DarkDetails = GastaColors(
+    Color(0xFF8BC7FF), Color(0xFF8CC4FF), Color(0xFFFF929B), Color(0xFF126BD5),
+    Color(0xFF0E1E34), Color(0xFF1F3551), dark = true,
+)
+internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }
 
 internal data class BudgetColors(
     val card: Color,
@@ -137,8 +157,13 @@ private fun typeScale(family: FontFamily) = Typography(
         lineHeight = 34.sp,
         letterSpacing = (-0.7).sp,
     ),
-    titleLarge = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, lineHeight = 26.sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp),
+    titleLarge = TextStyle(
+        fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 27.sp, letterSpacing = (-0.75).sp,
+    ),
+    bodyLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 21.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 12.5.sp, lineHeight = 18.sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = 15.5.sp, lineHeight = 22.sp, letterSpacing = (-0.25).sp),
     titleSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp),
     labelLarge = TextStyle(fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp),
@@ -158,6 +183,7 @@ private val Balanced = Shapes(
 fun GastaTheme(dark: Boolean, systemFont: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalBudgetColors provides if (dark) NightCard else DayCard,
+        LocalGastaColors provides if (dark) DarkDetails else LightDetails,
         LocalIllustrations provides rememberIllustrations(dark),
     ) {
         MaterialExpressiveTheme(

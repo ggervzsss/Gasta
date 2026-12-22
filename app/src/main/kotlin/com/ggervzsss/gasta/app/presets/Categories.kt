@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app.presets
 
+import com.ggervzsss.gasta.app.Primary
+import com.ggervzsss.gasta.app.GastaSheet
 import androidx.activity.compose.BackHandler
 import com.ggervzsss.gasta.app.Top
 import androidx.compose.foundation.clickable
@@ -50,7 +52,7 @@ fun CategoryPicker(
     }
     LaunchedEffect(query) { if (query.isNotBlank()) filtered.scrollToItem(0) }
 
-    CatalogSheet("Category", onDismiss) {
+    GastaSheet("Category", onDismiss) {
         SearchField(query, "Search categories") { query = it }
         LazyColumn(
             state = if (query.isBlank()) all else filtered,
@@ -178,7 +180,7 @@ internal fun CategoryEditor(
         if (duplicate) Text("Category already exists.", color = MaterialTheme.colorScheme.error)
         SymbolPicker(icon) { icon = it }
         if (original != null) Hint("Changes apply to future entries. Previous receipts keep their saved details.")
-        MainButton("Save category", !busy && dirty && name.isNotBlank() && !duplicate) {
+        Primary("Save category", !busy && dirty && name.isNotBlank() && !duplicate) {
             val item = Category(id, name.trim(), icon)
             val items = if (original == null) catalog.categories + item
                 else catalog.categories.map { if (it.id == id) item else it }
