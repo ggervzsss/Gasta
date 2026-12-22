@@ -122,9 +122,9 @@ fun BudgetActions(
         } else {
             val icons = width >= 303.dp
             Row(Modifier.fillMaxWidth()) {
-                BudgetAction(add, R.drawable.ic_plus, Modifier.weight(.85f), icons, true, onAdd)
+                BudgetAction(add, R.drawable.ic_plus, Modifier.weight(.85f), icons, true, onAdd, Alignment.Start)
                 BudgetAction(decrease, R.drawable.ic_minus, Modifier.weight(1.2f), icons, canDecrease, onDecrease)
-                BudgetAction(transfer, R.drawable.ic_transfer, Modifier.weight(1.08f), icons, canTransfer, onTransfer)
+                BudgetAction(transfer, R.drawable.ic_transfer, Modifier.weight(1.08f), icons, canTransfer, onTransfer, Alignment.End)
             }
         }
     }
@@ -138,6 +138,7 @@ private fun BudgetAction(
     showIcon: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
 ) {
     Surface(
         onClick = onClick, enabled = enabled,
@@ -147,7 +148,8 @@ private fun BudgetAction(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp, alignment),
         ) {
             if (showIcon) Icon(painterResource(icon), null, Modifier.size(GastaSize.inlineIcon))
             Text(title, style = MaterialTheme.typography.labelMedium, fontSize = 13.5.sp,

@@ -39,7 +39,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
 - [ ] 16 Preview historical category changes and enforce the receipt limit.
 - [ ] 17 Separate principal, interest, gifts, losses and net refunds in reports.
-- [ ] 18 Separate temporary reveal from permanent unmasking.
+- [x] 18 Separate temporary reveal from permanent unmasking.
 - [ ] 19 Preserve originating filters, position and receipt identity after a change.
 - [ ] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
 - [ ] 21 Exercise stale, interrupted and duplicate submissions, recovery and Undo.
@@ -70,3 +70,5 @@ Phase 0 reference fingerprints (SHA-256)
 - Shared controls committed as `4713d4f`. On the isolated API 34 AOSP image, IllustrationsTest, SharedComponentsTest and AccessibleHomeTest passed on the Phase 1 build (3/3). No physical device was attached.
 - Phase 2 launcher `28efd4c` and Home/navigation `8027116` build successfully. API 34 confirmed four passing tests (large text and menu, tap to skip, drawing day and night at four times, zero motion). ADB disconnected after the third dot. Android TestRunner recorded all four, zero failed and zero ignored. The earlier launch attempt during a concurrent build timed out before Compose attached. Check long press separately on a quiet emulator.
 - Flight uses native vectors and a shared animation clock. Source paths and timings come from First-Launch/05-final/artwork and Illustrations/bird-flight.js and bird-delivery.js. The logo, wallet and mascot use measured Home coordinates. Actual screenshots for steps, animations and both themes are still required.
+- The user switched all further device work to the wireless Infinix Note 12 (X670, API 33). The disposable emulator was shut down. On the Note 12, existing production, debug, debug test and rebuild packages must stay untouched. Build with `-PgastaDeviceFixture=true` and use `-e disposable GastaVerification` only on the separate `.verification` and `.verification.test` pair. Check the initial package list, verify the APK identity, avoid launcher entries and remove only this pair after testing. Normal debug and release IDs are unchanged.
+- Flight `583d2e4`, Home refinements `5bdd18c`, temporary visibility `5577fc6`, isolated device target `5ba92e9`. Nine tests passed on the X670 in 22.589 seconds, including temporary reveal followed by backgrounding, hiding again on return, retaining form state, sliding to Analytics and releasing outside. Three rendering and menu checks passed again after correcting the clipped dock and early caption reveal. Inspect the 14 native captures in `../Gasta-Design/Android-Verification/Note12/Phase2-Refined/` alongside PDF pages 3–8, 14 and 33. The frames are timed Compose test captures from synthetic ledger data, not a speed measurement.

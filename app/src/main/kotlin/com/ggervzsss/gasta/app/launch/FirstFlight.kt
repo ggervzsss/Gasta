@@ -13,6 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
@@ -34,16 +37,21 @@ import kotlin.math.min
 internal enum class Anchor { Logo, Mascot, Illustration, Account, Dock, Card, Activity, Settings }
 
 /** Coordinates come from the laid out Home, including insets, tablet gutters and larger type. */
-internal class Flight {
+internal class Flight(private val dock: GraphicsLayer? = null) {
     val clock = Animatable(0f)
     private val targets = mutableMapOf<Anchor, Rect>()
     fun target(key: Anchor) = targets[key]?.takeUnless { it.isEmpty }
 
     fun attach(modifier: Modifier, key: Anchor): Modifier {
         val measured = when (key) {
-            Anchor.Logo, Anchor.Mascot, Anchor.Illustration, Anchor.Account ->
+            Anchor.Logo, Anchor.Mascot, Anchor.Illustration, Anchor.Account, Anchor.Dock ->
                 modifier.onGloballyPositioned { targets[key] = it.boundsInRoot() }
             else -> modifier
+        }
+        // Draw the actual dock once, above the expanding circle and behind the
+        // falling wallet. Recording the small layer avoids clipping any buttons.
+        if (key == Anchor.Dock && dock != null) return measured.drawWithContent {
+            dock.record { this@drawWithContent.drawContent() }
         }
         if (key == Anchor.Account) return measured
         return measured.graphicsLayer {
@@ -52,18 +60,28 @@ internal class Flight {
                 Anchor.Mascot -> step(t, 2.19f, 2.21f)
                 Anchor.Logo -> step(t, 1.905f, 1.97f)
                 Anchor.Illustration -> step(t, 1.76f, 1.93f)
-                Anchor.Dock -> if (target(Anchor.Illustration) == null) step(t, 1.21f, 1.58f) else step(t, 2.01f, 2.31f)
                 Anchor.Card -> step(t, 1.97f, 2.25f)
                 Anchor.Settings -> step(t, 1.98f, 2.21f)
                 else -> step(t, 1.84f, 2.13f)
             }
             translationY = density * (1 - alpha) * when (key) {
-                Anchor.Dock -> 22f
                 Anchor.Card -> 15f
                 Anchor.Activity -> 8f
                 else -> 0f
             }
         }
+    }
+
+    fun drawDock(scope: DrawScope) {
+        val layer = dock ?: return
+        val bounds = target(Anchor.Dock) ?: return
+        val t = clock.value
+        val empty = target(Anchor.Illustration) != null
+        val alpha = if (empty) step(t, 2.01f, 2.31f) else step(t, 1.21f, 1.58f)
+        if (alpha == 0f) return
+        layer.alpha = alpha
+        val rise = (1 - alpha) * (if (empty) 22 else 28) * scope.density
+        scope.translate(bounds.left, bounds.top + rise) { drawLayer(layer) }
     }
 }
 
@@ -80,7 +98,10 @@ internal fun FirstFlight(
     val skip = { active = false }
     val motion = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val flying = active && !interrupted && motion > 0f
-    val flight = if (flying) remember { Flight() } else null
+    val flight = if (flying) {
+        val foreground = rememberGraphicsLayer()
+        remember(foreground) { Flight(foreground) }
+    } else null
     LaunchedEffect(flight) {
         if (flight != null) {
             flight.clock.animateTo(GastaMotion.Flight / 1000f, tween(GastaMotion.Flight, easing = LinearEasing))
@@ -157,6 +178,7 @@ internal fun FlightScene(flight: Flight, skip: () -> Unit) {
                             alpha = (.15f + .85f * step(t, 0f, .42f)) * (1 - step(t, 1.90f, 1.97f)))
                     }
                 }
+                flight.drawDock(this)
                 withTransform({ translate(offset.x, offset.y); scale(unit, unit, Offset.Zero) }) {
                     delivery.draw(this, t, landing)
                 }

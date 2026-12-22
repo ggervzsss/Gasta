@@ -184,7 +184,7 @@ private fun DailyBalance(
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            BudgetAmount(if (masked) HIDDEN else money(amount))
+            BudgetAmount(if (masked) HIDDEN else money(amount), Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
         IconButton(onClick = onMask, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
@@ -209,12 +209,12 @@ private fun EmptyLog(allowRestore: Boolean, onRestore: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 31.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(if (LocalGastaColors.current.dark) R.drawable.art_wallet_dark
             else R.drawable.art_wallet_light), null, Modifier.arrival(Anchor.Illustration).size(141.dp, 99.dp), contentScale = ContentScale.Fit)
-        Text("No transactions yet", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium,
+        Text("No transactions yet", Modifier.arrival(Anchor.Activity).padding(top = 14.dp), style = MaterialTheme.typography.titleMedium,
             fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-        Text("Tap the bird below to add an expense.", Modifier.padding(top = 6.dp).widthIn(max = 282.dp),
+        Text("Tap the bird below to add an expense.", Modifier.arrival(Anchor.Activity).padding(top = 6.dp).widthIn(max = 282.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center)
-        if (allowRestore) TextButton(onClick = onRestore, modifier = Modifier.padding(top = 14.dp)) {
+        if (allowRestore) TextButton(onClick = onRestore, modifier = Modifier.arrival(Anchor.Activity).padding(top = 14.dp)) {
             Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(19.dp))
             Spacer(Modifier.width(9.dp))
             Text("Restore from backup")
