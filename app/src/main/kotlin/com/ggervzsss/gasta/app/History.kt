@@ -163,7 +163,7 @@ fun SettingsScreen(style: Appearance, model: GastaModel, back: () -> Unit, prese
         Choice("Haptic feedback", "After a successful save", style.haptic) { model.preferences(style.copy(haptic = !style.haptic)) }
         Choice("Hide amounts", selected = style.masked) { model.preferences(style.copy(masked = !style.masked)) }
         Choice("Reminders", "Bills, loans, check-ins and insights", onClick = reminders)
-        if (!style.masked) Choice("Presets and categories", onClick = presets)
-        if (!style.masked) Choice("Backup & recovery", "Encrypted, portable copies", onClick = recovery)
+        Choice("Presets and categories", onClick = presets)
+        Choice("Backup & recovery", "Encrypted, portable copies", onClick = recovery)
     }
 }

@@ -33,10 +33,12 @@ private fun Purchase.plan(): Plan {
 }
 
 @Composable
-fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean, dismiss: () -> Unit) {
+fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
+    dismiss: () -> Unit, reveal: () -> Unit,
+) {
     var inspect by rememberSaveable(id) { mutableStateOf<String?>(null) }
     inspect?.let { next ->
-        key(next) { ReceiptPanel(model,home,next,masked,busy) { inspect = null } }
+        key(next) { ReceiptPanel(model, home, next, masked, busy, { inspect = null }, reveal) }
         return
     }
     var row by remember(id) { mutableStateOf<Posted?>(null) }
@@ -110,7 +112,11 @@ fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean
     Panel(mode.ifEmpty { title }, close) {
         Text(zone + " · " + entry.zone)
         Line("Budget day", entry.day)
-        if (masked) { Text("Amounts hidden"); return@Panel }
+        if (masked) {
+            Text("Amounts hidden")
+            Primary("View amounts and actions", click = reveal)
+            return@Panel
+        }
         when (mode) {
             "Changes" -> {
                 var changes by remember { mutableStateOf<List<com.ggervzsss.gasta.ledger.Record>>(emptyList()) }
