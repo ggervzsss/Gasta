@@ -91,7 +91,11 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             if (purchase != null && mode != "Refund")
                 Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
             if (id in command.remove) Text("This removes the entry from totals and keeps its correction history. No real money moves.")
-            Primary("Confirm", !busy) { model.submit(command, dismiss) }
+            val revised = command.replace.find { it.id == entry.id }?.action as? Purchase
+            if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
+            val supplement = revised?.reserveSupplement ?: 0L
+            val button = if (supplement > 0) "Use ${money(supplement)} from available cash" else "Confirm"
+            Primary(button, !busy) { model.submit(command, dismiss) }
             TextButton({ preview = null }) { Text("Go back") }
         }
     }
@@ -120,7 +124,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                     }
                 }
                 "Edit expense" -> if (purchase != null) {
-                    PurchaseEditor(model, home, entry, purchase, ::review)
+                    PurchaseEditor(model, home, entry, purchase, details.available?.reservedBefore ?: 0L, ::review)
                 }
                 "Refund" -> if (purchase != null) {
                     val plan = remember(details, p) {

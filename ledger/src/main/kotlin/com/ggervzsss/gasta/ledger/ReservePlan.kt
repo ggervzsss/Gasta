@@ -65,3 +65,20 @@ fun Position.planReserve(action: Action): ReservePlan {
         else -> throw IllegalArgumentException("Choose a reserve action.")
     }
 }
+
+/** Price a replacement against the reserve immediately before its original
+ * purchase. Replay still checks any later purchases, top-ups and releases. */
+fun Purchase.reviseReserve(replacement: Purchase, reservedBefore: Long): Purchase {
+    val cash = replacement.sources[CASH] ?: 0L
+    val covered = if (reserve == null) 0L else minOf(cash, reservedBefore)
+    return replacement.copy(
+        preset = preset,
+        billCycle = billCycle,
+        reserve = reserve.takeIf { covered > 0L },
+        reservedCents = covered,
+        supplementConfirmed = covered in 1 until cash,
+    )
+}
+
+val Purchase.reserveSupplement: Long
+    get() = if (reserve == null) 0L else sources.getValue(CASH) - reservedCents

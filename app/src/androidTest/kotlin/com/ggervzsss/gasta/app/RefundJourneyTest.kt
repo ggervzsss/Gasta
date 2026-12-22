@@ -68,4 +68,28 @@ class RefundJourneyTest : LedgerScreenFixture() {
         assertEquals(2, records.size)
         assertEquals(id, records.first().command.replace.single().id)
     }
+
+    @Test fun reserveCorrectionReplaysTheOriginalHoldBeforeUsingAvailableCash() {
+        val hold = entry(Hold("Lunch", 5000))
+        val original = entry(Purchase(2000, reserve = hold.id, reservedCents = 2000))
+        show(dark = theme == "dark", earlier = listOf(entry(Start(50000)), hold, original), openBudget = false) { h, busy ->
+            ReceiptPanel(model, h, original.id, false, busy, {}, {})
+        }
+        tap("Edit expense")
+        field("Amount (₱)", "65")
+        tap("Review changes")
+        val approve = "Use ₱15.00 from available cash"
+        node(hasText(approve)).assertIsEnabled()
+        tap("Go back")
+        node(hasContentDescription("Amount (₱)") and hasSetTextAction()).assertTextEquals("65")
+        assertEquals(45000L, runBlocking { store.home() }.position.available)
+        tap("Review changes")
+        node(hasText(approve))
+        ui.waitForIdle()
+        captureFixtureWindow("shortfall-$theme")
+        val end = save(approve)
+        assertEquals(0L, end.reserved)
+        assertEquals(43500L, end.available)
+        assertEquals(6500L, runBlocking { store.report(day) }.spending)
+    }
 }

@@ -21,7 +21,7 @@ private fun Purchase.plan(): Plan {
 
 @Composable
 internal fun PurchaseEditor(
-    model: GastaModel, home: Dashboard, entry: Entry, purchase: Purchase, review: (Command) -> Unit,
+    model: GastaModel, home: Dashboard, entry: Entry, purchase: Purchase, reservedBefore: Long, review: (Command) -> Unit,
 ) {
     val p = home.position
     var amount by rememberSaveable { mutableStateOf(purchase.cents.decimal()) }
@@ -48,10 +48,7 @@ internal fun PurchaseEditor(
     Primary("Review changes", cents > 0) {
         model.launchChecked {
             val adjusted = plan.purchase(cents, category)
-            val reserved = minOf(purchase.reservedCents, adjusted.sources[CASH] ?: 0)
-            val revised = adjusted.copy(billCycle = purchase.billCycle, preset = purchase.preset,
-                reserve = purchase.reserve.takeIf { reserved > 0 }, reservedCents = reserved,
-                supplementConfirmed = purchase.supplementConfirmed,
+            val revised = purchase.reviseReserve(adjusted, reservedBefore).copy(
                 categorySnapshot = if (category == purchase.category) purchase.categorySnapshot else p.catalog.category(category))
             review(home.command(replace = listOf(changed.copy(action = revised, note = note.trim())), reason = "Edit expense"))
         }

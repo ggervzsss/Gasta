@@ -16,7 +16,16 @@ class AvailableChangeTest {
         val release = row(Release(hold.entry.id), 5)
         val fare = row(Purchase(500), 6, -500)
         val rows = listOf(fare, release, spend, refill, hold, start)
-        assertEquals(AvailableChange(5000, 5000), spend.availableChange(rows))
+        val change = requireNotNull(spend.availableChange(rows))
+        assertEquals(AvailableChange(5000, 5000, 5000), change)
+        val original = spend.entry.action as Purchase
+        val revised = original.reviseReserve(Purchase(6500), change.reservedBefore)
+        assertEquals(5000L, revised.reservedCents)
+        assertEquals(1500L, revised.reserveSupplement)
+        assertTrue(revised.supplementConfirmed)
+        val card = original.reviseReserve(Purchase(1000, mapOf("bank" to 1000L)), change.reservedBefore)
+        assertNull(card.reserve)
+        assertEquals(0L, card.reservedCents)
         assertEquals(AvailableChange(5000, 8000), release.availableChange(rows))
         assertEquals(AvailableChange(8000, 7500), fare.availableChange(rows))
     }

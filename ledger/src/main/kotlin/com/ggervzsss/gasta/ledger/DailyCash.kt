@@ -35,7 +35,7 @@ fun dailyCash(day: String, rows: List<Posted>): DailyCash {
     return DailyCash(opening, startingFunds, carried, adjustments, expenses, closing)
 }
 
-data class AvailableChange(val before: Long, val after: Long)
+data class AvailableChange(val before: Long, val after: Long, val reservedBefore: Long = 0)
 
 /** Reconstruct the free balance on the receipt's day, including holds which
  * leave the owner's tracked cash unchanged. A release may omit its amount. */
@@ -46,6 +46,7 @@ fun Posted.availableChange(rows: List<Posted>): AvailableChange? {
     for (row in ordered) {
         val before = available
         val cash = row.effect.changes[CASH]
+        val prior = (row.entry.action as? Purchase)?.reserve?.let { reserves[it] } ?: 0L
         val held = when (val action = row.entry.action) {
             is Hold -> action.cents.also { reserves[row.entry.id] = it }
             is Refill -> action.cents.also { reserves[action.reserve] = Math.addExact(reserves.getValue(action.reserve), it) }
@@ -61,7 +62,7 @@ fun Posted.availableChange(rows: List<Posted>): AvailableChange? {
             else -> 0L
         }
         available = Math.addExact(before, Math.subtractExact(cash ?: 0L, held))
-        if (row.entry.id == entry.id) return if (cash != null || held != 0L) AvailableChange(before, available) else null
+        if (row.entry.id == entry.id) return if (cash != null || held != 0L) AvailableChange(before, available, prior) else null
     }
     return null
 }

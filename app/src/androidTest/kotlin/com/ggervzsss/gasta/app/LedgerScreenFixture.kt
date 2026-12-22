@@ -36,11 +36,12 @@ abstract class LedgerScreenFixture {
     protected val day = Period("2027-01-01", "2027-01-01")
 
     protected fun show(vararg extra: Action, dark: Boolean = false, earlier: List<Entry> = emptyList(),
+        openBudget: Boolean = true,
         content: @Composable (Dashboard, Boolean) -> Unit) {
         assertEquals(expectedTestTarget(), context.packageName)
         store = RoomLedger.open(context, clock, db)
         runBlocking {
-            store.save(store.home().command(add = earlier + listOf(wallet,entry(Start(50000))) + extra.map(::entry)))
+            store.save(store.home().command(add = earlier + listOfNotNull(wallet, if (openBudget) entry(Start(50000)) else null) + extra.map(::entry)))
         }
         model = ui.runOnIdle { GastaModel(store, clock, context) }
         ui.setContent {
