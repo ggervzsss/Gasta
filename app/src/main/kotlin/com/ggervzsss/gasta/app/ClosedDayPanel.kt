@@ -78,7 +78,9 @@ private fun AllocationPanel(
             Line("Amount to reconcile", money(change.needed))
             Text("Which amount actually moved?")
             Choice("I transferred less", "Correct the recorded leftover too", choice == "less") { choose("less") }
-            Choice("The transfer was right", "Choose how you paid the difference", choice == "keep") { choose("keep") }
+            val editingPurchase = (change.command.add + change.command.replace).any { it.action is Purchase }
+            if (editingPurchase) Choice("The transfer was right", "Choose how you paid the difference", choice == "keep") { choose("keep") }
+            else Text("If the transfer was right, keep editing and correct the original amount or source.")
             if (choice == "keep") {
                 BalancePicker(p, selected, { selected = it }, includeCash = false)
                 Text("This records the original payment from that account on ${change.day}.")

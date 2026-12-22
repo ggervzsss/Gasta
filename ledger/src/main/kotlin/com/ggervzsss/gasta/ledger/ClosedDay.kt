@@ -26,7 +26,7 @@ data class ClosedDayChange(
             else edits += row.copy(action = a.copy(cents = a.cents - cents))
         }
         return command.copy(replace = command.replace + edits, remove = command.remove + remove,
-            reason = "Correct purchase and recorded leftover")
+            reason = "Correct entry and recorded leftover")
     }
 
     /** Option C. Preserve the transfer and charge an explicitly chosen original source. */
@@ -54,21 +54,20 @@ data class ClosedDayChange(
             "Assign every centavo before confirming."
         }
         val entries = to.map { (id, amount) -> Entry(Claim(day,id,amount), now.toEpochMilli(),zone.id) }
-        return command.copy(add = command.add + entries, reason = "Correct purchase and assign extra leftover")
+        return command.copy(add = command.add + entries, reason = "Correct entry and assign extra leftover")
     }
 }
 
 fun Dashboard.closedChange(command: Command, original: Entry?): ClosedDayChange? {
     val next = (command.add + command.replace).singleOrNull()
-    if ((next != null && next.action !is Purchase) ||
-        (original != null && original.action !is Purchase)) return null
-    val fromCash = (original?.action as? Purchase)?.sources?.get(CASH) ?: 0L
-    val toCash = (next?.action as? Purchase)?.sources?.get(CASH) ?: 0L
-    val days = listOfNotNull(original?.day, next?.day).distinct().filter { it < today }
+    val old = original?.takeIf { it.id in command.remove || it.id == next?.id }
+    val prior = old?.action?.let { it.cashDelta() ?: return null } ?: 0L
+    val revised = next?.action?.let { it.cashDelta() ?: return null } ?: 0L
+    val days = listOfNotNull(old?.day, next?.day).distinct().filter { it < today }
     val changes = days.map { day ->
-        val before = if (original?.day == day) fromCash else 0L
-        val after = if (next?.day == day) toCash else 0L
-        val delta = before - after
+        val before = if (old?.day == day) prior else 0L
+        val after = if (next?.day == day) revised else 0L
+        val delta = Math.subtractExact(after, before)
         val pending = position.pending[day] ?: 0L
         val needed = if (delta < 0) (-delta - pending).coerceAtLeast(0L) else 0L
         val allocate = if (cursor.lastStart?.let { it > day } == true) delta.coerceAtLeast(0L) else 0L
