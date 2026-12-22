@@ -1,3 +1,4 @@
 <resources>
-    <item name="launcher_mark" type="drawable">@drawable/launcher_wallet</item>
+    <color name="launcher_background">#0B60CF</color>
+    <item name="launcher_mark" type="drawable">@drawable/launcher_bird</item>
 </resources>
