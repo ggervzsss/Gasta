@@ -72,6 +72,13 @@ class RoomLedger internal constructor(
 
     override suspend fun claims(fromDay: String) = dao.claims(fromDay).map { it.decode().entry }
     override suspend fun dependents(id: String) = dao.children(id).map { it.decode() }
+    override suspend fun relatedActivity(ids: Set<String>): List<Posted> = withContext(Dispatchers.Default) {
+        // Each ID is bound twice. Keep the query below the older SQLite variable limit.
+        val rows = db.withReadTransaction {
+            ids.chunked(400).flatMap { dao.related(it) }
+        }
+        rows.distinctBy { it.id }.map { it.decode() }
+    }
     override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean) =
         withContext(Dispatchers.Default) {
             dao.movementChoices(amount, offset, includeLinked).map { row ->

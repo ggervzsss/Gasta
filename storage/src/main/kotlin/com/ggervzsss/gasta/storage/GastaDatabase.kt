@@ -71,6 +71,9 @@ internal interface JournalDao {
     @Query("SELECT * FROM ActivityRow WHERE id = :id") suspend fun find(id: String): ActivityRow?
     @Query("SELECT * FROM ActivityRow WHERE id IN (SELECT entry FROM EdgeRow WHERE parent = :id)")
     suspend fun children(id: String): List<ActivityRow>
+    @Query("""SELECT * FROM ActivityRow WHERE id IN (:ids)
+        OR id IN (SELECT entry FROM EdgeRow WHERE parent IN (:ids))""")
+    suspend fun related(ids: List<String>): List<ActivityRow>
     @Query("""SELECT * FROM ActivityRow WHERE day > :fromDay AND visible = 1
         AND json_extract(payload, '$.entry.action.type') = 'claim'
         AND json_extract(payload, '$.entry.action.fromDay') = :fromDay ORDER BY at, seq""")
