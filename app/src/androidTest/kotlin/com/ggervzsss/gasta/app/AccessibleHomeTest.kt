@@ -41,15 +41,13 @@ class AccessibleHomeTest {
                     HomeScreen(home,masked,onMask = { masked = !masked }, onSettings = {},
                         onSetup = {},onAccount = {},onRollover = {},onAdd = {},onDecrease = {},
                         onTransfer = {},onHistory = {},onReceipt = {},onBudget = {},
-                        onEntry = { manual++ },onMenu = { menu = true },modifier = Modifier.widthIn(max = 320.dp))
-                    if (menu) Panel("App Menu",{ menu = false }) {
-                        Choice("History") { menu = false }
-                    }
+                        onEntry = { manual++ },onMenu = { menu = true }, modifier = Modifier.widthIn(max = 320.dp),
+                        menuOpen = menu, onDismissMenu = { menu = false })
                 }
             }
         }
         val layouts = mutableListOf<TextLayoutResult>()
-        ui.onNodeWithText(money(total)).assertIsDisplayed()
+        ui.onNodeWithText(money(total), useUnmergedTree = true).assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
         assertFalse(layouts.single().hasVisualOverflow)
         for (button in listOf("Manual Expense","Budget Options","App Menu")) {
@@ -58,12 +56,12 @@ class AccessibleHomeTest {
         }
         ui.onNodeWithContentDescription("App Menu").performClick()
         ui.onNodeWithText("History").assertIsDisplayed()
-        ui.onNodeWithContentDescription("Close").performClick()
+        ui.onNodeWithContentDescription("Close App Menu").performClick()
         ui.onNodeWithText("History").assertDoesNotExist()
         ui.onNodeWithContentDescription("Hide amounts").performClick()
         ui.onNodeWithText(money(total),useUnmergedTree = true).assertDoesNotExist()
         ui.onNodeWithContentDescription("Show amounts").performClick()
-        ui.onNodeWithText(money(total)).assertIsDisplayed()
+        ui.onNodeWithText(money(total), useUnmergedTree = true).assertIsDisplayed()
         ui.onNodeWithContentDescription("Manual Expense").performClick()
         ui.runOnIdle { assertEquals(1,manual) }
     }

@@ -52,7 +52,7 @@ class UpgradeTest {
             h.cursor
         }
         ui.onNodeWithContentDescription("App Menu").performClick()
-        tap("Reports")
+        tap("Analytics")
         tap("Year")
         visible("₱80.00")
         visible("Internal transfers")

@@ -139,6 +139,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     onHistory = { open(History) }, onReceipt = ::details,
                     onBudget = { show(Sheet.Budget) },
                     onEntry = {
+                        dismiss()
                         if (style.masked) show(Sheet.Unmask)
                         else if (draftState?.generation == home.cursor.generation) drafts.open(home.today)
                         else model.launchChecked {
@@ -146,7 +147,14 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                             drafts.open(home.today)
                         }
                     },
-                    onMenu = { show(Sheet.Menu) }, entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
+                    onAccounts = { if (style.masked) show(Sheet.Unmask) else open(Accounts) },
+                    onRestore = { if (style.masked) show(Sheet.Unmask) else open(Recovery) },
+                    onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
+                    onDismissMenu = dismiss,
+                    onDestination = { key ->
+                        if (style.masked && key != History) show(Sheet.Unmask) else open(key)
+                    },
+                    entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                     )
                 }
                 if (!style.masked) EntryLayer(editor, origin) {
@@ -197,21 +205,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         Sheet.Unmask -> Panel("Amounts hidden", dismiss) {
             Primary("Show amounts to continue") { model.preferences(style.copy(masked = false)); dismiss() }
         }
-        Sheet.Menu -> Panel("App Menu", dismiss) {
-            val destinations = listOf("Accounts" to Accounts, "History" to History, "Reports" to Reports, "Loans" to Loans, "Bills" to Bills, "Groups" to Groups, "Open Sheets" to Sheets,
-                "Presets" to Presets())
-            destinations.chunked(2).forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((label, key) in line) Box(Modifier.weight(1f)) {
-                        Choice(label) {
-                            if (style.masked && key != History) show(Sheet.Unmask) else open(key)
-                        }
-                    }
-                }
-            }
-            TextButton({ open(Settings) }, Modifier.fillMaxWidth()) { Text("Settings")
-            }
-        }
+        Sheet.Menu -> Unit // Anchored in Home alongside the gesture target.
         Sheet.Budget -> BudgetPanel(model, home, busy, dismiss, { show(Sheet.Reserve) }, { show(Sheet.Cancel) }, { show(Sheet.Setup) })
         Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
         Sheet.Create -> CreateAccountPanel(model, home, busy, dismiss)

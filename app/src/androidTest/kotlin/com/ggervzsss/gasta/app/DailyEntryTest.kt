@@ -47,9 +47,9 @@ class DailyEntryTest {
     @Test fun v14v15v18QuickAddPreservesManualDraftAndDoubleTapsNeverDuplicate() {
         assertEquals("com.ggervzsss.gasta.app.debug",ui.activity.packageName)
         val store = (ui.activity.application as GastaApplication).ledger.get()
-        see("No budget yet")
+        see("Start today’s budget")
         assertEquals(0L,runBlocking { store.home().cursor.revision })
-        tap("Set today’s budget")
+        tap("Set budget")
         field(0,"500")
         tap("Start budget")
         see("₱500.00")

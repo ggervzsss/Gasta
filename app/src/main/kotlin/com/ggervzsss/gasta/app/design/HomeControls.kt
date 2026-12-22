@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,11 +34,14 @@ import com.ggervzsss.gasta.app.R
 /** Attach the editor's transition anchor to entryModifier. Leave system insets to the Home host. */
 @Composable
 fun HomeControls(
-    onBudget: () -> Unit,
+    onAccounts: () -> Unit,
     onEntry: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     entryModifier: Modifier = Modifier,
+    menuModifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    menuOpen: Boolean = false,
 ) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
@@ -46,15 +50,19 @@ fun HomeControls(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingControl(R.drawable.ic_wallet, stringResource(R.string.budget_options), onBudget)
+            FloatingControl(R.drawable.ic_wallet, "Accounts", onAccounts)
             FloatingControl(
-                R.drawable.ic_plus,
-                stringResource(R.string.manual_expense),
+                if (expanded) R.drawable.ic_close else R.drawable.art_face,
+                if (expanded) "Close expense entry" else stringResource(R.string.manual_expense),
                 onEntry,
                 modifier = entryModifier,
                 primary = true,
             )
-            FloatingControl(R.drawable.ic_grid, stringResource(R.string.app_menu), onMenu)
+            FloatingControl(
+                if (menuOpen) R.drawable.ic_close else R.drawable.ic_grid,
+                if (menuOpen) "Close App Menu" else stringResource(R.string.app_menu),
+                onMenu, menuModifier,
+            )
         }
     }
 }
@@ -86,12 +94,13 @@ private fun FloatingControl(
                 scaleY = scale
             },
         shape = CircleShape,
-        color = if (primary) LocalGastaColors.current.button else androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = if (primary) androidx.compose.ui.graphics.Color.White else scheme.onSurface,
+        color = if (primary) Color(0xFF0B60CF) else Color.Transparent,
+        contentColor = if (primary) Color.White else scheme.onSurface,
         shadowElevation = if (primary) 4.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(painterResource(icon), label, Modifier.size(if (primary) 34.dp else 22.dp))
+            if (icon == R.drawable.art_face) Illustration(icon, 54.dp, description = label)
+            else Icon(painterResource(icon), label, Modifier.size(GastaSize.toolbarIcon))
         }
     }
 }

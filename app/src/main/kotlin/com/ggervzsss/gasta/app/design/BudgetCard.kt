@@ -1,5 +1,8 @@
 package com.ggervzsss.gasta.app.design
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -9,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,10 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,55 +45,28 @@ fun BudgetCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = LocalBudgetColors.current
+    val colors = MaterialTheme.colorScheme
+    val dark = LocalGastaColors.current.dark
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = colors.card,
-        contentColor = colors.onCard,
+        modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        color = colors.surfaceContainerLowest, contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, if (dark) Color(0xFF213B58) else Color(0xFFD6E7FC)),
     ) {
         Column(
-            modifier = Modifier.engraving(colors).padding(12.dp),
+            Modifier.drawWithCache {
+                val edge = Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    .41f to if (dark) Color(0xFF409AFF) else Color(0xFF1070E0),
+                    .62f to Color(0xFF3699FA),
+                    1f to Color.Transparent,
+                )
+                onDrawBehind { drawRect(edge, size = Size(size.width, 2.5.dp.toPx())) }
+            }.padding(horizontal = 14.dp).padding(top = 10.dp, bottom = 4.dp),
             content = content,
         )
     }
 }
 
-// Draw one cached set of curves twice, with an offset highlight. Keep the amount area quiet.
-private fun Modifier.engraving(colors: BudgetColors) = drawWithCache {
-    val w = size.width
-    val h = size.height.coerceAtMost(204.dp.toPx())
-    val lines = Path().apply {
-        repeat(29) { index ->
-            val phase = index / 28f
-            moveTo(0.12f * w, (0.85f + 0.16f * phase) * h)
-            cubicTo(
-                0.44f * w, (0.85f - 0.66f * phase) * h,
-                0.61f * w, (0.14f + 0.79f * phase) * h,
-                0.87f * w, (0.14f + 0.28f * phase) * h,
-            )
-            cubicTo(
-                1.13f * w, (0.14f - 0.23f * phase) * h,
-                1.07f * w, (0.22f + 0.16f * phase) * h,
-                1.16f * w, 0.03f * h,
-            )
-        }
-    }
-    fun ink(color: Color) = Brush.horizontalGradient(
-        0.2f to color.copy(alpha = 0f),
-        0.43f to color.copy(alpha = 0.016f),
-        0.78f to color.copy(alpha = 0.24f),
-    )
-    val stroke = Stroke(0.78.dp.toPx())
-    val shadow = ink(colors.shadowLine)
-    val highlight = ink(colors.highlightLine)
-    onDrawBehind {
-        drawPath(lines, shadow, style = stroke)
-        translate(top = -h * 0.094f) { drawPath(lines, highlight, style = stroke) }
-    }
-}
-
-/** Pass the already formatted or masked text. Never expose a second, unmasked value to semantics. */
 @Composable
 fun BudgetAmount(text: String, modifier: Modifier = Modifier) {
     val amount = remember(text) {
@@ -103,7 +74,7 @@ fun BudgetAmount(text: String, modifier: Modifier = Modifier) {
             append(text)
             val separator = text.lastIndexOf('.')
             if (separator > 0 && separator == text.length - 3) {
-                addStyle(SpanStyle(fontSize = 0.76.em), separator, text.length)
+                addStyle(SpanStyle(fontSize = 0.72.em), separator, text.length)
             }
         }
     }
@@ -120,6 +91,7 @@ fun BudgetAmount(text: String, modifier: Modifier = Modifier) {
         Text(
             text = amount,
             style = style,
+            color = LocalGastaColors.current.amount,
             fontSize = if (fitsOneLine) style.fontSize else minimum,
             autoSize = if (fitsOneLine) TextAutoSize.StepBased(minimum, style.fontSize, 1.sp) else null,
             maxLines = if (fitsOneLine) 1 else Int.MAX_VALUE,
@@ -138,26 +110,21 @@ fun BudgetActions(
     val add = stringResource(R.string.budget_add)
     val decrease = stringResource(R.string.budget_decrease)
     val transfer = stringResource(R.string.budget_transfer)
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val scale = LocalDensity.current.fontScale
-        val compact = maxWidth / scale < 285.dp
-        if (maxWidth / scale < 214.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                BudgetAction(add, R.drawable.ic_plus, RoundedCornerShape(24.dp, 24.dp, 6.dp, 6.dp),
-                    Modifier.fillMaxWidth(), true, true, onAdd)
-                BudgetAction(decrease, R.drawable.ic_minus, RoundedCornerShape(6.dp),
-                    Modifier.fillMaxWidth(), true, canDecrease, onDecrease)
-                BudgetAction(transfer, R.drawable.ic_transfer, RoundedCornerShape(6.dp, 6.dp, 24.dp, 24.dp),
-                    Modifier.fillMaxWidth(), true, canTransfer, onTransfer)
+        val width = maxWidth / LocalDensity.current.fontScale
+        if (width < 224.dp) {
+            Column {
+                BudgetAction(add, R.drawable.ic_plus, Modifier.fillMaxWidth(), true, true, onAdd)
+                BudgetAction(decrease, R.drawable.ic_minus, Modifier.fillMaxWidth(), true, canDecrease, onDecrease)
+                BudgetAction(transfer, R.drawable.ic_transfer, Modifier.fillMaxWidth(), true, canTransfer, onTransfer)
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                BudgetAction(add, R.drawable.ic_plus, RoundedCornerShape(24.dp, 6.dp, 6.dp, 24.dp),
-                    Modifier.weight(0.83f), !compact, true, onAdd)
-                BudgetAction(decrease, R.drawable.ic_minus, RoundedCornerShape(6.dp),
-                    Modifier.weight(1.17f), !compact, canDecrease, onDecrease)
-                BudgetAction(transfer, R.drawable.ic_transfer, RoundedCornerShape(6.dp, 24.dp, 24.dp, 6.dp),
-                    Modifier.weight(1.06f), !compact, canTransfer, onTransfer)
+            val icons = width >= 303.dp
+            Row(Modifier.fillMaxWidth()) {
+                BudgetAction(add, R.drawable.ic_plus, Modifier.weight(.85f), icons, true, onAdd)
+                BudgetAction(decrease, R.drawable.ic_minus, Modifier.weight(1.2f), icons, canDecrease, onDecrease)
+                BudgetAction(transfer, R.drawable.ic_transfer, Modifier.weight(1.08f), icons, canTransfer, onTransfer)
             }
         }
     }
@@ -167,33 +134,24 @@ fun BudgetActions(
 private fun BudgetAction(
     title: String,
     icon: Int,
-    shape: Shape,
     modifier: Modifier,
     showIcon: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val colors = LocalBudgetColors.current
     Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp).semantics { role = Role.Button },
-        shape = shape,
-        color = colors.action,
-        contentColor = colors.onCard.copy(alpha = if (enabled) 1f else 0.48f),
+        onClick = onClick, enabled = enabled,
+        modifier = modifier.heightIn(min = 56.dp).semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.small, color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else .5f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         ) {
-            if (showIcon) Icon(painterResource(icon), null, Modifier.size(16.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
+            if (showIcon) Icon(painterResource(icon), null, Modifier.size(GastaSize.inlineIcon))
+            Text(title, style = MaterialTheme.typography.labelMedium, fontSize = 13.5.sp,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }

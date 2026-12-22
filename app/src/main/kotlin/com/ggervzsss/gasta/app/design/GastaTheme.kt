@@ -120,20 +120,6 @@ private val DarkDetails = GastaColors(
 )
 internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }
 
-internal data class BudgetColors(
-    val card: Color,
-    val onCard: Color,
-    val action: Color,
-    val shadowLine: Color,
-    val highlightLine: Color,
-)
-
-private val DayCard = BudgetColors(Sky, Ink, Color(0xFFE5F5FF), Color(0xFF1675B2), Color.White)
-private val NightCard = BudgetColors(
-    Color(0xFF193C55), BrightSky, Color(0xFF102D42), Color(0xFF6AC5FC), Color(0xFFC3EAFF),
-)
-internal val LocalBudgetColors = staticCompositionLocalOf { DayCard }
-
 private val Jakarta = FontFamily(
     Font(R.font.jakarta_400, FontWeight.Normal),
     Font(R.font.jakarta_500, FontWeight.Medium),
@@ -182,7 +168,6 @@ private val Balanced = Shapes(
 @Composable
 fun GastaTheme(dark: Boolean, systemFont: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalBudgetColors provides if (dark) NightCard else DayCard,
         LocalGastaColors provides if (dark) DarkDetails else LightDetails,
         LocalIllustrations provides rememberIllustrations(dark),
     ) {

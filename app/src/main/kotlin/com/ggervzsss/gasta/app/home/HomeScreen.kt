@@ -1,44 +1,31 @@
 package com.ggervzsss.gasta.app.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.navigation3.runtime.NavKey
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ggervzsss.gasta.app.Primary
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.design.BudgetActions
-import com.ggervzsss.gasta.app.design.BudgetAmount
-import com.ggervzsss.gasta.app.design.BudgetCard
-import com.ggervzsss.gasta.app.design.HomeControls
-import com.ggervzsss.gasta.app.design.LocalBudgetColors
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.Dashboard
-import com.ggervzsss.gasta.ledger.Position
 import com.ggervzsss.gasta.ledger.money
 import com.ggervzsss.gasta.ledger.total
 import java.time.LocalDate
@@ -64,221 +51,173 @@ fun HomeScreen(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     entryModifier: Modifier = Modifier,
+    onAccounts: () -> Unit = onAccount,
+    onRestore: () -> Unit = onSettings,
+    onLog: () -> Unit = onHistory,
+    onReserves: () -> Unit = onBudget,
+    walletModifier: Modifier = Modifier,
+    birdModifier: Modifier = Modifier,
+    menuOpen: Boolean = false,
+    onDismissMenu: () -> Unit = {},
+    onDestination: (NavKey) -> Unit = {},
+    dockModifier: Modifier = Modifier,
 ) {
+    val gesture = remember { MenuGesture() }
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
+    val details = LocalGastaColors.current
     Surface(modifier.fillMaxSize()) {
-        Column(
-            // systemBarsPadding includes the navigation bar, including landscape side navigation.
-            modifier = Modifier.systemBarsPadding().displayCutoutPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            LazyColumn(Modifier.weight(1f).widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp, start = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            "Gasta",
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        IconButton(onClick = onSettings) {
-                            Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(22.dp))
-                        }
-                    }
-                }
-                item {
+        Box(Modifier.systemBarsPadding().displayCutoutPadding(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                Modifier.widthIn(max = 640.dp).fillMaxSize()
+                    .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
+                contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
+                    top = 8.dp, bottom = 118.dp),
+            ) {
+                item(key = "header") { HomeHeader(birdModifier, onSettings) }
+                item(key = "budget") {
                     BudgetCard {
-                        when {
-                            home.active -> ActiveBudget(
-                                position, masked, hasAccount, onMask, onAdd, onDecrease, onTransfer,
-                            )
-                            position.pending.isNotEmpty() -> PendingBudget(home, masked, onMask, onRollover)
-                            else -> NewBudget(home, hasAccount, masked, onMask, onSetup)
-                        }
+                        if (home.active || position.pending.isNotEmpty()) {
+                            DailyBalance(home, masked, onMask, onBudget, onReserves, onRollover)
+                            if (home.active) {
+                                BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = position.available > 0,
+                                    canTransfer = position.available > 0 || hasAccount)
+                            } else {
+                                TextButton(onRollover, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                                    Text("Review leftover")
+                                    Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
+                                }
+                            }
+                        } else StartDay(home.today, onSetup)
                     }
                 }
-                item {
+                item(key = "today") {
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp).heightIn(min = 48.dp),
+                        Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp).heightIn(min = 52.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            "Today",
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.semantics { heading() },
-                        )
+                        val populated = home.recent.isNotEmpty()
+                        Row(
+                            Modifier.heightIn(min = GastaSize.touch)
+                                .then(if (populated) Modifier.clickable(role = Role.Button, onClick = onLog) else Modifier)
+                                .semantics { heading() },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Today", style = MaterialTheme.typography.titleLarge)
+                            if (populated) Icon(painterResource(R.drawable.ic_chevron), null,
+                                Modifier.padding(start = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.weight(1f))
                         if (home.cursor.revision > 0) {
-                            TextButton(onClick = onHistory) {
+                            TextButton(onClick = onHistory, contentPadding = PaddingValues(horizontal = 2.dp)) {
                                 Text("View all", style = MaterialTheme.typography.labelMedium)
                                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp))
                             }
                         }
                     }
                 }
-                if (home.recent.isEmpty()) {
-                    item {
-                        EmptyLog(hasAccount, position.pending.isNotEmpty(), onAccount)
-                    }
+                if (home.recent.isEmpty()) item(key = "empty") {
+                    EmptyLog(walletModifier, !hasAccount && home.cursor.revision == 0L, onRestore)
                 }
-                items(home.recent, key = { it.entry.id }) { row ->
+                itemsIndexed(home.recent, key = { _, row -> "tx-" + row.entry.id }) { i, row ->
+                    if (i > 0) HorizontalDivider(Modifier.padding(start = 51.dp, end = 4.dp), color = details.hairline)
                     ActivityRow(row, position, masked) { onReceipt(row.entry.id) }
                 }
             }
+            AppMenu(menuOpen, gesture, onDismissMenu, onDestination)
             HomeControls(
-                onBudget, onEntry, onMenu,
-                modifier = Modifier.padding(bottom = 8.dp),
-                entryModifier = entryModifier,
+                onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).then(dockModifier),
+                entryModifier = entryModifier, menuOpen = menuOpen,
+                menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
         }
     }
 }
 
 @Composable
-private fun ActiveBudget(
-    position: Position,
-    masked: Boolean,
-    hasAccount: Boolean,
-    onMask: () -> Unit,
-    onAdd: () -> Unit,
-    onDecrease: () -> Unit,
-    onTransfer: () -> Unit,
+private fun HomeHeader(birdModifier: Modifier, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Gasta", Modifier.semantics { heading() }, color = LocalGastaColors.current.brand,
+            style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
+        Spacer(Modifier.width(7.dp))
+        Mascot(birdModifier, 40.dp)
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onSettings) {
+            Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
+        }
+    }
+}
+
+private val shortDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
+
+@Composable
+private fun StartDay(day: String, onSetup: () -> Unit) {
+    Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
+        Text(LocalDate.parse(day).format(shortDate), style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Start today’s budget", Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.headlineMedium)
+        Text("Choose how much you want to spend today.", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(14.dp))
+        Primary("Set budget", click = onSetup)
+    }
+}
+
+@Composable
+private fun DailyBalance(
+    home: Dashboard, masked: Boolean, onMask: () -> Unit, onBudget: () -> Unit,
+    onReserves: () -> Unit, onRollover: () -> Unit,
 ) {
-    val available = position.available
-    val reserved = position.reserved
-    BudgetLabel(if (position.cash == 0L) "Budget spent" else "Available today", masked, onMask)
-    BudgetAmount(if (masked) HIDDEN else money(available))
-    when {
-        reserved > 0L -> {
-            val purpose = position.reserves.values.singleOrNull { it.cents > 0 }?.purpose
-            val label = buildString {
-                if (available == 0L) append("All ")
-                append(if (masked) HIDDEN else money(reserved))
-                append(" set aside")
-                if (!masked && purpose != null) append(" for $purpose")
+    val position = home.position
+    val amount = if (home.active) position.available else position.pending.values.total()
+    val yesterday = LocalDate.parse(home.today).minusDays(1).toString()
+    val label = when {
+        home.active -> "Available today"
+        position.pending.keys.singleOrNull() == yesterday -> "Left from yesterday"
+        else -> "Earlier budgets"
+    }
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button,
+            onClick = if (home.active) onBudget else onRollover)
+            .semantics { contentDescription = if (home.active) "Budget Options" else "Review leftover" }
+            .padding(top = 10.dp, bottom = 10.dp)) {
+            Row(Modifier.padding(start = 7.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            BudgetMessage(label)
+            BudgetAmount(if (masked) HIDDEN else money(amount))
         }
-        position.cash == 0L -> BudgetMessage(
-            if (hasAccount) "Add funds or pay from an account." else "Add funds to keep spending.",
-        )
+        IconButton(onClick = onMask, modifier = Modifier.align(Alignment.TopEnd)) {
+            Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
+                if (masked) "Show amounts" else "Hide amounts", Modifier.size(21.dp), tint = LocalGastaColors.current.amount)
+        }
     }
-    Column(Modifier.padding(top = 14.dp)) {
-        BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = available > 0, canTransfer = available > 0)
-    }
-}
-
-private val shortDate = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
-
-@Composable
-private fun PendingBudget(home: Dashboard, masked: Boolean, onMask: () -> Unit, onRollover: () -> Unit) {
-    val pending = home.position.pending
-    val date = pending.keys.singleOrNull()?.let { LocalDate.parse(it) }
-    val yesterday = LocalDate.parse(home.today).minusDays(1)
-    val label = when (date) {
-        null -> "Earlier budgets"
-        yesterday -> "Yesterday · ${date.format(shortDate)}"
-        else -> "Left over · ${date.format(shortDate)}"
-    }
-    BudgetLabel(label, masked, onMask)
-    BudgetAmount(if (masked) HIDDEN else money(pending.values.total()))
-    BudgetMessage("Left to assign before starting today.")
-    PrimaryAction(if (date == yesterday) "Review yesterday" else "Review leftovers", onRollover)
-}
-
-@Composable
-private fun NewBudget(
-    home: Dashboard,
-    hasAccount: Boolean,
-    masked: Boolean,
-    onMask: () -> Unit,
-    onSetup: () -> Unit,
-) {
-    BudgetLabel("Daily budget", masked, onMask)
-    Text(
-        if (home.recent.isEmpty()) "No budget yet" else "No cash budget",
-        modifier = Modifier.padding(horizontal = 6.dp),
-        style = MaterialTheme.typography.headlineMedium,
-        fontSize = 29.sp,
-        lineHeight = 37.sp,
-    )
-    BudgetMessage(
-        when {
-            home.position.accounts.values.any { !it.archived && it.balance > 0L } -> "You can still pay from an account."
-            hasAccount -> "Start with new cash or fund an account."
-            else -> "Start with cash or add an account."
-        },
-    )
-    PrimaryAction("Set today’s budget", onSetup)
-}
-
-@Composable
-private fun BudgetLabel(label: String, masked: Boolean, onMask: () -> Unit) {
-    Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f, fill = false))
-        IconButton(onClick = onMask) {
-            Icon(
-                painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                if (masked) "Show amounts" else "Hide amounts",
-                Modifier.size(19.dp),
-            )
+    if (home.active && !masked) {
+        if (position.reserved > 0) {
+            TextButton(onReserves, contentPadding = PaddingValues(horizontal = 7.dp)) {
+                Text(money(position.reserved) + " set aside")
+                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
+            }
+        } else if (position.cash == 0L) {
+            Text("Add money or pay from an account.", Modifier.padding(start = 7.dp, bottom = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 @Composable
-private fun BudgetMessage(message: String) {
-    Text(
-        message,
-        style = MaterialTheme.typography.labelMedium,
-        modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 5.dp),
-    )
-}
-
-@Composable
-private fun PrimaryAction(label: String, onClick: () -> Unit) {
-    val colors = LocalBudgetColors.current
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = colors.action, contentColor = colors.onCard),
-    ) {
-        Text(label, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
-        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
-    }
-}
-
-@Composable
-private fun EmptyLog(hasAccount: Boolean, pending: Boolean, onAccount: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 26.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = MaterialTheme.shapes.large,
-        ) {
-            Icon(painterResource(R.drawable.ic_receipt), null, Modifier.padding(15.dp).size(27.dp))
-        }
-        Text("No activity yet", style = MaterialTheme.typography.titleMedium)
-        Text(
-            when {
-                pending -> "Today’s log starts fresh at 4 AM."
-                hasAccount -> "Tap + to record an expense."
-                else -> "Your purchases and transfers will appear here."
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (!hasAccount) {
-            TextButton(onClick = onAccount) { Text("Add an opening balance") }
+private fun EmptyLog(walletModifier: Modifier, allowRestore: Boolean, onRestore: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 31.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Image(painterResource(if (LocalGastaColors.current.dark) R.drawable.art_wallet_dark
+            else R.drawable.art_wallet_light), null, walletModifier.size(141.dp, 99.dp), contentScale = ContentScale.Fit)
+        Text("No transactions yet", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium,
+            fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text("Tap the bird below to add an expense.", Modifier.padding(top = 6.dp).widthIn(max = 245.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center)
+        if (allowRestore) TextButton(onClick = onRestore, modifier = Modifier.padding(top = 14.dp)) {
+            Text("Restore from backup")
         }
     }
 }
