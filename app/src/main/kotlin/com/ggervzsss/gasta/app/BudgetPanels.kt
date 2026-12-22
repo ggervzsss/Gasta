@@ -16,24 +16,6 @@ import java.time.ZoneId
 
 import com.ggervzsss.gasta.app.home.title
 
-@Composable
-fun AdjustPanel(model: GastaModel, home: Dashboard, add: Boolean, busy: Boolean, dismiss: () -> Unit, transfer: () -> Unit) {
-    var value by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
-    val cents = value.cents()
-    Panel(if (add) "Add to budget" else "Decrease budget", dismiss) {
-        if (add && home.position.accounts.any { !it.value.archived }) Choice("From account", onClick = transfer)
-        Input(if (add) "New cash (₱)" else "Take out (₱)", value, { value = it }, true)
-        Input("Reason (optional)", note, { note = it })
-        val after = cents?.let { runCatching { Math.addExact(home.position.available, if (add) it else -it) }.getOrNull() }
-        if (after != null) Line(if (after >= 0) "Available after" else "Short by", money(kotlin.math.abs(after)))
-        Primary(if (add) "Add new cash" else "Decrease", !busy && after != null && after >= 0 && cents > 0) {
-            val change = External(CASH, cents!!, if (add) FlowKind.Increase else FlowKind.Decrease)
-            model.submit(home.command(add = listOf(model.entry(change, note))), dismiss)
-        }
-    }
-}
-
 suspend fun LedgerStore.all(period: Period): List<Posted> = buildList {
     do {
         val page = read(period, 250, size)

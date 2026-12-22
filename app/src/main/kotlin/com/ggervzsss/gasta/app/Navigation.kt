@@ -31,6 +31,8 @@ import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.app.home.TransactionLog
 import com.ggervzsss.gasta.app.budget.SetupPanel
 import com.ggervzsss.gasta.app.budget.BudgetPanel
+import com.ggervzsss.gasta.app.budget.AdjustPanel
+import com.ggervzsss.gasta.app.budget.TransferPanel
 import com.ggervzsss.gasta.app.budget.SetAsideScreen
 import com.ggervzsss.gasta.app.presets.QuickExpense
 import com.ggervzsss.gasta.app.presets.recordQuickExpense
@@ -56,11 +58,13 @@ import kotlinx.serialization.Serializable
 @Serializable data object Sheets : NavKey
 @Serializable data class Funds(val from: String?, val to: String?) : NavKey
 
-private enum class Sheet { Budget, Menu, Log, Create, Setup, Add, Decrease, Receipt, Cancel }
+private enum class Sheet { Budget, Menu, Log, Create, Setup, Add, Decrease, Transfer, Receipt, Cancel }
 
 @Composable
 fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean) {
     val stack = rememberNavBackStack(Home)
+    var transferFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var transferTo by rememberSaveable { mutableStateOf<String?>(null) }
     var historyDay by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var showReceiptAmounts by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +81,12 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val dismiss = { sheet = null }
     val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
     fun open(page: NavKey) {
+        if (page is Funds) {
+            transferFrom = page.from
+            transferTo = page.to
+            sheet = Sheet.Transfer
+            return
+        }
         dismiss()
         if (page == History) historyDay = null
         stack.add(page)
@@ -187,7 +197,6 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Statement> { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details)
                 }
-                entry<Funds> { page -> TransferScreen(home, model, page, busy, back) }
                 entry<History> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
                         HistoryScreen(home, model, style.masked, back, ::details, historyDay) { day ->
@@ -233,7 +242,9 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 setup = { show(Sheet.Setup) }, activity = { show(Sheet.Log) })
             Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
             Sheet.Create -> CreateAccountPanel(model, home, busy, dismiss)
-            Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss) { open(Funds(null, CASH)) }
+            Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss,
+                transfer = { open(Funds(null, CASH)) }, receipt = ::details)
+            Sheet.Transfer -> TransferPanel(home, model, Funds(transferFrom, transferTo), busy, dismiss, ::details)
             Sheet.Cancel -> CancelPanel(model, home, busy, dismiss) { open(it) }
             Sheet.Receipt -> ReceiptPanel(model, home, receipt, style.masked && !showReceiptAmounts && stack.last().canBrowseMasked(),
                 busy, dismiss, reveal = { showReceiptAmounts = true })
