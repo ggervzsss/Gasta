@@ -41,7 +41,7 @@ fun HomeScreen(
     onMask: () -> Unit,
     onSettings: () -> Unit,
     onSetup: () -> Unit,
-    onAccount: () -> Unit,
+    onAccounts: () -> Unit,
     onRollover: () -> Unit,
     onAdd: () -> Unit,
     onDecrease: () -> Unit,
@@ -53,7 +53,6 @@ fun HomeScreen(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     entryModifier: Modifier = Modifier,
-    onAccounts: () -> Unit = onAccount,
     onRestore: () -> Unit = onSettings,
     onLog: () -> Unit = onHistory,
     onReserves: () -> Unit = onBudget,
@@ -71,7 +70,7 @@ fun HomeScreen(
                 Modifier.widthIn(max = 640.dp).fillMaxSize()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
-                    top = 8.dp, bottom = 118.dp),
+                    top = 0.dp, bottom = 118.dp),
             ) {
                 item(key = "header") { HomeHeader(onSettings) }
                 item(key = "budget") {
@@ -102,7 +101,7 @@ fun HomeScreen(
                                 .semantics { heading() },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Today", style = MaterialTheme.typography.titleLarge)
+                            Text("Today", style = MaterialTheme.typography.titleLarge, fontSize = 20.sp)
                             if (populated) Icon(painterResource(R.drawable.ic_chevron), null,
                                 Modifier.padding(start = 4.dp).size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         }
@@ -212,10 +211,12 @@ private fun EmptyLog(allowRestore: Boolean, onRestore: () -> Unit) {
             else R.drawable.art_wallet_light), null, Modifier.arrival(Anchor.Illustration).size(141.dp, 99.dp), contentScale = ContentScale.Fit)
         Text("No transactions yet", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium,
             fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-        Text("Tap the bird below to add an expense.", Modifier.padding(top = 6.dp).widthIn(max = 245.dp),
+        Text("Tap the bird below to add an expense.", Modifier.padding(top = 6.dp).widthIn(max = 282.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center)
         if (allowRestore) TextButton(onClick = onRestore, modifier = Modifier.padding(top = 14.dp)) {
+            Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(19.dp))
+            Spacer(Modifier.width(9.dp))
             Text("Restore from backup")
         }
     }

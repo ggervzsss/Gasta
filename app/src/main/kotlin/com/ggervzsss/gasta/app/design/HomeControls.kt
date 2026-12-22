@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -102,7 +103,15 @@ private fun FloatingControl(
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (icon == R.drawable.art_face) Illustration(icon, 54.dp, description = label)
-            else Icon(painterResource(icon), label, (if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier).size(GastaSize.toolbarIcon))
+            else {
+                val target = if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier
+                if (icon == R.drawable.ic_close && !primary) {
+                    Box(Modifier.size(40.dp).background(scheme.surfaceContainerLowest, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(painterResource(icon), label, Modifier.size(GastaSize.toolbarIcon), tint = scheme.primary)
+                    }
+                } else Icon(painterResource(icon), label, target.size(GastaSize.toolbarIcon))
+            }
         }
     }
 }

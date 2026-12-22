@@ -25,6 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -117,7 +121,15 @@ internal fun BoxScope.AppMenu(
 ) {
     BackHandler(open, dismiss)
     val dark = LocalGastaColors.current.dark
-    if (open) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (dark) .37f else .21f))
+    val shade = remember(dark) {
+        if (dark) Brush.verticalGradient(listOf(Color(0x25020812), Color(0x82030D1E)))
+        else Brush.verticalGradient(listOf(Color(0x12082448), Color(0x26102E53), Color(0x44184678)))
+    }
+    val glass = remember(dark) {
+        if (dark) Brush.linearGradient(listOf(Color(0xFC233F60), Color(0xF9132C48), Color(0xFC1E3955)))
+        else Brush.linearGradient(listOf(Color(0xFDFFFFFF), Color(0xF9E4F1FF), Color(0xFDF9FCFF)))
+    }
+    if (open) Box(Modifier.fillMaxSize().background(shade)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
             onClickLabel = "Close menu", onClick = dismiss))
     val pivot = TransformOrigin(.73f, 1f)
@@ -129,31 +141,43 @@ internal fun BoxScope.AppMenu(
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().semantics { paneTitle = "App menu" },
-            color = if (dark) Color(0xF0162D48) else Color(0xF0F1F8FF),
+            color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(34.dp),
             shadowElevation = 12.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (dark) .35f else .9f)),
         ) {
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp),
+                Modifier.background(glass).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 shortcuts.chunked(3).forEach { group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                         for (item in group) {
                             val active = state.hovered == item.route
+                            val zoom by animateFloatAsState(if (active) 1.08f else 1f, tween(145),
+                                label = "Menu selection")
                             Column(
                                 Modifier.weight(1f).heightIn(min = 98.dp)
                                     .onGloballyPositioned { state.bounds[item.route] = it.boundsInRoot() }
                                     .clip(MaterialTheme.shapes.large)
-                                    .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = .14f) else Color.Transparent)
+                                    .background(when {
+                                        !active -> Color.Transparent
+                                        dark -> Color(0x2687BCFF)
+                                        else -> Color(0xB0FFFFFF)
+                                    })
                                     .clickable(enabled = open, role = Role.Button) { choose(item.route) }
                                     .padding(horizontal = 2.dp, vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
                             ) {
-                                Illustration(item.icon, 57.dp)
-                                Text(item.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                                Illustration(item.icon, 57.dp, Modifier.graphicsLayer {
+                                    scaleX = zoom
+                                    scaleY = zoom
+                                    translationY = (1f - zoom) * 25.dp.toPx()
+                                })
+                                Text(item.label, style = MaterialTheme.typography.labelLarge,
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.5.sp, letterSpacing = (-.28).sp, textAlign = TextAlign.Center)
                             }
                         }
                     }

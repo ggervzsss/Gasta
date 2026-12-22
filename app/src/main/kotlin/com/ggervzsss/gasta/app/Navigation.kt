@@ -133,7 +133,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     home, style.masked,
                     onMask = { model.preferences(style.copy(masked = !style.masked)) },
                     onSettings = { open(Settings) }, onSetup = { show(Sheet.Setup) },
-                    onAccount = { show(Sheet.Create) }, onRollover = { show(Sheet.Setup) },
+                    onRollover = { show(Sheet.Setup) },
                     onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
                     onTransfer = { if (style.masked) show(Sheet.Unmask) else open(Funds(CASH, null)) },
                     onHistory = { open(History) }, onReceipt = ::details,
