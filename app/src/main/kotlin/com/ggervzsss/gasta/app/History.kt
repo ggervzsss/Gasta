@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app
 
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.budget.SetupPanel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -69,7 +71,8 @@ fun HistoryScreen(
     val visible = remember(entries, filter, masked) {
         entries.orEmpty().filter { filter.matches(it, home.position, "", masked) }
     }
-    val canStart = summary?.cash?.opening == null && day < today
+    val canStart = summary != null && summary.cash.opening == null && day <= today
+    val openingLabel = if (day == today) "Start budget" else "Record missed budget"
     val add = { sheet = HistorySheet.Add }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
         Top(if (search) "Search history" else "History", exit) {
@@ -112,7 +115,7 @@ fun HistoryScreen(
                             when {
                                 !empty -> "Try a different filter."
                                 masked -> "Select a different day to view its activity."
-                                canStart -> "You can still record a missed expense or budget."
+                                canStart && day < today -> "You can still record a missed expense or budget."
                                 else -> "Add an expense to begin tracking this day."
                             }) {
                             if (empty && !masked) Primary("Add entry", click = add)
@@ -140,13 +143,16 @@ fun HistoryScreen(
         HistorySheet.Add -> if (!masked) Panel("Add entry", close) {
             Text(day.caption(today))
             Choice("Add expense", "Record a purchase from this day") { close(); onEntry(selected) }
-            if (canStart) Choice("Record missed budget", "Set this day’s opening amount") { sheet = HistorySheet.Missed }
+            if (canStart) Choice(openingLabel, "Set this day’s opening amount") { sheet = HistorySheet.Missed }
             if (summary?.cash?.opening != null) Choice("Adjust budget") { sheet = HistorySheet.Adjustment }
         }
-        HistorySheet.Summary -> if (summary != null) HistoryDaySummary(day.caption(today), summary, masked, close) {
+        HistorySheet.Summary -> if (summary != null) HistoryDaySummary(day.caption(today), summary, masked, openingLabel, close) {
             sheet = if (summary.cash.opening == null) HistorySheet.Missed else HistorySheet.Adjustment
         }
-        HistorySheet.Missed -> if (!masked) PastBudgetPanel(home, model, selected, close)
+        HistorySheet.Missed -> if (!masked) {
+            if (day == today) SetupPanel(model, home, model.busy.collectAsStateWithLifecycle().value, close)
+            else PastBudgetPanel(home, model, selected, close)
+        }
         HistorySheet.Adjustment -> if (!masked) HistoryAdjustment(home, model, selected, close)
         null -> Unit
     }

@@ -106,4 +106,15 @@ class HistoryJourneyTest : LedgerScreenFixture() {
         node(hasText("No matching entries."))
         ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
     }
+
+    @Test fun openTodayFromAnAccountOnlyDayWithoutBackdatingTheBudget() {
+        show(External(wallet.id, 500, FlowKind.Deposit), dark = theme == "dark", openBudget = false) { h, _ ->
+            Surface { HistoryScreen(h, model, false, {}, {}, null, {}) }
+        }
+        click("Budget left")
+        tap("Start budget")
+        node(hasText("Start a budget")).assertIsDisplayed()
+        node(hasText("Review budget")).assertExists()
+        assertFalse(runBlocking { store.home() }.active)
+    }
 }

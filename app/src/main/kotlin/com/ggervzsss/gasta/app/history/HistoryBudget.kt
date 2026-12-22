@@ -40,7 +40,7 @@ internal fun DayTotals(summary: HistoryMoney, masked: Boolean, open: () -> Unit)
 
 @Composable
 internal fun HistoryDaySummary(
-    caption: String, summary: HistoryMoney, masked: Boolean, close: () -> Unit, adjust: () -> Unit,
+    caption: String, summary: HistoryMoney, masked: Boolean, openingLabel: String, close: () -> Unit, adjust: () -> Unit,
 ) {
     val cash = summary.cash
     fun value(cents: Long) = if (masked) HIDDEN else money(cents)
@@ -58,7 +58,7 @@ internal fun HistoryDaySummary(
         Line("My spending", value(summary.spent))
         Text("Includes your share across all accounts and the daily budget, less your refunds. Transfers and budget changes are excluded.",
             style = MaterialTheme.typography.bodySmall)
-        if (!masked) Primary(if (cash.opening == null) "Record missed budget" else "Adjust budget", click = adjust)
+        if (!masked) Primary(if (cash.opening == null) openingLabel else "Adjust budget", click = adjust)
     }
 }
 
