@@ -28,8 +28,8 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 04 Explain blocked cancellation, opening corrections and linked receipts.
 - [x] 05 Reconcile late expenses against closed days and later allocations.
 - [x] 06 Replace split funding and allocate refunds, including settled shares.
-- [ ] 07 Preserve archived statements and explain removal blockers.
-- [ ] 08 Reconcile interest credits against estimates and midnight balances.
+- [x] 07 Preserve archived statements and explain removal blockers.
+- [x] 08 Reconcile interest credits against estimates and midnight balances.
 - [ ] 09 Pick and unlink a specific movement without reversing the original.
 - [ ] 10 Trace a split-funded installment to one reversible receipt.
 - [ ] 11 Confirm compatible loans before combining, including namesakes.
@@ -89,3 +89,9 @@ Phase 0 reference fingerprints (SHA-256)
 - Closed-day corrections `490d651`. Shared refund planning `01b592f`, receipt controls and revised funding `cc5f9b8`. On the X670 both RefundJourneyTest cases passed in each theme. A ₱100 shared purchase split ₱80 of returned money into ₱48 personal, ₱20 advanced and ₱12 contributed. The ₱20 cleared ₱5 still outstanding and created a ₱15 payable. A second Sam was owed ₱12. The first run used a no-op dismiss callback and timed out while reopening. The corrected run explicitly reopened the purchase, followed the refund back and confirmed ₱20 still refundable. See `../Gasta-Design/Android-Verification/Note12/Refunds/` against page 30. The shared case adds rows for funding, contributors and repayments.
 - Edit first regression `ffb26b5`. QuickEditTest on the X670 kept the chosen minute, showed the price change, rejected a ₱1 shortage and used the reserve for the revised fare. ReservePlanTest covers deletion and reusing a preset name. FirstDayTest, TransactionLogTest and CancellationJourneyTest passed again with the new receipt. The unit reports show 79 ledger, 10 storage and 17 app cases, zero failures or skips.
 - The daily money checkpoint covers the workflows above. History-specific movement editing, cross-screen return state, additional failure injection and final screenshot verification remain in the later checkpoints. No signed build or full regression pass is implied by this checkpoint.
+
+## Accounts and History
+
+- Daily money checkpoint `7ac14bc`. Account identity `802c92d`, cards and account lifecycle `513acf9`, bank estimates and reconciliation `d5d460c`. Historical movement totals and allocation rules `f29df61` passed the ledger suite including three HistoricalMoneyTest cases.
+- AccountIdentityTest verifies old record encoding, provider preservation on replay, nicknames and archive state. AccountsJourneyTest passed all five cases in each Note 12 theme. It covered previous and next looping, a swipe, masking, simple view, reopening the selected GCash statement from View all, saving a ₱250 MariBank account, archive and restore, removal blockers and removal of an unused account. A filtered withdrawal retained ₱975 after a later deposit brought the account to ₱985. See the 26 images in `../Gasta-Design/Android-Verification/Note12/Accounts/` against pages 47–53. The first test matched a background Cash label, then an early screenshot caught an empty field. Returning to card view and awaiting the entered amount fixed both checks.
+- InterestJourneyTest passed all three cases per theme. The account received ₱0.99 against a ₱1 estimate, or zero when the existing deposit was selected. Validation, pause and resume passed. See six images in `../Gasta-Design/Android-Verification/Note12/Interest/`. InterestTest separately covers Manila midnight and leap days. FirstDayTest, MovementJourneyTest and OpeningJourneyTest passed on the updated account UI. Removed the isolated device packages and verified the original package list after this batch.
