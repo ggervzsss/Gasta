@@ -17,13 +17,17 @@ data class Dashboard(val cursor: Cursor, val today: String, val recent: List<Pos
 
 data class Period(val from: String, val through: String, val account: String? = null)
 
+data class MovementCandidate(val movement: Posted, val linked: Posted?)
+
 interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
     suspend fun claims(fromDay: String): List<Entry>
     suspend fun dependents(id: String): List<Posted>
-    suspend fun matchingMovement(amount: Long, offset: Int = 0): List<Posted>
+    suspend fun movementChoices(amount: Long, offset: Int = 0, includeLinked: Boolean = true): List<MovementCandidate>
+    suspend fun matchingMovement(amount: Long, offset: Int = 0): List<Posted> =
+        movementChoices(amount, offset, includeLinked = false).map { it.movement }
     suspend fun detail(id: String): Posted?
     suspend fun corrections(beforeRevision: Long = Long.MAX_VALUE): List<Record>
     suspend fun changes(id: String): List<Record>

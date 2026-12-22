@@ -244,8 +244,12 @@ private fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gasta
             }
         }
     }
-    removing?.let { key -> Panel("Undo group entry?", { removing = null }) {
-        Text("Any movement created with this settlement is reversed. An existing linked movement stays in your account.")
-        Primary("Confirm undo", !busy) { model.submit(home.command(remove = listOf(key), reason = "Undo group entry")) { removing = null } }
-    } }
+    removing?.let { key ->
+        if (key in book.settlements) {
+            ReceiptPanel(model, home, key, false, busy, { removing = null }, {})
+        } else Panel("Undo group entry?", { removing = null }) {
+            Text("Review any settlements that depend on this purchase first.")
+            Primary("Confirm undo", !busy) { model.submit(home.command(remove = listOf(key), reason = "Undo group entry")) { removing = null } }
+        }
+    }
 }

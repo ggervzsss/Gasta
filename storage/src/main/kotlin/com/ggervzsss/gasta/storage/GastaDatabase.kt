@@ -29,6 +29,8 @@ internal data class MovementRow(val entry: String, val account: String, val cent
 @Entity(primaryKeys = ["entry", "parent"], indices = [Index("parent")])
 internal data class EdgeRow(val entry: String, val parent: String)
 
+internal data class MovementLinkRow(val payload: String, val attached: String?)
+
 @Dao
 internal interface JournalDao {
     @Query("SELECT * FROM Head WHERE singleton = 1") suspend fun head(): Head?
@@ -73,12 +75,15 @@ internal interface JournalDao {
         AND json_extract(payload, '$.entry.action.type') = 'claim'
         AND json_extract(payload, '$.entry.action.fromDay') = :fromDay ORDER BY at, seq""")
     suspend fun claims(fromDay: String): List<ActivityRow>
-    @Query("""SELECT a.* FROM MovementRow m JOIN ActivityRow a ON m.entry = a.id
+    @Query("""SELECT a.payload, child.payload AS attached
+        FROM MovementRow m JOIN ActivityRow a ON m.entry = a.id
+        LEFT JOIN EdgeRow e ON e.parent = m.entry
+        LEFT JOIN ActivityRow child ON child.id = e.entry
         WHERE m.cents = :amount AND json_extract(a.payload, '$.entry.action.type') = 'external'
         AND json_extract(a.payload, '$.entry.action.kind') IN ('Deposit','Withdrawal','OutsideTransfer','Decrease')
-        AND NOT EXISTS (SELECT 1 FROM EdgeRow e WHERE e.parent = m.entry)
+        AND (:includeLinked OR e.entry IS NULL)
         ORDER BY a.at DESC, a.seq DESC LIMIT 50 OFFSET :offset""")
-    suspend fun matchingMovement(amount: Long, offset: Int): List<ActivityRow>
+    suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean): List<MovementLinkRow>
     @Query("SELECT * FROM ActivityRow ORDER BY at, seq") suspend fun timeline(): List<ActivityRow>
     @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end
         AND (:account IS NULL OR id IN (SELECT entry FROM MovementRow WHERE account = :account))

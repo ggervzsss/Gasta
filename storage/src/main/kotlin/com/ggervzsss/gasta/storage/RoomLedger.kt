@@ -72,8 +72,12 @@ class RoomLedger internal constructor(
 
     override suspend fun claims(fromDay: String) = dao.claims(fromDay).map { it.decode().entry }
     override suspend fun dependents(id: String) = dao.children(id).map { it.decode() }
-    override suspend fun matchingMovement(amount: Long, offset: Int) =
-        dao.matchingMovement(amount, offset).map { it.decode() }
+    override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean) =
+        withContext(Dispatchers.Default) {
+            dao.movementChoices(amount, offset, includeLinked).map { row ->
+                MovementCandidate(codec.decodeFromString(row.payload), row.attached?.let { codec.decodeFromString<Posted>(it) })
+            }
+        }
     override suspend fun detail(id: String) = dao.find(id)?.decode()
     override suspend fun corrections(beforeRevision: Long) = withContext(Dispatchers.IO) {
         dao.corrections(beforeRevision).map { it.record() }

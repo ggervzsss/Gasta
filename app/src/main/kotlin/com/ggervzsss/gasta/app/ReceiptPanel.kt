@@ -68,7 +68,8 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
     @Composable fun confirmation() {
         if (preview == null || outcome == null) return
         val command = preview!!
-        val heading = if (command.replace.any { it.id == entry.id }) "Review changes" else command.reason
+        val heading = if (command.replace.any { it.id == entry.id } && a.paymentLink == null)
+            "Review changes" else command.reason
         Panel(heading, { preview = null }) {
             Text(title)
             Text(zone)
@@ -82,6 +83,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                 Text("Revised entry", style = MaterialTheme.typography.titleMedium)
                 EntryVersion(p, replacement)
             }
+            PaymentReview(a, home, outcome!!, id in command.remove)
             ChangedBalances(home, outcome!!, labels)
             command.add.mapNotNull { it.action as? Refund }.forEach {
                 Line("Received",money(it.cents))
@@ -153,13 +155,9 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                                 }
                             }
                         }
-                        is Repay -> {
-                            p.debts[a.loan]?.let { Text(it.person) }
-                            Line("Principal",money(a.principal))
-                            if (a.interest != 0L) Line("Interest",money(a.interest))
-                            if (a.link != null) Text("Linked movement · unlinking keeps the original transfer.")
-                            else if (a.account == null) Text("Record only · no tracked money moved.")
-                        }
+                        is Repay, is Settlement -> PaymentLink(entry, details.source, home, busy, { next ->
+                            if (next in ancestors) dismiss() else inspect = next
+                        }, ::review)
                         is Loan -> Line("Principal",money(a.cents))
                         is CloseDebt -> Line(if (a.gift) "Gift" else "Loss",money(a.cents))
                         is Hold -> Line("Set aside",money(a.cents))
@@ -187,10 +185,15 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                         }
                     }
                     if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
+                        val removal = when (a) {
+                            is Repay -> "Undo repayment"
+                            is Settlement -> "Undo settlement"
+                            else -> "Remove entry"
+                        }
                         TextButton({
-                            review(home.command(remove = listOf(id), reason = "Remove entry"))
+                            review(home.command(remove = listOf(id), reason = removal))
                         }, Modifier.fillMaxWidth(), enabled = !busy) {
-                            Text("Remove entry", color = MaterialTheme.colorScheme.error)
+                            Text(removal, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

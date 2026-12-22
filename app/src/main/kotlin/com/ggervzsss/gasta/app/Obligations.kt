@@ -162,6 +162,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     }
     if (chooseTime) com.ggervzsss.gasta.app.entry.TimePanel(paidAt ?: model.clock.millis(),model.clock.millis(),{ chooseTime = false }, title = "Payment time") {
         paidAt = it
+        link = null
         chooseTime = false
     }
     Panel(debt.person, { selected = null }) {
@@ -183,11 +184,11 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             val value = fee?.let { runCatching { Math.addExact(principal, it) }.getOrNull() }
             Text(if (incoming) "Received in" else "Paid from")
             listOf("Balance", "Link existing", "Record only").forEach { option ->
-                Choice(option, selected = option == method) { method = option }
+                Choice(option, selected = option == method) { method = option; link = null }
             }
             if (method == "Balance") BalancePicker(position, account, { account = it })
             if (method == "Link existing" && value != null) {
-                MovementPicker(home, model, if (incoming) value else -value, link) { link = it }
+                MovementPicker(home, model, if (incoming) value else -value, link, paidAt) { link = it }
             }
             val valid = method == "Record only" || (method == "Balance" && account != null) || (method == "Link existing" && link != null)
             Primary("Record repayment", !busy && valid && principal in 1..debt.due && value != null) {
@@ -206,21 +207,4 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             Choice(row.title(position), row.entry.day) { selected = null; details(row.entry.id) }
         }
     }
-}
-
-@Composable
-fun MovementPicker(home: Dashboard, model: GastaModel, amount: Long, selected: String?, choose: (String) -> Unit) {
-    var rows by remember(amount, home.cursor.revision) { mutableStateOf<List<Posted>>(emptyList()) }
-    var offset by remember(amount, home.cursor.revision) { mutableIntStateOf(0) }
-    var more by remember(amount, home.cursor.revision) { mutableStateOf(false) }
-    LedgerRead(amount, home.cursor.revision, offset) {
-        val page = model.store.matchingMovement(amount, offset)
-        more = page.size == 50
-        rows = rows + page
-    }
-    if (rows.isEmpty()) Text("No matching movement")
-    rows.forEach { row ->
-        Choice(row.title(home.position), row.entry.day + " · " + money(amount), selected == row.entry.id) { choose(row.entry.id) }
-    }
-    if (more && offset < rows.size) TextButton({ offset = rows.size }) { Text("Earlier matches") }
 }

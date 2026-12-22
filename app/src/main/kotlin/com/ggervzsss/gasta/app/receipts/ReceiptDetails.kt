@@ -31,7 +31,7 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position, 
     val available = if (CASH in item.effect.changes || action is Hold || action is Release || action is Refill) {
         item.availableChange(all(Period(item.entry.day, item.entry.day)))
     } else null
-    val source = (action as? Refund)?.let { detail(it.receipt) }
+    val source = ((action as? Refund)?.receipt ?: action.paymentLink)?.let { detail(it) }
     return ReceiptDetails(item, related, available, source)
 }
 
