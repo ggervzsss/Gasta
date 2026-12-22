@@ -68,6 +68,8 @@ class DailyEntryTest {
         icon("Manual Expense")
         tap("Resume draft")
         tap("Manual expense")
+        button("Save expense · ₱85.00").performScrollTo().performClick()
+        tap("Review expense")
         button("Save expense · ₱85.00").performScrollTo().performTouchInput { doubleClick() }
         see("₱400.00")
         icon("Hide amounts")

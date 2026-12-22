@@ -23,7 +23,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 ## Implementation checks
 
 - [ ] 01 Protect reserves, inspect without posting, confirm shortfalls and undo.
-- [ ] 02 Recover drafts with original time, Manila day choice and stale balances.
+- [x] 02 Recover drafts with original time, Manila day choice and stale balances.
 - [ ] 03 Share the transfer flow, prefill the source and return to the caller.
 - [ ] 04 Explain blocked cancellation, opening corrections and linked receipts.
 - [ ] 05 Reconcile late expenses against closed days and later allocations.
@@ -81,3 +81,5 @@ Phase 0 reference fingerprints (SHA-256)
 - First launch and daily funding `72b720e`. After aligning review totals, both X670 runs passed again. TransactionLogTest also passed in light and dark. The fixture used a ₱500 opening, ₱40 decrease, ₱120 purchase and ₱65 transfer. The day retained ₱275, the Expenses filter survived receipt dismissal, and the masked log hid amounts. See `../Gasta-Design/Android-Verification/Note12/Activity/`. The receipt still needs the illustrated presentation on page 30.
 - Home log `3f620c5`, daily cash summary `b5af3d3`, reserve plans `4d4087f`. ReserveJourneyTest passed in both themes, including opening details by long press without posting, confirming a ₱5 shortfall, Undo and spending ₱20 of a custom reserve with ₱80 available before and after. Native captures are under `../Gasta-Design/Android-Verification/Note12/Reserve/`. The original capture run was interrupted by device sleep. Later runs verified 12 images before the entry dock changes.
 - DailyEntryTest passed after the Quick Add changes, including draft preservation, repeated taps and privacy. FirstDayTest passed after targeting the foreground create action and scrolling to the review action above the keyboard. Both EntryInteractionTest methods passed, including state restoration at 1.5× text size. Verify the updated dock, timestamp editor and all workflows together again during final acceptance.
+- Set aside and Quick Add `2cb2660`, persistent dock and calculator `48d0701`. Verified CalculatorJourneyTest in light and dark on X670. The updated ReserveJourneyTest images include the expanded dock. See `../Gasta-Design/Android-Verification/Note12/Calculator/` and `Reserve/` alongside pages 37–42.
+- Audit 02 covers saved source balances and time, 03:59 versus 04:00 Manila across New Year, strict local time entry and rejecting future dates. DraftReviewTest passed all three cases. On X670, DailyEntryTest confirmed changed-balance review before posting. TimePanelTest rejected a future date and restored the earlier minute. FirstDayTest and BackInterruptionTest passed together after updating the Clear action to use its spoken label. The year boundary uses a fixed instant and does not change the phone clock.

@@ -157,10 +157,10 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
                         onEntry = {
                             dismiss()
-                            if (draftState?.generation == home.cursor.generation) drafts.open(home.today)
+                            if (draftState?.generation == home.cursor.generation) drafts.open(home, model.clock.millis())
                             else model.launchChecked {
                                 drafts.load(home.cursor.generation)
-                                drafts.open(home.today)
+                                drafts.open(home, model.clock.millis())
                             }
                         },
                         onAccounts = { open(Accounts) },
@@ -193,7 +193,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         HistoryScreen(home, model, style.masked, back, ::details, historyDay) { day ->
                             val at = if (day == home.today) null else java.time.LocalDate.parse(day)
                                 .atTime(12,0).atZone(java.time.ZoneId.of("Asia/Manila")).toInstant().toEpochMilli()
-                            drafts.open(home.today,at)
+                            drafts.open(home, model.clock.millis(), at)
                         }
                     }
                     if (editor) EntryOverlay(model,drafts,home,busy,

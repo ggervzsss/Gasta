@@ -160,7 +160,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         val time = if (action is Repay) paidAt else null
         model.submit(home.command(add = listOf(model.entry(action, at = time ?: model.clock.millis())))) { selected = null }
     }
-    if (chooseTime) com.ggervzsss.gasta.app.entry.TimePanel(paidAt ?: model.clock.millis(),model.clock.millis(),{ chooseTime = false }) {
+    if (chooseTime) com.ggervzsss.gasta.app.entry.TimePanel(paidAt ?: model.clock.millis(),model.clock.millis(),{ chooseTime = false }, title = "Payment time") {
         paidAt = it
         chooseTime = false
     }

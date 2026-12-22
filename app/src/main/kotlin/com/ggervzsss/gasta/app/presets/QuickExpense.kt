@@ -117,6 +117,6 @@ internal fun QuickDetails(
     }
     if (choosingTime) {
         val now = System.currentTimeMillis()
-        TimePanel(at ?: now, now, { choosingTime = false }) { at = it; choosingTime = false }
+        TimePanel(at ?: now, now, { choosingTime = false }, requiredDay = position.cashDay) { at = it; choosingTime = false }
     }
 }

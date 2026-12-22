@@ -27,15 +27,13 @@ import com.ggervzsss.gasta.app.presets.timeLabel
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 internal val planSaver = androidx.compose.runtime.saveable.Saver<Plan, String>(
     save = { kotlinx.serialization.json.Json.encodeToString(it) },
     restore = { kotlinx.serialization.json.Json.decodeFromString<Plan>(it) },
 )
 
-private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay }
+private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay, Balance }
 
 @Composable
 fun EntryOverlay(
@@ -84,6 +82,14 @@ fun EntryOverlay(
     val prior = draft.at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
+    val changedBalances = remember(draft.balances, position) { draft.changedBalances(position) }
+    val oldDay = draft.day != home.today
+    LaunchedEffect(draft.id, oldDay, quick, active != null) {
+        if (!quick && active != null && oldDay && dialog == null) {
+            if (draft.dirty) dialog = Dialog.NewDay
+            else change(draft.copy(day = home.today, startedAt = model.clock.millis()).reviewBalances(position))
+        }
+    }
     val paymentOptions = prior?.let { position.copy(cashDay = it,cash = 0,reserves = emptyMap()) } ?: position
     val problem = if (prior != null) null else purchase?.sources?.entries?.firstOrNull { (id, cents) ->
         when (id) {
@@ -92,6 +98,7 @@ fun EntryOverlay(
         }
     }
     val hint = when {
+        oldDay -> "Review budget day · " + draft.day
         prior != null -> "Review earlier budget · $prior"
         problem?.key == CASH && !home.active -> "Choose an account in Pay from"
         problem != null -> {
@@ -118,6 +125,7 @@ fun EntryOverlay(
     fun submit() {
         if (!accepting || purchase == null || drafts.state.value?.working?.id != draft.id) return
         if (draft.day != home.today) { dialog = Dialog.NewDay; return }
+        if (changedBalances.isNotEmpty() && prior == null) { dialog = Dialog.Balance; return }
         val e = model.entry(purchase, draft.note, draft.at ?: model.clock.millis())
         val cmd = home.command(add = listOf(e), id = draft.id)
         val adjustment = home.closedChange(cmd, null)
@@ -152,7 +160,7 @@ fun EntryOverlay(
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
-                        ::submit, purchase != null && problem == null, busy, Modifier.fillMaxSize())
+                        ::submit, purchase != null && (problem == null || oldDay), busy, Modifier.fillMaxSize())
                 }
             }
         }
@@ -186,14 +194,32 @@ fun EntryOverlay(
             Input("Note", value, { value = it })
             Primary("Done") { change(draft.copy(note = value)); close() }
         }
-        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null) { change(draft.copy(plan = it)); close() }
-        Dialog.Time -> TimePanel((if (quick) quickTime else draft.at) ?: model.clock.millis(), model.clock.millis(), close) {
-            if (quick) quickTime = it else change(draft.copy(at = it, day = home.today))
+        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null) {
+            change(draft.copy(plan = it).reviewBalances(position))
+            close()
+        }
+        Dialog.Time -> TimePanel((if (quick) quickTime else draft.at ?: draft.startedAt.takeIf { oldDay })
+            ?: model.clock.millis(), model.clock.millis(), close, requiredDay = home.today.takeIf { quick }) {
+            if (quick) quickTime = it else change(draft.copy(at = it, day = home.today).reviewBalances(position))
             close()
         }
         Dialog.NewDay -> Panel("Your budget day changed", close) {
-            Choice("Use today", home.today) { change(draft.copy(day = home.today, at = null)); close() }
+            Text("Your expense is still a draft. Choose which day should include it.")
+            draft.earlierTime(home.today)?.let { earlier ->
+                Choice("Keep earlier time", timeLabel(earlier) + " · " + budgetDay(Instant.ofEpochMilli(earlier))) {
+                    change(draft.copy(day = home.today, at = earlier).reviewBalances(position))
+                    close()
+                }
+            }
+            Choice("Use today", home.today) {
+                change(draft.copy(day = home.today, at = null, startedAt = model.clock.millis()).reviewBalances(position))
+                close()
+            }
             Choice("Choose earlier time", draft.day) { dialog = Dialog.Time }
+        }
+        Dialog.Balance -> Panel("Balances changed", close) {
+            DraftBalances(draft, position)
+            Primary("Review expense") { change(draft.reviewBalances(position)); close() }
         }
         Dialog.Drafts -> Panel("Resume draft", close) {
             var discard by rememberSaveable { mutableStateOf<String?>(null) }
@@ -201,26 +227,13 @@ fun EntryOverlay(
                 Choice(item.note.ifBlank { "Manual expense" }, item.expression + " · " + item.day) {
                     drafts.update(state.copy(working = item, saved = state.saved - item)); close()
                 }
+                DraftBalances(item, position)
                 TextButton({
                     if (discard == item.id) { drafts.update(state.copy(saved = state.saved - item)); close() }
                     else discard = item.id
                 }) { Text(if (discard == item.id) "Confirm discard" else "Discard") }
             }
         }
-    }
-}
-
-@Composable
-fun TimePanel(at: Long, now: Long, dismiss: () -> Unit, save: (Long) -> Unit) {
-    val zone = ZoneId.systemDefault()
-    val format = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(java.time.format.ResolverStyle.STRICT)
-    var text by rememberSaveable { mutableStateOf(Instant.ofEpochMilli(at).atZone(zone).format(format)) }
-    val instant = runCatching { LocalDateTime.parse(text, format).atZone(zone).toInstant() }.getOrNull()
-    Panel("Expense time", dismiss) {
-        Input("YYYY-MM-DD HH:mm", text, { text = it })
-        Text(zone.id)
-        if (instant != null) Line("Budget day", budgetDay(instant).toString())
-        Primary("Use this time", instant != null && instant.toEpochMilli() <= now) { save(instant!!.toEpochMilli()) }
     }
 }
 

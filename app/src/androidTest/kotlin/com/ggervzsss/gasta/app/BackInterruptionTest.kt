@@ -62,7 +62,7 @@ class BackInterruptionTest {
         button("Resume draft").performClick()
         button("Manual expense").performClick()
         button(save).assertIsDisplayed()
-        button("Clear").performClick()
+        node(hasContentDescription("Clear amount")).performClick()
         node(hasContentDescription("Back")).performClick()
         home()
         assertEquals(before,runBlocking { ledger.home() })

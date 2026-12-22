@@ -65,6 +65,8 @@ data class ManualDraft(
     val at: Long? = null,
     val plan: Plan = Plan(),
     val id: String = newId(),
+    val startedAt: Long? = null,
+    val balances: Map<String, Long> = emptyMap(),
 ) {
     val dirty get() = expression.isNotEmpty() || category != null || note.isNotBlank() || at != null || plan != Plan()
 }
@@ -140,8 +142,11 @@ class DraftModel @Inject constructor(
         }
     }
 
-    fun open(day: String, at: Long? = null) {
-        state.value?.takeIf { it.working == null }?.let { update(it.copy(working = ManualDraft(day, at = at), quick = false, quickOperation = newId())) }
+    fun open(home: Dashboard, now: Long, at: Long? = null) {
+        state.value?.takeIf { it.working == null && it.generation == home.cursor.generation }?.let {
+            val draft = ManualDraft(home.today, at = at, startedAt = now).reviewBalances(home.position)
+            update(it.copy(working = draft, quick = false, quickOperation = newId()))
+        }
     }
     fun close() {
         val previous = state.value ?: return

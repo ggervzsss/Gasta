@@ -181,7 +181,7 @@ fun TransferScreen(home: Dashboard, model: GastaModel, page: Funds, busy: Boolea
     val returning = page.to == CASH && page.from != null
     var actualTime by rememberSaveable { mutableStateOf<Long?>(null) }
     var showTime by rememberSaveable { mutableStateOf(false) }
-    if (showTime) com.ggervzsss.gasta.app.entry.TimePanel(actualTime ?: model.clock.millis(),model.clock.millis(),{ showTime = false }) {
+    if (showTime) com.ggervzsss.gasta.app.entry.TimePanel(actualTime ?: model.clock.millis(),model.clock.millis(),{ showTime = false }, title = "Transfer time") {
         actualTime = it
         showTime = false
     }
