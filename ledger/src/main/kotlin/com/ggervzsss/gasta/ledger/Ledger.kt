@@ -25,6 +25,7 @@ fun Action.references(): List<String> = when (this) {
     is ChangeBill -> listOfNotNull(id)
     is Settlement -> listOfNotNull(group, link)
     is GroupBuy -> listOf(group)
+    is GroupRefund -> listOfNotNull(group, receipt, link)
     is Release -> listOf(reserve)
     is Refill -> listOf(reserve)
     is Purchase -> listOfNotNull(reserve, billCycle?.substringBeforeLast(':'))

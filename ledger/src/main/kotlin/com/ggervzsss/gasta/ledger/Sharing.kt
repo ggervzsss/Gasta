@@ -1,6 +1,9 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.ggervzsss.gasta.ledger
 
 import java.time.LocalDate
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,10 +22,19 @@ data class OpenSheet(
 data class Member(val name: String, val owner: Boolean = false, val id: String = newId())
 
 @Serializable @SerialName("group")
-data class Group(val title: String, val members: List<Member>, val archived: Boolean = false) : Action
+data class Group(
+    val title: String, val members: List<Member>, val archived: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val icon: GroupIcon = GroupIcon.People,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val originalMembers: List<String> = emptyList(),
+) : Action
 
 @Serializable @SerialName("groupBuy")
-data class GroupBuy(val group: String, val payer: String, val cents: Long) : Action
+data class GroupBuy(
+    val group: String, val payer: String, val cents: Long,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: Map<String, Long> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val exact: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val label: String = "",
+) : Action
 
 /** With neither account nor link, settlement is confined to the group. */
 @Serializable @SerialName("settlement")
@@ -38,14 +50,25 @@ data class GroupBook(
     val definition: Group,
     val purchases: Map<String, GroupBuy> = emptyMap(),
     val settlements: Map<String, Settlement> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val refunds: Map<String, GroupRefund> = emptyMap(),
 ) {
     val members get() = definition.members
-    val total get() = purchases.values.map { it.cents }.total()
-    fun share() = members.map { it.id }.zip(splitEqually(total, members.size)).toMap()
+    val total get() = purchases.values.map { it.cents }.total() - refunds.values.map { it.cents }.total()
+    fun share(): Map<String, Long> {
+        val parts = members.associate { it.id to 0L }.toMutableMap()
+        val original = purchases.values.filter { it.parts.isEmpty() }.map { it.cents }.total()
+        val ids = originalMembers
+        ids.zip(splitEqually(original, ids.size)).forEach { (id, n) -> parts[id] = n }
+        for (buy in purchases.values) buy.parts.forEach { (id, n) -> parts[id] = Math.addExact(parts.getValue(id), n) }
+        for (refund in refunds.values) refund.shares.forEach { (id, n) -> parts[id] = parts.getValue(id) - n }
+        require(parts.values.all { it >= 0 } && parts.values.total() == total) { "Review the affected group shares." }
+        return parts
+    }
     fun balances(): Map<String, Long> {
         val net = share().mapValues { -it.value }.toMutableMap()
         fun adjust(id: String, amount: Long) { net[id] = Math.addExact(net.getValue(id), amount) }
         purchases.values.forEach { adjust(it.payer, it.cents) }
+        refunds.values.forEach { adjust(it.receiver, -it.cents) }
         settlements.values.forEach { adjust(it.from, it.cents); adjust(it.to, -it.cents) }
         require(net.values.total() == 0L)
         return net
@@ -86,12 +109,20 @@ internal fun Posting.shared(action: Action): Effect {
             require(action.members.distinctBy { it.id }.size == action.members.size)
             require(action.members.distinctBy { it.name.trim().lowercase() }.size == action.members.size) { "Use distinct member names." }
             require(action.members.count { it.owner } <= 1)
+            val original = action.originalMembers
+            require(original.distinct().size == original.size && original.all { id -> action.members.any { it.id == id } }) {
+                "Keep members included in earlier expenses."
+            }
             put(entry.id, GroupBook(action))
         }
         is GroupBuy -> {
             val group = requireNotNull(position.groups[action.group]) { "This group is missing." }
-            require(action.cents > 0 && group.members.any { it.id == action.payer })
+            group.definition.validate(action)
             put(action.group, group.copy(purchases = group.purchases + (entry.id to action)))
+        }
+        is GroupRefund -> {
+            val group = requireNotNull(position.groups[action.group]) { "This group is missing." }
+            put(action.group, refundGroup(group, action))
         }
         is Settlement -> {
             val group = requireNotNull(position.groups[action.group]) { "This group is missing." }

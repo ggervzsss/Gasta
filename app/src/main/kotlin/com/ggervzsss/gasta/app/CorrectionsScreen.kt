@@ -111,6 +111,7 @@ fun EntryVersion(position: Position,entry: Entry) {
         is OpenAccount -> Line("Opening balance",money(a.cents))
         is OpenSheet -> Line(a.title,money(a.cents))
         is Group -> Text(a.title)
+        is GroupRefund -> Line("Group refund", money(a.cents))
         is GroupBuy -> Line("Group purchase",money(a.cents))
         is Settlement -> Line("Settlement",money(a.cents))
         is Hold -> Line(a.purpose,money(a.cents))

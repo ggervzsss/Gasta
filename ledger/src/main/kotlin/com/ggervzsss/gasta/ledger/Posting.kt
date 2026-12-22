@@ -27,7 +27,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             is SetInterest -> setInterest(a)
             is InterestCredit -> creditInterest(a)
             is ChangeBill -> bill(a)
-            is OpenSheet, is Group, is GroupBuy, is Settlement -> shared(a)
+            is OpenSheet, is Group, is GroupBuy, is GroupRefund, is Settlement -> shared(a)
             is ChangeCatalog -> {
                 a.catalog.validate()
                 position = position.copy(catalog = a.catalog)

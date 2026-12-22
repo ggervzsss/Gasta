@@ -79,9 +79,9 @@ class RoomLedger internal constructor(
         }
         rows.distinctBy { it.id }.map { it.decode() }
     }
-    override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean) =
+    override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, refunds: Boolean) =
         withContext(Dispatchers.Default) {
-            dao.movementChoices(amount, offset, includeLinked).map { row ->
+            dao.movementChoices(amount, offset, includeLinked, refunds).map { row ->
                 MovementCandidate(codec.decodeFromString(row.payload), row.attached?.let { codec.decodeFromString<Posted>(it) })
             }
         }
