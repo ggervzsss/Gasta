@@ -1,0 +1,67 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.home.ActivityRow
+import com.ggervzsss.gasta.ledger.*
+
+@Composable
+internal fun AccountActions(action: (String) -> Unit, transfer: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically) {
+        @Composable fun tool(label: String, icon: Int, click: () -> Unit) {
+            TextButton(click, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) {
+                Icon(painterResource(icon), null, Modifier.size(GastaSize.inlineIcon))
+                Spacer(Modifier.width(4.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        tool("Deposit", R.drawable.ic_plus) { action("Deposit") }
+        tool("Withdraw", R.drawable.ic_minus) { action("Withdraw") }
+        tool("Transfer", R.drawable.ic_transfer, transfer)
+    }
+}
+
+@Composable
+internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, masked: Boolean, details: (String) -> Unit) {
+    var rows by remember(id, home.cursor.revision) { mutableStateOf<List<Posted>?>(null) }
+    LedgerRead(id, home.cursor.revision, home.today) {
+        rows = model.store.read(Period("0001-01-01", home.today, id), 4)
+    }
+    val data = rows
+    if (data == null) LoadingStatus("Loading activity")
+    else data.forEach { row ->
+        ActivityRow(row, home.position, masked, account = id) { details(row.entry.id) }
+        HorizontalDivider(color = LocalGastaColors.current.hairline)
+    }
+}
+
+@Composable
+internal fun AccountMovement(id: String, kind: String, model: GastaModel, home: Dashboard, close: () -> Unit) {
+    val account = home.position.accounts[id] ?: return
+    val busy by model.busy.collectAsStateWithLifecycle()
+    var amount by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    val incoming = kind == "Deposit"
+    val cents = amount.cents() ?: 0
+    val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
+    Panel(kind, close) {
+        Line(account.name, money(account.balance))
+        Input("Amount (₱)", amount, { amount = it }, true)
+        Input("Note (optional)", note, { note = it })
+        if (after != null && after >= 0) MoneyTotal("Balance after", after)
+        else Text("Check the amount and available balance.", color = MaterialTheme.colorScheme.error)
+        Primary(kind, !busy && cents > 0 && after != null && after >= 0 && !account.archived) {
+            val change = External(id, cents, if (incoming) FlowKind.Deposit else FlowKind.Withdrawal)
+            model.submit(home.command(add = listOf(model.entry(change, note.trim()))), close)
+        }
+    }
+}

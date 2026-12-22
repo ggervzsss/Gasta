@@ -63,3 +63,16 @@ internal fun Account.validateIdentity() {
         "Keep the original institution when changing a nickname."
     }
 }
+
+data class StatementLine(val posted: Posted, val delta: Long, val balanceAfter: Long)
+
+/** Input is newest first. Always compute balances before filtering by direction. */
+fun statementLines(account: String, balance: Long, rows: List<Posted>): List<StatementLine> {
+    var next = balance
+    return rows.map { row ->
+        val change = row.effect.changes[account] ?: 0L
+        val line = StatementLine(row, change, next)
+        next = Math.subtractExact(next, change)
+        line
+    }
+}

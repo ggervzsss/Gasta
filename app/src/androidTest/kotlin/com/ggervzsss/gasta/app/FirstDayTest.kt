@@ -44,7 +44,7 @@ class FirstDayTest {
         assertEquals(expectedTestTarget(), ui.activity.packageName)
         visible("Start today’s budget")
         action("Accounts")
-        tap("New")
+        action("New account")
         field(0, "Wallet")
         field(1, "1000")
         tap("Create account")

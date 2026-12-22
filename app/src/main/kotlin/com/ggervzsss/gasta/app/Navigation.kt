@@ -58,7 +58,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Sheets : NavKey
 @Serializable data class Funds(val from: String?, val to: String?) : NavKey
 
-private enum class Sheet { Budget, Menu, Log, Create, Setup, Add, Decrease, Transfer, Receipt, Cancel }
+private enum class Sheet { Budget, Menu, Log, Setup, Add, Decrease, Transfer, Receipt, Cancel }
 
 @Composable
 fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean) {
@@ -192,7 +192,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     SetAsideScreen(home, model, busy, back, { show(Sheet.Setup) }, ::buy)
                 }
                 entry<Accounts> {
-                    AccountsScreen(home, model, back, { show(Sheet.Create) }) { open(Statement(it)) }
+                    AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
                 }
                 entry<Statement> { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details)
@@ -241,7 +241,6 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 reserve = { open(SetAside) }, cancel = { show(Sheet.Cancel) },
                 setup = { show(Sheet.Setup) }, activity = { show(Sheet.Log) })
             Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
-            Sheet.Create -> CreateAccountPanel(model, home, busy, dismiss)
             Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss,
                 transfer = { open(Funds(null, CASH)) }, receipt = ::details)
             Sheet.Transfer -> TransferPanel(home, model, Funds(transferFrom, transferTo), busy, dismiss, ::details)

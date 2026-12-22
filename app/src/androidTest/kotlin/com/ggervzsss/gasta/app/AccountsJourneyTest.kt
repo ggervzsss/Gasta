@@ -1,0 +1,143 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+class AccountsJourneyTest : LedgerScreenFixture() {
+    private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+    private fun click(label: String) = node(hasText(label) and hasClickAction()).performClick()
+    private fun icon(label: String) = node(hasContentDescription(label)).performClick()
+    private fun capture(name: String) {
+        ui.waitForIdle()
+        captureFixtureWindow("$name-$theme")
+    }
+
+    @Test fun cycleCardsAndSelectAProviderWithoutChangingItsArtwork() {
+        val accounts = Institution.entries.mapIndexed { index, bank ->
+            OpenAccount(bank.title, 84000L + 1000L * index, bank.kind, bank.title)
+        }
+        show(*accounts.toTypedArray(), dark = theme == "dark") { home, _ ->
+            AccountsScreen(home, model, {}, {}, {}, {})
+        }
+        node(hasContentDescription("Open Wallet"))
+        icon("Previous account")
+        node(hasContentDescription("Open Cash wallet"))
+        capture("cash")
+        icon("Next account")
+        node(hasContentDescription("Open Wallet"))
+        for (bank in Institution.entries.take(5)) {
+            icon("Next account")
+            node(hasContentDescription("Open " + bank.title))
+            node(hasText(bank.title) and hasClickAction())
+            capture(bank.name.lowercase())
+        }
+        node(hasContentDescription("Open Maya")).performTouchInput { swipeRight() }
+        node(hasContentDescription("Open GCash"))
+        icon("Simple view")
+        node(hasText("All accounts"))
+        capture("simple")
+        icon("Hide balances")
+        ui.onNodeWithText("₱1,000.00").assertDoesNotExist()
+        icon("Show balances")
+        icon("Card view")
+        node(hasContentDescription("Open GCash"))
+        icon("New account")
+        tap("Cash")
+        tap("Bank")
+        tap("Choose a bank")
+        tap("MariBank")
+        field("Nickname (optional)", "GoTyme")
+        node(hasText("Create account")).assertIsNotEnabled()
+        field("Nickname (optional)", "Savings")
+        field("Opening balance (₱)", "250")
+        node(hasText("250") and hasSetTextAction()).assertIsDisplayed()
+        capture("new")
+        val position = save("Create account")
+        val savings = position.accounts.values.single { it.nickname == "Savings" }
+        assertEquals(Institution.MariBank, savings.institution)
+        assertEquals(25000L, savings.balance)
+        node(hasContentDescription("Open MariBank · Savings"))
+        node(hasText("₱250.00") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test fun keepTheRunningBalanceWhenFilteredAndPreserveAnArchivedStatement() {
+        show(External(wallet.id, 2500, FlowKind.Withdrawal), External(wallet.id, 1000, FlowKind.Deposit),
+            dark = theme == "dark") { home, _ ->
+            StatementScreen(wallet.id, home, model, {}, {}, {})
+        }
+        node(hasText("Balance ₱985.00"))
+        capture("statement")
+        click("Money out")
+        node(hasText("Balance ₱975.00")).assertIsDisplayed()
+        ui.onNodeWithText("Balance ₱985.00").assertDoesNotExist()
+        icon("Account settings")
+        tap("Remove unused account")
+        node(hasText("Move the remaining", substring = true))
+        capture("blocked")
+        tap("Keep account")
+        tap("Archive account")
+        assertTrue(save("Archive account").accounts.getValue(wallet.id).archived)
+        node(hasText("Archived balance"))
+        ui.onNodeWithText("Transfer").assertDoesNotExist()
+        node(hasText("Balance ₱975.00")).assertExists()
+        icon("Account settings")
+        tap("Restore account")
+        assertFalse(save("Restore account").accounts.getValue(wallet.id).archived)
+        assertEquals(98500L, runBlocking { store.home().position.balance(wallet.id) })
+    }
+
+    @Test fun removeOnlyTheUnusedZeroBalanceOpening() {
+        var done by mutableStateOf(false)
+        show(OpenAccount("Spare", 0, AccountType.Bank), dark = theme == "dark") { home, _ ->
+            val id = home.position.accounts.entries.find { it.value.name == "Spare" }?.key
+            if (!done && id != null) StatementScreen(id, home, model, { done = true }, {}, {})
+        }
+        icon("Account settings")
+        tap("Remove unused account")
+        node(hasText("Confirm removal"))
+        capture("remove")
+        val end = save("Confirm removal")
+        assertTrue(done)
+        assertEquals(setOf(wallet.id), end.accounts.keys)
+    }
+
+    @Test fun archivedOnlyListKeepsTheStatementReachable() {
+        var opened by mutableStateOf<String?>(null)
+        show(UpdateAccount(wallet.id, "Wallet", true), dark = theme == "dark") { home, _ ->
+            AccountsScreen(home, model, {}, { opened = it }, {}, {})
+        }
+        node(hasText("All accounts archived"))
+        capture("archived")
+        click("Wallet")
+        assertEquals(wallet.id, opened)
+    }
+
+    @Test fun openTheSameProviderStatementFromTheCardAndViewAll() {
+        var selected by mutableStateOf<String?>(null)
+        show(OpenAccount("GCash", 84000, AccountType.Wallet, "GCash"), dark = theme == "dark") { h, _ ->
+            val id = selected
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if (id == null) holder.SaveableStateProvider("accounts") {
+                AccountsScreen(h, model, {}, { selected = it }, {}, {})
+            }
+            else StatementScreen(id, h, model, { selected = null }, {}, {})
+        }
+        icon("Next account")
+        node(hasText("GCash") and hasClickAction())
+        icon("Open GCash")
+        node(hasText("Balance ₱840.00"))
+        capture("provider")
+        val fromCard = selected
+        assertNotNull(fromCard)
+        icon("Back")
+        node(hasText("GCash") and hasClickAction())
+        click("View all")
+        node(hasText("Account balance"))
+        assertEquals(fromCard, selected)
+    }
+}
