@@ -16,8 +16,12 @@ android {
         versionName = "0.1.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    val deviceFixture = providers.gradleProperty("gastaDeviceFixture").orNull == "true"
+    if (deviceFixture) {
+        sourceSets.getByName("debug").manifest.srcFile("src/deviceFixture/AndroidManifest.xml")
+    }
     buildTypes {
-        debug { applicationIdSuffix = ".debug" }
+        debug { applicationIdSuffix = if (deviceFixture) ".verification" else ".debug" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

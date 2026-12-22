@@ -20,7 +20,7 @@ class LongHistoryTest {
     @Test fun v16FullJournalIncludesTransactionsOutsideTheFirstPage() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        assertEquals("com.ggervzsss.gasta.app.debug",context.packageName)
+        assertEquals(expectedTestTarget(),context.packageName)
         val db = "scale-${newId()}.db"
         val zone = ZoneId.of("Asia/Manila")
         val first = Instant.parse("2027-01-01T04:00:00Z")

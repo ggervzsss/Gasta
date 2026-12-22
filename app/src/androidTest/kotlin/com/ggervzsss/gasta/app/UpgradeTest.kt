@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UpgradeTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedEmulator() {
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() {
             requireFixtureDevice()
         }
     }
@@ -31,7 +31,7 @@ class UpgradeTest {
     }
 
     @Test fun originalPurchaseSurvivesUpgradeAndMatchesStatementsAndReports() {
-        assertEquals("com.ggervzsss.gasta.app.debug",ui.activity.packageName)
+        assertEquals(expectedTestTarget(),ui.activity.packageName)
         val store = (ui.activity.application as GastaApplication).ledger.get()
         visible("₱420.00")
         val before = runBlocking {

@@ -23,7 +23,7 @@ class DeviceJournalTest {
     private fun open(db: String, instant: Instant = first) = RoomLedger.open(context,Clock.fixed(instant,zone),db)
 
     private fun isolated(block: suspend (String) -> Unit) = runBlocking {
-        assertEquals("com.ggervzsss.gasta.app.debug",context.packageName)
+        assertEquals(expectedTestTarget(),context.packageName)
         val db = "audit-${newId()}.db"
         try { block(db) } finally { context.deleteDatabase(db) }
     }

@@ -1,10 +1,8 @@
 package com.ggervzsss.gasta.app
 
-import android.os.Build
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -13,19 +11,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Called before JUnit creates a MainActivity rule. Never launch the displayed ledger by accident. */
-internal fun requireFixtureDevice() {
-    val arguments = InstrumentationRegistry.getArguments()
-    check(arguments.getString("disposable") == "Gasta" && Build.HARDWARE in listOf("ranchu", "goldfish")) {
-        "This test needs a clean disposable Gasta emulator and -e disposable Gasta."
-    }
-}
-
-/** Synthetic workflow. Only opt in on a newly created Gasta test emulator, never a phone. */
+/** Synthetic workflow. Only opt in on a clean isolated test install. */
 @RunWith(AndroidJUnit4::class)
 class DailyEntryTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedEmulator() {
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() {
             requireFixtureDevice()
         }
     }
@@ -45,7 +35,7 @@ class DailyEntryTest {
     }
 
     @Test fun v14v15v18QuickAddPreservesManualDraftAndDoubleTapsNeverDuplicate() {
-        assertEquals("com.ggervzsss.gasta.app.debug",ui.activity.packageName)
+        assertEquals(expectedTestTarget(),ui.activity.packageName)
         val store = (ui.activity.application as GastaApplication).ledger.get()
         see("Start today’s budget")
         assertEquals(0L,runBlocking { store.home().cursor.revision })

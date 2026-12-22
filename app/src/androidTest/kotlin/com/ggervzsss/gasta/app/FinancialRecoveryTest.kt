@@ -26,7 +26,7 @@ class FinancialRecoveryTest {
     private val period = Period("2027-01-01","2027-12-31")
 
     @Test fun v24v40MixedReceiptSurvivesRetryRecoveryRepaymentsAndReversal() = runBlocking {
-        assertEquals("com.ggervzsss.gasta.app.debug",context.packageName)
+        assertEquals(expectedTestTarget(),context.packageName)
         val key = newId().toCharArray()
         val source = "original-${newId()}.db"
         val target = "recovered-${newId()}.db"

@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FirstDayTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedEmulator() {
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() {
             requireFixtureDevice()
         }
     }
@@ -39,7 +39,7 @@ class FirstDayTest {
     }
 
     @Test fun openingTransferReserveCorrectionAndRestart() {
-        assertEquals("com.ggervzsss.gasta.app.debug", ui.activity.packageName)
+        assertEquals(expectedTestTarget(), ui.activity.packageName)
         visible("Start today’s budget")
         action("Accounts")
         tap("New")

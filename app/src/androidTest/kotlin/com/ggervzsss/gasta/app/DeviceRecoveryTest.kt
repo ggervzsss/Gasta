@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 class DeviceRecoveryTest {
     @Test fun encryptedRolloverAndRollback() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.ggervzsss.gasta.app.debug", context.packageName)
+        assertEquals(expectedTestTarget(), context.packageName)
         val source = "source-${newId()}.db"
         val clean = "clean-${newId()}.db"
         val file = File.createTempFile("rollback", ".gasta", context.cacheDir)

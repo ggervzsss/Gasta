@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.Test
 
-/** Optional evidence only on a disposable emulator. All content comes from a synthetic Journal. */
+/** Optional evidence only in the isolated test install. All content comes from a synthetic Journal. */
 internal fun SemanticsNodeInteraction.captureFixture(name: String) {
     if (InstrumentationRegistry.getArguments().getString("screenshots") != "true") return
     requireFixtureDevice()

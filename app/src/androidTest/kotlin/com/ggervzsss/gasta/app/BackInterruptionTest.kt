@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackInterruptionTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedEmulator() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() = requireFixtureDevice()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
@@ -30,7 +30,7 @@ class BackInterruptionTest {
 
     @Test fun v15PredictiveCancelRecreationAndCommitPreserveDraftOnly() {
         home()
-        assertEquals("com.ggervzsss.gasta.app.debug",ui.activity.packageName)
+        assertEquals(expectedTestTarget(),ui.activity.packageName)
         val ledger = (ui.activity.application as GastaApplication).ledger.get()
         val before = runBlocking { ledger.home() }
         open()

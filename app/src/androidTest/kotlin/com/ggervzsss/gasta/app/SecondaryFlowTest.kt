@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SecondaryFlowTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedEmulator() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() = requireFixtureDevice()
     }
 
     @get:Rule val ui = createComposeRule()
@@ -36,7 +36,7 @@ class SecondaryFlowTest {
     private val day = Period("2027-01-01", "2027-01-01")
 
     private fun show(vararg extra: Action, dark: Boolean = false, content: @Composable (Dashboard, Boolean) -> Unit) {
-        assertEquals("com.ggervzsss.gasta.app.debug", context.packageName)
+        assertEquals(expectedTestTarget(), context.packageName)
         store = RoomLedger.open(context, clock, db)
         runBlocking {
             store.save(store.home().command(add = listOf(wallet,entry(Start(50000))) + extra.map(::entry)))

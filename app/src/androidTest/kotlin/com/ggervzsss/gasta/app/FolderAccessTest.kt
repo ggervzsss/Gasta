@@ -33,7 +33,7 @@ class FolderAccessTest {
 
     @Test fun v13v20DeliveryAfterPermissionLossKeepsLastGoodFile() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as GastaApplication
-        assertEquals("com.ggervzsss.gasta.app.debug",app.packageName)
+        assertEquals(expectedTestTarget(),app.packageName)
         val resolver = app.contentResolver
         val target = "primary:Documents/GastaFixture"
         val provider = "com.android.externalstorage.documents"
