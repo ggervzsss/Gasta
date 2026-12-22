@@ -75,3 +75,7 @@ Phase 0 reference fingerprints (SHA-256)
 - Launcher and Home commits are `9642525` and `bd51c07`. The dock correction is `9b31aa1`. Budget opening calculations and year-boundary tests are in `b86a4d0`. Rewording retained the root and every file tree. The recovery bundle and old-to-new mapping are in `../.gasta-design-history/`.
 - Home checkpoint includes opening a budget, creating an account from the funding picker and entering Restore directly. Startup errors have retry UI. Fault injection and cold-start performance measurements remain for final verification.
 - OpeningJourneyTest passed in both themes on the X670. The synthetic ₱1,000 wallet retained ₱500 after funding ₱500. Backing out of review made no changes. Double-tapping and recreating the activity left exactly one funding command. See `../Gasta-Design/Android-Verification/Note12/Opening/` for the 14 captures, including keyboard and sheet positions. The first capture attempt saw only the activity behind the sheet. Guarded window capture after idle fixed this and revealed a total alignment issue.
+
+## Daily budget and Home actions
+
+- First launch and daily funding `72b720e`. After aligning review totals, both X670 runs passed again. TransactionLogTest also passed in light and dark. The fixture used a ₱500 opening, ₱40 decrease, ₱120 purchase and ₱65 transfer. The day retained ₱275, the Expenses filter survived receipt dismissal, and the masked log hid amounts. See `../Gasta-Design/Android-Verification/Note12/Activity/`. The receipt still needs the illustrated presentation on page 30.

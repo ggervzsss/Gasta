@@ -1,0 +1,72 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.BeforeClass
+import org.junit.Rule
+import org.junit.Test
+import java.time.Instant
+import kotlin.time.Duration.Companion.minutes
+
+class TransactionLogTest {
+    companion object {
+        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+    }
+
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(testTimeout = 3.minutes))
+
+    private fun await(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        ui.waitUntil(15_000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return ui.onAllNodes(matcher).onLast()
+    }
+
+    private fun tap(label: String) = await(hasText(label) and hasClickAction()).performClick()
+
+    @Test fun filterInspectAndReturnWithoutChangingTheJournal() {
+        val store = (ui.activity.application as GastaApplication).ledger.get()
+        val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+        await(hasText("Set budget"))
+        await(hasContentDescription("Settings")).performClick()
+        tap(if (theme == "dark") "Dark" else "Light")
+        await(hasContentDescription("Back")).performClick()
+        val before = runBlocking {
+            val home = store.home()
+            assertEquals(0L, home.cursor.revision)
+            val now = Instant.now().toEpochMilli()
+            fun row(action: Action, note: String = "") = Entry(action, now, "Asia/Manila", note = note)
+            val account = row(OpenAccount("Wallet", 0))
+            store.save(home.command(add = listOf(
+                account, row(Start(50_000)), row(External(CASH, 4_000, FlowKind.Decrease)),
+                row(Purchase(12_000), "Lunch"), row(Move(mapOf(CASH to 6_500L), account.id)),
+            )))
+            store.home()
+        }
+        await(hasText("₱275.00"))
+        tap("Today")
+        await(hasText("Transaction log")).assertIsDisplayed()
+        await(hasText("Daily budget")).assertIsDisplayed()
+        captureFixtureWindow("activity-$theme")
+        tap("Transfers")
+        await(hasText("To Wallet")).assertIsDisplayed()
+        tap("Expenses")
+        tap("Lunch")
+        await(hasText("Budget day")).assertIsDisplayed()
+        captureFixtureWindow("purchase-$theme")
+        await(hasContentDescription("Close")).performClick()
+        await(hasText("Expenses")).assertIsSelected()
+        tap("Budget")
+        await(hasText("Decreased budget")).assertIsDisplayed()
+        tap("Open History")
+        await(hasText("History")).assertIsDisplayed()
+        await(hasContentDescription("Back")).performClick()
+        await(hasContentDescription("Hide amounts")).performClick()
+        tap("Today")
+        await(hasText("Transaction log"))
+        ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
+        assertEquals(before.cursor, runBlocking { store.home().cursor })
+    }
+}

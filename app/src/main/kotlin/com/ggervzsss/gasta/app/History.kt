@@ -25,9 +25,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun HistoryScreen(home: Dashboard, model: GastaModel, masked: Boolean, back: () -> Unit, details: (String) -> Unit, onEntry: (String) -> Unit) {
-    var from by rememberSaveable { mutableStateOf("") }
-    var through by rememberSaveable { mutableStateOf(home.today) }
+fun HistoryScreen(home: Dashboard, model: GastaModel, masked: Boolean, back: () -> Unit, details: (String) -> Unit, initialDay: String?, onEntry: (String) -> Unit) {
+    var from by rememberSaveable { mutableStateOf(initialDay.orEmpty()) }
+    var through by rememberSaveable { mutableStateOf(initialDay ?: home.today) }
     var account by rememberSaveable { mutableStateOf<String?>(null) }
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var calendar by rememberSaveable { mutableStateOf(false) }
