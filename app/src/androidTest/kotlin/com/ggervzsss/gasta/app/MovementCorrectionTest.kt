@@ -1,0 +1,56 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+class MovementCorrectionTest : LedgerScreenFixture() {
+    private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+
+    @Test fun editAnAccountTransferAndReadBothVersions() {
+        show(Move(mapOf(CASH to 2000L), wallet.id), dark = theme == "dark") { h, busy ->
+            val id = h.recent.single { it.entry.action is Move }.entry.id
+            key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
+        }
+        tap("Edit transfer")
+        field("From Daily cash (₱)", "24")
+        tap("Review changes")
+        node(hasText("Confirm"))
+        tap("Go back")
+        node(hasContentDescription("From Daily cash (₱)") and hasSetTextAction()).assertTextEquals("24")
+        tap("Review changes")
+        node(hasText("Confirm"))
+        captureFixtureWindow("transfer-$theme")
+        val end = save("Confirm")
+        assertEquals(47600L, end.available)
+        assertEquals(102400L, end.balance(wallet.id))
+        tap("Changes")
+        node(hasText("₱24.00"))
+        node(hasText("₱20.00"))
+        captureFixtureWindow("versions-$theme")
+        assertEquals(1, runBlocking { store.all(day) }.count { it.entry.action is Move })
+    }
+
+    @Test fun redirectACarryWhileKeepingTheAmountFromItsSourceDay() {
+        val opening = Entry(Start(6000), clock.instant().minusSeconds(86400).toEpochMilli(), clock.zone.id)
+        show(Claim(opening.day, wallet.id, 6000), earlier = listOf(opening), dark = theme == "dark") { h, busy ->
+            val id = h.recent.single { it.entry.action is Claim }.entry.id
+            key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
+        }
+        tap("Correct carry-over")
+        tap("Destination")
+        tap("Daily cash")
+        tap("Review changes")
+        node(hasText("Confirm"))
+        captureFixtureWindow("carry-$theme")
+        val end = save("Confirm")
+        assertEquals(56000L, end.available)
+        assertEquals(100000L, end.balance(wallet.id))
+        assertTrue(end.pending.isEmpty())
+        assertEquals(Claim(opening.day, CASH, 6000), runBlocking { store.claims(opening.day) }.single().action)
+    }
+}

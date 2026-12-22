@@ -56,7 +56,7 @@ internal fun ReceiptHeader(item: Posted, p: Position, zone: String, masked: Bool
 }
 
 @Composable
-internal fun ReceiptActions(purchase: Boolean, edit: () -> Unit, refund: () -> Unit, changes: () -> Unit) {
+internal fun ReceiptActions(editLabel: String?, edit: () -> Unit, refund: () -> Unit, changes: () -> Unit) {
     val modifier = Modifier.fillMaxWidth()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         @Composable fun action(label: String, click: () -> Unit) {
@@ -65,10 +65,8 @@ internal fun ReceiptActions(purchase: Boolean, edit: () -> Unit, refund: () -> U
                 Text(label, textAlign = TextAlign.Center)
             }
         }
-        if (purchase) {
-            action("Edit expense", edit)
-            action("Record refund", refund)
-        }
+        if (editLabel != null) action(editLabel, edit)
+        if (editLabel == "Edit expense") action("Record refund", refund)
         action("Changes", changes)
     }
 }
