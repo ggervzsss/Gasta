@@ -1,20 +1,13 @@
 package com.ggervzsss.gasta.app
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.home.ActivityRow
 import com.ggervzsss.gasta.ledger.*
-import java.time.ZoneId
-
-import com.ggervzsss.gasta.app.home.title
 
 suspend fun LedgerStore.all(period: Period): List<Posted> = buildList {
     do {
@@ -23,87 +16,99 @@ suspend fun LedgerStore.all(period: Period): List<Posted> = buildList {
     } while (page.size == 250)
 }
 
+private data class CancellationReview(
+    val plan: BudgetCancellation,
+    val preview: Commit? = null,
+    val error: IllegalArgumentException? = null,
+)
+
 @Composable
-fun CancelPanel(model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit, transfer: (Funds) -> Unit) {
-    var rows by remember { mutableStateOf<List<Posted>>(emptyList()) }
-    var command by remember { mutableStateOf<Command?>(null) }
-    var result by remember { mutableStateOf<Position?>(null) }
-    var reason by remember { mutableStateOf<String?>(null) }
-    var short by remember { mutableStateOf<String?>(null) }
-    var keeping by remember { mutableStateOf<List<Posted>>(emptyList()) }
-    LaunchedEffect(home.cursor.revision,home.today) {
-        short = null
-        result = null
-        command = null
-        reason = null
-        try {
-            val today = model.store.all(Period(home.today, home.today))
-            rows = budgetEntries(today, home.today)
-            val affected = rows.mapTo(mutableSetOf()) { it.entry.id }
-            keeping = today.filter { it.entry.id !in affected }
-            require(rows.any { it.entry.action is Start }) { "This budget is no longer active." }
-            val newDebts = home.position.debts.filterValues { it.origin in affected }.keys
-            val linked = today.firstOrNull { row ->
-                when (val action = row.entry.action) {
-                    is Repay, is CloseDebt -> action.references().any { it in newDebts }
-                    is Refund -> action.receipt in affected
-                    else -> false
-                }
-            }
-            require(linked == null) {
-                "Review the linked ${requireNotNull(linked).title(home.position)} in History first. It cannot be reversed automatically."
-            }
-            val request = home.command(remove = rows.map { it.entry.id }, reason = "Cancel budget")
-            result = model.store.preview(request).cursor.position.on(home.today)
-            command = request
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) {
-            short = (e as? AccountShortfall)?.accountId
-            reason = if (e is IllegalArgumentException) e.message else "Could not verify all affected balances."
-        }
-    }
+fun CancelPanel(
+    model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit, transfer: (Funds) -> Unit,
+) {
+    var review by remember(home.cursor.revision, home.today) { mutableStateOf<CancellationReview?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    val opening = rows.firstOrNull { it.entry.action is Start }?.entry
-    if (editing && opening != null) {
-        OpeningEditor(home,model,opening,busy,{ editing = false },dismiss)
+    var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
+    var unaffected by rememberSaveable { mutableStateOf(false) }
+    if (!home.active) {
+        Panel("Budget no longer active", dismiss) {
+            Text("The budget day changed or the opening was removed. No additional records were changed.")
+            Primary("Done", click = dismiss)
+        }
         return
     }
-    Panel("Cancel today’s budget?", dismiss) {
-        if (opening != null) Choice("Edit starting budget","Correct the opening and keep later activity") { editing = true }
-        Text("This reverses the listed records in Gasta. Keep real purchases and transfers recorded. Independent account activity stays.")
-        rows.forEach { row ->
-            val amount = row.effect.changes[CASH] ?: row.effect.spending
-            if (amount == 0L) Text(row.title(home.position)) else Line(row.title(home.position),money(amount))
+    LedgerRead(home.cursor.revision, home.today) {
+        val plan = home.cancellation(model.store.all(Period(home.today, home.today)))
+        review = try {
+            CancellationReview(plan, plan.command?.let { model.store.preview(it) })
+        } catch (error: IllegalArgumentException) {
+            CancellationReview(plan, error = error)
         }
-        if (keeping.isNotEmpty()) {
-            var show by remember { mutableStateOf(false) }
-            TextButton({ show = !show }) { Text("Unaffected activity · " + keeping.size) }
-            if (show) keeping.forEach { row -> Text(row.title(home.position)) }
-        }
-        result?.let { after ->
-            after.accounts.forEach { (id, a) ->
-                val original = home.position.accounts[id]?.balance
-                if (original != null && original != a.balance) Line(a.name, "${money(original)} → ${money(a.balance)}")
+    }
+    inspecting?.let {
+        ReceiptPanel(model, home, it, false, busy, { inspecting = null }, {})
+        return
+    }
+    val ready = review
+    if (ready == null) {
+        Panel("Review budget", dismiss) { LoadingStatus("Checking affected activity") }
+        return
+    }
+    val plan = ready.plan
+    val opening = plan.affected.first { it.entry.action is Start }.entry
+    if (editing) {
+        OpeningEditor(home, model, opening, busy, { editing = false }, dismiss)
+        return
+    }
+    val reason = ready.error
+    val short = reason as? AccountShortfall
+    val blocked = ready.preview == null
+    val pos = home.position
+    Panel(if (blocked) "Budget can’t be cancelled" else "Cancel today’s budget?", dismiss) {
+        if (blocked) {
+            Text(reason?.message ?: "Review the linked activity before cancelling. No money has changed.",
+                color = MaterialTheme.colorScheme.error)
+            val linked = plan.blockers + plan.independent.filter { it.entry.id == short?.receiptId }
+            if (linked.isNotEmpty()) {
+                Text("Blocking activity", style = MaterialTheme.typography.titleMedium)
+                linked.forEach { row -> ActivityRow(row, pos, false) { inspecting = row.entry.id } }
             }
-            Line("Left to reassign", money(after.pending.values.total()))
-            home.position.debts.filterKeys { it !in after.debts }.values.forEach { debt ->
-                Line("Remove loan · " + debt.person, money(debt.due))
-            }
-            home.position.bills.forEach { (id,bill) ->
-                if (bill.paid != after.bills[id]?.paid) Text("Reopen bill · " + bill.name)
-            }
-        }
-        reason?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            rows.mapNotNull { row -> row.entry.action as? Move }.filter {
-                CASH in it.sources && it.destination == short && home.position.accounts[it.destination]?.archived == false
-            }.distinctBy { it.destination }.forEach { movement ->
-                Choice("Record return transfer", home.position.label(movement.destination) + " → Daily cash") {
-                    transfer(Funds(movement.destination, CASH))
+            if (short != null && pos.accounts[short.accountId]?.archived == false && plan.affected.any { row ->
+                    val move = row.entry.action as? Move
+                    move != null && move.destination == short.accountId && CASH in move.sources
+                }) {
+                Choice("Record return transfer", pos.label(short.accountId) + " → Daily cash") {
+                    transfer(Funds(short.accountId, CASH))
                 }
             }
         }
-        if (command != null) Primary("Confirm cancellation", !busy) { model.submit(command!!, dismiss) }
-        TextButton(dismiss) { Text("Close") }
+        ActionRow(R.drawable.art_deposit, "Edit starting budget", "Keep later activity and correct the opening.") {
+            editing = true
+        }
+        Text("Cancelling only changes your Gasta records. It won’t refund purchases or move money at your bank.",
+            style = MaterialTheme.typography.bodyMedium)
+        if (blocked) Primary("Keep budget open", click = dismiss)
+        Text("Affected activity · " + plan.affected.size, style = MaterialTheme.typography.titleMedium)
+        plan.affected.forEach { row -> ActivityRow(row, pos, false) { inspecting = row.entry.id } }
+        if (plan.independent.isNotEmpty()) {
+            TextButton({ unaffected = !unaffected }) { Text("Unaffected activity · " + plan.independent.size) }
+            if (unaffected) plan.independent.forEach { row ->
+                ActivityRow(row, pos, false) { inspecting = row.entry.id }
+            }
+        }
+        ready.preview?.let { preview ->
+            val after = preview.cursor.position.on(home.today)
+            Text("After cancellation", style = MaterialTheme.typography.titleMedium)
+            ChangedBalances(home, preview)
+            Line("Left to reassign", money(after.pending.values.total()))
+            pos.bills.forEach { (id, bill) ->
+                if (bill.paid != after.bills[id]?.paid) Text("Reopen bill · " + bill.name)
+            }
+            val request = requireNotNull(plan.command)
+            Primary("Confirm cancellation", !busy && request.revision == home.cursor.revision) {
+                model.submit(request, dismiss)
+            }
+        }
+        if (!blocked) TextButton(dismiss, Modifier.fillMaxWidth()) { Text("Keep budget open") }
     }
 }

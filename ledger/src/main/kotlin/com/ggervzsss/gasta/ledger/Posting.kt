@@ -11,6 +11,7 @@ data class Step(val position: Position, val effect: Effect)
 class AccountShortfall(
     val accountId: String,
     val shortfall: Long,
+    val receiptId: String,
     val day: String,
     name: String,
 ) : IllegalArgumentException("$name is short by ${money(shortfall)} on $day.")
@@ -124,7 +125,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             val old = requireNotNull(position.accounts[id]) { "Choose an existing account." }
             require(!old.archived) { "Restore ${old.name} before using it." }
             val after = Math.addExact(old.balance, signed)
-            if (after < 0) throw AccountShortfall(id,-after,entry.day,old.name)
+            if (after < 0) throw AccountShortfall(id, -after, entry.id, entry.day, old.name)
             account(id, old.copy(balance = after, interest = old.interest?.until(bankDate(entry.at), old.balance)))
         }
         delta = delta + (id to signed)

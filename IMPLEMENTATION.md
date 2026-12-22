@@ -25,7 +25,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [ ] 01 Protect reserves, inspect without posting, confirm shortfalls and undo.
 - [x] 02 Recover drafts with original time, Manila day choice and stale balances.
 - [x] 03 Share the transfer flow, prefill the source and return to the caller.
-- [ ] 04 Explain blocked cancellation, opening corrections and linked receipts.
+- [x] 04 Explain blocked cancellation, opening corrections and linked receipts.
 - [ ] 05 Reconcile late expenses against closed days and later allocations.
 - [ ] 06 Replace split funding and allocate refunds, including settled shares.
 - [ ] 07 Preserve archived statements and explain removal blockers.
@@ -84,3 +84,4 @@ Phase 0 reference fingerprints (SHA-256)
 - Set aside and Quick Add `2cb2660`, persistent dock and calculator `48d0701`. Verified CalculatorJourneyTest in light and dark on X670. The updated ReserveJourneyTest images include the expanded dock. See `../Gasta-Design/Android-Verification/Note12/Calculator/` and `Reserve/` alongside pages 37–42.
 - Audit 02 covers saved source balances and time, 03:59 versus 04:00 Manila across New Year, strict local time entry and rejecting future dates. DraftReviewTest passed all three cases. On X670, DailyEntryTest confirmed changed-balance review before posting. TimePanelTest rejected a future date and restored the earlier minute. FirstDayTest and BackInterruptionTest passed together after updating the Clear action to use its spoken label. The year boundary uses a fixed instant and does not change the phone clock.
 - Draft recovery `ee1312c` and transfer validation `48dfca5`. Audit 03 shares a sheet between Home, account statements and return transfers. MovementJourneyTest passed in both themes on the X670, covering increase, rejected decrease, corrected decrease, two funded sources, double tap, receipt and an outgoing transfer. The ledger finished with ₱365 available, ₱130 and ₱400 in the two accounts and zero spending. Compare `../Gasta-Design/Android-Verification/Note12/Movement/` to pages 25–28. Pending leftover allocation and replay also passed in MoneyMovementTest.
+- Unified Home and account transfers `5e05470`. Audit 04 tests used a ₱20 wallet, ₱100 transfer, ₱15 return, ₱90 withdrawal and later ₱90 deposit. The cancellation was blocked by the earlier ₱70 shortfall. On both Note 12 themes the exact offending receipt opened, the return form required a time and amount, and dismissal preserved the cursor. See `../Gasta-Design/Android-Verification/Note12/Cancellation/`. CancellationTest also covers debts, refunds and reversal of only the affected receipts. Keep budget open was moved above the long activity list after inspecting the first captures.
