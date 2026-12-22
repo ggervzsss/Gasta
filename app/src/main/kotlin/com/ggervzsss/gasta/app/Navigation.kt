@@ -23,6 +23,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.ggervzsss.gasta.app.design.GastaMotion
 import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.entry.DraftModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -224,7 +225,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
 @Composable
 private fun EntryLayer(visible: Boolean, origin: Rect, content: @Composable () -> Unit) {
     val transition = updateTransition(visible, label = "Entry")
-    val progress by transition.animateFloat(transitionSpec = { tween(if (targetState) 260 else 190) }, label = "Reveal") { if (it) 1f else 0f }
+    val progress by transition.animateFloat(transitionSpec = { tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose) }, label = "Reveal") { if (it) 1f else 0f }
     if (visible || transition.currentState) {
         Box(Modifier.fillMaxSize().entryClip(progress, origin)) { content() }
     }

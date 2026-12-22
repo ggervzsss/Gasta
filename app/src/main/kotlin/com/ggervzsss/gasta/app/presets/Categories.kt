@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.Illustration
+import com.ggervzsss.gasta.app.design.catalogArt
 import com.ggervzsss.gasta.ledger.Catalog
 import com.ggervzsss.gasta.ledger.Category
 import com.ggervzsss.gasta.ledger.newId
@@ -75,10 +77,8 @@ fun CategoryPicker(
                                 Modifier.padding(vertical = 10.dp, horizontal = 3.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Icon(
-                                    painterResource(if (current) R.drawable.ic_check else catalogIcon(category.icon)),
-                                    null, Modifier.size(20.dp),
-                                )
+                                if (current) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(32.dp))
+                                else Illustration(catalogIcon(category.icon), 32.dp)
                                 Text(
                                     category.name, style = MaterialTheme.typography.labelMedium,
                                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -115,7 +115,7 @@ internal fun CategoryRow(category: Category, current: Boolean = false, onClick: 
             Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(painterResource(catalogIcon(category.icon)), null, tint = colors.primary)
+            Illustration(catalogIcon(category.icon))
             Text(category.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             if (current) Icon(painterResource(R.drawable.ic_check), "Selected", tint = colors.primary)
         }
@@ -125,7 +125,7 @@ internal fun CategoryRow(category: Category, current: Boolean = false, onClick: 
 @Composable
 internal fun SymbolPicker(value: String, onChange: (String) -> Unit) {
     Hint("Icon")
-    symbols.entries.chunked(6).forEach { items ->
+    catalogArt.entries.chunked(6).forEach { items ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             items.forEach { (name, resource) ->
                 val colors = MaterialTheme.colorScheme
@@ -138,7 +138,7 @@ internal fun SymbolPicker(value: String, onChange: (String) -> Unit) {
                         .clickable(role = Role.RadioButton) { onChange(name) }
                         .semantics { selected = chosen },
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(painterResource(resource), name) }
+                    Box(contentAlignment = Alignment.Center) { Illustration(resource, 36.dp, description = name) }
                 }
             }
         }

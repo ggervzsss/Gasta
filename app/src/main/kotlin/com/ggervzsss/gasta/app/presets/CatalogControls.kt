@@ -17,19 +17,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.catalogArt
 import com.ggervzsss.gasta.ledger.money
 import com.ggervzsss.gasta.ledger.parsePesos
 
-internal val symbols = mapOf(
-    "receipt" to R.drawable.ic_receipt, "category" to R.drawable.ic_category,
-    "food" to R.drawable.ic_food, "coffee" to R.drawable.ic_coffee,
-    "transport" to R.drawable.ic_transport, "shopping" to R.drawable.ic_shopping,
-    "home" to R.drawable.ic_home, "health" to R.drawable.ic_health,
-    "water" to R.drawable.ic_water, "education" to R.drawable.ic_education,
-    "phone" to R.drawable.ic_phone, "gift" to R.drawable.ic_gift,
-)
-
-fun catalogIcon(icon: String?): Int = symbols[icon] ?: R.drawable.ic_category
+internal fun catalogIcon(icon: String?): Int = catalogArt[icon] ?: R.drawable.art_receipt
 
 internal fun Long.price(): String = money(this).removeSuffix(".00")
 internal fun String.positiveCents(): Long? = try {

@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp"
+    android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="@color/art_wash"
+        android:pathData="M5,32a27,27 0 1,0 54,0a27,27 0 1,0 -54,0Z" />
+    <group android:rotation="-13" android:pivotX="32" android:pivotY="32">
+        <path android:fillColor="@color/art_shade"
+            android:pathData="M22,16H44a6,6 0 0,1 6,6V44a6,6 0 0,1 -6,6H22a6,6 0 0,1 -6,-6V22a6,6 0 0,1 6,-6Z" />
+        <path android:fillColor="@color/art_paper" android:strokeColor="@color/art_scene" android:strokeWidth="2.45" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M16 16h28v29H16z" />
+        <path android:fillColor="@color/art_paper" android:strokeColor="@color/art_scene" android:strokeWidth="2.45" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M11 10h22l21 21-22 22-21-21z" />
+        <path android:strokeColor="@color/art_scene" android:strokeWidth="2.45" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M18.5,21a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0Z" />
+        <path android:strokeColor="@color/art_scene" android:strokeWidth="2.45" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M22 21q-12-20-16-8t5 13M25 34l9 9m-2-14 6 6" />
+    </group>
+</vector>

@@ -1,0 +1,10 @@
+<resources>
+    <color name="art_mist">#cae3ff</color>
+    <color name="art_sky">#8dc2fe</color>
+    <color name="art_line">#1064c8</color>
+    <color name="art_white">#f8fbff</color>
+    <color name="art_wash">#cae2ff</color>
+    <color name="art_scene">#1065cb</color>
+    <color name="art_shade">#80baf9</color>
+    <color name="art_paper">#f4f8ff</color>
+</resources>

@@ -156,7 +156,10 @@ private val Balanced = Shapes(
 
 @Composable
 fun GastaTheme(dark: Boolean, systemFont: Boolean, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalBudgetColors provides if (dark) NightCard else DayCard) {
+    CompositionLocalProvider(
+        LocalBudgetColors provides if (dark) NightCard else DayCard,
+        LocalIllustrations provides rememberIllustrations(dark),
+    ) {
         MaterialExpressiveTheme(
             colorScheme = if (dark) Night else Day,
             typography = if (systemFont) SystemType else Branded,

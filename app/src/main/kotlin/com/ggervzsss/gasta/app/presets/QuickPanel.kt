@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.ledger.Catalog
 import com.ggervzsss.gasta.ledger.Position
 import com.ggervzsss.gasta.ledger.Preset
@@ -163,10 +164,9 @@ internal fun PinGrid(
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     ) {
                         val ink = if (chosen) colors.onPrimaryContainer else colors.onSurface
-                        Icon(
-                            painterResource(if (preset == null) R.drawable.ic_plus else catalogIcon(preset.icon)),
-                            null, Modifier.size(20.dp), tint = if (chosen) ink else colors.primary,
-                        )
+                        if (preset == null) {
+                            Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(22.dp), tint = colors.primary)
+                        } else Illustration(catalogIcon(preset.icon), 38.dp)
                         Text(
                             preset?.name ?: "Pin preset", style = MaterialTheme.typography.labelMedium,
                             maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
@@ -202,10 +202,7 @@ internal fun PresetRow(
             .presetClicks(onClick, onInspect).padding(vertical = 8.dp, horizontal = 4.dp).heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(color = colors.surfaceContainer, shape = MaterialTheme.shapes.small) {
-            Icon(painterResource(catalogIcon(item.icon)), null,
-                Modifier.padding(9.dp).size(20.dp), tint = colors.primary)
-        }
+        Illustration(catalogIcon(item.icon))
         Column(Modifier.weight(1.6f)) {
             Text(item.name, style = MaterialTheme.typography.titleSmall)
             if (description.isNotBlank()) {

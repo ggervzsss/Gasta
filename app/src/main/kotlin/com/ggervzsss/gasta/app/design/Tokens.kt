@@ -1,0 +1,24 @@
+package com.ggervzsss.gasta.app.design
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+
+internal object GastaSize {
+    val gutter = 20.dp
+    val rowGap = 12.dp
+    val touch = 48.dp
+    val toolbarIcon = 22.dp
+    val inlineIcon = 18.dp
+    val illustration = 40.dp
+    val actionHeight = 52.dp
+    val actionShape = RoundedCornerShape(17.dp)
+    val sheetShape = RoundedCornerShape(topStart = 29.dp, topEnd = 29.dp)
+}
+
+internal object GastaMotion {
+    const val Press = 120
+    const val EntryOpen = 260
+    const val EntryClose = 190
+    const val Menu = 240
+    const val Flight = 2360
+}
