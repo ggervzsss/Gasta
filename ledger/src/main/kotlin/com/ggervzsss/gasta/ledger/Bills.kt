@@ -5,10 +5,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Creation uses the new entry ID. An edit identifies both the bill and its expected unpaid cycle. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @SerialName("bill")
 data class ChangeBill(
@@ -21,6 +24,7 @@ data class ChangeBill(
     val archived: Boolean = false,
     val id: String? = null,
     val expectedCycle: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cycleAmount: Long? = null,
 ) : Action
 
 /** Due is a calendar date. The linked receipt supplies actual funding, budget day and payment time. */
@@ -34,6 +38,7 @@ data class PaidCycle(
     val cents: Long,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Bill(
     val id: String,
@@ -46,11 +51,13 @@ data class Bill(
     val archived: Boolean,
     val preferredDay: Int,
     val paid: List<PaidCycle> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cycleAmount: Long? = null,
 ) {
+    val amountDue get() = cycleAmount ?: cents
     val active get() = !archived && (monthly || paid.isEmpty())
     val cycle get() = "$id:$due"
 
-    fun edit() = ChangeBill(name, due, cents, monthly, category, note, archived, id, cycle)
+    fun edit() = ChangeBill(name, due, cents, monthly, category, note, archived, id, cycle, cycleAmount)
 }
 
 private fun parseDue(value: String): LocalDate {
@@ -70,6 +77,7 @@ private fun Posting.putBill(bill: Bill) {
 internal fun Posting.bill(a: ChangeBill): Effect {
     require(a.name.isNotBlank()) { "Enter a bill name." }
     require(a.cents == null || a.cents > 0) { "Enter a positive amount or leave it blank." }
+    require(a.cycleAmount == null || (a.cycleAmount > 0 && a.monthly)) { "Set a positive monthly amount." }
     require(a.category == null || a.category.isNotBlank()) { "Choose a valid category." }
     val due = parseDue(a.due)
     val id = a.id ?: entry.id
@@ -98,7 +106,7 @@ internal fun Posting.bill(a: ChangeBill): Effect {
     putBill(Bill(
         id = id, name = a.name.trim(), due = a.due, cents = a.cents, monthly = a.monthly,
         category = a.category, note = a.note, archived = a.archived, preferredDay = preferred,
-        paid = current?.paid.orEmpty(),
+        paid = current?.paid.orEmpty(), cycleAmount = a.cycleAmount,
     ))
     return Effect()
 }
@@ -113,7 +121,7 @@ internal fun Posting.payBill(a: Purchase) {
     require(bill.cycle == cycle) {
         "The billing cycle changed. Review the due date or undo newer payments first."
     }
-    require(bill.cents != null && bill.cents == a.cents) {
+    require(bill.amountDue == a.cents) {
         "Set the bill amount and pay the full amount for this cycle."
     }
     val nextDue = if (bill.monthly) {
@@ -124,5 +132,5 @@ internal fun Posting.payBill(a: Purchase) {
     } else bill.due
     val paidOn = Instant.ofEpochMilli(entry.at).atZone(ZoneId.of("Asia/Manila")).toLocalDate()
     val paid = PaidCycle(cycle, bill.due, paidOn.toString(), entry.id, bill.name, a.cents)
-    putBill(bill.copy(due = nextDue, paid = bill.paid + paid))
+    putBill(bill.copy(due = nextDue, paid = bill.paid + paid, cycleAmount = null))
 }

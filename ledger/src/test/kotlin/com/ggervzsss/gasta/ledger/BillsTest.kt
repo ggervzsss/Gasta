@@ -166,4 +166,25 @@ class BillsTest {
         assertEquals("2027-02-01", bill(id).paid.single().paidOn)
         assertEquals("2027-01-31", journal.find(receipt)?.entry?.day)
     }
+
+    @Test fun variableAmountsApplyToOneMonthAndUndoRestoresTheSameQuote() {
+        post(Start(40000))
+        val id = post(ChangeBill("Water", "2027-01-31", monthly = true))
+        fun month(n: Int) = position.paymentMonth(emptyList(), java.time.YearMonth.of(2027, n))
+        assertEquals(1, month(1).pending)
+        assertEquals(0L, month(1).knownTotal)
+        post(bill(id).edit().copy(cycleAmount = 17999))
+        assertEquals(17999L, month(1).remaining)
+        assertEquals(1, month(2).pending)
+        assertEquals("2027-01-31", month(2).open.single().earlierDue.toString())
+        val receipt = post(Purchase(17999, billCycle = bill(id).cycle))
+        assertEquals(receipt, month(1).paid.single().receipts.single())
+        assertEquals("2027-01-25", month(1).paid.single().paidOn.toString())
+        assertEquals("2027-02-28", month(2).open.single().date.toString())
+        assertEquals("2027-03-31", month(3).open.single().date.toString())
+        assertEquals(1, month(2).pending)
+        save(remove(receipt))
+        assertEquals(17999L, month(1).remaining)
+        assertEquals(40000L, position.available)
+    }
 }
