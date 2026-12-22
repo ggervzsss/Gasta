@@ -11,23 +11,23 @@ for acceptance scenarios. The newer visuals supersede older styling in
 
 | Phase | Reference folders and scope | Functional coverage | Audit IDs |
 |---|---|---|---|
-| 0 · design baseline | All 14 final folders and Quick-Add/02-row | P01–16 baseline | 01 design approved, implementation open |
+| 0 · design baseline | All 14 final folders and Quick-Add/02-row | P01–16 baseline | 01 design approved, implementation below |
 | 1 · foundation verified | Illustrations and First-Launch artwork, typography, controls, surfaces and motion | Shared UI | 20 foundation |
 | 2 · Home checkpoint | First-Launch, Home and App-Menu, identity, privacy and routes | P01, P15 | 18 |
-| 3 · in progress | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
-| 4 · pending | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
+| 3 · daily money checkpoint | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
+| 4 · in progress | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
 | 5 · pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
 | 6 · pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
 | 7 · pending | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
 ## Implementation checks
 
-- [ ] 01 Protect reserves, inspect without posting, confirm shortfalls and undo.
+- [x] 01 Protect reserves, inspect without posting, confirm shortfalls and undo.
 - [x] 02 Recover drafts with original time, Manila day choice and stale balances.
 - [x] 03 Share the transfer flow, prefill the source and return to the caller.
 - [x] 04 Explain blocked cancellation, opening corrections and linked receipts.
 - [x] 05 Reconcile late expenses against closed days and later allocations.
-- [ ] 06 Replace split funding and allocate refunds, including settled shares.
+- [x] 06 Replace split funding and allocate refunds, including settled shares.
 - [ ] 07 Preserve archived statements and explain removal blockers.
 - [ ] 08 Reconcile interest credits against estimates and midnight balances.
 - [ ] 09 Pick and unlink a specific movement without reversing the original.
@@ -86,3 +86,6 @@ Phase 0 reference fingerprints (SHA-256)
 - Draft recovery `ee1312c` and transfer validation `48dfca5`. Audit 03 shares a sheet between Home, account statements and return transfers. MovementJourneyTest passed in both themes on the X670, covering increase, rejected decrease, corrected decrease, two funded sources, double tap, receipt and an outgoing transfer. The ledger finished with ₱365 available, ₱130 and ₱400 in the two accounts and zero spending. Compare `../Gasta-Design/Android-Verification/Note12/Movement/` to pages 25–28. Pending leftover allocation and replay also passed in MoneyMovementTest.
 - Unified Home and account transfers `5e05470`. Audit 04 tests used a ₱20 wallet, ₱100 transfer, ₱15 return, ₱90 withdrawal and later ₱90 deposit. The cancellation was blocked by the earlier ₱70 shortfall. On both Note 12 themes the exact offending receipt opened, the return form required a time and amount, and dismissal preserved the cursor. See `../Gasta-Design/Android-Verification/Note12/Cancellation/`. CancellationTest also covers debts, refunds and reversal of only the affected receipts. Keep budget open was moved above the long activity list after inspecting the first captures.
 - Blocked cancellation `cbc0501`. Audit 05 includes both dates when moving a purchase between closed days. RetimedPurchaseTest passed, including an incomplete correction that must leave the cursor unchanged. ClosedDayJourneyTest passed on both Note 12 themes with a missed ₱200 opening and a ₱40 fare against ₱100 previously assigned. See `../Gasta-Design/Android-Verification/Note12/ClosedDays/`. These isolated panel captures use a blank host and fixed dates in Room.
+- Closed-day corrections `490d651`. Shared refund planning `01b592f`, receipt controls and revised funding `cc5f9b8`. On the X670 both RefundJourneyTest cases passed in each theme. A ₱100 shared purchase split ₱80 of returned money into ₱48 personal, ₱20 advanced and ₱12 contributed. The ₱20 cleared ₱5 still outstanding and created a ₱15 payable. A second Sam was owed ₱12. The first run used a no-op dismiss callback and timed out while reopening. The corrected run explicitly reopened the purchase, followed the refund back and confirmed ₱20 still refundable. See `../Gasta-Design/Android-Verification/Note12/Refunds/` against page 30. The shared case adds rows for funding, contributors and repayments.
+- Edit first regression `ffb26b5`. QuickEditTest on the X670 kept the chosen minute, showed the price change, rejected a ₱1 shortage and used the reserve for the revised fare. ReservePlanTest covers deletion and reusing a preset name. FirstDayTest, TransactionLogTest and CancellationJourneyTest passed again with the new receipt. The unit reports show 79 ledger, 10 storage and 17 app cases, zero failures or skips.
+- The daily money checkpoint covers the workflows above. History-specific movement editing, cross-screen return state, additional failure injection and final screenshot verification remain in the later checkpoints. No signed build or full regression pass is implied by this checkpoint.
