@@ -44,10 +44,7 @@ data class PresetQuote(val purchase: Purchase, val after: Long, val confirm: Boo
 fun Position.quote(preset: String, cents: Long, category: String?): PresetQuote {
     require(cents > 0)
     val match = reserves.entries.firstOrNull { it.value.preset == preset && it.value.cents > 0 }
-    val protected = minOf(cents, match?.value?.cents ?: 0)
-    val after = Math.subtractExact(available, cents - protected)
-    val purchase = Purchase(cents, category = category, preset = preset, reserve = match?.key, reservedCents = protected)
-    return PresetQuote(purchase, after, protected in 1 until cents)
+    return quoteCash(match?.key, preset, cents, category)
 }
 
 /** Record only the savings that actually moved. No budget or carry is created by this command. */
