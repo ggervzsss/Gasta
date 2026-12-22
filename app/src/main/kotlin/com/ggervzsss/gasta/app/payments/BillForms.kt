@@ -1,0 +1,104 @@
+package com.ggervzsss.gasta.app.payments
+
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.entry.*
+import com.ggervzsss.gasta.app.loans.*
+import com.ggervzsss.gasta.app.presets.CategoryPicker
+import com.ggervzsss.gasta.ledger.*
+import java.time.LocalDate
+
+@Composable
+internal fun BillEditor(
+    bill: Bill?, initial: LocalDate, home: Dashboard, model: GastaModel, busy: Boolean,
+    close: () -> Unit, saved: (LocalDate) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(bill?.name.orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf(bill?.cents?.decimal().orEmpty()) }
+    var day by rememberSaveable { mutableStateOf(bill?.due ?: initial.toString()) }
+    var repeat by rememberSaveable { mutableStateOf(bill?.monthly ?: true) }
+    var category by rememberSaveable { mutableStateOf(if (bill == null) "bills" else bill.category) }
+    var note by rememberSaveable { mutableStateOf(bill?.note.orEmpty()) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val due = day.calendarDay()
+    val valid = amount.isBlank() || (amount.cents() ?: 0) > 0
+    if (choosing) CategoryPicker(home.position.catalog, emptyList(), category,
+        { category = it; choosing = false }, { choosing = false })
+    else Panel(if (bill == null) "New bill" else "Edit bill", close) {
+        Input("Bill name", name, { name = it })
+        GastaField("Amount (₱) · optional", amount, { amount = it }, decimal = true,
+            problem = if (valid) null else "Enter a positive amount.")
+        Text("Leave blank if the amount varies.", style = MaterialTheme.typography.bodySmall)
+        GastaField("Due date · YYYY-MM-DD", day, { day = it }, problem = if (due == null) "Choose a valid date." else null)
+        if (bill?.paid.isNullOrEmpty()) OptionStrip(listOf("Once", "Monthly"), if (repeat) 1 else 0) { repeat = it == 1 }
+        else Line("Repeat", if (repeat) "Monthly" else "Once")
+        Choice("Category", home.position.catalog.category(category)?.name ?: "General") { choosing = true }
+        Input("Note (optional)", note, { note = it })
+        Text("Saving a bill schedules it without deducting money.", style = MaterialTheme.typography.bodySmall)
+        Primary("Save bill", !busy && name.isNotBlank() && due != null && valid) {
+            val amountDue = amount.cents()
+            val keepAmount = bill?.takeIf { repeat && it.due == day && it.cents == amountDue }?.cycleAmount
+            val change = (bill?.edit() ?: ChangeBill(name, day)).copy(name = name.trim(), due = day, cents = amountDue,
+                monthly = repeat, category = category, note = note.trim(), cycleAmount = keepAmount)
+            model.submit(home.command(add = listOf(model.entry(change)))) { saved(requireNotNull(due)) }
+        }
+    }
+}
+
+@Composable
+internal fun BillAmount(
+    bill: Bill, home: Dashboard, model: GastaModel, busy: Boolean, close: () -> Unit, updated: () -> Unit,
+) {
+    var raw by rememberSaveable { mutableStateOf(bill.amountDue?.decimal().orEmpty()) }
+    val amount = raw.cents()
+    Panel("Set bill amount", close) {
+        Line(bill.name, LocalDate.parse(bill.due).format(fullDate))
+        Input("Amount due (₱)", raw, { raw = it }, true)
+        if (bill.monthly) Text("This change applies to this due date only. Future bills keep their usual amount.")
+        Primary("Save amount", !busy && amount != null && amount > 0) {
+            val action = if (bill.monthly) bill.edit().copy(cycleAmount = amount) else bill.edit().copy(cents = amount)
+            model.submit(home.command(add = listOf(model.entry(action))), updated)
+        }
+    }
+}
+
+@Composable
+internal fun BillPayment(
+    bill: Bill, home: Dashboard, model: GastaModel, busy: Boolean,
+    close: () -> Unit, change: () -> Unit, saved: (String) -> Unit,
+) {
+    val amount = bill.amountDue ?: return
+    var plan by rememberSaveable(stateSaver = planSaver) {
+        mutableStateOf(Plan(if (home.active) CASH else home.position.accounts.entries.firstOrNull { !it.value.archived }?.key))
+    }
+    var at by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reference by rememberSaveable { mutableStateOf("") }
+    var split by rememberSaveable { mutableStateOf(false) }
+    val expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
+    val payment = remember(plan, amount, bill) { runCatching { plan.purchase(amount, bill.category) }.getOrNull() }
+    if (split) PlanPanel(home.position, amount, plan, { split = false }) { plan = it; split = false }
+    else Panel("Record payment", close) {
+        Line(bill.name, "Due " + LocalDate.parse(bill.due).format(fullDate))
+        MoneyTotal("Bill amount", amount)
+        TextButton(change) { Text("Change this amount") }
+        val label = payment?.sources?.keys?.joinToString(" + ") { home.position.label(it) }.orEmpty()
+        Choice("Paid from", label.ifBlank { if (payment == null) "Choose payment sources" else "Other" }) { split = true }
+        if (payment != null) {
+            payment.sources.forEach { (id, cents) -> Line(home.position.label(id), money(cents)) }
+            if (payment.personal != amount) Line("Your share", money(payment.personal))
+        }
+        PaymentTime("Payment date and time", at, model) { at = it }
+        Input("Reference (optional)", reference, { reference = it })
+        Text("Record a payment you’ve already made.", style = MaterialTheme.typography.bodySmall)
+        if (expected != home.cursor.revision) Primary("Review updated bill", click = close)
+        else Primary("Save payment", !busy && payment != null) {
+            val purchase = requireNotNull(payment).copy(billCycle = bill.cycle)
+            val note = listOf(bill.name, reference.trim()).filter { it.isNotBlank() }.joinToString(" · ")
+            val row = model.entry(purchase, note, at ?: model.clock.millis())
+            model.submit(home.command(add = listOf(row))) { saved(row.id) }
+        }
+    }
+}

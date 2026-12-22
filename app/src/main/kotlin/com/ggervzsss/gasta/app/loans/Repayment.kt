@@ -16,7 +16,8 @@ private enum class Method { Balance, Link, Outside }
 @Composable
 internal fun Repayment(
     scope: List<LoanHistory>, home: Dashboard, model: GastaModel, busy: Boolean,
-    suggested: Long, close: () -> Unit, receipt: (String) -> Unit,
+    suggested: Long, close: () -> Unit, installment: Boolean = false,
+    posted: ((String, Boolean) -> Unit)? = null, receipt: (String) -> Unit,
 ) {
     val first = scope.first()
     val incoming = first.debt.direction == Direction.OwedToMe
@@ -33,7 +34,8 @@ internal fun Repayment(
     val principal = amount.cents() ?: 0L
     val fee = if (interest.isNullOrBlank()) 0L else interest?.cents()
     val total = fee?.let { runCatching { Math.addExact(principal, it) }.getOrNull() }
-    val valid = principal in 1..due && total != null
+    val limit = if (installment) suggested else due
+    val valid = principal in 1..limit && total != null
     val parts = if (valid && components.size > 1) components.principalParts(principal) else emptyMap()
     val ready = when (method) {
         Method.Balance -> account != null
@@ -52,9 +54,9 @@ internal fun Repayment(
         Line(first.debt.person, money(due) + " left")
         GastaField(if (incoming) "Amount received (₱)" else "Amount paid (₱)", amount,
             { amount = it; link = null }, decimal = true,
-            problem = if (principal > due) "Only ${money(due)} is outstanding." else null)
+            problem = if (principal > limit) "Only ${money(limit)} is outstanding." else null)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ amount = due.decimal(); link = null }, Modifier.weight(1f)) { Text("Full amount · " + money(due)) }
+            TextButton({ amount = limit.decimal(); link = null }, Modifier.weight(1f)) { Text("Full amount · " + money(limit)) }
             TextButton({
                 interest = if (interest == null) "" else null
                 link = null
@@ -80,6 +82,7 @@ internal fun Repayment(
             Text("Oldest loan first", style = MaterialTheme.typography.titleSmall)
             scope.forEach { item -> parts[item.id]?.let { Line(item.loanLabel(), money(it)) } }
         }
+        if (installment && valid) Line("Left on this installment", money(limit - principal))
         if (valid) MoneyTotal("Remaining after payment", due - principal)
         Primary(if (incoming) "Save repayment" else "Save payment", valid && ready && !busy) {
             val action = Repay(first.id, principal, requireNotNull(fee), account.takeIf { method == Method.Balance },
@@ -89,7 +92,7 @@ internal fun Repayment(
                     requireNotNull(model.store.detail(id)) { "Choose the recorded transaction again." }.entry.at
                 } ?: time ?: model.clock.millis()
                 val entry = model.entry(action, at = paidAt)
-                model.submit(home.command(add = listOf(entry))) { receipt(entry.id) }
+                model.submit(home.command(add = listOf(entry))) { posted?.invoke(entry.id, principal == limit) ?: receipt(entry.id) }
             }
         }
     }

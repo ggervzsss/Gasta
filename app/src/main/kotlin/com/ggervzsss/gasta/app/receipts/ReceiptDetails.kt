@@ -18,13 +18,14 @@ internal data class ReceiptDetails(
     val related: List<Posted> = emptyList(),
     val available: AvailableChange? = null,
     val source: Posted? = null,
+    val loans: Map<String, LoanHistory> = emptyMap(),
 )
 
 internal suspend fun LedgerStore.receiptDetails(id: String, position: Position, masked: Boolean): ReceiptDetails? {
     val item = detail(id) ?: return null
     if (masked) return ReceiptDetails(item)
     val debts = position.debts.filterValues { it.origin == id }.keys
-    val related = (debts + id).flatMap { dependents(it) }
+    val related = relatedActivity(debts + id).filterNot { it.entry.id == id }
         .filter { it.entry.action is Repay || it.entry.action is Refund || it.entry.action is CloseDebt || it.entry.action is Settlement }
         .distinctBy { it.entry.id }.sortedByDescending { it.entry.at }
     val action = item.entry.action
@@ -32,7 +33,11 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position, 
         item.availableChange(all(Period(item.entry.day, item.entry.day)))
     } else null
     val source = ((action as? Refund)?.receipt ?: action.paymentLink)?.let { detail(it) }
-    return ReceiptDetails(item, related, available, source)
+    val loans = if (action is Repay) {
+        val ids = action.portions().keys
+        loanHistory(position.copy(debts = position.debts.filterKeys { it in ids }))
+    } else emptyMap()
+    return ReceiptDetails(item, related, available, source, loans)
 }
 
 @Composable
@@ -75,6 +80,19 @@ internal fun ReceiptActions(editLabel: String?, edit: () -> Unit, refund: () -> 
 internal fun PurchaseDetails(purchase: Purchase, p: Position, related: List<Posted>) {
     val split = purchase.sources.size != 1 || purchase.personal != purchase.cents ||
         purchase.borrowed.isNotEmpty() || purchase.contributions.isNotEmpty()
+    purchase.billCycle?.let { cycle ->
+        val bill = p.bills[cycle.substringBeforeLast(':')]
+        val event = bill?.paid?.find { it.cycle == cycle }
+        if (event != null) {
+            Line("Bill due", event.due)
+            Line(when {
+                event.paidOn < event.due -> "Paid early"
+                event.paidOn > event.due -> "Paid late"
+                else -> "Paid on time"
+            }, event.paidOn)
+            if (bill.active) Line("Next due", bill.due)
+        }
+    }
     if (split) Line("Receipt", money(purchase.cents))
     purchase.sources.forEach { (id, paid) ->
         if (split) Line("Paid from " + p.label(id), money(paid))

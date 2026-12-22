@@ -14,16 +14,26 @@ internal val Action.paymentLink: String?
 
 @Composable
 internal fun PaymentLink(
-    entry: Entry, source: Posted?, home: Dashboard, busy: Boolean, inspect: (String) -> Unit,
+    entry: Entry, details: ReceiptDetails, home: Dashboard, busy: Boolean, inspect: (String) -> Unit,
     review: (Command) -> Unit,
 ) {
     val action = entry.action
+    val source = details.source
     val p = home.position
     val detached = when (action) {
         is Repay -> {
-            p.debts[action.loan]?.let { debt ->
-                Text(debt.person)
-                Choice("Loan receipt", money(debt.principal)) { inspect(debt.origin) }
+            for ((id, applied) in action.portions()) {
+                val loan = details.loans[id] ?: continue
+                val debt = loan.debt
+                Text(debt.person, style = MaterialTheme.typography.titleMedium)
+                Choice("Loan receipt", loan.description.ifBlank { money(debt.principal) }) { inspect(debt.origin) }
+                if (action.components.isNotEmpty()) Line("Applied here", money(applied))
+                for (part in loan.schedule) {
+                    val allocation = part.allocations.find { it.receipt == entry.id } ?: continue
+                    Line("Due " + part.due.date, money(allocation.amount))
+                    Line("Left on installment", money(part.due.remaining))
+                }
+                Line("Loan balance now", money(debt.due))
             }
             Line("Principal", money(action.principal))
             if (action.interest != 0L) Line("Interest", money(action.interest))

@@ -1,0 +1,124 @@
+package com.ggervzsss.gasta.app.payments
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.loans.*
+import com.ggervzsss.gasta.ledger.*
+import java.time.LocalDate
+
+private enum class DetailPage { Overview, Schedule, Amount, Payment }
+
+@Composable
+internal fun PaymentDetails(
+    item: PaymentItem, loan: LoanHistory?, home: Dashboard, model: GastaModel, busy: Boolean,
+    close: () -> Unit, edit: () -> Unit, goTo: (LocalDate) -> Unit,
+    receipt: (String) -> Unit, saved: (String, Boolean) -> Unit,
+) {
+    val bill = home.position.bills[item.id]
+    var page by rememberSaveable(item.key) { mutableStateOf(DetailPage.Overview) }
+    val back = { page = DetailPage.Overview }
+    if (item.paid && page == DetailPage.Payment) {
+        Panel("Already paid", close) {
+            Text("The payment was recorded elsewhere. Your schedule is up to date.")
+            item.receipts.forEach { id -> Choice("View receipt") { receipt(id) } }
+        }
+        return
+    }
+    when (page) {
+        DetailPage.Payment -> {
+            if (loan != null) Repayment(listOf(loan), home, model, busy, requireNotNull(item.remaining),
+                back, installment = true, posted = saved, receipt = receipt)
+            else if (bill != null && bill.amountDue != null && bill.cycle == item.key)
+                BillPayment(bill, home, model, busy, back, { page = DetailPage.Amount }) { saved(it, true) }
+            else Panel("Bill changed", back) { Primary("Review bill", click = back) }
+            return
+        }
+        DetailPage.Amount -> if (bill != null) {
+            BillAmount(bill, home, model, busy, back, back)
+            return
+        }
+        DetailPage.Schedule -> if (loan != null) {
+            Panel(item.name, back) {
+                Line("Original loan", money(loan.debt.principal))
+                Line("Outstanding", money(loan.debt.due))
+                Text("Repayment schedule", style = MaterialTheme.typography.titleMedium)
+                loan.schedule.forEach { part ->
+                    Line(part.due.date.format(fullDate), if (part.paid) "Paid" else money(part.due.remaining))
+                    part.allocations.forEach {
+                        Choice("Receipt · " + it.date.format(fullDate), money(it.amount)) { receipt(it.receipt) }
+                    }
+                }
+                Text("Each payment updates the same loan balance in Loans and Payments.")
+                Primary("Back to payment", click = back)
+            }
+            return
+        }
+        else -> Unit
+    }
+    Panel(if (bill == null) "Loan payment" else "Bill details", close) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Illustration(item.art(loan), 58.dp)
+            Text(item.name, style = MaterialTheme.typography.titleMedium)
+            val amount = if (item.paid) item.applied else item.remaining
+            Text(amount?.let(::money) ?: "Amount pending", style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold, color = LocalGastaColors.current.amount)
+            Text(item.label())
+        }
+        Line("Due date", item.date.format(fullDate))
+        if (bill != null) {
+            Line("Category", home.position.catalog.category(bill.category)?.name ?: "General")
+            if (bill.note.isNotBlank()) Text(bill.note)
+            if (bill.monthly && !bill.archived && !item.paid) {
+                bill.dueIn(java.time.YearMonth.from(item.date).plusMonths(1))?.let { Line("Next due date", it.format(fullDate)) }
+            }
+        }
+        if (loan != null) {
+            Line("For", loan.loanLabel())
+            Line("Loan balance", money(loan.debt.due))
+            Choice("Repayment schedule") { page = DetailPage.Schedule }
+        }
+        val earlier = item.earlierDue
+        if (item.paid) Text("Already paid", style = MaterialTheme.typography.titleMedium)
+        if (item.applied > 0 && !item.paid) Line("Already paid", money(item.applied))
+        for (id in item.receipts) {
+            val part = item.installment?.allocations?.find { it.receipt == id }
+            val paidOn = part?.date ?: item.paidOn
+            val timing = when {
+                paidOn == null -> ""
+                paidOn < item.date -> "Early · "
+                paidOn > item.date -> "Late · "
+                else -> ""
+            }
+            Choice("View receipt", timing + paidOn?.format(fullDate).orEmpty() + " · " + money(part?.amount ?: item.applied)) {
+                receipt(id)
+            }
+        }
+        if (!item.paid) {
+            when {
+                earlier != null -> {
+                    Text("Record the earlier payment due ${earlier.format(fullDate)} first.")
+                    Primary("View earlier month") { goTo(earlier) }
+                }
+                item.remaining == null -> Primary("Set bill amount") { page = DetailPage.Amount }
+                else -> Primary("Record payment", !busy) { page = DetailPage.Payment }
+            }
+            if (bill != null && earlier == null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(edit) { Text("Edit bill") }
+                    TextButton({
+                        model.submit(home.command(add = listOf(model.entry(bill.edit().copy(archived = true)))), close)
+                    }, enabled = !busy) { Text("Archive") }
+                }
+            }
+        }
+    }
+}

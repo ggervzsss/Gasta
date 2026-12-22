@@ -155,7 +155,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                                 }
                             }
                         }
-                        is Repay, is Settlement -> PaymentLink(entry, details.source, home, busy, { next ->
+                        is Repay, is Settlement -> PaymentLink(entry, details, home, busy, { next ->
                             if (next in ancestors) dismiss() else inspect = next
                         }, ::review)
                         is Loan -> Line("Principal",money(a.cents))
@@ -186,6 +186,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                     }
                     if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
                         val removal = when (a) {
+                            is Purchase -> if (a.billCycle == null) "Remove entry" else "Undo payment"
                             is Repay -> "Undo repayment"
                             is Settlement -> "Undo settlement"
                             else -> "Remove entry"
