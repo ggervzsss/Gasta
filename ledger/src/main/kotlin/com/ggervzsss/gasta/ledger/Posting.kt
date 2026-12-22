@@ -36,13 +36,16 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             is OpenAccount -> {
                 require(a.name.isNotBlank() && a.cents >= 0) { "Enter a name and a valid opening balance." }
                 require(entry.id !in position.accounts && entry.id != CASH)
-                account(entry.id, Account(a.name, a.kind, a.cents))
+                val opened = Account(a.name, a.kind, a.cents, issuer = a.issuer)
+                opened.validateIdentity()
+                account(entry.id, opened)
                 delta = mapOf(entry.id to a.cents)
                 Effect(opening = true)
             }
             is UpdateAccount -> {
                 require(a.name.isNotBlank()) { "Enter an account name." }
                 val old = requireNotNull(position.accounts[a.account]) { "Account unavailable." }
+                old.copy(name = a.name).validateIdentity()
                 val interest = old.interest?.until(bankDate(entry.at),old.balance)
                 account(a.account, old.copy(name = a.name, archived = a.archived,
                     interest = if (a.archived) interest?.copy(enabled = false) else interest))

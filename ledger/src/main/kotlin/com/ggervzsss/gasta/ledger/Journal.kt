@@ -37,8 +37,13 @@ sealed interface Action
 
 enum class AccountType { Cash, Wallet, Bank }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("open")
-data class OpenAccount(val name: String, val cents: Long, val kind: AccountType = AccountType.Wallet) : Action
+data class OpenAccount(
+    val name: String, val cents: Long, val kind: AccountType = AccountType.Wallet,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val issuer: String? = null,
+) : Action
 
 @Serializable @SerialName("account")
 data class UpdateAccount(val account: String, val name: String, val archived: Boolean) : Action

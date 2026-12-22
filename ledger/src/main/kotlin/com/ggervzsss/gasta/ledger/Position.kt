@@ -8,6 +8,8 @@ data class Account(
     val name: String, val kind: AccountType, val balance: Long, val archived: Boolean = false,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val interest: InterestState? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val issuer: String? = null,
 )
 
 @Serializable
