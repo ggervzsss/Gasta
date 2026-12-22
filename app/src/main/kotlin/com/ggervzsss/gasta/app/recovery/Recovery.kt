@@ -179,7 +179,7 @@ class RecoveryModel @Inject constructor(
 }
 
 @Composable
-fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit) {
+fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, restoreFirst: Boolean = false) {
     val ui by model.state.collectAsStateWithLifecycle()
     val schedule by model.schedule.collectAsStateWithLifecycle(androidx.datastore.preferences.core.emptyPreferences())
     var pickerInterrupted by remember { mutableStateOf(false) }
@@ -188,7 +188,7 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit) {
     val confirm = remember { TextFieldState() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var choosingRollback by rememberSaveable { mutableStateOf<Long?>(null) }
-    var restoring by rememberSaveable { mutableStateOf(false) }
+    var restoring by rememberSaveable { mutableStateOf(restoreFirst) }
     var erase by remember { mutableStateOf<Cursor?>(null) }
     var showConfirm by remember { mutableStateOf(false) }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

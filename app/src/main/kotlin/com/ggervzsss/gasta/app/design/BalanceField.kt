@@ -1,0 +1,59 @@
+package com.ggervzsss.gasta.app.design
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.BalancePicker
+import com.ggervzsss.gasta.app.Choice
+import com.ggervzsss.gasta.app.Panel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.Position
+import com.ggervzsss.gasta.ledger.money
+
+/** One closed field, with a scrollable choice sheet even for a long list of accounts. */
+@Composable
+internal fun BalanceField(
+    label: String,
+    position: Position,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    includeCash: Boolean = false,
+    nullOption: String? = null,
+    except: String? = null,
+    create: (() -> Unit)? = null,
+) {
+    var choosing by remember { mutableStateOf(false) }
+    val summary = when {
+        selected == null -> nullOption ?: "Choose an account"
+        selected == CASH && includeCash && position.cashDay != null -> "Daily cash · ${money(position.available)}"
+        position.accounts[selected]?.archived == false -> position.label(selected) + " · " + money(position.balance(selected))
+        else -> "Account unavailable"
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            if (create != null) TextButton(create, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("New account") }
+        }
+        Surface({ choosing = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+            color = LocalGastaColors.current.field, contentColor = MaterialTheme.colorScheme.onSurface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalGastaColors.current.hairline)) {
+            Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon).rotate(90f))
+            }
+        }
+    }
+    if (choosing) Panel(label, { choosing = false }) {
+        fun select(id: String?) { onSelect(id); choosing = false }
+        if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
+        BalancePicker(position, selected, { select(it) }, includeCash, except)
+        if (create != null) TextButton({ choosing = false; create() }) { Text("New account") }
+    }
+}

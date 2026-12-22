@@ -107,3 +107,32 @@ class HomeRenderingTest {
         }
     }
 }
+
+/** Android 13 can return just the base activity when Compose captures a
+ * bottom sheet. Only sample the display during a dedicated fixture test.
+ * Discard the frame if another window gains focus during capture. */
+internal fun captureFixtureWindow(name: String) {
+    if (InstrumentationRegistry.getArguments().getString("screenshots") != "true") return
+    requireFixtureDevice()
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val context = instrumentation.targetContext
+    check(context.packageName == "com.ggervzsss.gasta.app.verification")
+    val automation = instrumentation.uiAutomation
+    automation.waitForIdle(180, 5000)
+    fun checkWindow() {
+        check(automation.rootInActiveWindow?.packageName?.toString() == context.packageName) {
+            "Another app is in front of the test window."
+        }
+    }
+    checkWindow()
+    val screenshot = requireNotNull(automation.takeScreenshot())
+    try {
+        checkWindow()
+        val dir = File(context.cacheDir, "design-checks").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().buffered().use {
+            check(screenshot.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    } finally {
+        screenshot.recycle()
+    }
+}

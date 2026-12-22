@@ -28,6 +28,7 @@ import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.entry.DraftModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ggervzsss.gasta.app.home.HomeScreen
+import com.ggervzsss.gasta.app.budget.SetupPanel
 import com.ggervzsss.gasta.app.presets.PresetsScreen
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.launch
@@ -42,6 +43,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Reports : NavKey
 @Serializable data object Reminders : NavKey
 @Serializable data object Recovery : NavKey
+@Serializable data object Restore : NavKey
 @Serializable data object Loans : NavKey
 @Serializable data object Bills : NavKey
 @Serializable data object Groups : NavKey
@@ -160,7 +162,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                             }
                         },
                         onAccounts = { open(Accounts) },
-                        onRestore = { open(Recovery) },
+                        onRestore = { open(Restore) },
                         onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
                         onDismissMenu = dismiss,
                         onDestination = ::open,
@@ -191,6 +193,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         onBuy = ::buy, history = true)
                 }
                 entry<Reports> { ReportScreen(home, model, back, ::details) }
+                entry<Restore> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back, restoreFirst = true) }
                 entry<Recovery> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back) }
                 entry<Loans> { LoansScreen(home, model, busy, back, ::details) }
                 entry<Bills> { BillsScreen(home, model, busy, back, ::details) }
