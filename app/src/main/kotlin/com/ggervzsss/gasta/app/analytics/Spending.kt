@@ -48,7 +48,7 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
             open(Selection(name, period, line, (key as? SpendingCategory.Custom)?.id))
         }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Illustration(art, 35.dp)
+            Illustration(art, size = 35.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Line(if (masked) name else name + "  " + percentage(amount, r.spending), display(amount))
                 if (!masked) AmountProgress(amount, r.spending)
@@ -76,7 +76,7 @@ internal fun Summary.SpendingDetails(close: () -> Unit) {
     Panel("My spending", close) {
         CenterTotal(period.range(), display(report.net), "Net spending")
         if (report.refund != 0L) {
-            item("My share of purchases", report.spending, ReportLine.Gross)
+            ReportItem("My share of purchases", report.spending, ReportLine.Gross)
             Line("Prior credits", display(-report.refund))
         }
         Text("Your share includes borrowed funds, interest paid and gifts. Advances to others, principal and transfers are excluded.",

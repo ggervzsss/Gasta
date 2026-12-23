@@ -76,7 +76,7 @@ fun CategoryPicker(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 if (current) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(32.dp))
-                                else Illustration(catalogIcon(category.icon), 32.dp)
+                                else Illustration(catalogIcon(category.icon), size = 32.dp)
                                 Text(
                                     category.name, style = MaterialTheme.typography.labelMedium,
                                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -136,7 +136,7 @@ internal fun SymbolPicker(value: String, onChange: (String) -> Unit) {
                         .clickable(role = Role.RadioButton) { onChange(name) }
                         .semantics { selected = chosen },
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Illustration(resource, 36.dp, description = name) }
+                    Box(contentAlignment = Alignment.Center) { Illustration(resource, size = 36.dp, description = name) }
                 }
             }
         }

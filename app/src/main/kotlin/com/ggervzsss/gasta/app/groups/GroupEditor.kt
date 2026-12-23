@@ -57,7 +57,7 @@ internal fun GroupEditor(
                     shape = MaterialTheme.shapes.medium,
                     color = if (choice == icon) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = if (choice == icon) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
-                    Box(contentAlignment = Alignment.Center) { Illustration(choice.art, 38.dp, description = choice.name) }
+                    Box(contentAlignment = Alignment.Center) { Illustration(choice.art, size = 38.dp, description = choice.name) }
                 }
             }
         }

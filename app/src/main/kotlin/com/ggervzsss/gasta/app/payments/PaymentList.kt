@@ -164,7 +164,7 @@ private fun PaymentRow(item: PaymentItem, today: LocalDate, loan: LoanHistory?, 
                     Text(item.date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = dateColor)
                 }
             }
-            Illustration(item.art(loan), 34.dp)
+            Illustration(item.art(loan), size = 34.dp)
             Column(Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.titleSmall)
                 Text(item.label(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

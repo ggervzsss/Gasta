@@ -25,7 +25,7 @@ import com.ggervzsss.gasta.ledger.money
 internal fun MoneyHero(@DrawableRes art: Int, caption: String, cents: Long) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Illustration(art, 56.dp)
+        Illustration(art, size = 56.dp)
         Column(Modifier.weight(1f)) {
             Text(caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(money(cents), style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp,
@@ -40,10 +40,9 @@ internal fun ActionRow(
     title: String,
     detail: String = "",
     value: String? = null,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Row(modifier.fillMaxWidth().heightIn(min = 62.dp).clip(MaterialTheme.shapes.small)
+    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(MaterialTheme.shapes.small)
         .clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         val stack = value != null && (value.length > 15 || LocalDensity.current.fontScale >= 1.3f)

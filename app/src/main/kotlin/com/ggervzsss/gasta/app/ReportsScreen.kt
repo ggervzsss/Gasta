@@ -34,11 +34,11 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     var day by rememberSaveable { mutableStateOf<String?>(null) }
     var unit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
     // Only Year → Month → Day (or Week → Day) can be drilled into.
-    var parents by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var parents by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val up = {
         if (parents.isEmpty()) back() else {
             val previous = parents.last()
-            parents = ArrayList(parents.dropLast(1))
+            parents = parents.dropLast(1)
             unit = ReportUnit.valueOf(previous.substringBefore('/'))
             day = previous.substringAfter('/').ifEmpty { null }
         }
@@ -85,7 +85,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
             val summary = Summary(reports.first, reports.second, period, unit, masked, ::drill, ::show) { next, target ->
-                parents = ArrayList(parents + (unit.name + "/" + day.orEmpty()))
+                parents = parents + (unit.name + "/" + day.orEmpty())
                 day = target
                 unit = next
             }
@@ -101,7 +101,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
             }
             when (panel) {
                 "Choose period" -> PeriodChooser(unit, date, today, close) { selected, target ->
-                    parents = arrayListOf()
+                    parents = emptyList()
                     unit = selected
                     day = target.takeUnless { it == today }?.toString()
                     close()

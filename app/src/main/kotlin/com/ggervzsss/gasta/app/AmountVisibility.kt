@@ -35,7 +35,7 @@ internal fun AmountVisibility(
         holder.SaveableStateProvider("ledger") { content() }
     } else {
         Surface(Modifier.fillMaxSize()) {
-            Box(contentAlignment = Alignment.Center) { Illustration(R.drawable.art_wallet, 80.dp) }
+            Box(contentAlignment = Alignment.Center) { Illustration(R.drawable.art_wallet, size = 80.dp) }
         }
         Panel("Amounts hidden", cancel) {
             Text("This task needs amounts. Show them until you return or leave Gasta. Your Home balance stays hidden.")

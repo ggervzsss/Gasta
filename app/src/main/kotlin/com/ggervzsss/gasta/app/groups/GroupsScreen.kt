@@ -103,7 +103,7 @@ private fun GroupSummaryRow(row: GroupRow, select: () -> Unit) {
     Surface(select, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.heightIn(min = 80.dp).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Illustration(book.definition.icon.art, 46.dp)
+            Illustration(book.definition.icon.art, size = 46.dp)
             Column(Modifier.weight(1f)) {
                 Text(book.definition.title, style = MaterialTheme.typography.titleMedium)
                 Text("${book.members.size} people · $n " + if (n == 1) "expense" else "expenses",

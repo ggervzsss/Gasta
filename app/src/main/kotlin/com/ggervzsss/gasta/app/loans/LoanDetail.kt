@@ -117,7 +117,7 @@ private fun LoanHero(purpose: String, due: Long, total: Long, incoming: Boolean)
     val repaid = total - due
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Illustration(purposeArt(purpose), 58.dp)
+        Illustration(purposeArt(purpose), size = 58.dp)
         Text(if (due == 0L) "Settled" else if (incoming) "Owed to me" else "I owe",
             style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
         Text(money(due), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,

@@ -89,7 +89,7 @@ internal data class Summary(
     fun display(cents: Long, signed: Boolean = false) = if (masked) HIDDEN else
         (if (signed && cents > 0L) "+" else "") + money(cents)
     fun show(title: String, line: ReportLine, range: Period = period) = open(Selection(title, range, line))
-    @Composable fun item(title: String, amount: Long, line: ReportLine, signed: Boolean = false) {
+    @Composable fun ReportItem(title: String, amount: Long, line: ReportLine, signed: Boolean = false) {
         ReportRow(title, display(amount, signed)) { show(title, line) }
     }
 }

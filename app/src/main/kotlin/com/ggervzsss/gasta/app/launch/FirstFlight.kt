@@ -45,11 +45,11 @@ internal class Flight(private val dock: GraphicsLayer? = null) {
     private val targets = mutableMapOf<Anchor, Rect>()
     fun target(key: Anchor) = targets[key]?.takeUnless { it.isEmpty }
 
-    fun attach(modifier: Modifier, key: Anchor): Modifier {
+    fun Modifier.attach(key: Anchor): Modifier {
         val measured = when (key) {
             Anchor.Logo, Anchor.Mascot, Anchor.Illustration, Anchor.Account, Anchor.Dock ->
-                modifier.onGloballyPositioned { targets[key] = it.boundsInRoot() }
-            else -> modifier
+                onGloballyPositioned { targets[key] = it.boundsInRoot() }
+            else -> this
         }
         // Draw the actual dock once, above the expanding circle and behind the
         // falling wallet. Recording the small layer avoids clipping any buttons.
@@ -92,7 +92,7 @@ private val LocalFlight = staticCompositionLocalOf<Flight?> { null }
 internal val flightInProgress: Boolean @Composable get() = LocalFlight.current != null
 
 @Composable
-internal fun Modifier.arrival(anchor: Anchor) = LocalFlight.current?.attach(this, anchor) ?: this
+internal fun Modifier.arrival(anchor: Anchor) = LocalFlight.current?.run { this@arrival.attach(anchor) } ?: this
 
 @Composable
 internal fun FirstFlight(

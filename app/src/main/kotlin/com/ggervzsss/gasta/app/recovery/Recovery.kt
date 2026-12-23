@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app.recovery
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,7 +111,7 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit) {
                         Text("Your current schedule still uses encryption. Choosing a folder below switches future daily copies to unencrypted files.")
                     }
                     if (path != null) {
-                        Line("Folder", DocumentsContract.getTreeDocumentId(Uri.parse(path)))
+                        Line("Folder", DocumentsContract.getTreeDocumentId(path.toUri()))
                         schedule[Automatic.lastAttempt]?.let { Line("Last attempt", backupTime(it)) }
                         schedule[Automatic.failure]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         TextButton(model::disableAutomatic) { Text("Turn off daily backup") }
@@ -170,7 +171,7 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit) {
 
 @Composable
 private fun ColumnScope.RecoveryOverview(prefs: Preferences, hasRecords: Boolean, open: (RecoveryPage) -> Unit) {
-    Illustration(R.drawable.art_setting_backup, 78.dp, Modifier.align(Alignment.CenterHorizontally))
+    Illustration(R.drawable.art_setting_backup, size = 78.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
     Text("Last verified backup", Modifier.align(Alignment.CenterHorizontally))
     Text(prefs.latestVerification()?.let { backupTime(it) } ?: "No verified backup",
         Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge,

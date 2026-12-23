@@ -213,7 +213,7 @@ private fun EntryField(label: String, value: String, icon: Int, onClick: () -> U
     ) {
         Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            if (art != null) Illustration(art, 23.dp) else Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
+            if (art != null) Illustration(art, size = 23.dp) else Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
             if (value.isNotBlank() && LocalDensity.current.fontScale >= 1.3f) {
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.titleSmall)

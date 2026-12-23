@@ -56,7 +56,7 @@ internal fun ReviewMovement(
         val amount = from.values.total()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Illustration(R.drawable.art_transfer, 48.dp)
+            Illustration(R.drawable.art_transfer, size = 48.dp)
             Column(Modifier.weight(1f)) {
                 Text("To " + (to?.let(before::label) ?: "Outside Gasta"), style = MaterialTheme.typography.titleSmall)
                 val debit = !addsCash && (CASH in from || to == null)

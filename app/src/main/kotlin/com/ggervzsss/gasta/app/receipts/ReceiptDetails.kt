@@ -48,7 +48,7 @@ internal fun ReceiptHeader(item: Posted, p: Position, zone: String, masked: Bool
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Illustration(item.activityArt(p), 54.dp)
+        Illustration(item.activityArt(p), size = 54.dp)
         Text(item.title(p), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (amount != null) Text(if (masked) HIDDEN else amount.text(),
             style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center,

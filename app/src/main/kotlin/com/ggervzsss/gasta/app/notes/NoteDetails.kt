@@ -55,7 +55,7 @@ internal fun NoteDetails(
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Illustration(note.art(), 68.dp)
+                    Illustration(note.art(), size = 68.dp)
                     Text(note.displayName(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                     Text(amount(note.cents), style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)

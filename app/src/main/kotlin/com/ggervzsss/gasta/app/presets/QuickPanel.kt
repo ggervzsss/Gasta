@@ -168,7 +168,7 @@ private fun QuickRow(row: List<QuickItem>, buy: (QuickItem) -> Unit, inspect: (Q
                 .presetClicks({ buy(item) }, { inspect(item) })
                 .semantics { item.slot?.let { contentDescription = "Position ${it + 1}" } }
                 .padding(horizontal = 3.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Illustration(catalogIcon(item.preset?.icon), 39.dp)
+                Illustration(catalogIcon(item.preset?.icon), size = 39.dp)
                 Text(item.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
                 Text(item.preset?.let { money(it.cents) + if (item.held != null) " each" else "" } ?: "Enter amount",
                     textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
@@ -241,7 +241,7 @@ internal fun PinGrid(
                         val ink = if (chosen) colors.onPrimaryContainer else colors.onSurface
                         if (preset == null) {
                             Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(22.dp), tint = colors.primary)
-                        } else Illustration(catalogIcon(preset.icon), 38.dp)
+                        } else Illustration(catalogIcon(preset.icon), size = 38.dp)
                         Text(
                             preset?.name ?: "Pin preset", style = MaterialTheme.typography.labelMedium,
                             maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,

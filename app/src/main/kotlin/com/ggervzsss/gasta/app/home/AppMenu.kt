@@ -173,7 +173,7 @@ internal fun BoxScope.AppMenu(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
                             ) {
-                                Illustration(item.icon, 57.dp, Modifier.graphicsLayer {
+                                Illustration(item.icon, size = 57.dp, modifier = Modifier.graphicsLayer {
                                     scaleX = zoom
                                     scaleY = zoom
                                     translationY = (1f - zoom) * 25.dp.toPx()

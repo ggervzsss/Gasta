@@ -44,8 +44,8 @@ internal fun rememberIllustrations(dark: Boolean): IllustrationPalette {
 @Composable
 internal fun Illustration(
     @DrawableRes art: Int,
-    size: Dp = GastaSize.illustration,
     modifier: Modifier = Modifier,
+    size: Dp = GastaSize.illustration,
     description: String? = null,
 ) {
     val palette = LocalIllustrations.current
@@ -57,7 +57,7 @@ internal fun Illustration(
 internal fun Mascot(modifier: Modifier = Modifier, size: Dp = 36.dp) {
     val art = if (LocalIllustrations.current?.dark == true) R.drawable.art_mascot_dark
         else R.drawable.art_mascot_light
-    Illustration(art, size, modifier)
+    Illustration(art, modifier, size)
 }
 
 /** Keep stored category and preset keys stable across artwork revisions. */

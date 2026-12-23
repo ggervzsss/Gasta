@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.*
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -29,7 +29,7 @@ internal fun sprite(@DrawableRes id: Int, x: Int = 0, y: Int = 0): Sprite {
         val pixels = density.coerceAtMost(2.5f)
         val width = (drawable.intrinsicWidth * pixels / density).roundToInt().coerceAtLeast(1)
         val height = (drawable.intrinsicHeight * pixels / density).roundToInt().coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         drawable.setBounds(0, 0, width, height)
         drawable.draw(Canvas(bitmap))
         bitmap.prepareToDraw()

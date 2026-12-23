@@ -108,7 +108,7 @@ private fun NoteRow(note: OpenSheet, catalog: Catalog, masked: Boolean, select: 
     Surface(select, Modifier.fillMaxWidth(), color = colors.surface) {
         Row(Modifier.heightIn(min = 80.dp).padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Illustration(note.art(), 46.dp)
+            Illustration(note.art(), size = 46.dp)
             Column(Modifier.weight(1f)) {
                 Text(note.displayName(), style = MaterialTheme.typography.titleMedium)
                 Text(note.categoryLabel(catalog) + when (n) { 0 -> ""; 1 -> " · 1 entry"; else -> " · $n entries" },
