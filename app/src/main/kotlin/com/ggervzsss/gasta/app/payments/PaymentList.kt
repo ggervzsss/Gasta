@@ -33,7 +33,7 @@ internal enum class Filter(val title: String, vararg val types: PaymentKind) {
 }
 
 internal fun PaymentItem.art(loan: LoanHistory?) = when {
-    loan != null -> loanArt(loan.description)
+    loan != null -> purposeArt(loan.description)
     name.contains("water", true) -> R.drawable.art_water
     name.contains("electric", true) -> R.drawable.art_bolt
     name.contains("internet", true) -> R.drawable.art_wifi
@@ -90,15 +90,29 @@ internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) 
 }
 
 @Composable
+private fun PaymentLegend(left: String, right: String) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (scale > 1.25f || left.length + right.length > 40) {
+        Line(left, right)
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(left, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text(right, Modifier.weight(1.4f), style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.End, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
 internal fun MonthSummary(month: PaymentMonth, show: () -> Unit) {
     Surface(show, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Line("Left to pay", if (month.pending == 0) "View breakdown"
+            PaymentLegend("Left to pay", if (month.pending == 0) "View breakdown"
                 else "${month.pending} amount" + (if (month.pending > 1) "s" else "") + " pending")
             Text(money(month.remaining), style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
-            PrincipalProgress(month.applied, month.knownTotal)
-            Line(money(month.applied) + " paid", money(month.knownTotal) + " known total")
+            AmountProgress(month.applied, month.knownTotal)
+            PaymentLegend(money(month.applied) + " paid", money(month.knownTotal) + " known total")
         }
     }
 }

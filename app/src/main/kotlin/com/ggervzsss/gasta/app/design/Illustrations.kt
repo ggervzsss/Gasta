@@ -76,3 +76,19 @@ internal val catalogArt = mapOf(
     "tap" to R.drawable.art_tap, "wallet" to R.drawable.art_wallet,
     "notes" to R.drawable.art_stack, "transfer" to R.drawable.art_transfer,
 )
+
+internal fun purposeArt(label: String): Int {
+    val name = label.lowercase()
+    return when {
+        "repair" in name || "laptop" in name -> R.drawable.art_laptop
+        "bike" in name -> R.drawable.art_bike
+        "phone" in name -> R.drawable.art_phone
+        "concert" in name || "ticket" in name -> R.drawable.art_tickets
+        "rent" in name || "home" in name -> R.drawable.art_home
+        "trip" in name -> R.drawable.art_trip
+        "food" in name || "lunch" in name || "dinner" in name -> R.drawable.art_food
+        "tuition" in name || "school" in name -> R.drawable.art_book
+        "gift" in name -> R.drawable.art_gift
+        else -> R.drawable.art_receipt
+    }
+}

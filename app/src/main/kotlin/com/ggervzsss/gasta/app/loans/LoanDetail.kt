@@ -59,7 +59,7 @@ internal fun LoanDetail(
                 }
             }
             if (multiple) items(scope, key = { "loan/" + it.id }) { loan ->
-                ActionRow(loanArt(loan.description), loan.loanLabel(),
+                ActionRow(purposeArt(loan.description), loan.loanLabel(),
                     loan.next?.due?.date?.dueLabel(today) ?: if (loan.debt.due == 0L) "Settled" else "No due date",
                     money(loan.debt.due)) { individual(loan.id) }
             }
@@ -116,14 +116,14 @@ private fun LoanHero(purpose: String, due: Long, total: Long, incoming: Boolean)
     val repaid = total - due
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Illustration(loanArt(purpose), 58.dp)
+        Illustration(purposeArt(purpose), 58.dp)
         Text(if (due == 0L) "Settled" else if (incoming) "Owed to me" else "I owe",
             style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
         Text(money(due), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)
         Text(purpose, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
-        PrincipalProgress(repaid, total)
+        AmountProgress(repaid, total)
         Text("${money(repaid)} settled of ${money(total)}", style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     }

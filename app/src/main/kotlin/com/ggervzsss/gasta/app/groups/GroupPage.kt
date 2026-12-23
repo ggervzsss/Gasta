@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.loans.UnderlinedTabs
 import com.ggervzsss.gasta.ledger.*
 
 private enum class GroupSheet { Options, Edit, Expense, Summary, Member, Settle, Inspect, Settlement }

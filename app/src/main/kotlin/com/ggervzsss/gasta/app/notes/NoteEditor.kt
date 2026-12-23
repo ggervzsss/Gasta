@@ -7,7 +7,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.loans.calendarDay
 import com.ggervzsss.gasta.ledger.*
 
 internal const val noteHint = "Notes don’t affect your budget or account balances."

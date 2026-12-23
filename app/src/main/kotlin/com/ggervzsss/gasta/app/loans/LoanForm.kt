@@ -7,22 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.entry.TimePanel
-import com.ggervzsss.gasta.app.presets.timeLabel
 import com.ggervzsss.gasta.ledger.*
-import java.time.LocalDate
-
-@Composable
-internal fun PaymentTime(label: String, at: Long?, model: GastaModel, onChange: (Long) -> Unit) {
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    Choice(label, timeLabel(at)) { choosing = true }
-    if (choosing) {
-        val now = model.clock.millis()
-        TimePanel(at ?: now, now, { choosing = false }, label) { onChange(it); choosing = false }
-    }
-}
-
-internal fun String.calendarDay() = runCatching { LocalDate.parse(this) }.getOrNull()?.takeIf { it.year in 1..9999 }
 
 @Composable
 internal fun LoanForm(

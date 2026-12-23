@@ -128,7 +128,7 @@ private fun LoanRow(group: List<LoanHistory>, today: LocalDate, settled: Boolean
     Surface(select, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.heightIn(min = 70.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Illustration(loanArt(purpose))
+            Illustration(purposeArt(purpose))
             Column(Modifier.weight(1f)) {
                 Text(first.debt.person, style = MaterialTheme.typography.titleSmall)
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

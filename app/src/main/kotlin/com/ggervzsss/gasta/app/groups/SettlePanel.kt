@@ -5,7 +5,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.loans.PaymentTime
 import com.ggervzsss.gasta.ledger.*
 
 @Composable

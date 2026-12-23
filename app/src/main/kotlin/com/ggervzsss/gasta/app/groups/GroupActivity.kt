@@ -9,8 +9,6 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.loans.loanArt
-import com.ggervzsss.gasta.app.loans.fullDate
 import com.ggervzsss.gasta.app.presets.timeLabel
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
@@ -19,7 +17,7 @@ private fun GroupBuy.art() = when {
     "taxi" in label.lowercase() -> R.drawable.art_taxi
     "coffee" in label.lowercase() -> R.drawable.art_coffee
     "cabin" in label.lowercase() -> R.drawable.art_home
-    else -> loanArt(label)
+    else -> purposeArt(label)
 }
 
 internal fun LazyListScope.groupActivity(

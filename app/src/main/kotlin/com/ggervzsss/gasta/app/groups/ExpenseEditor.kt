@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.loans.PaymentTime
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
 
