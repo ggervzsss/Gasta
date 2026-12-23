@@ -329,29 +329,49 @@ lightest gradient endpoint for each of the twelve institutions now gives at
 least 4.7 to 1 contrast with white, including the slightly darker MariBank and
 LANDBANK statement backgrounds.
 
-## Home identity after 0.2.0
+## Home identity in 0.2.2
 
-Classic's `Masthead` advances a highlight by 0.12 of a 2.5 second cycle per
-letter. Its dock has a separate entrance pulse and two outward reflections.
-`BrandFlow.kt` keeps the same rhythm with a continuous color strip masked to
-the existing Jakarta text. The center button peaks at 500 ms. The reflections
-start at 400 and 700 ms and finish by 1.7 seconds. Only the lettering and the
-perched bird are still moving as the gesture ends.
+The wordmark follows Classic's `Masthead` in `ui/Home.kt`. A 2.5 second
+periodic wave advances one letter every 300 ms. `BrandFlow.kt` samples
+Classic's sine curve, color stops and opacity at 5 ms intervals and uses
+the actual Jakarta glyph bounds to color the text. The animation reads a
+clock in the draw phase. Greeting the bird, hiding balances and the pauses
+between gestures leave this clock alone. The dock keeps its occasional
+button pulse and two reflections.
 
-`HomeBird.kt` shares one shaded face across the header and expense button.
-The head turns in layers, with the bill moving farther than the cheeks and
-the far eye narrowing. The feet stay in place. Tap the header bird to greet
-it or toggle amount visibility to make it glance down. The FAB still opens
-expense entry. The launcher, Settings illustrations and launch scene retain
-their existing artwork.
+`HomeMotion.kt` uses the display clock and limits decorative updates to
+about 30 per second. The clock runs only while the header is visible on
+unobscured, focused, resumed Home after the launch scene. Battery Saver
+and a zero animator scale disable motion. Slower scales extend playback.
+The continuous wordmark now uses frames between actions. The old idle
+measurements below apply only to 0.2.1.
 
-`HomeMotion.kt` waits for the flight to finish and pauses when Home is covered,
-scrolling, off the top of the list, unfocused or outside the resumed lifecycle.
-Battery Saver and a zero animator scale leave the design still. A slower
-system animation scale extends each gesture. Idle actions have 3.5–5.8 second
-quiet intervals, with a sweep every fourth action. No new runtime dependency.
+`BirdRoutine.kt` shuffles 13 idle gestures, excludes the previous three,
+separates trips by at least three other actions and varies pace and rest
+times. The tap greeting is a separate reaction. Taps and visibility
+changes can animate the face and wing during a trip without resetting
+position. The 48 dp tap target follows the bird across at most 96 dp
+of free header width. The launch anchor and Settings button stay put.
+The FAB shares the shaded face and continues to open expense entry.
 
-### Note 12 timing check
+### Movement references
+
+The character is stylized. The screen timing and distances emphasize
+readable poses at small size. They are not biological measurements.
+
+- [Stanford's walking and hopping notes](https://web.stanford.edu/group/stanfordbirds/text/essays/Walking_vs_Hopping.html)
+  distinguish alternating steps on a perch from lifting both feet together.
+  [Head movement research](https://pubmed.ncbi.nlm.nih.gov/17987297/)
+  informed the short forward thrust and steady gaze between steps.
+- High-speed studies of zebra finches and diamond doves describe
+  [leg-driven takeoff](https://pubmed.ncbi.nlm.nih.gov/22972887/) and
+  [wing braking during landing](https://pubmed.ncbi.nlm.nih.gov/24855670/).
+  The bird crouches, springs up, folds its feet, opens its wings and tail
+  for braking, reaches for the perch and settles after contact.
+- [Cornell Lab's preening example](https://academy.allaboutbirds.org/preening-stork-billed-kingfisher/)
+  informed repeated strokes of the bill along the wing feathers.
+
+### Note 12 timing check for 0.2.1
 
 The non-debuggable verification target used speed compilation, 1× animation
 scale and the synthetic 40-purchase Home in `RenderingCostTest`. These samples

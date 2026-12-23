@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -68,10 +70,10 @@ fun HomeScreen(
 ) {
     val gesture = remember { MenuGesture() }
     val list = rememberLazyListState()
-    val atRest by remember(list) {
-        derivedStateOf { list.firstVisibleItemIndex == 0 && !list.isScrollInProgress }
+    val headerVisible by remember(list) {
+        derivedStateOf { list.firstVisibleItemIndex == 0 }
     }
-    val motion = rememberHomeMotion(unobscured && !menuOpen && !flightInProgress && atRest, masked)
+    val motion = rememberHomeMotion(unobscured && !menuOpen && !flightInProgress && headerVisible, masked)
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
     val details = LocalGastaColors.current
@@ -146,15 +148,18 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
+internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
     val colors = LocalGastaColors.current
     Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Gasta", Modifier.arrival(Anchor.Logo).wordmarkFlow(colors.dark, motion).semantics { heading() },
+        val layout = remember { mutableStateOf<TextLayoutResult?>(null) }
+        Text("Gasta", Modifier.arrival(Anchor.Logo).wordmarkFlow(colors.dark, motion) { layout.value }
+            .semantics { heading() }, onTextLayout = { layout.value = it },
             color = colors.brand, maxLines = 1,
             style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
         Spacer(Modifier.width(3.dp))
-        HeaderBird(Modifier.arrival(Anchor.Mascot), motion)
-        Spacer(Modifier.weight(1f))
+        BoxWithConstraints(Modifier.weight(1f)) {
+            HeaderBird(Modifier.arrival(Anchor.Mascot), motion, (maxWidth - 48.dp).coerceIn(0.dp, 96.dp))
+        }
         IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
             Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
         }

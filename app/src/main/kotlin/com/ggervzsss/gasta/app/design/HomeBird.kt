@@ -15,19 +15,23 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?) {
+internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?, lane: Dp) {
     val bird = remember { PerchedBird() }
     val dark = LocalGastaColors.current.dark
     val greet = if (motion == null) Modifier else Modifier
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-            role = Role.Button, onClick = motion::greet)
+            role = Role.Button, onClick = { motion.react(BirdAction.Greet) })
         .semantics { contentDescription = "Greet Gasta mascot" }
-    Canvas(modifier.size(48.dp).graphicsLayer().then(greet)) {
+    // Translate the actual target, leaving the launch anchor at the perch.
+    Canvas(modifier.size(48.dp).graphicsLayer {
+        translationX = lane.toPx() * (motion?.bird?.travel ?: 0f)
+    }.then(greet)) {
         scale(size.width / 250, size.height / 250, Offset.Zero) {
-            with(bird) { draw(motion?.bird ?: still, dark) }
+            with(bird) { draw(motion?.bird ?: still, dark, lane.value / 96f) }
         }
     }
 }
@@ -123,9 +127,10 @@ private class BirdFace {
 private class PerchedBird {
     private val head = BirdFace()
     private val shadow = light(121f, 229f, 83f, 0x61052f66, 0x00052f66)
-    private val feet = shape("M105 199 L99 226 M141 199 L147 226 M86 228 Q99 220 110 228 M136 228 Q147 220 160 228")
+    private val foot = shape("M-12 1 Q0 -7 12 1")
     private val legs = line(9f)
     private val toes = line(5f)
+    private val footStrokes = listOf(legs, toes)
     private val tail = shape("M80 151 Q63 188 17 196 Q32 207 56 202 L45 215 Q71 216 94 187Z")
     private val belly = light(139f, 166f, 58f, 0xffffffff, 0xffecf9ff, 0xff9dceff, 0xff3076ce)
     private val wing = shape("M119 165 Q115 135 81 144 C47 152 64 171 33 185 Q77 215 115 179 Q121 173 119 165Z")
@@ -134,29 +139,82 @@ private class PerchedBird {
     private val tick = line(8f)
     private val edge = line(3.5f)
 
-    fun DrawScope.draw(p: BirdPose, dark: Boolean) {
+    fun DrawScope.draw(p: BirdPose, dark: Boolean, lane: Float) {
         val outline = if (dark) ice else Color(0xff0646a3)
-        scale(1f, .16f, Offset(121f, 229f)) { drawCircle(shadow, 83f, Offset(121f, 229f)) }
-        drawPath(feet, if (dark) ice else ink, style = legs)
-        drawPath(feet, Color(0xffffb32d), style = toes)
-        rotate(14f * p.tail, Offset(78f, 168f)) {
-            drawPath(tail, Color(0xff0b6be5))
-            drawPath(tail, outline, style = edge)
+        val height = p.lift / 60
+        scale(1f - .3f * height, .16f, Offset(121f, 229f)) {
+            drawCircle(shadow, 83f, Offset(121f, 229f), alpha = 1f - .65f * height)
+        }
+        translate(0f, -p.lift) {
+            scale(1f - .12f * height, 1f - .12f * height, Offset(121f, 110f)) {
+                for (side in -1..1 step 2) {
+                    // Half of a six-step stride is 3 dp at full lane width.
+                    val fold = height * (1 - p.brake)
+                    val x = 123f + side * (24f + p.stride * lane * 15.625f - 8 * fold) - 10 * p.brake
+                    val y = 227f - 16 * maxOf(0f, p.step * side) - 20 * fold
+                    val ankle = Offset(x, y)
+                    val hip = Offset(123f + 18 * side, 196f)
+                    for (stroke in footStrokes) {
+                        val color = if (stroke == legs) (if (dark) ice else ink) else Color(0xffffb32d)
+                        drawLine(color, hip, ankle, stroke.width, cap = StrokeCap.Round)
+                        translate(x, y) { drawPath(foot, color, style = stroke) }
+                    }
+                }
+                scale(1f + .04f * p.crouch, 1f - .09f * p.crouch, Offset(120f, 216f)) {
+                    drawBody(p, outline, dark, lane)
+                }
+            }
+        }
+    }
+
+    private fun DrawScope.drawBody(p: BirdPose, outline: Color, dark: Boolean, lane: Float) {
+        if (p.spread > 0f) {
+            // The far wing emerges from behind the chest as the wings unfold.
+            scale(-(.3f + .7f * p.spread), .92f, Offset(125f, 160f)) {
+                unfold(p) {
+                    drawPath(wing, Color(0xff105fce), alpha = p.spread)
+                    drawPath(wing, outline, alpha = p.spread, style = edge)
+                }
+            }
+        }
+        // Follow the turn after the eyes lead it. The tail passes behind the body
+        // and trails the return flight, opening into a fan on approach.
+        scale(1 - 2 * p.reverse, 1f, Offset(120f, 168f)) {
+            if (p.brake > 0f) {
+                rotate(-24f * p.brake, Offset(78f, 168f)) {
+                    drawPath(tail, Color(0xff084abb), alpha = p.brake)
+                    drawPath(tail, outline, style = edge, alpha = p.brake)
+                }
+            }
+            rotate(14f * p.tail + 12 * p.brake, Offset(78f, 168f)) {
+                drawPath(tail, Color(0xff0b6be5))
+                drawPath(tail, outline, style = edge)
+            }
         }
         scale(1f + .025f * p.breath, 1f + .045f * p.breath, Offset(120f, 215f)) {
             drawOval(belly, Offset(60f, 111f), Size(120f, 104f))
             drawOval(outline, Offset(60f, 111f), Size(120f, 104f), style = edge)
             drawOval(ink.copy(.15f), Offset(78f, 119f), Size(100f, 48f))
-            translate(48f + 6 * p.turn, 8f + p.down * 5) {
+            translate(48f + 6 * p.turn - 28 * p.tuck + 31.25f * lane * p.neck,
+                8f + p.down * 5 + 24 * p.tuck) {
                 rotate(p.tilt, Offset(82f, 130f)) {
                     scale(.83f, .81f, Offset.Zero) { with(head) { draw(p, front = false, rim = dark) } }
                 }
             }
-            rotate(61f * p.wing - 3 * p.breath, Offset(102f, 160f)) {
+            unfold(p) {
                 translate(1f, 5f) { drawPath(wing, ink.copy(.20f)) }
                 drawPath(wing, feathers)
                 drawPath(wing, outline, style = edge)
                 drawPath(check, Color.White, style = tick)
+            }
+        }
+    }
+
+    private inline fun DrawScope.unfold(p: BirdPose, draw: DrawScope.() -> Unit) {
+        val shoulder = Offset(102f, 160f)
+        translate(-18 * p.reach, 0f) {
+            rotate((61f - 2f * p.spread) * p.wing - 3 * p.breath, shoulder) {
+                scale(1f + .24f * p.reach, 1f - .2f * p.reach, shoulder) { draw() }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.design
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -13,29 +14,37 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Classic's 2.5 s wave, with the peak travelling one letter every 300 ms.
- * Move a cached strip through the original glyphs so shaping and semantics stay intact. */
-internal fun Modifier.wordmarkFlow(dark: Boolean, motion: HomeMotion?): Modifier {
+/** Classic Masthead's five per-letter waves. Cache the colors, keep the original
+ * shaped text as the alpha mask, and never lay out new spans on an animation frame. */
+internal fun Modifier.wordmarkFlow(
+    dark: Boolean, motion: HomeMotion?, layout: () -> TextLayoutResult?,
+): Modifier {
     if (motion == null) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-        // Limit the brightest daylight blue and lift the darkest night blue for legibility.
-        val ink = if (dark) listOf(Color(0xff64abff), Color(0xff7cbaff), Color(0xffaddbff), Color.White)
-            else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff1686ce))
-        val period = size.width / .6f
-        val strip = Brush.horizontalGradient(List(65) { i ->
-            val stop = (sin(PI * i / 64).coerceAtLeast(0.0).pow(4.8) * 3).toFloat()
-            val index = stop.toInt().coerceAtMost(2)
-            lerp(ink[index], ink[index + 1], stop - index)
-        }, 0f, period)
+        val text = layout()
+        val edges = List(6) { i ->
+            when {
+                i == 0 -> 0f
+                i == 5 -> size.width
+                else -> text?.getBoundingBox(i)?.left?.let { kotlin.math.round(it) } ?: size.width * i / 5
+            }
+        }
+        val ink = if (dark) listOf(Color(0xff2563eb), Color(0xff3b82f6), Color(0xff93c5fd), Color.White)
+            else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff38bdf8))
+        val base = if (dark) .78f else .84f
+        val cycle = List(500) { i ->
+            val wave = ((sin(2 * PI * i / 500) + 1) / 2).pow(2.4).toFloat()
+            val position = wave * 3
+            val index = position.toInt().coerceAtMost(2)
+            lerp(ink[index], ink[index + 1], position - index).copy(alpha = base + (1 - base) * wave)
+        }
         onDrawWithContent {
             drawContent()
-            val t = motion.sweep
-            if (t in 0f..1f) {
-                val x = size.width * .1f + period * (t - .75f)
-                translate(x) {
-                    drawRect(strip, topLeft = Offset(-x, 0f), size = size,
-                        alpha = (minOf(t, 1f - t) * 8f).coerceIn(0f, 1f), blendMode = BlendMode.SrcAtop)
-                }
+            val sample = motion.phaseMillis / 5
+            for (i in 0..4) {
+                val color = cycle[(sample + 500 - 60 * i) % 500]
+                drawRect(color, Offset(edges[i], 0f), Size(edges[i + 1] - edges[i], size.height),
+                    blendMode = BlendMode.SrcIn)
             }
         }
     }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.*
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalContext
@@ -12,44 +13,60 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import kotlinx.coroutines.delay
-import kotlin.random.Random
 
-/** Only the small drawing layers observe these values. There is no clock running between gestures. */
+/** Only the logo observes the continuous clock. The dock and bird redraw during gestures. */
 @Stable
-internal class HomeMotion {
-    var sweep by mutableFloatStateOf(-1f)
+internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
+    var phaseMillis by mutableIntStateOf(0)
         private set
-    // The button settles before the ribbons, which finish before the lettering.
+    private var sweep by mutableFloatStateOf(-1f)
     val buttonLight by derivedStateOf { crest(sweep, .04f, .32f) }
     val ribbons by derivedStateOf { if (sweep in 0.16f..0.68f) sweep else -1f }
     var bird by mutableStateOf(BirdPose())
         private set
-    var greetings by mutableIntStateOf(0)
-        private set
 
-    fun greet() { greetings++ }
+    private var time = 0.0
+    private var action: BirdAction? = BirdAction.Flow
+    private var start = 0.0
+    private var tempo = 1f
+    private var reaction: BirdAction? = null
+    private var responded = 0.0
 
-    fun rest() {
-        sweep = -1f
-        bird = BirdPose()
+    fun react(to: BirdAction) {
+        reaction = to
+        responded = time
     }
 
-    suspend fun play(action: BirdAction, scale: Float) {
-        val start = withFrameNanos { it }
-        // Sample at about 30 fps. Keep time on the display clock so skipped
-        // frames cannot stretch a gesture or cause a backlog of draw calls.
-        var lastDraw = start
-        while (true) {
-            val now = withFrameNanos { it }
-            val elapsed = (now - start) / 1_000_000f / scale
-            if (elapsed >= action.millis) break
-            if (now - lastDraw < 30_000_000L) continue
-            lastDraw = now
-            if (action == BirdAction.Flow) sweep = elapsed / action.millis
-            bird = action.pose(elapsed)
+    internal fun advance(millis: Double) {
+        time += millis
+        phaseMillis = (time % 2500).toInt()
+        if (action == null && time >= start && reaction == null) {
+            action = routine.next()
+            start = time
+            tempo = if (action == BirdAction.Flow) 1f else routine.tempo()
         }
-        rest()
+        val current = action
+        if (current == null && reaction == null) return
+        val elapsed = (time - start).toFloat() * tempo
+        if (current != null && elapsed >= current.millis) {
+            start = time + routine.pauseAfter(current)
+            action = null
+        }
+        sweep = if (action == BirdAction.Flow) elapsed / BirdAction.Flow.millis else -1f
+        val pose = action?.pose(elapsed)
+        val responseTime = (time - responded).toFloat()
+        if (responseTime >= (reaction?.millis ?: 0)) reaction = null
+        val response = reaction?.pose(responseTime)
+        // A tap in midair must not teleport the bird back to its perch.
+        bird = when {
+            pose == null -> response ?: BirdPose()
+            response == null -> pose
+            else -> pose.copy(
+                wing = maxOf(pose.wing, response.wing * (1 - pose.spread)), blink = maxOf(pose.blink, response.blink),
+                chirp = maxOf(pose.chirp, response.chirp), down = maxOf(pose.down, response.down),
+                tilt = pose.tilt + response.tilt * .55f, breath = maxOf(pose.breath, response.breath),
+            )
+        }
     }
 }
 
@@ -60,35 +77,20 @@ internal fun rememberHomeMotion(visible: Boolean, masked: Boolean): HomeMotion? 
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val enabled = visible && lifecycle == Lifecycle.State.RESUMED && LocalWindowInfo.current.isWindowFocused &&
         scale > 0 && !powerSaver()
-    var arrived by remember { mutableStateOf(false) }
-    var greeted by remember { mutableIntStateOf(0) }
-    var hidden by remember { mutableStateOf(masked) }
-    LaunchedEffect(enabled, scale, motion.greetings, masked) {
+    var previousMask by remember { mutableStateOf(masked) }
+    LaunchedEffect(masked) {
+        if (masked != previousMask && enabled) motion.react(BirdAction.LookDown)
+        previousMask = masked
+    }
+    LaunchedEffect(enabled, scale) {
         if (!enabled) return@LaunchedEffect
-        val first = when {
-            !arrived -> BirdAction.Flow
-            greeted != motion.greetings -> BirdAction.Greet
-            hidden != masked -> BirdAction.LookDown
-            else -> null
-        }
-        hidden = masked
-        greeted = motion.greetings
-        arrived = true
-        try {
-            val speed = scale.coerceAtLeast(1f)
-            if (first != null) motion.play(first, speed)
-            var count = 0
-            while (true) {
-                delay(Random.nextLong(3500, 5800))
-                val action = when (++count % 4) {
-                    0 -> BirdAction.Flow
-                    2 -> if (Random.nextBoolean()) BirdAction.LookDown else BirdAction.Listen
-                    else -> BirdAction.Blink
-                }
-                motion.play(action, speed)
-            }
-        } finally {
-            motion.rest()
+        var last = withInfiniteAnimationFrameNanos { it }
+        // Use elapsed display time, including missed frames. Never enqueue catch-up draws.
+        while (true) {
+            val now = withInfiniteAnimationFrameNanos { it }
+            if (now - last < 30_000_000L) continue
+            motion.advance((now - last) / 1_000_000.0 / scale.coerceAtLeast(1f))
+            last = now
         }
     }
     return if (enabled) motion else null

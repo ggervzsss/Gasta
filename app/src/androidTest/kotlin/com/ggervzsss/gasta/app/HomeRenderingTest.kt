@@ -7,6 +7,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.design.GastaTheme
+import com.ggervzsss.gasta.app.design.BirdRoutine
+import com.ggervzsss.gasta.app.design.HomeMotion
+import com.ggervzsss.gasta.app.home.HomeHeader
+import androidx.compose.material3.Surface
+import kotlin.random.Random
 import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.app.launch.FirstFlight
 import com.ggervzsss.gasta.ledger.*
@@ -106,6 +111,7 @@ class HomeRenderingTest {
             greet.assertHasClickAction().assertIsDisplayed()
             val fab = ui.onNodeWithContentDescription("Manual Expense").assertHasClickAction()
             val origin = fab.fetchSemanticsNode().boundsInRoot
+            var secondCycle: Bitmap? = null
             for (frame in 0..134) {
                 if (frame == 87) greet.performClick()
                 ui.mainClock.advanceTimeBy(32)
@@ -113,6 +119,12 @@ class HomeRenderingTest {
                     ui.onRoot().captureFixture("identity-$mode-${frame.toString().padStart(3, '0')}")
                 }
                 if (frame == 30) check(!resting.sameAs(title.captureToImage().asAndroidBitmap()))
+                if (frame == 81) secondCycle = title.captureToImage().asAndroidBitmap()
+                if (frame == 98) {
+                    val afterGreeting = title.captureToImage().asAndroidBitmap()
+                    check(!resting.sameAs(afterGreeting))
+                    check(!checkNotNull(secondCycle).sameAs(afterGreeting))
+                }
                 if (frame in listOf(30, 81, 98)) {
                     check(title.fetchSemanticsNode().boundsInRoot == bounds)
                     check(fab.fetchSemanticsNode().boundsInRoot == origin)
@@ -122,6 +134,39 @@ class HomeRenderingTest {
         }
         ui.onNodeWithContentDescription("Manual Expense").performClick()
         ui.runOnIdle { check(entries == 1) }
+    }
+
+    @Test fun headerKeepsTheMovingTargetBetweenLogoAndSettings() {
+        val motion = HomeMotion(BirdRoutine(Random(12)))
+        var settings = 0
+        ui.setContent { GastaTheme(false, false) { Surface { HomeHeader({ settings++ }, motion) } } }
+        val bird = ui.onNodeWithContentDescription("Greet Gasta mascot")
+        val home = bird.fetchSemanticsNode().boundsInRoot
+        val gear = ui.onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
+        val title = ui.onNodeWithText("Gasta").fetchSemanticsNode().boundsInRoot
+        fun advanceUntil(condition: () -> Boolean) = ui.runOnIdle {
+            repeat(4000) {
+                motion.advance(32.0)
+                if (condition()) return@runOnIdle
+            }
+            error("Expected position was never reached")
+        }
+        advanceUntil { motion.bird.step > .8f && motion.bird.travel > .1f }
+        ui.onRoot().captureFixture("header-walk")
+        advanceUntil { motion.bird.travel > .98f }
+        val airborne = bird.fetchSemanticsNode().boundsInRoot
+        check(airborne.left > home.left && airborne.right <= gear.left && home.left >= title.right)
+        ui.onRoot().captureFixture("header-flight")
+        bird.performTouchInput { click() }
+        ui.runOnIdle { motion.advance(370.0) }
+        check(motion.bird.chirp > .95f && motion.bird.travel > 0f)
+        advanceUntil { motion.bird.brake > .99f }
+        ui.onRoot().captureFixture("header-brake")
+        advanceUntil { motion.bird.crouch > .8f }
+        check(bird.fetchSemanticsNode().boundsInRoot == home && settings == 0)
+        ui.onRoot().captureFixture("header-landing")
+        advanceUntil { motion.bird.tuck > .98f }
+        ui.onRoot().captureFixture("header-preen")
     }
 
     @Test fun walletReachesBothDestinations() {
