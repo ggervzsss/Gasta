@@ -15,8 +15,8 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | 1 · foundation verified | Illustrations and First-Launch artwork, typography, controls, surfaces and motion | Shared UI | 20 foundation |
 | 2 · Home checkpoint | First-Launch, Home and App-Menu, identity, privacy and routes | P01, P15 | 18 |
 | 3 · daily money checkpoint | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
-| 4 · in progress | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
-| 5 · pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
+| 4 · accounts and history checkpoint | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
+| 5 · device retest pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
 | 6 · pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
 | 7 · pending | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
@@ -30,10 +30,10 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 06 Replace split funding and allocate refunds, including settled shares.
 - [x] 07 Preserve archived statements and explain removal blockers.
 - [x] 08 Reconcile interest credits against estimates and midnight balances.
-- [ ] 09 Pick and unlink a specific movement without reversing the original.
-- [ ] 10 Trace a split-funded installment to one reversible receipt.
-- [ ] 11 Confirm compatible loans before combining, including namesakes.
-- [ ] 12 Record dated group refunds separately from purchase corrections.
+- [x] 09 Pick and unlink a specific movement without reversing the original.
+- [x] 10 Trace a split-funded installment to one reversible receipt.
+- [x] 11 Confirm compatible loans before combining, including namesakes.
+- [x] 12 Record dated group refunds separately from purchase corrections.
 - [ ] 13 Support pinned amount-first notes with optional portions and no personal posting.
 - [ ] 14 Verify backup, recovery, replacement and safe reset.
 - [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
@@ -98,3 +98,13 @@ Phase 0 reference fingerprints (SHA-256)
 - History `691b7fc`, movement corrections `92be484`, reserve correction `54cb47c` and account-only days `53bd51c`. HistoryJourneyTest passed four cases, MovementCorrectionTest two and RefundJourneyTest three per theme on the Note 12. A December budget decrease reduced savings from ₱80 to ₱65 with today's ₱390 untouched. Moving a ₱60 carry preserved its source. A ₱20 → ₱24 transfer edit retained both versions. The first return from review lost the amount. Moving the state holder inside the sheet fixed it for transfers and expenses.
 - Compare the 16 History images with pages 62–70, six MovementCorrections images and the two Refunds/shortfall images in `../Gasta-Design/Android-Verification/Note12/`. The revised ₱65 lunch consumed the original ₱50 hold and required approval for ₱15. FirstDayTest and TransactionLogTest passed after the editor change. The isolated assemblies and all three unit tasks passed.
 - Phase 4 checkpoint covers Accounts, History and corrections. Cross-screen return and scroll retention, category history and final verification remain open under findings 16, 19–21. The device fixture remains in use for the shared-money tests.
+
+## Shared money and notes
+
+- Phase 4 checkpoint `3bfeed7`. Finding 09 `429a2dd` uses a single paged query for available and previously linked transfers. Both PaymentLinkTest cases passed per theme. Linking and unlinking the chosen ₱50 debit left ₱350 available and ₱200 outstanding. Undoing a new group credit restored the member’s ₱50 share and reduced cash to ₱500. Compare the eight Note 12 PaymentLinks images. SecondaryFlowTest passed all five cases before the loan changes.
+- Installment allocation `cf8a074`, finding 11 `651f5b4`. Both LoansJourneyTest cases passed per theme, including two of three identical names, explicit review, oldest-first principal, individual receipts after separation, a weekly ₱3,000 loan and undoing ₱1,000. New captures wait for Individual loans after a first capture caught the list. Both themes passed again. Compare the Loans folder with pages 54–61.
+- Variable billing cycles `2331e62`, finding 10 `01f982e`. Both PaymentJourneyTest cases passed per theme. The same ₱40 and ₱60 receipts opened across both screens and reversing the ₱60 preserved the earlier ₱40. A ₱175.50 bill used two sources and left February unpriced. Undo restored the exact cash and account balances. A test first matched both Set amount controls. The sheet now says Set bill amount. SecondaryFlowTest passed all five cases after the Payments changes. Compare the 16 Payments images with pages 79–86.
+- Group shares and merchant returns `1ceca4d`. Four GroupSharesTest cases cover included and excluded members, exact amounts, reversal after settlement, unique personal refund links, legacy rounding and later membership changes.
+
+- Group workflow `a42a12a`. All three GroupsJourneyTest cases passed in both Note 12 themes, including a rejected ₱440 split of ₱450, accepting ₱200 + ₱150 + ₱100 and a ₱30 return after settlement creating a ₱15 payable. Linking a ₱15 personal refund did not duplicate the credit. See the 16 Groups images against pages 87–94.
+- Money Notes `8b26291` covers finding 13. Both MoneyNotesTest cases passed, including the old sheet format and zero spending. The first NoteJourneyTest received unexpected keyboard input while saving the amount. Removed both temporary packages and verified the original package list. Recheck NoteJourneyTest, SecondaryFlowTest and PaymentJourneyTest on a quiet Note 12 before closing this checkpoint.
