@@ -63,7 +63,7 @@ class SecondaryFlowTest : LedgerScreenFixture() {
         click("Edit note")
         field("Title (optional)", "Lunch")
         save("Save note")
-        click("Archive")
+        node(hasContentDescription("Archive")).performClick()
         ui.waitUntil(10000) { model.home.value?.position?.sheets?.values?.singleOrNull()?.archived == true }
         click("Archived notes")
         click("Lunch")

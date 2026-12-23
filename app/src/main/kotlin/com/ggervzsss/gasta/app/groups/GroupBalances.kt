@@ -1,12 +1,10 @@
 package com.ggervzsss.gasta.app.groups
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -16,17 +14,6 @@ import com.ggervzsss.gasta.ledger.*
 import kotlin.math.abs
 
 @Composable
-private fun Initial(member: Member) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.size(38.dp).clearAndSetSemantics {}, shape = CircleShape,
-        color = if (member.owner) colors.primary else colors.surfaceContainer) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(member.name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}
-
-@Composable
 internal fun GroupHero(book: GroupBook, net: Map<String, Long>, shares: Map<String, Long>, show: () -> Unit) {
     val owner = book.owner
     val amount = net[owner] ?: book.total
@@ -34,7 +21,7 @@ internal fun GroupHero(book: GroupBook, net: Map<String, Long>, shares: Map<Stri
         Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
-                book.members.take(6).forEach { Initial(it) }
+                book.members.take(6).forEach { PersonInitial(it.name, it.owner) }
                 if (book.members.size > 6) Text("+${book.members.size - 6}", Modifier.padding(start = 10.dp))
             }
             Text(when {
@@ -58,7 +45,7 @@ internal fun MemberRow(member: Member, share: Long, balance: Long, show: () -> U
     Surface(show, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Initial(member)
+            PersonInitial(member.name, member.owner)
             Column(Modifier.weight(1f)) {
                 Text(member.name, style = MaterialTheme.typography.titleMedium)
                 Text("Share " + money(share), style = MaterialTheme.typography.bodySmall)

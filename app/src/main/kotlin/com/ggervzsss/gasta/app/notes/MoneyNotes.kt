@@ -91,7 +91,11 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
                     }
                 }
                 if (!archived) item {
-                    TextButton({ archived = true; query = "" }, Modifier.fillMaxWidth()) { Text("Archived notes") }
+                    TextButton({ archived = true; query = "" }, Modifier.fillMaxWidth()) {
+                        Icon(painterResource(R.drawable.ic_archive), null, Modifier.size(GastaSize.inlineIcon))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Archived notes")
+                    }
                 }
             }
         }
@@ -116,7 +120,7 @@ private fun NoteRow(note: OpenSheet, catalog: Catalog, masked: Boolean, select: 
             }
             Column(Modifier.widthIn(max = 124.dp), horizontalAlignment = Alignment.End) {
                 Text(if (masked) HIDDEN else money(note.cents), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
-                note.date?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+                note.date?.calendarDay()?.let { Text(it.format(shortDate), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             }
         }
     }

@@ -59,14 +59,12 @@ internal fun NoteEditor(
         GastaField("Note (optional)", description, { description = it }, multiline = true)
         Choice("Category", category) { choosing = true }
         val validDate = date.isBlank() || date.calendarDay() != null
-        GastaField("Target date (optional) · YYYY-MM-DD", date, { date = it },
+        CalendarField("Target date (optional) · YYYY-MM-DD", date, { date = it },
             problem = if (validDate) null else "Enter a valid date.")
         HorizontalDivider(color = LocalGastaColors.current.hairline)
         if (portions.isNotEmpty()) Text("Breakdown", style = MaterialTheme.typography.titleMedium)
         portions.forEachIndexed { i, part ->
-            Choice(part.person, listOf(part.source, money(part.cents)).filter { it.isNotEmpty() }.joinToString(" · ")) {
-                index = i
-            }
+            ContributionRow(part, money(part.cents)) { index = i }
         }
         TextButton({ index = portions.size }, enabled = left > 0) {
             Text(if (portions.isEmpty()) "+ Add breakdown" else "+ Add entry")

@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.notes
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -44,7 +45,10 @@ internal fun NoteDetails(
                 Icon(painterResource(R.drawable.ic_note_pin), if (note.pinned) "Unpin note" else "Pin note",
                     tint = if (note.pinned) colors.primary else colors.onSurfaceVariant)
             }
-            TextButton(archive, enabled = !busy) { Text(if (note.archived) "Restore" else "Archive") }
+            if (note.archived) TextButton(archive, enabled = !busy) { Text("Restore") }
+            else IconButton(archive, enabled = !busy) {
+                Icon(painterResource(R.drawable.ic_archive), "Archive", tint = colors.primary)
+            }
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 15.dp)) {
@@ -55,7 +59,7 @@ internal fun NoteDetails(
                     Text(note.displayName(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                     Text(amount(note.cents), style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)
-                    Text(note.categoryLabel(catalog) + note.date?.let { " · Target $it" }.orEmpty(),
+                    Text(note.categoryLabel(catalog) + note.date?.calendarDay()?.let { " · Target ${it.format(fullDate)}" }.orEmpty(),
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -63,14 +67,7 @@ internal fun NoteDetails(
             if (note.portions.isNotEmpty()) {
                 item { Text("Breakdown", style = MaterialTheme.typography.titleMedium) }
                 items(note.portions) { part ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(part.person, style = MaterialTheme.typography.titleSmall)
-                            if (part.source.isNotEmpty()) Text(part.source, style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant)
-                        }
-                        Text(amount(part.cents), style = MaterialTheme.typography.titleSmall)
-                    }
+                    ContributionRow(part, amount(part.cents))
                 }
                 item {
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
@@ -89,5 +86,25 @@ internal fun NoteDetails(
         Text(note.displayName())
         Text("Its breakdown will be removed too. Your budget and accounts will stay the same.")
         Primary("Confirm delete", !busy, delete)
+    }
+}
+
+@Composable
+internal fun ContributionRow(part: Portion, amount: String, edit: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    val stack = amount.length > 15 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+    val modifier = if (edit == null) Modifier else Modifier.clickable(onClick = edit)
+    Row(modifier.fillMaxWidth().heightIn(min = GastaSize.touch).padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PersonInitial(part.person)
+        Column(Modifier.weight(1f)) {
+            Text(part.person, style = MaterialTheme.typography.titleSmall)
+            if (part.source.isNotEmpty()) Text(part.source, style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant)
+            if (stack) Text(amount, style = MaterialTheme.typography.titleSmall)
+        }
+        if (!stack) Text(amount, style = MaterialTheme.typography.titleSmall)
+        if (edit != null) Icon(painterResource(R.drawable.ic_chevron), null,
+            Modifier.size(GastaSize.inlineIcon), tint = colors.primary)
     }
 }
