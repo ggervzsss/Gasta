@@ -35,5 +35,7 @@ interface LedgerStore {
     suspend fun preview(command: Command): Commit
     suspend fun save(command: Command)
     suspend fun committed(id: String): Boolean
+    /** A lost save response is success only when the entire persisted request matches. */
+    suspend fun confirmed(command: Command): Boolean
     suspend fun report(period: Period): Report
 }

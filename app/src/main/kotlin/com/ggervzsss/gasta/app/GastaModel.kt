@@ -99,7 +99,21 @@ class GastaModel @Inject constructor(
         if (!saving.compareAndSet(false, true)) return
         launchChecked {
             try {
-                store.save(command)
+                try {
+                    store.save(command)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val applied = try {
+                        store.confirmed(command)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        errorMessage.value = "Couldn’t confirm the save. Check History before entering it again."
+                        return@launchChecked
+                    }
+                    if (!applied) throw e
+                }
                 // Once Room commits, neither a UI callback nor a failed refresh makes this a failed save.
                 command.feedback()?.let { if (appearance.value?.allows(it) == true) feedback.tryEmit(Unit) }
                 val notified = runCatching { onSaved() }.isSuccess

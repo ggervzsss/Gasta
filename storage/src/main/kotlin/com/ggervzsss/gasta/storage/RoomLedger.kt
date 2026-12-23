@@ -91,6 +91,9 @@ class RoomLedger internal constructor(
     }
     override suspend fun changes(id: String) = dao.historyFor(id).map { it.record() }
     override suspend fun committed(id: String) = dao.intent(id) != null
+    override suspend fun confirmed(command: Command) = db.withReadTransaction {
+        current().generation == command.generation && dao.intent(command.id)?.record()?.command == command
+    }
 
     override suspend fun report(period: Period) = db.withReadTransaction {
         val totals = ReportBuilder(LocalDate.parse(period.from), LocalDate.parse(period.through))

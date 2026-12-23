@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                                 GastaNavigation(model, snapshot, style, busy, flying)
                             }
                         }
+                        if (busy && message == null) SavingProgress()
                         if (replacement && message == null) {
                             AlertDialog(
                                 onDismissRequest = { replacement = false },
@@ -136,4 +137,16 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         model.resume()
     }
+}
+
+/** Avoid flashing a dialog during short local writes. The write itself starts immediately. */
+@Composable
+private fun SavingProgress() {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(350)
+        visible = true
+    }
+    if (visible) AlertDialog(onDismissRequest = {}, confirmButton = {},
+        text = { LoadingStatus("Saving changes") })
 }
