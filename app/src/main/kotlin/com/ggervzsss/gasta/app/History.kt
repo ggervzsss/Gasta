@@ -54,7 +54,7 @@ internal fun HistoryScreen(
     var week by remember(sunday, rev) { mutableStateOf(emptySet<LocalDate>()) }
     var entries by remember(day, home.cursor.generation) { mutableStateOf<List<Posted>?>(null) }
     LedgerRead(sunday, rev) {
-        week = model.store.report(Period(sunday.toString(), sunday.plusDays(6).toString())).daily.keys
+        week = model.store.activityDays(sunday, sunday.plusDays(6))
     }
     LedgerRead(selected, rev) { entries = model.store.all(Period(selected, selected)) }
     val summary = remember(entries, selected) { entries?.let { historyMoney(selected, it) } }

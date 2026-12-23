@@ -7,18 +7,7 @@ import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.Position
 import com.ggervzsss.gasta.ledger.budgetDay
 import com.ggervzsss.gasta.ledger.newId
-import com.ggervzsss.gasta.ledger.references
-import com.ggervzsss.gasta.storage.ActivityRow
-import com.ggervzsss.gasta.storage.AuditRow
-import com.ggervzsss.gasta.storage.EdgeRow
-import com.ggervzsss.gasta.storage.Head
-import com.ggervzsss.gasta.storage.IntentRow
-import com.ggervzsss.gasta.storage.MovementRow
-import com.ggervzsss.gasta.storage.RoomLedger
-import com.ggervzsss.gasta.storage.codec
-import com.ggervzsss.gasta.storage.decode
-import com.ggervzsss.gasta.storage.record
-import com.ggervzsss.gasta.storage.inActivity
+import com.ggervzsss.gasta.storage.*
 import java.security.MessageDigest
 import java.time.Clock
 import kotlinx.coroutines.Dispatchers
@@ -193,30 +182,19 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         // Rebase only the generation token. Revision, operation ID, entry IDs,
         // timestamps, links and the whole correction history remain stable.
         val cursor = journal.cursor.copy(generation = newId())
-        for (batch in journal.history().chunked(128)) {
+        for (batch in journal.history().asSequence().chunked(128)) {
             currentCoroutineContext().ensureActive()
             dao.insertHistory(batch.map { record ->
                 val command = record.command.copy(generation = cursor.generation)
-                IntentRow(command.id, command.revision + 1, codec.encodeToString(record.copy(command = command)))
+                record.copy(command = command).intentRow()
             })
-            dao.index(batch.flatMap { record ->
-                val command = record.command
-                val affected = (command.add + command.replace).map { it.id } + command.remove
-                affected.map { AuditRow(command.id, it) }
-            })
+            dao.index(batch.flatMap { it.command.auditRows() })
         }
-        for (batch in journal.active().chunked(128)) {
+        for (batch in journal.active().asSequence().chunked(128)) {
             currentCoroutineContext().ensureActive()
-            dao.insertActivity(batch.map { posted ->
-                val entry = posted.entry
-                ActivityRow(entry.id, entry.day, entry.at, posted.sequence, codec.encodeToString(posted), posted.inActivity())
-            })
-            dao.move(batch.flatMap { posted ->
-                posted.effect.changes.map { MovementRow(posted.entry.id, it.key, it.value) }
-            })
-            dao.link(batch.flatMap { posted ->
-                posted.entry.action.references().distinct().map { EdgeRow(posted.entry.id, it) }
-            })
+            dao.insertActivity(batch.map { it.activityRow() })
+            dao.move(batch.flatMap { it.movements() })
+            dao.link(batch.flatMap { it.edges() })
         }
         dao.advance(Head(revision = cursor.revision, cursor = codec.encodeToString(cursor)))
         checkCurrent(cursor)

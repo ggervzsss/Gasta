@@ -14,11 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-
-internal val codec = Json { encodeDefaults = true }
-internal fun ActivityRow.decode() = codec.decodeFromString<Posted>(payload)
-internal fun IntentRow.record() = codec.decodeFromString<Record>(payload)
 
 class RoomLedger internal constructor(
     internal val db: GastaDatabase,
@@ -68,6 +63,9 @@ class RoomLedger internal constructor(
             dao.page(period.from, period.through, period.account, limit, offset).map { it.decode() }
         }
     }
+
+    override suspend fun activityDays(from: LocalDate, through: LocalDate) =
+        dao.activityDays(from.toString(), through.toString()).mapTo(mutableSetOf(), LocalDate::parse)
 
     override suspend fun claims(fromDay: String) = dao.claims(fromDay).map { it.decode().entry }
     override suspend fun dependents(id: String) = dao.children(id).map { it.decode() }
@@ -127,11 +125,9 @@ class RoomLedger internal constructor(
     }
 
     internal suspend fun applyCommit(record: Record, commit: Commit) {
-        val command = record.command
         val head = commit.cursor
-        dao.remember(IntentRow(command.id, head.revision, codec.encodeToString(record)))
-        val affected = command.affectedIds()
-        dao.index(affected.map { AuditRow(command.id, it) })
+        dao.remember(record.intentRow())
+        dao.index(record.command.auditRows())
         for (id in commit.removed) {
             dao.unlink(id)
             dao.unmove(id)
@@ -142,12 +138,11 @@ class RoomLedger internal constructor(
     }
 
     internal suspend fun store(row: Posted) {
-        val e = row.entry
-        dao.post(ActivityRow(e.id, e.day, e.at, row.sequence, codec.encodeToString(row), row.inActivity()))
-        dao.unmove(e.id)
-        dao.unlink(e.id)
-        dao.move(row.effect.changes.map { MovementRow(e.id, it.key, it.value) })
-        dao.link(e.action.references().distinct().map { EdgeRow(e.id, it) })
+        dao.post(row.activityRow())
+        dao.unmove(row.entry.id)
+        dao.unlink(row.entry.id)
+        dao.move(row.movements())
+        dao.link(row.edges())
     }
 
     private suspend fun facts(command: Command, cursor: Cursor): JournalView {

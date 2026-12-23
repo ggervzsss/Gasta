@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.ledger
 
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 data class Dashboard(val cursor: Cursor, val today: String, val recent: List<Posted>) {
@@ -23,6 +24,7 @@ interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
+    suspend fun activityDays(from: LocalDate, through: LocalDate): Set<LocalDate>
     suspend fun claims(fromDay: String): List<Entry>
     suspend fun dependents(id: String): List<Posted>
     suspend fun relatedActivity(ids: Set<String>): List<Posted>

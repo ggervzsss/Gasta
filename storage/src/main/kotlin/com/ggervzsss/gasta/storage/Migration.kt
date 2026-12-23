@@ -3,14 +3,6 @@ package com.ggervzsss.gasta.storage
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
-import com.ggervzsss.gasta.ledger.*
-
-/** Reference data stays in the journal for corrections and recovery, outside the cash timeline. */
-internal fun Posted.inActivity(): Boolean = when (val a = entry.action) {
-    is LoanDates, is BundleLoans, is SetInterest, is OpenSheet, is Group, is GroupBuy, is GroupRefund, is ChangeBill, is ChangeCatalog, is UpdateAccount -> false
-    is Settlement -> a.account != null
-    else -> true
-}
 
 internal val migrate1To2 = object : Migration(1, 2) {
     override suspend fun migrate(connection: SQLiteConnection) {

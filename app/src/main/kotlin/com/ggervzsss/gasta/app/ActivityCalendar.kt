@@ -25,7 +25,7 @@ fun ActivityCalendar(model: GastaModel, home: Dashboard, initial: String, dismis
     val before = first.dayOfWeek.value % 7
     var marked by remember(showing, home.cursor.revision) { mutableStateOf(emptySet<LocalDate>()) }
     LedgerRead(showing, home.cursor.revision) {
-        marked = model.store.report(Period(first.toString(), month.atEndOfMonth().toString())).daily.keys
+        marked = model.store.activityDays(first, month.atEndOfMonth())
     }
     Panel("Choose a day", dismiss) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

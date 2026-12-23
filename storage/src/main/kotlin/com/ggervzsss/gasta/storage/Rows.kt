@@ -1,0 +1,24 @@
+package com.ggervzsss.gasta.storage
+
+import com.ggervzsss.gasta.ledger.*
+import com.ggervzsss.gasta.ledger.Record
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+internal val codec = Json { encodeDefaults = true }
+internal fun ActivityRow.decode() = codec.decodeFromString<Posted>(payload)
+internal fun IntentRow.record() = codec.decodeFromString<Record>(payload)
+
+/** Reference data stays in the journal for corrections and recovery, outside the cash timeline. */
+internal fun Posted.inActivity(): Boolean = when (val a = entry.action) {
+    is LoanDates, is BundleLoans, is SetInterest, is OpenSheet, is Group, is GroupBuy, is GroupRefund, is ChangeBill, is ChangeCatalog, is UpdateAccount -> false
+    is Settlement -> a.account != null
+    else -> true
+}
+
+internal fun Record.intentRow() = IntentRow(command.id, command.revision + 1, codec.encodeToString(this))
+internal fun Command.auditRows() = affectedIds().map { AuditRow(id, it) }
+internal fun Posted.activityRow() =
+    ActivityRow(entry.id, entry.day, entry.at, sequence, codec.encodeToString(this), inActivity())
+internal fun Posted.movements() = effect.changes.map { MovementRow(entry.id, it.key, it.value) }
+internal fun Posted.edges() = entry.action.references().distinct().map { EdgeRow(entry.id, it) }
