@@ -39,3 +39,28 @@ interface LedgerStore {
     suspend fun confirmed(command: Command): Boolean
     suspend fun report(period: Period): Report
 }
+
+/** Keep administrative entries and bank-only adjustments in History and statements.
+ * Filter before limiting, so a batch of new accounts cannot crowd out today's expenses. */
+fun Action.inDailyLog(): Boolean = when (this) {
+    is Start, is Claim, is Hold, is Release, is Refill, is Purchase, is Move,
+    is Loan, is Repay, is CloseDebt, is Refund -> true
+    is Settlement -> account != null
+    is External -> kind == FlowKind.OutsideTransfer || kind == FlowKind.Increase || kind == FlowKind.Decrease
+    else -> false
+}
+
+suspend fun LedgerStore.dailyLog(day: String, limit: Int = Int.MAX_VALUE): List<Posted> = buildList {
+    require(limit > 0)
+    val batchSize = minOf(limit, 250)
+    var offset = 0
+    while (size < limit) {
+        val page = read(Period(day, day), batchSize, offset)
+        for (row in page) {
+            if (row.entry.action.inDailyLog()) add(row)
+            if (size == limit) break
+        }
+        if (page.size < batchSize) break
+        offset += batchSize
+    }
+}

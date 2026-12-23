@@ -48,7 +48,7 @@ internal fun TransactionLog(
     var rows by remember(day, home.cursor.revision) { mutableStateOf<List<Posted>?>(null) }
     val list = key(day, filter) { rememberLazyListState() }
     LedgerRead(day, home.cursor.revision) {
-        rows = model.store.all(Period(day, day)).filter { it.entry.action !is ChangeCatalog }
+        rows = model.store.dailyLog(day)
     }
     val visible = remember(rows, filter) { rows?.filter(filter::includes) }
     val id = selected

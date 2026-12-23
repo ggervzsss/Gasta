@@ -28,7 +28,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
         if (eligible && prefs.data.first()[key] != marker) {
             val period = Period(date, date)
             report = model.store.report(period)
-            purchases = model.store.read(period, 4)
+            purchases = model.store.dailyLog(date, 4)
             show = true
         }
     }
@@ -46,7 +46,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
             if (carry != 0L) Line("Carried over", money(carry))
             if (adjustment != 0L) Line("Budget adjustments", money(adjustment))
             if (moved != 0L) Line("Net transfers", money(moved))
-            if (returned != 0L) Line("Refunds to budget", money(returned))
+            if (returned != 0L) Line("Budget credits", money(returned))
             if (other != 0L) Line("Other cash movements", money(other))
             Line("Paid from budget", money(-used))
         }
@@ -57,8 +57,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
         }
         TextButton(::acknowledge, Modifier.fillMaxWidth()) { Text("Decide later") }
         Text("Across all balances", style = MaterialTheme.typography.titleMedium)
-        Line("Personal spending", money(totals.spending))
-        if (totals.refund != 0L) Line("Refunds", money(totals.refund))
+        Line("Personal spending", money(totals.net))
         Line("Money out", money(totals.outflow))
         Line("Transfers", money(totals.transfer))
         if (purchases.isNotEmpty()) {

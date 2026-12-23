@@ -60,7 +60,7 @@ class RoomLedger internal constructor(
 
     private suspend fun dashboard(cursor: Cursor): Dashboard {
         val day = budgetDay(clock.instant()).toString()
-        return Dashboard(cursor, day, read(Period(day, day), 40))
+        return Dashboard(cursor, day, dailyLog(day, 40))
     }
 
     override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
