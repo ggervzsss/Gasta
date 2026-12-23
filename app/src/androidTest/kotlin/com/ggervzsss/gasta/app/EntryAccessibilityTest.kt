@@ -39,7 +39,7 @@ class EntryAccessibilityTest {
                 }
             }
         }
-        fun action(name: String) = ui.onNodeWithContentDescription(name).performScrollTo()
+        fun action(name: String) = ui.onNodeWithContentDescription(name)
             .assertIsDisplayed().assertHasClickAction()
             .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         val plus = action("Plus")
@@ -53,13 +53,38 @@ class EntryAccessibilityTest {
         ui.runOnIdle { assertEquals("3", expression) }
         action("Show cursor navigation").performClick()
         action("Start of amount").performClick()
-        ui.onNodeWithText("2").performScrollTo().performClick()
+        ui.onNodeWithText("2").performClick()
         action("End of amount").performClick()
         action("Show operators").performClick()
         action("Calculate").performClick()
         ui.runOnIdle { assertEquals("23", expression); assertEquals(0, posted) }
-        ui.onNodeWithText("Save expense · ₱23.00").performScrollTo().assertIsDisplayed().performClick()
+        ui.onNodeWithText("₱23").assertIsDisplayed()
+        ui.onNodeWithText("Save expense", substring = true).assertIsDisplayed().performClick()
         action("Clear amount").performClick()
         ui.runOnIdle { assertEquals(1, posted); assertEquals("", expression) }
+    }
+
+    @Test fun shortWindowKeepsLongAmountVisibleWhileScrollingToControls() {
+        var expression by mutableStateOf("12345678+12345678+12345678+12345678+12345678")
+        ui.setContent {
+            GastaTheme(false, false) {
+                Surface(Modifier.size(320.dp, 340.dp)) {
+                    ManualPanel(expression, { expression = it }, "Available · ₱500.00",
+                        "Groceries", "For the week", "Wallet", {}, {}, {}, {},
+                        valid = true, busy = false)
+                }
+            }
+        }
+        val amount = ui.onNodeWithText("₱$expression")
+        val top = amount.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        ui.onNodeWithContentDescription("Show cursor navigation").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Start of amount").performScrollTo().performClick()
+        ui.onNodeWithText("₱│$expression").assertIsDisplayed()
+        ui.onNodeWithText("1").performScrollTo().performClick()
+        ui.runOnIdle { assertTrue(expression.startsWith("1123")) }
+        ui.onNodeWithContentDescription("End of amount").performScrollTo().performClick()
+        ui.onNodeWithText("Save expense", substring = true).performScrollTo().assertIsDisplayed()
+        val end = ui.onNodeWithText("₱$expression│").assertIsDisplayed()
+        assertEquals(top, end.fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 }

@@ -81,11 +81,11 @@ class DailyEntryTest {
         icon("Manual Expense")
         tap("Resume draft")
         tap("Manual expense")
-        button("Save expense · ₱85.00").performScrollTo().performClick()
+        button("Save expense · ₱85.00").assertIsDisplayed().performClick()
         button("Review expense").assertIsDisplayed()
         capture("balances")
         tap("Review expense")
-        button("Save expense · ₱85.00").performScrollTo().performTouchInput { doubleClick() }
+        button("Save expense · ₱85.00").assertIsDisplayed().performTouchInput { doubleClick() }
         see("₱400.00")
         icon("Hide amounts")
         node(hasContentDescription("Show amounts")).assertIsDisplayed()

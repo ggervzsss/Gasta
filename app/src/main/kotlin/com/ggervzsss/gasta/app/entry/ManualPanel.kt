@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app.entry
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
@@ -21,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.Primary
 import com.ggervzsss.gasta.app.design.LocalGastaColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -86,37 +90,63 @@ fun ManualPanel(
         if (edited.text != expression) onExpression(edited.text)
     }
 
-    BoxWithConstraints(modifier.fillMaxWidth().calculatorKeys(::press)) {
-        // Distribute spare height across the keys. Retain scrolling for compact windows and large type.
-        val room = if (constraints.hasBoundedHeight) (maxHeight - 525.dp).coerceIn(0.dp, 140.dp) else 0.dp
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = GastaSize.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(room * .09f))
-            AmountExpression(if (navigation || current.offset < expression.length)
-                expression.take(current.offset) + "│" + expression.drop(current.offset) else expression)
-            Text(
-                text = when {
-                    issue != null -> issue
-                    amount != null && expression.any { it in OPERATORS } -> "= " + money(amount.cents) + "  ·  " + hint
-                    else -> hint
-                },
-                color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-            )
-            Spacer(Modifier.height(room * .06f))
-            EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
-            EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
-            EntryField("Add note", note, R.drawable.ic_edit, onNote)
-            MoneyKeypad(navigation, { navigation = !navigation }, ::press,
-                Modifier.padding(vertical = 6.dp + room * .075f), keyHeight = GastaSize.touch + room * .11f)
-            val label = when {
-                amount == null || amount.cents <= 0 -> "Save expense"
-                amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
-                else -> "Save expense · ${money(amount.cents)}"
+    val label = when {
+        amount == null || !complete -> "Save expense"
+        amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
+        else -> "Save expense · ${money(amount.cents)}"
+    }
+    BoxWithConstraints(modifier.fillMaxWidth().calculatorKeys(::press).padding(horizontal = GastaSize.gutter)) {
+        // Do not let an extra line on Save move the keys under a typing finger.
+        val padding = ButtonDefaults.ContentPadding
+        val layoutDirection = LocalLayoutDirection.current
+        val available = maxWidth - padding.calculateLeftPadding(layoutDirection) - padding.calculateRightPadding(layoutDirection)
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.titleMedium
+        val compactLabel = complete && measurer.measure(label, style, softWrap = false).size.width > with(LocalDensity.current) { available.roundToPx() }
+        val description = when {
+            issue != null -> issue
+            amount != null && (compactLabel || expression.any { it in OPERATORS }) -> {
+                val precision = if (compactLabel && amount.rounded) " (rounded)" else ""
+                "= ${money(amount.cents)}$precision  ·  $hint"
             }
-            Primary(label, valid && complete && !busy, onSave)
-            Spacer(Modifier.height(8.dp + room * .15f))
+            else -> hint
+        }
+        // Keep the amount in its own row. Fields can grow without displacing the keypad.
+        val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val extra = (maxHeight - 560.dp).coerceIn(0.dp, 120.dp)
+        val keyHeight = GastaSize.touch + extra / 8
+        val readout = (60.dp * fontScale).coerceAtMost(88.dp)
+        val footer = keyHeight * 5 + GastaSize.actionHeight + 28.dp
+        val pinned = constraints.hasBoundedHeight &&
+            maxHeight >= readout + footer + 110.dp * fontScale
+        // On very short windows even the readout and one key may not fit together.
+        val tiny = !constraints.hasBoundedHeight || maxHeight < readout + GastaSize.touch * 2
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().then(if (tiny) Modifier.verticalScroll(scroll) else Modifier)) {
+            AmountExpression(current, navigation, Modifier.height(readout + extra / 5))
+            val body = when {
+                tiny -> Modifier
+                pinned -> Modifier.weight(1f)
+                else -> Modifier.weight(1f).verticalScroll(scroll)
+            }
+            Column(body) {
+                val fields = if (pinned) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier
+                Column(fields.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = description,
+                        color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 6.dp + extra / 8),
+                    )
+                    EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
+                    EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
+                    EntryField("Add note", note, R.drawable.ic_edit, onNote)
+                }
+                MoneyKeypad(navigation, { navigation = !navigation }, ::press,
+                    Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)
+                Primary(if (compactLabel) "Save expense" else label, valid && complete && !busy, onSave)
+                Spacer(Modifier.height(12.dp))
+            }
         }
     }
 }
@@ -140,26 +170,35 @@ internal fun Timestamp(time: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AmountExpression(expression: String) {
-    val value = "₱" + expression.removePrefix("₱").ifEmpty { "0" }
+private fun AmountExpression(editor: AmountEditor, navigation: Boolean, modifier: Modifier) {
+    val text = editor.text
+    val caret = editor.offset
+    val value = "₱" + when {
+        navigation || caret < text.length -> text.take(caret) + "│" + text.drop(caret)
+        else -> text.ifEmpty { "0" }
+    }
     val style = MaterialTheme.typography.displayMedium
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val minimumSize = 20.sp
-        val wrap = measurer.measure(
-            text = value,
-            style = style.copy(fontSize = minimumSize),
-            softWrap = false,
-        ).size.width > constraints.maxWidth
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val minimum = style.copy(fontSize = 20.sp)
+        val layout = measurer.measure(value, minimum, softWrap = false)
+        val width = constraints.maxWidth
+        val overflow = layout.size.width > width
+        val viewport = if (overflow) {
+            val scroll = rememberScrollState()
+            // Keep very long calculations on one line and follow the current edit position.
+            LaunchedEffect(value, width, layout.size.width) {
+                val x = layout.getCursorRect(caret + 1).left.toInt()
+                scroll.scrollTo((x - width / 2).coerceIn(0, layout.size.width - width))
+            }
+            Modifier.horizontalScroll(scroll)
+        } else Modifier
         Text(
-            text = value,
-            textAlign = TextAlign.Center,
-            style = style,
-            color = LocalGastaColors.current.amount,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            fontSize = if (wrap) minimumSize else style.fontSize,
-            maxLines = if (wrap) Int.MAX_VALUE else 1,
-            autoSize = if (wrap) null else TextAutoSize.StepBased(minimumSize, style.fontSize, 1.sp),
+            text = value, textAlign = TextAlign.Center,
+            style = if (overflow) minimum else style, color = LocalGastaColors.current.amount,
+            modifier = viewport.semantics { liveRegion = LiveRegionMode.Polite },
+            maxLines = 1, softWrap = false,
+            autoSize = if (overflow) null else TextAutoSize.StepBased(20.sp, style.fontSize, 1.sp),
         )
     }
 }

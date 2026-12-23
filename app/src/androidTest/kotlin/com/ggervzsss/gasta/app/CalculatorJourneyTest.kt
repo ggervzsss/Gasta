@@ -40,15 +40,22 @@ class CalculatorJourneyTest {
         await(hasText("₱500.00"))
         icon("Manual Expense")
         await(hasText("Manual Entry")).assertIsSelected()
+        fun keypadTop() = await(hasText("1")).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val top = keypadTop()
         tap("8")
         tap("5")
         icon("Plus")
         tap("3")
         tap("0")
-        await(hasText("Save expense · ₱115.00")).assertIsEnabled()
+        val save = await(hasText("Save expense · ₱115.00")).assertIsEnabled().assertIsDisplayed()
+        val dock = await(hasContentDescription("Close expense entry")).fetchSemanticsNode().boundsInRoot
+        val gap = dock.top - save.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("Save to dock gap: $gap px", gap in 0f..(dock.height / 2))
+        assertEquals(top, keypadTop(), 1f)
         captureFixtureWindow("manual-$theme")
         icon("Show cursor navigation")
         icon("Move cursor left")
+        assertEquals(top, keypadTop(), 1f)
         captureFixtureWindow("cursor-$theme")
         icon("Backspace")
         tap("2")
