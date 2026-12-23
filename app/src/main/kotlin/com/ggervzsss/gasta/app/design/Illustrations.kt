@@ -24,6 +24,8 @@ internal class IllustrationPalette(context: Context, val dark: Boolean) {
     }).resources
     private val images = mutableMapOf<Int, ImageVector>()
 
+    fun drawable(@DrawableRes id: Int) = resources.getDrawable(id, null).mutate()
+
     fun vector(@DrawableRes id: Int): ImageVector = images.getOrPut(id) {
         ImageVector.vectorResource(null, resources, id)
     }

@@ -104,6 +104,8 @@ internal fun FirstFlight(
     } else null
     LaunchedEffect(flight) {
         if (flight != null) {
+            // Let the first layout reach the display before advancing the flight clock.
+            withFrameNanos { }
             flight.clock.animateTo(GastaMotion.Flight / 1000f, tween(GastaMotion.Flight, easing = LinearEasing))
         }
         skip()
@@ -160,12 +162,15 @@ internal fun FlightScene(flight: Flight, skip: () -> Unit) {
                     val reveal = step(t, landing.impact, 2.09f)
                     val center = landing.drop * unit + offset
                     val radius = reveal * max(size.width, size.height) * if (billfold != null) .65f else 1.06f
-                    path.rewind()
-                    if (radius > 0f) path.addOval(Rect(center, radius))
-                    clipPath(path, ClipOp.Difference) {
+                    fun DrawScope.landscape() {
                         drawRect(gradient)
                         scale(size.width / 400, size.height / 836, Offset.Zero) { sky.draw(this, t) }
                         if (t > 1.81f) drawRect(background, alpha = step(t, 1.81f, 2.055f))
+                    }
+                    if (radius <= 0f) landscape() else {
+                        path.rewind()
+                        path.addOval(Rect(center, radius))
+                        clipPath(path, ClipOp.Difference) { landscape() }
                     }
                     val travel = step(t, 1.14f, 1.91f)
                     val end = logo?.center ?: (Offset(65f, 70f) * unit + offset)

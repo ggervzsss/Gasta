@@ -2,7 +2,6 @@ package com.ggervzsss.gasta.app.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
@@ -193,28 +192,36 @@ fun ActivityRow(
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Illustration(icon)
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val style = MaterialTheme.typography.titleMedium
-            val measurer = rememberTextMeasurer()
-            val stack = !amountText.isNullOrEmpty() && measurer.measure(
-                text = amountText, style = style, softWrap = false,
-            ).size.width > constraints.maxWidth * 0.48f
-            val amountColor = when {
-                amount == null || !amount.signed -> scheme.onSurface
-                amount.incoming -> scheme.primary
-                amount.cents < 0 -> palette.debit
-                else -> scheme.onSurface
+        val style = MaterialTheme.typography.titleMedium
+        val amountColor = when {
+            amount == null || !amount.signed -> scheme.onSurface
+            amount.incoming -> scheme.primary
+            amount.cents < 0 -> palette.debit
+            else -> scheme.onSurface
+        }
+        // Measure the actual amount once. A wide amount goes beneath the
+        // caption without subcomposing every row as it enters the viewport.
+        Layout(modifier = Modifier.weight(1f), content = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                    if (stack) Text(amountText, style = style, color = amountColor)
+            if (amountText != null) Text(amountText, style = style, color = amountColor)
+        }) { children, constraints ->
+            val width = constraints.maxWidth
+            val value = children.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val stack = value != null && value.width > width * 0.48f
+            val space = if (stack || value == null) 0 else value.width + 8.dp.roundToPx()
+            val available = (width - space).coerceAtLeast(0)
+            val copy = children.first().measure(constraints.copy(minWidth = available, maxWidth = available))
+            val height = if (stack) copy.height + 2.dp.roundToPx() + value.height
+                else maxOf(copy.height, value?.height ?: 0)
+            layout(width, height) {
+                copy.placeRelative(0, if (stack) 0 else (height - copy.height) / 2)
+                if (value != null) {
+                    if (stack) value.placeRelative(0, height - value.height)
+                    else value.placeRelative(width - value.width, (height - value.height) / 2)
                 }
-                if (!stack && amountText != null) Text(amountText, style = style, color = amountColor)
             }
         }
     }

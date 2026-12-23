@@ -8,8 +8,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlin.math.roundToInt
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.LocalIllustrations
 import kotlin.math.cos
@@ -18,19 +21,31 @@ import kotlin.math.sin
 @Composable
 internal fun sprite(@DrawableRes id: Int, x: Int = 0, y: Int = 0): Sprite {
     val art = requireNotNull(LocalIllustrations.current)
-    val painter = rememberVectorPainter(art.vector(id))
-    return remember(painter, x, y) { Sprite(painter, x.toFloat(), y.toFloat()) }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    return remember(art, id, density, x, y) {
+        // These temporary layers only live for the flight. Render once with the platform
+        // vector implementation, keeping the same resolution through every rotation.
+        val drawable = art.drawable(id)
+        val pixels = density.coerceAtMost(2.5f)
+        val width = (drawable.intrinsicWidth * pixels / density).roundToInt().coerceAtLeast(1)
+        val height = (drawable.intrinsicHeight * pixels / density).roundToInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(Canvas(bitmap))
+        bitmap.prepareToDraw()
+        Sprite(bitmap.asImageBitmap(), 1f / pixels, x.toFloat(), y.toFloat())
+    }
 }
 
-/** Each vector has a tightly cropped viewport. Keep its raster cache at a fixed
- * resolution while animating its world transform, even on the shrinking bird. */
-internal class Sprite(private val painter: Painter, private val left: Float, private val top: Float) {
+internal class Sprite(
+    private val image: ImageBitmap, private val scale: Float, private val left: Float, private val top: Float,
+) {
     fun draw(scope: DrawScope, alpha: Float = 1f) = with(scope) {
         if (alpha > 0f) withTransform({
             translate(left, top)
-            scale(1f / scope.density, 1f / scope.density, Offset.Zero)
+            scale(scale, scale, Offset.Zero)
         }) {
-            with(painter) { draw(intrinsicSize, alpha.coerceAtMost(1f)) }
+            drawImage(image, alpha = alpha.coerceAtMost(1f))
         }
     }
 }
