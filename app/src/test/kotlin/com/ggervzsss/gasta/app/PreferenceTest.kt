@@ -24,7 +24,7 @@ class PreferenceTest {
         assertTrue(updated.darkAt(LocalTime.MIDNIGHT))
     }
 
-    @Test fun distinguishSixSaveTypesAndIgnoreConfigurationEdits() {
+    @Test fun groupCarryWithBudgetFeedbackAndIgnoreConfigurationEdits() {
         fun kind(vararg actions: Action) =
             Command("test", 0, "2027-01-01", add = actions.map { Entry(it, 123456, "Asia/Manila") }).feedback()
         assertEquals(Feedback.Manual, kind(Purchase(1)))

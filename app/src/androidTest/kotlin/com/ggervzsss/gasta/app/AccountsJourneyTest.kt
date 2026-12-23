@@ -1,6 +1,10 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.ledger.*
@@ -25,8 +29,10 @@ class AccountsJourneyTest : LedgerScreenFixture() {
                 LaunchedEffect(host) {
                     host.state.showSnackbar("Account added", duration = androidx.compose.material3.SnackbarDuration.Indefinite)
                 }
-                Primary("Open another") { form = true }
-                FeedbackWindow()
+                Box(Modifier.fillMaxSize()) {
+                    Primary("Open another") { form = true }
+                    FeedbackWindow(Modifier.align(Alignment.BottomCenter))
+                }
                 if (form) CreateAccountPanel(model, home, false, {})
             }
         }

@@ -28,7 +28,7 @@ class DailyActivityTest {
             Entry(it, 1800000000000L, "Asia/Manila", note = "private note")
         }).savedMessage()
         assertEquals("Budget started", label(Claim("2026-12-31", "wallet", 1500), Start(300)))
-        assertEquals("Savings recorded", label(Claim("2026-12-31", "wallet", 100)))
+        assertEquals("Carry-over updated", label(Claim("2026-12-31", CASH, 100)))
         assertEquals("Account added", label(OpenAccount("Private", 10000)))
         assertEquals("Expense saved", label(Purchase(7500)))
         assertEquals("Payment recorded", label(Purchase(900, billCycle = "bill:2027-01")))

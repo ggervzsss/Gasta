@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.design.GastaSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -194,7 +197,13 @@ class HomeRenderingTest {
     @Test fun headerKeepsTheMovingTargetBetweenLogoAndSettings() {
         val motion = HomeMotion(BirdRoutine(Random(12)))
         var settings = 0
-        ui.setContent { GastaTheme(false, false) { Surface { HomeHeader({ settings++ }, motion) } } }
+        ui.setContent {
+            GastaTheme(false, false) {
+                Surface(Modifier.padding(horizontal = GastaSize.gutter)) {
+                    HomeHeader({ settings++ }, motion)
+                }
+            }
+        }
         val bird = ui.onNodeWithContentDescription("Greet Gasta mascot")
         val home = bird.fetchSemanticsNode().boundsInRoot
         val gear = ui.onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
@@ -209,9 +218,9 @@ class HomeRenderingTest {
         advanceUntil { motion.bird.step > .8f && motion.bird.travel > .1f }
         ui.onRoot().captureFixture("header-walk")
         advanceUntil { motion.bird.travel == 1f && motion.bird.lift == 0f }
-        val far = bird.fetchSemanticsNode().boundsInRoot
-        check(far.right <= gear.left && gear.left - far.right < home.width / 3)
         ui.onRoot().captureFixture("header-walk-turn")
+        val far = bird.fetchSemanticsNode().boundsInRoot
+        check(far.right <= gear.left && gear.left - far.right < home.width / 3) { "Bird $far, settings $gear" }
         advanceUntil { motion.bird.reverse == 1f && motion.bird.step < -.8f }
         ui.onRoot().captureFixture("header-walk-home")
         advanceUntil { motion.bird.travel > .98f && motion.bird.lift > 40f }
