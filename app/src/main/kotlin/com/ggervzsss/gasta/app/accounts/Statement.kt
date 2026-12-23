@@ -28,7 +28,8 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
         Page("Accounts", back) { Text("This account is no longer available.") }
         return
     }
-    var dialog by rememberSaveable { mutableStateOf("") }
+    var movement by rememberSaveable { mutableStateOf<AccountAction?>(null) }
+    var settings by rememberSaveable { mutableStateOf(false) }
     val ink = remember(account) { account.ink() }
     val dark = LocalGastaColors.current.dark
     val scheme = MaterialTheme.colorScheme
@@ -75,7 +76,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
                         Column(Modifier.fillMaxWidth().background(gradient).then(gutter)) {
                             Top(account.name, back) {
-                                IconButton({ dialog = "Settings" }) {
+                                IconButton({ settings = true }) {
                                     Icon(painterResource(R.drawable.ic_more), "Account settings")
                                 }
                             }
@@ -92,7 +93,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                             if (!account.archived) {
                                 HorizontalDivider(color = Color.White.copy(alpha = .25f))
                                 MaterialTheme(colorScheme = scheme.copy(primary = Color.White)) {
-                                    AccountActions({ dialog = it }, transfer)
+                                    AccountActions({ movement = it }, transfer)
                                 }
                             }
                             Spacer(Modifier.height(9.dp))
@@ -135,9 +136,6 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
             }
         }
     }
-    val close = { dialog = "" }
-    when (dialog) {
-        "Settings" -> AccountSettings(id, home, model, back, close)
-        "Deposit", "Withdraw" -> AccountMovement(id, dialog, model, home, close)
-    }
+    if (settings) AccountSettings(id, home, model, back) { settings = false }
+    else movement?.let { AccountMovement(id, it, model, home) { movement = null } }
 }

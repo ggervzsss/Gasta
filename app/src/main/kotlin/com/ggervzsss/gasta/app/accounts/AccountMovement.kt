@@ -16,8 +16,12 @@ import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
+internal enum class AccountAction(val label: String, val kind: FlowKind) {
+    Deposit("Deposit", FlowKind.Deposit), Withdraw("Withdraw", FlowKind.Withdrawal)
+}
+
 @Composable
-internal fun AccountActions(action: (String) -> Unit, transfer: () -> Unit) {
+internal fun AccountActions(action: (AccountAction) -> Unit, transfer: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
         @Composable fun tool(label: String, icon: Int, click: () -> Unit) {
@@ -27,8 +31,8 @@ internal fun AccountActions(action: (String) -> Unit, transfer: () -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
         }
-        tool("Deposit", R.drawable.ic_plus) { action("Deposit") }
-        tool("Withdraw", R.drawable.ic_minus) { action("Withdraw") }
+        tool(AccountAction.Deposit.label, R.drawable.ic_plus) { action(AccountAction.Deposit) }
+        tool(AccountAction.Withdraw.label, R.drawable.ic_minus) { action(AccountAction.Withdraw) }
         tool("Transfer", R.drawable.ic_transfer, transfer)
     }
 }
@@ -48,22 +52,22 @@ internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, mas
 }
 
 @Composable
-internal fun AccountMovement(id: String, kind: String, model: GastaModel, home: Dashboard, close: () -> Unit) {
+internal fun AccountMovement(id: String, action: AccountAction, model: GastaModel, home: Dashboard, close: () -> Unit) {
     val account = home.position.accounts[id] ?: return
     val busy by model.busy.collectAsStateWithLifecycle()
     var amount by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
-    val incoming = kind == "Deposit"
+    val incoming = action == AccountAction.Deposit
     val cents = amount.cents() ?: 0
     val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
-    Panel(kind, close) {
+    Panel(action.label, close) {
         Line(account.name, money(account.balance))
         Input("Amount (₱)", amount, { amount = it }, true)
         Input("Note (optional)", note, { note = it })
         if (after != null && after >= 0) MoneyTotal("Balance after", after)
         else Text("Check the amount and available balance.", color = MaterialTheme.colorScheme.error)
-        Primary(kind, !busy && cents > 0 && after != null && after >= 0 && !account.archived) {
-            val change = External(id, cents, if (incoming) FlowKind.Deposit else FlowKind.Withdrawal)
+        Primary(action.label, !busy && cents > 0 && after != null && after >= 0 && !account.archived) {
+            val change = External(id, cents, action.kind)
             model.submit(home.command(add = listOf(model.entry(change, note.trim()))), close)
         }
     }

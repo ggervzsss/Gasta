@@ -24,13 +24,13 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
         else -> percentage(kotlin.math.abs(r.net - previous.net), previous.net) +
             (if (r.net > previous.net) " higher than " else " lower than ") + comparison.range()
     }
-    ReportHero("My spending", display(r.net), trend) { panel("My spending") }
+    ReportHero("My spending", display(r.net), trend) { panel(ReportPanel.Spending) }
     Trend(false)
     if (unit != ReportUnit.Day) {
         val high = r.highestDay
         PairOfStats("Daily average", r.average(basis, net = true)?.let { display(it) } ?: "—", "Highest day",
             high?.let { display(r.daily.getValue(it).spending) } ?: "—",
-            { panel("Daily average") }, { showDay(high) })
+            { panel(ReportPanel.Average) }, { showDay(high) })
     }
     Heading("Categories", "All entries") { show("My spending", ReportLine.Net) }
     if (r.categories.isEmpty()) Text("No personal spending in this period.", style = MaterialTheme.typography.bodyMedium)
@@ -55,7 +55,7 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
         }
     }
     Heading("Spending details")
-    ReportRow("How it adds up", display(r.net)) { panel("My spending") }
+    ReportRow("How it adds up", display(r.net)) { panel(ReportPanel.Spending) }
     if (unit != ReportUnit.Day) {
         r.lowestDay?.let { low ->
             ReportRow("Lowest tracked day · " + low.format(shortDate), display(r.daily.getValue(low).spending)) {
@@ -66,7 +66,7 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
 }
 
 private fun Summary.showDay(day: LocalDate?) {
-    if (day == null) panel("Daily average")
+    if (day == null) panel(ReportPanel.Average)
     else show(day.format(fullDate), ReportLine.Gross, Period(day.toString(), day.toString()))
 }
 

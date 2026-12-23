@@ -28,10 +28,14 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.activity.HIDDEN
 import java.time.LocalTime
 
+private enum class DisplaySheet(val title: String) {
+    Schedule("Schedule dark mode"), Font("Font"), Size("Text size")
+}
+
 @Composable
 internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appearance) -> Unit) {
-    var sheet by rememberSaveable { mutableStateOf("") }
-    val close = { sheet = "" }
+    var sheet by rememberSaveable { mutableStateOf<DisplaySheet?>(null) }
+    val close = { sheet = null }
     Page("Appearance", back, gap = 7.dp) {
         SettingsHeading("Theme")
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,24 +43,24 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
                 ThemeOption(option, style.mode == option, Modifier.weight(1f)) { update(style.copy(mode = option)) }
             }
         }
-        Choice("Schedule dark mode", if (style.mode == "Schedule") style.darkStart + " – " + style.darkEnd else "Off",
+        Choice(DisplaySheet.Schedule.title, if (style.mode == "Schedule") style.darkStart + " – " + style.darkEnd else "Off",
             leading = { PreferenceIcon(R.drawable.ic_moon) }) {
-            sheet = "Schedule dark mode"
+            sheet = DisplaySheet.Schedule
         }
         DividerLine()
         ToggleRow("Two-finger swipe", style.swipe, "Swipe down to switch themes",
             leading = { PreferenceIcon(R.drawable.ic_down) }) { update(style.copy(swipe = it)) }
         SettingsHeading("Text")
-        Choice("Font", if (style.systemFont) "Device font" else "Plus Jakarta Sans", leading = {
+        Choice(DisplaySheet.Font.title, if (style.systemFont) "Device font" else "Plus Jakarta Sans", leading = {
             Text("Aa", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary)
-        }) { sheet = "Font" }
+        }) { sheet = DisplaySheet.Font }
         DividerLine()
-        Choice("Text size", style.textSize.name, leading = { PreferenceIcon(R.drawable.ic_settings) }) { sheet = "Text size" }
+        Choice(DisplaySheet.Size.title, style.textSize.name, leading = { PreferenceIcon(R.drawable.ic_settings) }) { sheet = DisplaySheet.Size }
         SettingsHeading("Preview")
         PreviewRow(style.masked)
     }
-    when (sheet) {
-        "Schedule dark mode" -> Panel(sheet, close) {
+    when (val current = sheet ?: return) {
+        DisplaySheet.Schedule -> Panel(current.title, close) {
             var from by rememberSaveable { mutableStateOf(style.darkStart) }
             var until by rememberSaveable { mutableStateOf(style.darkEnd) }
             if (LocalDensity.current.fontScale >= 1.3f) {
@@ -79,9 +83,9 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
                 Text("Turn off schedule")
             }
         }
-        "Font", "Text size" -> Panel(sheet, close) {
+        DisplaySheet.Font, DisplaySheet.Size -> Panel(current.title, close) {
             PreviewRow(style.masked)
-            if (sheet == "Font") {
+            if (current == DisplaySheet.Font) {
                 Choice("Plus Jakarta Sans", selected = !style.systemFont) { update(style.copy(systemFont = false)) }
                 Choice("Device font", selected = style.systemFont) { update(style.copy(systemFont = true)) }
             } else TextSize.entries.forEach {

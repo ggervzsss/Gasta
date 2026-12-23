@@ -41,7 +41,7 @@ fun AccountsScreen(
     var masked by rememberSaveable { mutableStateOf(false) }
     var arranging by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
-    var moneyAction by rememberSaveable { mutableStateOf("") }
+    var moneyAction by rememberSaveable { mutableStateOf<AccountAction?>(null) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var holdings by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -132,7 +132,7 @@ fun AccountsScreen(
         selected = it
         creating = false
     }
-    if (current != null && moneyAction.isNotBlank()) AccountMovement(current, moneyAction, model, home) { moneyAction = "" }
+    if (current != null) moneyAction?.let { AccountMovement(current, it, model, home) { moneyAction = null } }
     if (holdings) Panel("Total holdings", { holdings = false }) {
         Line("Accounts", amount(total))
         if (archived.isNotEmpty()) Text("Includes archived account balances.")

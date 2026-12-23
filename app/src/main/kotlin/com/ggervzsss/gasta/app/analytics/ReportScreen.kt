@@ -49,7 +49,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var masked by rememberSaveable { mutableStateOf(false) }
-    var panel by rememberSaveable { mutableStateOf("") }
+    var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
     val date = day?.let { minOf(LocalDate.parse(it), today) } ?: today
     val period = unit.period(date, today)
     val previous = unit.previous(date, today)
@@ -57,19 +57,19 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     LedgerRead(period, previous, home.cursor.revision) {
         data = model.store.report(period) to model.store.report(previous)
     }
-    val close = { panel = "" }
-    var requested by remember { mutableStateOf("") }
+    val close = { panel = null }
+    var requested by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
     var pending by remember { mutableStateOf<Selection?>(null) }
     fun drill(item: Selection) {
         close()
         if (masked) pending = item else open(item)
     }
-    fun show(title: String) {
-        if (masked && title in listOf("My spending", "Daily average")) {
-            requested = title
-            panel = "Show amounts"
+    fun show(target: ReportPanel) {
+        if (masked && (target == ReportPanel.Spending || target == ReportPanel.Average)) {
+            requested = target
+            panel = ReportPanel.Reveal
         }
-        else panel = title
+        else panel = target
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Analytics", up) {
@@ -77,12 +77,12 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
                     if (masked) "Show amounts" else "Hide amounts")
             }
-            IconButton({ show("About Analytics") }) {
+            IconButton({ show(ReportPanel.About) }) {
                 Icon(painterResource(R.drawable.ic_info), "About Analytics")
             }
         }
         UnderlinedTabs(listOf("Spending", "Budget", "Cash flow"), tab) { tab = it }
-        PeriodBar(unit, date, today, { show("Choose period") }) { day = it.toString() }
+        PeriodBar(unit, date, today, { show(ReportPanel.Period) }) { day = it.toString() }
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
@@ -102,25 +102,26 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 }
             }
             when (panel) {
-                "Choose period" -> PeriodChooser(unit, date, today, close) { selected, target ->
+                null, ReportPanel.Reveal -> Unit
+                ReportPanel.Period -> PeriodChooser(unit, date, today, close) { selected, target ->
                     parents = emptyList()
                     unit = selected
                     day = target.takeUnless { it == today }?.toString()
                     close()
                 }
-                "My spending" -> summary.SpendingDetails(close)
-                "Daily average" -> summary.AveragePanel(basis, { basis = it }, close)
-                "Loan amounts", "About Analytics" -> ExplainReport(panel == "Loan amounts", close)
+                ReportPanel.Spending -> summary.SpendingDetails(close)
+                ReportPanel.Average -> summary.AveragePanel(basis, { basis = it }, close)
+                ReportPanel.Loans, ReportPanel.About -> ExplainReport(panel == ReportPanel.Loans, close)
             }
         }
     }
-    if (pending != null || panel == "Show amounts") {
-        Panel("Amounts hidden", { pending = null; requested = ""; close() }) {
+    if (pending != null || panel == ReportPanel.Reveal) {
+        Panel("Amounts hidden", { pending = null; requested = null; close() }) {
             Text("Show amounts in Analytics to view the breakdown.")
             Primary("Show amounts") {
                 masked = false
                 panel = requested
-                requested = ""
+                requested = null
                 pending?.let(open)
                 pending = null
             }

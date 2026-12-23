@@ -9,23 +9,28 @@ import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
+private enum class AccountPage(val title: String) {
+    Main("Account settings"), Interest("Interest"), Nickname("Edit nickname"),
+    Remove("Remove unused account"), Archive("Archive account"), Restore("Restore account")
+}
+
 @Composable
 internal fun AccountSettings(
     id: String, home: Dashboard, model: GastaModel, back: () -> Unit, close: () -> Unit,
 ) {
     val account = home.position.accounts[id] ?: return
     val busy by model.busy.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf("Account settings") }
-    val root = { page = "Account settings" }
-    if (page == "Interest") {
+    var page by rememberSaveable { mutableStateOf(AccountPage.Main) }
+    val root = { page = AccountPage.Main }
+    if (page == AccountPage.Interest) {
         InterestPanel(id, account, home, model, root)
         return
     }
-    val archive = if (account.archived) "Restore account" else "Archive account"
-    Panel(page, if (page == "Account settings") close else root) {
+    val archive = if (account.archived) AccountPage.Restore else AccountPage.Archive
+    Panel(page.title, if (page == AccountPage.Main) close else root) {
         Line(account.name, money(account.balance))
         when (page) {
-            "Edit nickname" -> {
+            AccountPage.Nickname -> {
                 var raw by rememberSaveable { mutableStateOf(account.nickname) }
                 val issuer = account.issuer
                 if (issuer != null) Line(account.kind.display, issuer)
@@ -42,25 +47,25 @@ internal fun AccountSettings(
                     model.submit(home.command(add = listOf(model.entry(change))), close)
                 }
             }
-            "Remove unused account" -> RemovalReview(id, account, home, model, busy, back, root)
+            AccountPage.Remove -> RemovalReview(id, account, home, model, busy, back, root)
             archive -> {
                 Text(if (account.archived) "Make this account available for new transactions again. Review any paused interest estimates separately."
                     else "Keep its balance and history. This hides the account from funding choices and pauses interest estimates.")
-                Primary(archive, !busy) {
+                Primary(archive.title, !busy) {
                     val change = UpdateAccount(id, account.name, !account.archived)
                     model.submit(home.command(add = listOf(model.entry(change))), close)
                 }
             }
             else -> {
-                Choice("Edit nickname") { page = "Edit nickname" }
-                if (!account.archived) Choice("Interest", when (account.interest?.enabled) {
+                Choice(AccountPage.Nickname.title) { page = AccountPage.Nickname }
+                if (!account.archived) Choice(AccountPage.Interest.title, when (account.interest?.enabled) {
                     true -> "Review estimates and bank credits"
                     false -> "Estimates paused"
                     null -> "Set up estimates"
-                }) { page = "Interest" }
-                Choice(archive, "Keep the balance and history") { page = archive }
-                TextButton({ page = "Remove unused account" }) {
-                    Text("Remove unused account", color = MaterialTheme.colorScheme.error)
+                }) { page = AccountPage.Interest }
+                Choice(archive.title, "Keep the balance and history") { page = archive }
+                TextButton({ page = AccountPage.Remove }) {
+                    Text(AccountPage.Remove.title, color = MaterialTheme.colorScheme.error)
                 }
             }
         }

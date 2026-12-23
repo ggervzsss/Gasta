@@ -17,6 +17,8 @@ import com.ggervzsss.gasta.ledger.*
 
 internal val AccountType.display get() = if (this == AccountType.Wallet) "E-wallet" else name
 
+private enum class Picker { Type, Institution }
+
 @Composable
 fun CreateAccountPanel(
     model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit,
@@ -28,20 +30,20 @@ fun CreateAccountPanel(
     var custom by rememberSaveable { mutableStateOf("") }
     var nickname by rememberSaveable { mutableStateOf("") }
     var opening by rememberSaveable { mutableStateOf("") }
-    var picking by rememberSaveable { mutableStateOf("") }
+    var picking by rememberSaveable { mutableStateOf<Picker?>(null) }
     val cash = kind == AccountType.Cash
     val issuer = if (cash) Institution.Cash.title else if (other) custom.trim() else institution?.title.orEmpty()
     val name = runCatching {
         accountName(kind, issuer, nickname).also { home.position.requireDistinctAccount(it) }
     }
     Panel("New account", dismiss) {
-        Selector("Account type", kind.display) { picking = "Account type" }
+        Selector("Account type", kind.display) { picking = Picker.Type }
         if (!cash) {
             val title = kind.display
             val placeholder = if (kind == AccountType.Bank) "Choose a bank" else "Choose an e-wallet"
             val value = if (other) "Other ${kind.display.lowercase()}" else institution?.title ?: placeholder
             Selector(title, value, if (issuer.isNotEmpty()) Account(issuer, kind, 0, issuer = issuer) else null) {
-                picking = title
+                picking = Picker.Institution
             }
             if (other) Input("Institution", custom, { custom = it })
         }
@@ -55,8 +57,8 @@ fun CreateAccountPanel(
             model.submit(home.command(add = listOf(account))) { created(account.id) }
         }
     }
-    if (picking.isNotEmpty()) Panel(picking, { picking = "" }) {
-        if (picking == "Account type") {
+    if (picking != null) Panel(if (picking == Picker.Type) "Account type" else kind.display, { picking = null }) {
+        if (picking == Picker.Type) {
             listOf(AccountType.Bank, AccountType.Wallet, AccountType.Cash).forEach { entry ->
                 Choice(entry.display, selected = kind == entry) {
                     if (kind != entry) {
@@ -65,7 +67,7 @@ fun CreateAccountPanel(
                         other = false
                         custom = ""
                     }
-                    picking = ""
+                    picking = null
                 }
             }
         } else {
@@ -74,13 +76,13 @@ fun CreateAccountPanel(
                 AccountRow(provider, entry.fullName ?: kind.display, balance = null) {
                     institution = entry
                     other = false
-                    picking = ""
+                    picking = null
                 }
             }
             Choice("Other ${kind.display.lowercase()}", "Use the institution’s name", other) {
                 institution = null
                 other = true
-                picking = ""
+                picking = null
             }
         }
     }

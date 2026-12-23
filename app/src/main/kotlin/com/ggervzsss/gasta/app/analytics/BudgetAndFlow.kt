@@ -65,7 +65,7 @@ internal fun Summary.CashFlow(position: Position) {
     Heading("Other movements")
     ReportItem("Internal transfers", r.transfer, ReportLine.Transfers)
     ReportItem("Income", r.income, ReportLine.Income)
-    Heading("Loans and repayments", "How it works") { panel("Loan amounts") }
+    Heading("Loans and repayments", "How it works") { panel(ReportPanel.Loans) }
     ReportItem("Principal paid", r.principalPaid, ReportLine.PrincipalPaid)
     ReportItem("Principal received", r.principalReceived, ReportLine.PrincipalReceived)
     ReportItem("Interest paid", r.categories[SpendingCategory.Interest] ?: 0, ReportLine.InterestPaid)
