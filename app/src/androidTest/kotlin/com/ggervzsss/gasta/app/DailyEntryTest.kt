@@ -22,7 +22,7 @@ class DailyEntryTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     private fun node(test: SemanticsMatcher): SemanticsNodeInteraction {
-        ui.waitUntil(60000) { ui.onAllNodes(test).fetchSemanticsNodes().size == 1 }
+        ui.waitUntil(60000) { ui.onAllNodes(test).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
         return ui.onNode(test)
     }
     private fun see(label: String) = node(hasText(label)).assertIsDisplayed()
@@ -30,13 +30,24 @@ class DailyEntryTest {
     private fun tap(name: String) = button(name).performClick()
     private fun icon(name: String) = node(hasContentDescription(name)).performClick()
     private fun field(index: Int, text: String) {
-        ui.waitUntil(30000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size > index }
+        ui.waitUntil(30000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes(atLeastOneRootRequired = false).size > index }
         ui.onAllNodes(hasSetTextAction())[index].performTextReplacement(text)
     }
 
     @Test fun v14v15v18QuickAddPreservesManualDraftAndDoubleTapsNeverDuplicate() {
         assertEquals(expectedTestTarget(),ui.activity.packageName)
         val store = (ui.activity.application as GastaApplication).ledger.get()
+        val theme = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+        fun capture(name: String) {
+            ui.waitForIdle()
+            captureFixtureWindow("$name-$theme")
+        }
+        see("Start today’s budget")
+        icon("Settings")
+        tap("Appearance")
+        tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
+        icon("Back")
         see("Start today’s budget")
         assertEquals(0L,runBlocking { store.home().cursor.revision })
         tap("Set budget")
@@ -53,13 +64,15 @@ class DailyEntryTest {
         see("₱500.00")
         icon("Manual Expense")
         tap("Resume draft")
+        button("Manual expense").assertIsDisplayed()
+        capture("resume")
         tap("Manual expense")
         button("Save expense · ₱85.00").assertIsEnabled()
         tap("Quick Add")
         icon("Position 1")
-        field(0,"Fare")
-        field(1,"15")
-        button("Save preset").performScrollTo().performClick()
+        node(hasSetTextAction() and hasContentDescription("Preset name")).performTextReplacement("Fare")
+        node(hasSetTextAction() and hasContentDescription("Usual amount")).performTextReplacement("15")
+        button("Save preset").performScrollTo().assertIsEnabled().performClick()
         see("Pinned presets")
         button("Fare").assertIsDisplayed().performTouchInput { doubleClick() }
         see("₱485.00")
@@ -69,6 +82,8 @@ class DailyEntryTest {
         tap("Resume draft")
         tap("Manual expense")
         button("Save expense · ₱85.00").performScrollTo().performClick()
+        button("Review expense").assertIsDisplayed()
+        capture("balances")
         tap("Review expense")
         button("Save expense · ₱85.00").performScrollTo().performTouchInput { doubleClick() }
         see("₱400.00")

@@ -62,7 +62,7 @@ abstract class LedgerScreenFixture {
     protected fun node(matcher: SemanticsMatcher): SemanticsNodeInteraction {
         ui.waitUntil(30000) {
             assertNull(model.errorMessage.value)
-            ui.onAllNodes(matcher).fetchSemanticsNodes().size == 1
+            ui.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
         }
         return ui.onNode(matcher)
     }
