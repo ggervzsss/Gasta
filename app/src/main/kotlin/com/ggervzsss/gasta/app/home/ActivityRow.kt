@@ -136,7 +136,7 @@ internal fun Posted.activityAmount(account: String? = null): ActivityAmount? {
         is Release -> action.cents?.let { ActivityAmount(it, signed = false) }
         is Refill -> ActivityAmount(action.cents, signed = false)
         is Loan -> if (singleChange != null) ActivityAmount(singleChange) else ActivityAmount(action.cents, signed = false)
-        is Repay -> if (singleChange != null) ActivityAmount(singleChange) else ActivityAmount(action.principal, signed = false)
+        is Repay -> if (singleChange != null) ActivityAmount(singleChange) else ActivityAmount(Math.addExact(action.principal, action.interest), signed = false)
         is CloseDebt -> ActivityAmount(action.cents, signed = false)
         else -> singleChange?.let { ActivityAmount(it) }
     }

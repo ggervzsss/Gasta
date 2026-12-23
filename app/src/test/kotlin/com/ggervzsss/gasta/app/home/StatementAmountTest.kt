@@ -39,4 +39,12 @@ class StatementAmountTest {
         assertEquals(14000,receipt.effect.spending)
         assertEquals(91000,ledger.cursor.position.balance(wallet))
     }
+
+    @Test fun nonCashRepaymentShowsFullAmountWithoutMovingWallet() {
+        val loan = save(Loan("Sam", 10000, Direction.IOwe))
+        val payment = save(Repay(loan.entry.id, 10000, 250))
+        assertEquals("₱102.50", payment.activityAmount()?.text())
+        assertNull(payment.activityAmount(wallet))
+        assertEquals(250L, payment.effect.spending)
+    }
 }

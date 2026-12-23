@@ -53,8 +53,11 @@ class UpgradeTest {
         }
         ui.onNodeWithContentDescription("App Menu").performClick()
         tap("Analytics")
+        ui.onNodeWithContentDescription("Choose period").performClick()
         tap("Year")
+        tap("Show year")
         visible("₱80.00")
+        tap("Cash flow")
         visible("Internal transfers")
         ui.onNodeWithContentDescription("Back").performClick()
         visible("₱420.00")
