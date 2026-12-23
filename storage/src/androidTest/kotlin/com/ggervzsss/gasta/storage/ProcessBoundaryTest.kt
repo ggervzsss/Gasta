@@ -19,17 +19,21 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Invoke in three different processes with the same fresh fixture UUID on a disposable AVD.
+ * Invoke in three different processes with the same fresh fixture UUID in the isolated storage test app.
  * The first two invocations must terminate during the indicated phase. Only the third returns.
  */
 @RunWith(AndroidJUnit4::class)
 class ProcessBoundaryTest {
     @Test fun v15v18v40RetryAcrossActualProcessDeath() {
         val args = InstrumentationRegistry.getArguments()
-        assumeTrue(args.getString("disposable") == "Gasta" && args.containsKey("phase"))
+        val mode = args.getString("disposable")
+        assumeTrue(mode in listOf("Gasta", "GastaVerification") && args.containsKey("phase"))
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         check(context.packageName == "com.ggervzsss.gasta.storage.test")
-        check(Build.HARDWARE in listOf("ranchu","goldfish"))
+        // Only terminate the storage instrument's own process, never an app under test.
+        check(context.applicationInfo.uid == Process.myUid())
+        if (mode == "Gasta") check(Build.HARDWARE in listOf("ranchu","goldfish"))
+        else check(Build.MODEL == "Infinix X670")
         val fixture = java.util.UUID.fromString(requireNotNull(args.getString("fixture"))).toString()
         val name = "boundary-$fixture.db"
         val request = File(context.filesDir, "request-$fixture")
