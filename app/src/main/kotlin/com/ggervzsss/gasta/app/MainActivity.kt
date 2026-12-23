@@ -91,11 +91,9 @@ class MainActivity : ComponentActivity() {
                         val notification by model.notificationTarget.collectAsStateWithLifecycle()
                         FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
                             if (snapshot == null || style == null) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    if (message == null) LoadingStatus("Opening Gasta")
-                                    else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
-                                        Primary("Try again") { model.errorMessage.value = null; model.resume() }
-                                    }
+                                OpeningLedger(message) {
+                                    model.errorMessage.value = null
+                                    model.resume()
                                 }
                             } else key(snapshot.cursor.generation) {
                                 GastaNavigation(model, snapshot, style, busy, flying)
@@ -138,6 +136,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         model.resume()
+    }
+}
+
+@Composable
+internal fun OpeningLedger(message: String?, retry: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (message == null) LoadingStatus("Opening Gasta")
+        else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message) {
+            Primary("Try again", click = retry)
+        }
     }
 }
 

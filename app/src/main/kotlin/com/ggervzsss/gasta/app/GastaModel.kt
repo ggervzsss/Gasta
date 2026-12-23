@@ -36,24 +36,33 @@ class GastaModel @Inject constructor(
 
     private val feedback = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val confirmed = feedback.asSharedFlow()
+    val errorMessage = MutableStateFlow<String?>(null)
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
         .catch { errorMessage.value = "Could not read display preferences. Amounts are hidden."
             emit(Appearance(masked = true)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val snapshot = MutableStateFlow<Dashboard?>(null)
     val home = snapshot.asStateFlow()
-    val errorMessage = MutableStateFlow<String?>(null)
     private val saving = MutableStateFlow(false)
     val busy = saving.asStateFlow()
     private val reads = Mutex()
 
+    // A failed Room read ends collection. Retry must restore ongoing updates
+    // as well as the first snapshot, without adding another active collector.
+    private var updates: Job? = null
+
+    private fun observeLedger() {
+        updates = launchChecked { store.revisions.collect { refresh() } }
+    }
+
     init {
-        launchChecked { store.revisions.collect { refresh() } }
+        observeLedger()
         launchChecked {
             while (isActive) {
                 val now = clock.instant()
                 delay(Duration.between(now, nextBoundary(now)).toMillis().coerceAtLeast(1))
-                refresh()
+                // A read failure on one boundary should not cancel future day changes.
+                launchChecked { refresh() }.join()
             }
         }
     }
@@ -72,7 +81,8 @@ class GastaModel @Inject constructor(
     private suspend fun refresh() = reads.withLock { snapshot.value = store.home() }
     fun resume() {
         launchChecked {
-            refresh()
+            if (updates?.isActive != true) observeLedger()
+            else if (snapshot.value != null) refresh()
             context.markVisible()
         }
     }
