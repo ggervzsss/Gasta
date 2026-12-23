@@ -78,6 +78,7 @@ class DailyWorkflowTest {
         icon("Open MariBank")
         await(hasText("Account balance"))
         ui.mainClock.advanceTimeBy(500)
+        ui.onNodeWithText("Expense restored").assertDoesNotExist()
         captureFixtureWindow("bank-header-$theme")
         icon("Back")
         await(hasText("Recent activity"))

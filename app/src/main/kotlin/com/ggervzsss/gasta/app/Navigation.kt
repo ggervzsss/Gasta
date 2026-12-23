@@ -101,8 +101,15 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val snacks = feedbackHost.state
     val scope = rememberCoroutineScope()
     val dismiss = { sheet = null }
-    val back = { if (stack.size > 1) stack.removeAt(stack.lastIndex); Unit }
+    // A previous task's message must never intercept the calculator's fixed Save row.
+    LaunchedEffect(editor) { if (editor) snacks.currentSnackbarData?.dismiss() }
+    val back = {
+        snacks.currentSnackbarData?.dismiss()
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        Unit
+    }
     fun open(page: NavKey) {
+        snacks.currentSnackbarData?.dismiss()
         if (page is Funds) {
             transferFrom = page.from
             transferTo = page.to
@@ -114,6 +121,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         stack.add(page)
     }
     fun show(which: Sheet) {
+        snacks.currentSnackbarData?.dismiss()
         sheet = which
     }
     val notification by model.notificationTarget.collectAsStateWithLifecycle()
@@ -194,30 +202,30 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     entry<Home> {
                         Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
                             HomeScreen(
-                            home, style.masked,
-                            onMask = { model.preferences(style.copy(masked = !style.masked)) },
-                            onSettings = { open(Settings) }, onSetup = { show(Sheet.Setup) },
-                            onRollover = { show(Sheet.Setup) },
-                            onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
-                            onTransfer = { open(Funds(CASH, null)) },
-                            onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
-                            onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
-                            onEntry = {
-                                entryFeedback()
-                                dismiss()
-                                if (draftState?.generation == home.cursor.generation) drafts.open(home, model.clock.millis())
-                                else model.launchChecked {
-                                    drafts.load(home.cursor.generation)
-                                    drafts.open(home, model.clock.millis())
-                                }
-                            },
-                            onAccounts = { open(Accounts) },
-                            onRestore = { open(Restore) },
-                            onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
-                            onDismissMenu = dismiss,
-                            onDestination = ::open,
-                            unobscured = !editor && sheet == null && stack.last() == Home,
-                            entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
+                                home, style.masked,
+                                onMask = { model.preferences(style.copy(masked = !style.masked)) },
+                                onSettings = { open(Settings) }, onSetup = { show(Sheet.Setup) },
+                                onRollover = { show(Sheet.Setup) },
+                                onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
+                                onTransfer = { open(Funds(CASH, null)) },
+                                onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
+                                onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
+                                onEntry = {
+                                    entryFeedback()
+                                    dismiss()
+                                    if (draftState?.generation == home.cursor.generation) drafts.open(home, model.clock.millis())
+                                    else model.launchChecked {
+                                        drafts.load(home.cursor.generation)
+                                        drafts.open(home, model.clock.millis())
+                                    }
+                                },
+                                onAccounts = { open(Accounts) },
+                                onRestore = { open(Restore) },
+                                onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
+                                onDismissMenu = dismiss,
+                                onDestination = ::open,
+                                unobscured = !editor && sheet == null && stack.last() == Home,
+                                entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                             )
                         }
                         EntryLayer(editor, origin) { preview ->
@@ -284,7 +292,9 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     predictivePopTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack, predictive = true) },
                     entryProvider = pages,
                 )
-                FeedbackWindow(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
+                val editing = editor && (stack.last() == Home || stack.last() == History)
+                FeedbackWindow(if (editing) Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                    else Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
             }
 
             DayReview(model, home, !flying && stack.last() == Home && draftState != null && !editor &&
