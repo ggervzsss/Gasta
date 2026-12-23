@@ -257,4 +257,78 @@ class ReportsTest {
         assertEquals(monday, result.lowestDay)
         assertEquals(125L, result.average())
     }
+
+    @Test fun loanLinesLinkOnlyTheirOwnInterestPrincipalGiftsAndLosses() {
+        val rows = Rows().apply {
+            post(monday, OpenAccount("Cash", 100000), wallet)
+            post(monday, Loan("A", 30000, Direction.IOwe), "debit")
+            post(monday, Loan("B", 10000, Direction.OwedToMe), "credit")
+            post(monday, Loan("C", 5000, Direction.OwedToMe), "loss")
+            post(monday, Repay("debit", 20000, 700, wallet), "paid")
+            post(monday, Repay("credit", 8000, 300), "received")
+            post(monday, CloseDebt("credit", 2000, true), "gift")
+            post(monday, CloseDebt("loss", 5000, false), "writeoff")
+            post(monday, External(wallet, 600, FlowKind.Interest))
+        }.entries
+        val r = rows.report(monday, monday)
+        fun check(line: ReportLine, id: String, amount: Long) {
+            val matching = rows.mapNotNull { row -> line.contribution(row)?.let { row.entry.id to it } }
+            assertEquals(listOf(id to amount), matching)
+        }
+        check(ReportLine.PrincipalPaid, "paid", r.principalPaid)
+        check(ReportLine.InterestPaid, "paid", r.categories.getValue(SpendingCategory.Interest))
+        check(ReportLine.PrincipalReceived, "received", r.principalReceived)
+        check(ReportLine.InterestReceived, "received", r.interestReceived)
+        check(ReportLine.Gifts, "gift", r.categories.getValue(SpendingCategory.Gifts))
+        check(ReportLine.Losses, "writeoff", r.loss)
+        assertEquals(300L, r.interestReceived)
+        assertEquals(900L, r.income)
+        assertEquals(2700L, r.net)
+        assertEquals(-20100L, r.sources.getValue(wallet).movement)
+    }
+
+    @Test fun dailyCashExplainsEveryCentWithoutCountingCarryAsIncome() {
+        val rows = Rows().apply {
+            post(monday, OpenAccount("Cash", 10000), wallet)
+            post(monday, Start(10000))
+            post(monday, Purchase(5000))
+            val day = monday.plusDays(1)
+            val zone = ZoneId.of("Asia/Manila")
+            val at = day.atTime(10, 0).atZone(zone).toInstant()
+            val actions = listOf(Start(3000, mapOf(wallet to 1000L)), Claim(monday.toString(), CASH, 5000))
+            journal.post(Command("report", journal.cursor.revision, day.toString(),
+                add = actions.map { Entry(it, at.toEpochMilli(), zone.id) }), at)
+            post(day, Move(mapOf(CASH to 1000), wallet))
+            post(day, External(CASH, 400, FlowKind.Decrease))
+            post(day, Loan("B", 300, Direction.OwedToMe, CASH))
+            post(day, Purchase(2000), "meal")
+            post(day, Refund("meal", CASH, 800, 800))
+        }.entries
+        val r = rows.report(monday, sunday)
+        assertEquals(BudgetTotals(2, 14000, 5000, -400, -1000, 800, 7000, -300), r.budget)
+        assertEquals(11100L, r.budget.unused)
+        assertEquals(7000L, r.budget.averageBase)
+        assertEquals(13000L, r.income)
+        assertEquals("50%", percentage(r.budget.used, r.budget.base))
+    }
+
+    @Test fun compareOnlyElapsedDatesAcrossYearAndLeapMonthBoundaries() {
+        val today = LocalDate.of(2027, 1, 1)
+        assertEquals(Period("2026-01-01", "2026-01-01"), ReportUnit.Year.previous(today, today))
+        assertEquals(Period("2026-12-27", "2027-01-01"), ReportUnit.Week.period(today, today))
+        assertEquals(Period("2026-12-20", "2026-12-25"), ReportUnit.Week.previous(today, today))
+        assertEquals(Period("2024-02-01", "2024-02-29"),
+            ReportUnit.Month.previous(LocalDate.of(2024, 3, 1), today))
+        val rows = Rows().apply {
+            val last = today.minusDays(1)
+            post(last, OpenAccount("Cash", 3000), wallet)
+            post(last, Purchase(3000, mapOf(wallet to 3000L)), "dinner")
+            post(today, Refund("dinner", wallet, 3000, 3000))
+        }.entries.report(today, today)
+        assertEquals(-3000L, rows.net)
+        assertEquals(0L, rows.dayCount())
+        assertNull(rows.average(net = true))
+        assertEquals(-3000L, rows.average(AverageBasis.Calendar, true))
+        assertTrue(rows.categories.isEmpty())
+    }
 }

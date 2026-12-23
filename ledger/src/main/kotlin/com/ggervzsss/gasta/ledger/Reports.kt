@@ -75,7 +75,9 @@ data class SourceTotals(
     val transferredIn: Long = 0,
     val transferredOut: Long = 0,
     val purchasePayments: Long = 0,
+    val movements: Int = 0,
 ) {
+    val movement get() = listOf(inflow, transferredIn, -transferredOut, -outflow).total()
     internal fun add(posted: Posted, change: Long): SourceTotals {
         val effect = posted.effect
         val debit = if (change < 0) Math.negateExact(change) else 0L
@@ -87,11 +89,13 @@ data class SourceTotals(
                 val fresh = if (credit > 0) effect.inflow else 0L
                 copy(
                     inflow = Math.addExact(inflow, fresh),
+                    movements = movements + 1,
                     transferredIn = Math.addExact(transferredIn, Math.subtractExact(credit, fresh)),
                     transferredOut = Math.addExact(transferredOut, debit),
                 )
             }
             else -> copy(
+                movements = movements + 1,
                 inflow = Math.addExact(inflow, credit),
                 outflow = Math.addExact(outflow, debit),
                 purchasePayments = if (posted.entry.action is Purchase) {
@@ -111,6 +115,8 @@ data class Report internal constructor(
     val monthly: Map<YearMonth, Totals>,
     val categories: Map<SpendingCategory, Long>,
     val sources: Map<String, SourceTotals>,
+    val budget: BudgetTotals,
+    val interestReceived: Long,
 ) : Measures by totals {
     fun dayCount(basis: AverageBasis = AverageBasis.Tracked): Long = when (basis) {
         AverageBasis.Tracked -> daily.values.count { it.tracked }.toLong()
@@ -144,6 +150,8 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
         require(!through.isBefore(from)) { "The end date must follow or match the start date." }
     }
 
+    private var budget = BudgetTotals()
+    private var interestReceived = 0L
     private val days = sortedMapOf<LocalDate, DayReport>()
     private val categories = mutableMapOf<SpendingCategory, Long>()
     private val sources = mutableMapOf<String, SourceTotals>()
@@ -152,6 +160,8 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
         val day = LocalDate.parse(posted.entry.day)
         if (day < from || day > through) return
         val effect = posted.effect
+        budget = budget.add(posted)
+        interestReceived = Math.addExact(interestReceived, ReportLine.InterestReceived.contribution(posted) ?: 0L)
         val amounts = Totals(
             spending = effect.spending, refund = effect.refund, outflow = effect.outflow,
             inflow = effect.inflow, transfer = effect.transfer, principalPaid = effect.principalPaid,
@@ -178,7 +188,7 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
             months[month] = (months[month] ?: Totals()) + details.totals
             total += details.totals
         }
-        return Report(from, through, total, days.toMap(), months, categories.toMap(), sources.toMap())
+        return Report(from, through, total, days.toMap(), months, categories.toMap(), sources.toMap(), budget, interestReceived)
     }
 }
 
