@@ -17,10 +17,6 @@ internal fun TextFieldState.copySecret(): CharArray {
     return CharArray(input.length) { input[it] }
 }
 
-internal fun validPair(password: TextFieldState, confirm: TextFieldState) = password.text.isNotBlank() &&
-    Character.codePointCount(password.text, 0, password.text.length) in 12..256 &&
-    password.text.contentEquals(confirm.text)
-
 // Credentials must stay out of saved-state bundles.
 @Composable
 internal fun SecretField(label: String, value: TextFieldState) {
@@ -30,17 +26,7 @@ internal fun SecretField(label: String, value: TextFieldState) {
 }
 
 @Composable
-internal fun NewPassphrase(password: TextFieldState, confirm: TextFieldState) {
-    Text("Use 12–256 characters. Store the passphrase separately. Gasta can’t recover it for you.")
-    SecretField("New passphrase", password)
-    SecretField("Confirm passphrase", confirm)
-    if (confirm.text.isNotEmpty() && !password.text.contentEquals(confirm.text)) {
-        Text("Passphrases don’t match.", color = MaterialTheme.colorScheme.error)
-    }
-}
-
-@Composable
-internal fun RestoreDetails(preview: RestorePreview, password: TextFieldState, replace: () -> Unit, cancel: () -> Unit) {
+internal fun RestoreDetails(preview: RestorePreview, replace: () -> Unit, cancel: () -> Unit) {
     Text("Verified · " + backupTime(preview.exportedAt), color = MaterialTheme.colorScheme.primary)
     Line("Entries", preview.entryCount.toString())
     Line("Accounts", preview.position.accounts.size.toString())
@@ -49,15 +35,14 @@ internal fun RestoreDetails(preview: RestorePreview, password: TextFieldState, r
     Line("Pending leftovers", money(preview.position.pending.values.total()))
     Line("Open debts", preview.position.debts.values.count { it.due > 0 }.toString())
     DividerLine()
-    Text("Restoring replaces your ledger. Gasta first saves an encrypted recovery copy with this backup’s passphrase. Unposted drafts will expire.")
-    SecretField("Backup passphrase", password)
-    Primary("Review replacement", password.text.isNotBlank(), replace)
+    Text("Restoring replaces your ledger. Gasta first saves an encrypted recovery copy on this device. Unposted drafts will expire.")
+    Primary("Review replacement", click = replace)
     TextButton(cancel, Modifier.fillMaxWidth()) { Text("Cancel") }
 }
 
 @Composable
 internal fun ResetLedger(
-    current: Cursor, password: TextFieldState, confirm: TextFieldState, automatic: Boolean,
+    current: Cursor, automatic: Boolean,
     daily: () -> Unit, reset: (Cursor) -> Unit, cancel: () -> Unit,
 ) {
     val expected = remember { current }
@@ -72,9 +57,8 @@ internal fun ResetLedger(
     } else {
         SettingsHeading("Protect your recovery copy")
         Text("Gasta will verify an encrypted copy before clearing this ledger. Find it in Backup & recovery → Recovery copies.")
-        NewPassphrase(password, confirm)
         Input("Type ERASE to confirm", typed, { typed = it })
-        Button({ reset(expected) }, Modifier.fillMaxWidth(), enabled = typed == "ERASE" && validPair(password, confirm),
+        Button({ reset(expected) }, Modifier.fillMaxWidth(), enabled = typed == "ERASE",
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
             Text("Erase and start fresh")
         }

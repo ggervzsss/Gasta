@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 /** Generate disposable data through the shipping ledger and import each file over a different ledger.
- * Pass -e samples true on an isolated device to retain the encrypted examples in the fixture cache. */
+ * Pass -e samples true on an isolated device to retain the portable examples in the fixture cache. */
 class SampleBackupTest {
     @Test fun exportAndRestoreAllStates() {
         requireFixtureDevice()
@@ -45,11 +45,11 @@ class SampleBackupTest {
                     suspend fun sample(label: String) {
                         val expected = store.home()
                         val file = File(folder, "Gasta-$label-$day.gasta")
-                        file.writeBytes(exporter.export(key))
+                        file.writeBytes(exporter.exportPortable())
                         val bytes = file.inputStream().use { PortableBackup.read(it) }
-                        val review = importer.preview(bytes, key)
+                        val review = importer.preview(bytes)
                         check(review.position == expected.position)
-                        importer.restore(review, bytes, key) { rollback ->
+                        importer.restore(review, bytes, null, key) { rollback ->
                             val copy = File(folder, "rollback")
                             copy.writeBytes(rollback)
                             copy.readBytes().also { check(copy.delete()) }
@@ -77,7 +77,6 @@ class SampleBackupTest {
                 }
             }
             if (retain) {
-                File(folder, "passphrase.txt").writeText(String(key))
                 check(folder.renameTo(File(context.cacheDir, "verified-samples")))
             }
         } finally {
@@ -90,7 +89,7 @@ class SampleBackupTest {
 
     private suspend fun LedgerBackups.restoreEmpty(folder: File, day: LocalDate, key: CharArray) {
         val bytes = File(folder, "Gasta-Empty-$day.gasta").readBytes()
-        restore(preview(bytes, key), bytes, key) { rollback ->
+        restore(preview(bytes), bytes, null, key) { rollback ->
             val file = File(folder, "reset-copy")
             file.writeBytes(rollback)
             file.readBytes().also { check(file.delete()) }

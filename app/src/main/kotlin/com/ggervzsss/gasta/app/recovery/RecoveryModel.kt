@@ -45,6 +45,7 @@ data class RecoveryState(
     val progress: String = "",
     val failed: Boolean = false,
     val result: String = "",
+    val legacy: Boolean = false,
     val preview: RestorePreview? = null,
     val rollbacks: List<Long> = emptyList(),
 ) {
@@ -58,6 +59,15 @@ class RecoveryModel @Inject constructor(
 ) : ViewModel() {
     val state = MutableStateFlow(RecoveryState())
     private var staged: ByteArray? = null
+    private var stagedSecret: CharArray? = null
+    private fun clearStaged() {
+        staged?.fill(0)
+        staged = null
+        stagedSecret?.fill(0.toChar())
+        stagedSecret = null
+    }
+    override fun onCleared() = clearStaged()
+
     private val folder get() = File(context.noBackupFilesDir, "rollback")
 
     init { runTask("Finding recovery copies") { RecoveryState() } }
@@ -72,7 +82,7 @@ class RecoveryModel @Inject constructor(
             try {
                 val result = task()
                 state.value = result.copy(rollbacks = folder.listFiles().orEmpty().mapNotNull {
-                    if (it.extension == "gasta") it.nameWithoutExtension.toLongOrNull() else null
+                    if (it.extension in setOf("gasta", "local")) it.nameWithoutExtension.toLongOrNull() else null
                 }.sortedDescending())
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
@@ -90,8 +100,8 @@ class RecoveryModel @Inject constructor(
         RecoveryState(result = "Automatic backup turned off.")
     }
 
-    fun export(tree: Uri, password: CharArray, automatic: Boolean) = runTask("Encrypting your ledger", password) {
-        val bytes = backups.export(password)
+    fun export(tree: Uri, automatic: Boolean) = runTask("Preparing your ledger") {
+        val bytes = backups.exportPortable()
         state.value = state.value.copy(progress = "Saving and verifying the backup")
         context.writeBackup(tree, bytes)
         try {
@@ -103,7 +113,7 @@ class RecoveryModel @Inject constructor(
         }
         if (automatic) {
             try {
-                Automatic.enable(context, tree, password)
+                Automatic.enable(context, tree)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -111,27 +121,36 @@ class RecoveryModel @Inject constructor(
                     "This backup was saved and verified. Daily backup settings could not be updated. Check folder access and try again.")
             }
         }
-        RecoveryState(result = "Encrypted backup saved and verified.")
+        RecoveryState(result = "Portable backup saved and verified.")
     }
 
-    fun preview(uri: Uri?, rollback: Long?, password: CharArray) = runTask("Unlocking and checking the backup", password) {
+    fun preview(uri: Uri?, rollback: Long?, password: CharArray? = null) = runTask("Checking backup", password) {
+        require((uri == null) != (rollback == null))
+        val local = rollback?.let { File(folder, "$it.local") }?.takeIf { it.isFile }
         val bytes = if (uri != null) context.readBackup(uri) else
-            File(folder, "${requireNotNull(rollback)}.gasta").inputStream().use { PortableBackup.read(it) }
-        val preview = backups.preview(bytes, password)
-        staged = bytes
-        RecoveryState(preview = preview)
+            (local ?: File(folder, "${requireNotNull(rollback)}.gasta")).inputStream().use { PortableBackup.read(it) }
+        val legacy = local == null && PortableBackup.encrypted(bytes)
+        if (legacy && password == null) return@runTask RecoveryState(legacy = true)
+        val secret = if (local != null) LocalRecovery.secret(context, create = false) else password
+        try {
+            val preview = backups.preview(bytes, secret)
+            clearStaged()
+            staged = bytes
+            stagedSecret = secret?.copyOf()
+            RecoveryState(preview = preview)
+        } finally { secret?.fill(0.toChar()) }
     }
 
     fun cancel() {
         if (!state.value.busy) {
-            staged = null
-            state.value = state.value.copy(preview = null, result = "", failed = false)
+            clearStaged()
+            state.value = state.value.copy(preview = null, legacy = false, result = "", failed = false)
         }
     }
 
     private fun saveRollback(bytes: ByteArray): ByteArray {
         folder.mkdirs()
-        val file = File(folder, "${System.currentTimeMillis()}.gasta")
+        val file = File(folder, "${System.currentTimeMillis()}.local")
         val pending = File.createTempFile("copy", ".pending", folder)
         try {
             pending.outputStream().use { it.write(bytes); it.fd.sync() }
@@ -150,17 +169,21 @@ class RecoveryModel @Inject constructor(
         }
     }
 
-    fun reset(expected: Cursor,password: CharArray) = runTask("Protecting a recovery copy", password) {
+    fun reset(expected: Cursor) = runTask("Protecting a recovery copy") {
         check(context.preferences.data.first()[Automatic.folder] == null) { "Turn off daily backup first." }
-        backups.startFresh(expected,password) { saveRollback(it) }
-        staged = null
+        val secret = LocalRecovery.secret(context, create = true)
+        try { backups.startFresh(expected, secret, ::saveRollback) } finally { secret.fill(0.toChar()) }
+        clearStaged()
         dismissPreviousAlerts()
         RecoveryState(result = "New ledger started. Restore the previous one from its encrypted recovery copy.")
     }
 
-    fun restore(preview: RestorePreview, password: CharArray) = runTask("Verifying and restoring records", password) {
-        backups.restore(preview, requireNotNull(staged), password) { saveRollback(it) }
-        staged = null
+    fun restore(preview: RestorePreview) = runTask("Verifying and restoring records") {
+        val secret = LocalRecovery.secret(context, create = true)
+        try {
+            backups.restore(preview, requireNotNull(staged), stagedSecret, secret, ::saveRollback)
+        } finally { secret.fill(0.toChar()) }
+        clearStaged()
         dismissPreviousAlerts()
         RecoveryState(result = "Restored. Previous records are available as an encrypted recovery copy.")
     }
@@ -174,8 +197,8 @@ internal fun recoveryMessage(e: Exception): String = when {
         BackupFileException.Reason.Incompatible ->
             "This backup needs a different version of Gasta. Choose a compatible file."
         BackupFileException.Reason.Unlock ->
-            "Couldn’t unlock the backup. Check your passphrase or try another copy. A damaged file can also cause this."
-        BackupFileException.Reason.WrongFile -> "Choose an encrypted Gasta backup with the .gasta extension."
+            "Couldn’t unlock the backup. Check the original password or try another copy. A damaged file can also cause this."
+        BackupFileException.Reason.WrongFile -> "Choose a Gasta backup with the .gasta extension."
         BackupFileException.Reason.Damaged ->
             "This backup is incomplete or damaged. Check your device date or choose a different copy."
     }

@@ -32,17 +32,13 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
     val schedule = prefs
     val initial = if (restoreFirst) RecoveryPage.Restore else RecoveryPage.Main
     var page by rememberSaveable { mutableStateOf(initial) }
-    var pickerInterrupted by remember { mutableStateOf(false) }
     val password = remember { TextFieldState() }
-    val confirm = remember { TextFieldState() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var rollback by rememberSaveable { mutableStateOf<Long?>(null) }
     var replace by remember { mutableStateOf(false) }
     val preview = ui.preview
     fun clear() {
         password.clearText()
-        confirm.clearText()
-        pickerInterrupted = false
         replace = false
     }
     fun go(target: RecoveryPage) {
@@ -67,16 +63,14 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
     DisposableEffect(Unit) { onDispose { clear() } }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let { tree ->
-            if (validPair(password, confirm)) {
-                model.export(tree, password.copySecret(), page == RecoveryPage.Daily)
-                clear()
-            } else pickerInterrupted = true
+            model.export(tree, page == RecoveryPage.Daily)
         }
     }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let { uri ->
             go(RecoveryPage.Restore)
             selected = uri.toString()
+            model.preview(uri, null)
         }
     }
     val title = if (preview != null) "Review backup" else when (page) {
@@ -94,8 +88,6 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
             Text("Keep Gasta open until verification finishes.", style = MaterialTheme.typography.bodyMedium)
             return@Page
         }
-        if (pickerInterrupted) Text("Nothing was saved. Re-enter the passphrase and choose the folder again.",
-            color = MaterialTheme.colorScheme.error)
         if (ui.result.isNotBlank()) {
             if (ui.failed) Text(ui.result, color = MaterialTheme.colorScheme.error)
             else {
@@ -105,7 +97,7 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
             }
         }
         if (preview != null) {
-            RestoreDetails(preview, password, { replace = true }, ::exit)
+            RestoreDetails(preview, { replace = true }, ::exit)
             return@Page
         }
         val path = schedule[Automatic.folder]
@@ -113,18 +105,21 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
             RecoveryPage.Main -> RecoveryOverview(schedule, home.cursor.revision > 0, ::go)
             RecoveryPage.Daily, RecoveryPage.Export -> {
                 if (page == RecoveryPage.Daily) {
-                    Text("Gasta keeps an encrypted copy of the passphrase on this phone and needs ongoing folder access. Android may delay delivery.")
+                    Text("Gasta needs ongoing access to the selected folder. Android may delay daily backups.")
+                    if (path != null && schedule[Automatic.portable] != true) {
+                        Text("Your current schedule still uses encryption. Choosing a folder below switches future daily copies to unencrypted files.")
+                    }
                     if (path != null) {
                         Line("Folder", DocumentsContract.getTreeDocumentId(Uri.parse(path)))
                         schedule[Automatic.lastAttempt]?.let { Line("Last attempt", backupTime(it)) }
                         schedule[Automatic.failure]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         TextButton(model::disableAutomatic) { Text("Turn off daily backup") }
-                        SettingsHeading("Update backup folder or passphrase")
+                        SettingsHeading("Change daily backup folder")
                     }
                 }
-                NewPassphrase(password, confirm)
-                Primary("Choose folder and save", validPair(password, confirm)) {
-                    pickerInterrupted = false
+                Text("Portable backups are not encrypted. Anyone with the file can read your financial records, including past edits and deleted entries. Choose a private folder.",
+                    color = MaterialTheme.colorScheme.onSurface)
+                Primary(if (page == RecoveryPage.Daily) "Choose folder and enable daily backup" else "Choose folder and save") {
                     folder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
@@ -134,29 +129,34 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
                 val copy = rollback
                 if (copy != null) Line("Recovery copy", backupTime(copy))
                 Choice(if (selected == null) "Choose a backup" else "Change selected file",
-                    if (selected == null) "Select an encrypted .gasta file" else "File selected") {
+                    if (selected == null) "Select a .gasta file from a trusted source" else "File selected") {
                     file.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("*/*").putExtra(Intent.EXTRA_LOCAL_ONLY, true))
                 }
-                SecretField("Backup passphrase", password)
-                Text("Unlock the file to verify its contents. Your current records stay in place during review.")
-                Primary(if (ui.failed) "Try again" else "Preview backup",
-                    password.text.isNotBlank() && (selected != null || copy != null)) {
-                    model.preview(selected?.let(Uri::parse), copy, password.copySecret())
+                if (ui.legacy) {
+                    Text("This older file is encrypted. Enter its original password to open it.")
+                    SecretField("Original password", password)
+                }
+                Text("Gasta checks the records before replacing anything.")
+                if (selected != null || copy != null) {
+                    Primary(if (ui.failed) "Try again" else "Preview backup", !ui.legacy || password.text.isNotBlank()) {
+                        model.preview(selected?.let(Uri::parse), copy, if (ui.legacy) password.copySecret() else null)
+                        password.clearText()
+                    }
                 }
                 if (copy == null) Choice("Recovery copies", "Previous ledgers on this device") { go(RecoveryPage.Copies) }
             }
             RecoveryPage.Copies -> {
-                Text("Use the passphrase you chose when you replaced or cleared that ledger. Copies stay on this device.")
+                Text("These encrypted copies are local to this installation. Save a portable backup before uninstalling Gasta.")
                 if (ui.rollbacks.isEmpty()) StatusMessage(R.drawable.art_setting_backup, "No recovery copies",
                     "Gasta creates one before replacing or clearing your ledger.")
                 ui.rollbacks.forEach { time ->
-                    Choice("Recovery copy", backupTime(time)) { go(RecoveryPage.Restore); rollback = time }
+                    Choice("Recovery copy", backupTime(time)) { go(RecoveryPage.Restore); rollback = time; model.preview(null, time) }
                 }
             }
-            RecoveryPage.Erase -> ResetLedger(home.cursor, password, confirm, path != null,
+            RecoveryPage.Erase -> ResetLedger(home.cursor, path != null,
                 { go(RecoveryPage.Daily) }, { expected ->
-                    model.reset(expected, password.copySecret())
+                    model.reset(expected)
                     clear()
                 }, ::exit)
         }
@@ -164,7 +164,7 @@ fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, rest
     if (replace && preview != null && !ui.busy) AlertDialog(onDismissRequest = { replace = false },
         title = { Text("Replace all current records?") },
         text = { Text("Only this backup will be active. Find the previous ledger under Backup & recovery → Recovery copies.") },
-        confirmButton = { TextButton({ model.restore(preview, password.copySecret()); clear() }) { Text("Replace ledger") } },
+        confirmButton = { TextButton({ model.restore(preview); clear() }) { Text("Replace ledger") } },
         dismissButton = { TextButton({ replace = false }) { Text("Cancel") } })
 }
 
@@ -176,9 +176,9 @@ private fun ColumnScope.RecoveryOverview(prefs: Preferences, hasRecords: Boolean
         Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge,
         color = LocalGastaColors.current.amount)
     SettingsHeading("Back up")
-    Choice("Daily backup", if (prefs[Automatic.folder] == null) "Off" else "On · Encrypted") { open(RecoveryPage.Daily) }
+    Choice("Daily backup", if (prefs[Automatic.folder] == null) "Off" else if (prefs[Automatic.portable] == true) "On · Portable" else "On · Encrypted") { open(RecoveryPage.Daily) }
     prefs[Automatic.failure]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Choice("Back up now", "Save an encrypted copy") { open(RecoveryPage.Export) }
+    Choice("Back up now", "Save a portable .gasta file") { open(RecoveryPage.Export) }
     SettingsHeading("Restore")
     Choice("Restore from a file", "Check the records before restoring") { open(RecoveryPage.Restore) }
     Choice("Recovery copies", "Return to a previous ledger") { open(RecoveryPage.Copies) }

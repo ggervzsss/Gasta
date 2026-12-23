@@ -1,0 +1,57 @@
+package com.ggervzsss.gasta.app
+
+import android.net.Uri
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewModelScope
+import com.ggervzsss.gasta.app.recovery.*
+import com.ggervzsss.gasta.ledger.*
+import com.ggervzsss.gasta.storage.backup.LedgerBackups
+import java.io.File
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+class BackupCompatibilityTest : LedgerScreenFixture() {
+    @Test fun requestPasswordOnlyForOldEncryptedFiles() {
+        var instance: RecoveryModel? = null
+        show(Purchase(2000)) { _, _ ->
+            instance = remember { RecoveryModel(context, LedgerBackups(store, clock)) }
+        }
+        ui.waitUntil(15_000) { instance != null }
+        val recovery = requireNotNull(instance)
+        val key = newId().toCharArray()
+        val file = File.createTempFile("compatibility", ".gasta", context.cacheDir)
+        val uri = Uri.fromFile(file)
+        val backup = LedgerBackups(store, clock)
+        fun waitForTask() = ui.waitUntil(30_000) { !recovery.state.value.busy }
+        try {
+            waitForTask()
+            val original = runBlocking { store.home() }
+            file.writeBytes(runBlocking { backup.export(key) })
+            recovery.preview(uri, null)
+            waitForTask()
+            assertTrue(recovery.state.value.legacy)
+            assertNull(recovery.state.value.preview)
+            recovery.preview(uri, null, newId().toCharArray())
+            waitForTask()
+            assertTrue(recovery.state.value.failed)
+            recovery.preview(uri, null, key.copyOf())
+            waitForTask()
+            assertEquals(original.position, recovery.state.value.preview?.position)
+            recovery.cancel()
+            assertFalse(recovery.state.value.legacy)
+            file.writeBytes(runBlocking { backup.exportPortable() })
+            recovery.preview(uri, null)
+            waitForTask()
+            assertFalse(recovery.state.value.legacy)
+            assertEquals(original.position, recovery.state.value.preview?.position)
+            assertEquals(original, runBlocking { store.home() })
+        } finally {
+            recovery.cancel()
+            recovery.viewModelScope.cancel()
+            key.fill(0.toChar())
+            file.delete()
+        }
+    }
+}

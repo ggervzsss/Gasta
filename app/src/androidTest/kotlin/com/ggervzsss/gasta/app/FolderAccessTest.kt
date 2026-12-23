@@ -12,7 +12,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.recovery.Automatic
 import com.ggervzsss.gasta.app.recovery.Delivery
 import com.ggervzsss.gasta.app.recovery.readBackup
-import com.ggervzsss.gasta.ledger.newId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
@@ -57,11 +56,10 @@ class FolderAccessTest {
             buildList { while (it.moveToNext()) add(DocumentsContract.buildDocumentUriUsingTree(expected,it.getString(0))) }
         }
         assertTrue(files().isEmpty())
-        val secret = newId().toCharArray()
         runBlocking {
             val before = app.ledger.get().home()
             try {
-                Automatic.enable(app,expected,secret)
+                Automatic.enable(app,expected)
                 assertEquals(Delivery.Success,Automatic.attempt(app,0))
                 val file = files().single()
                 val bytes = app.readBackup(file)
@@ -79,7 +77,7 @@ class FolderAccessTest {
                 resolver.takePersistableUriPermission(expected,flags)
                 assertEquals(listOf(file),files())
                 assertArrayEquals(bytes,app.readBackup(file))
-                val preview = app.backups.get().preview(bytes,secret)
+                val preview = app.backups.get().preview(bytes)
                 assertEquals(before.position,preview.position)
                 assertEquals(before.cursor.revision.toInt(),preview.recordCount)
                 assertEquals(Delivery.Success,Automatic.attempt(app,0))
@@ -87,7 +85,6 @@ class FolderAccessTest {
                 assertNull(app.preferences.data.first()[Automatic.failure])
                 assertEquals(before,app.ledger.get().home())
             } finally {
-                secret.fill(0.toChar())
                 Automatic.disable(app)
             }
             assertEquals(Delivery.Disabled,Automatic.attempt(app,0))

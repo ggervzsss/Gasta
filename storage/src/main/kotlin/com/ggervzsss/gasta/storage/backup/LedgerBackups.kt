@@ -41,11 +41,15 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
     private val db = ledger.db
     private val dao = db.journal()
 
+    suspend fun exportPortable(): ByteArray = withContext(Dispatchers.IO) {
+        exportChecked(null, expected = null)
+    }
+
     suspend fun export(passphrase: CharArray): ByteArray = withContext(Dispatchers.IO) {
         exportChecked(passphrase, expected = null)
     }
 
-    suspend fun preview(file: ByteArray, passphrase: CharArray): RestorePreview = withContext(Dispatchers.IO) {
+    suspend fun preview(file: ByteArray, passphrase: CharArray? = null): RestorePreview = withContext(Dispatchers.IO) {
         val expected = ledger.current()
         val input = checkedCopy(file)
         val staged = verify(input, passphrase)
@@ -68,14 +72,15 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
     suspend fun restore(
         preview: RestorePreview,
         file: ByteArray,
-        passphrase: CharArray,
+        passphrase: CharArray?,
+        rollbackSecret: CharArray = requireNotNull(passphrase),
         saveRollback: suspend (ByteArray) -> ByteArray,
     ): Unit = withContext(Dispatchers.IO) {
         val input = checkedCopy(file)
         require(digest(input).contentEquals(preview.fileDigest)) { "The file changed. Preview it again." }
         checkCurrent(preview.expected)
         val incoming = verify(input, passphrase)
-        val rollback = exportChecked(passphrase, preview.expected)
+        val rollback = exportChecked(rollbackSecret, preview.expected)
         val rollbackDigest = digest(rollback)
         check(digest(saveRollback(rollback)).contentEquals(rollbackDigest)) {
             "Could not verify the rollback copy. Your ledger is unchanged."
@@ -104,8 +109,8 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         }
     }
 
-    private suspend fun exportChecked(passphrase: CharArray, expected: Cursor?): ByteArray {
-        PortableBackup.validatePassphrase(passphrase)
+    private suspend fun exportChecked(passphrase: CharArray?, expected: Cursor?): ByteArray {
+        passphrase?.let(PortableBackup::validatePassphrase)
         val snapshot = db.withReadTransaction {
             val cursor = ledger.current()
             if (expected != null) checkCurrent(expected)
@@ -126,7 +131,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
             compressed
         }
         try {
-            val file = PortableBackup.seal(snapshot, passphrase)
+            val file = if (passphrase == null) PortableBackup.portable(snapshot) else PortableBackup.seal(snapshot, passphrase)
             val decrypted = PortableBackup.open(file, passphrase)
             try {
                 check(decrypted.contentEquals(snapshot)) { "The backup did not pass verification." }
@@ -162,7 +167,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         check(expected == ledger.current()) { "The ledger changed. Preview the backup again." }
     }
 
-    private suspend fun verify(input: ByteArray, passphrase: CharArray): StagedSnapshot {
+    private suspend fun verify(input: ByteArray, passphrase: CharArray?): StagedSnapshot {
         val compressed = PortableBackup.open(input, passphrase)
         return try {
             SnapshotCodec.stage(compressed, clock.instant())

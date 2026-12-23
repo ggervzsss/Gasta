@@ -19,6 +19,22 @@ class PortableBackupTest {
         "R0FTVEFCSwEAAAAUAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGyAbwC9IT+VpSpUxP8BvOA0Wy+JBauCVbmNcsSB5nMTjtP2KoA=="
     )
 
+    @Test fun portableNeedsNoSecretButRejectsCorruptionTruncationAndTrailingData() {
+        val file = PortableBackup.portable(samplePayload)
+        assertFalse(PortableBackup.encrypted(file))
+        assertTrue(PortableBackup.encrypted(sampleFile))
+        assertArrayEquals(samplePayload, PortableBackup.open(PortableBackup.read(file.inputStream())))
+        for (index in listOf(12, 43, 44, file.lastIndex)) {
+            val changed = file.copyOf()
+            changed[index] = (changed[index].toInt() xor 1).toByte()
+            assertThrows(IOException::class.java) { PortableBackup.open(changed) }
+        }
+        for (bad in listOf(file + 0, file.copyOf(file.lastIndex))) {
+            assertThrows(IOException::class.java) { PortableBackup.read(bad.inputStream()) }
+        }
+        assertThrows(IOException::class.java) { PortableBackup.open(sampleFile) }
+    }
+
     @Test fun v1RemainsReadableAcrossImplementations() {
         assertArrayEquals(samplePayload, PortableBackup.open(sampleFile, sampleInput))
     }

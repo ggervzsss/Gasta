@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.security.SecureRandom
+import java.security.MessageDigest
 import java.util.Base64
 import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
@@ -15,8 +16,10 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Portable encrypted file for a separately versioned ledger snapshot.
+ * Portable file for a separately versioned ledger snapshot.
  *
+ * V2 contains the magic, version, length, SHA-256 checksum and compressed snapshot.
+ * The checksum detects accidental corruption only. Anyone with the file can read it.
  * V1 uses a fixed big-endian header, authenticated as GCM associated data:
  * GASTABK | version (1 byte) | payload length (4) | salt (16) | nonce (12).
  * The encrypted payload and 16-byte GCM tag follow immediately. There are no
@@ -30,7 +33,10 @@ object PortableBackup {
     const val MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024
 
     private val magic = "GASTABK".toByteArray(Charsets.US_ASCII)
-    private const val VERSION: Byte = 1
+    private const val ENCRYPTED: Byte = 1
+    private const val PORTABLE: Byte = 2
+    private const val PREFIX = 12
+    private const val PORTABLE_HEADER = PREFIX + 32
     private const val SALT_BYTES = 16
     private const val NONCE_BYTES = 12
     private const val TAG_BYTES = 16
@@ -40,6 +46,18 @@ object PortableBackup {
 
     private val random = SecureRandom()
 
+    fun encrypted(file: ByteArray): Boolean {
+        if (file.size != fileLength(file)) throw BackupFileException(BackupFileException.Reason.Damaged, "Incorrect file size.")
+        return file[magic.size] == ENCRYPTED
+    }
+
+    fun portable(snapshot: ByteArray): ByteArray {
+        require(snapshot.size in 1..MAX_SNAPSHOT_BYTES)
+        return ByteBuffer.allocate(PORTABLE_HEADER + snapshot.size)
+            .put(magic).put(PORTABLE).putInt(snapshot.size)
+            .put(MessageDigest.getInstance("SHA-256").digest(snapshot)).put(snapshot).array()
+    }
+
     fun seal(snapshot: ByteArray, passphrase: CharArray): ByteArray {
         require(snapshot.size in 1..MAX_SNAPSHOT_BYTES) {
             "The backup must contain a snapshot of at most 16 MiB."
@@ -47,7 +65,7 @@ object PortableBackup {
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
         val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
         val file = ByteArray(HEADER_BYTES + snapshot.size + TAG_BYTES)
-        ByteBuffer.wrap(file).put(magic).put(VERSION).putInt(snapshot.size).put(salt).put(nonce)
+        ByteBuffer.wrap(file).put(magic).put(ENCRYPTED).putInt(snapshot.size).put(salt).put(nonce)
         val cipher = initCipher(Cipher.ENCRYPT_MODE, passphrase, salt, nonce, file)
         val written = cipher.doFinal(snapshot, 0, snapshot.size, file, HEADER_BYTES)
         check(written == snapshot.size + TAG_BYTES) { "Could not finish encrypting the backup." }
@@ -58,10 +76,10 @@ object PortableBackup {
     fun read(input: InputStream): ByteArray {
         val stream = DataInputStream(input)
         try {
-            val header = ByteArray(HEADER_BYTES)
+            val header = ByteArray(PREFIX)
             stream.readFully(header)
             val file = header.copyOf(fileLength(header))
-            stream.readFully(file, HEADER_BYTES, file.size - HEADER_BYTES)
+            stream.readFully(file, PREFIX, file.size - PREFIX)
             if (stream.read() != -1) throw BackupFileException(BackupFileException.Reason.Damaged, "The backup has unexpected trailing data.")
             return file
         } catch (_: EOFException) {
@@ -69,9 +87,18 @@ object PortableBackup {
         }
     }
 
-    /** Authenticate before releasing any bytes for decoding and financial validation. */
-    fun open(file: ByteArray, passphrase: CharArray): ByteArray {
-        if (file.size != fileLength(file)) throw BackupFileException(BackupFileException.Reason.Damaged, "The backup size is incorrect.")
+    fun open(file: ByteArray, passphrase: CharArray? = null): ByteArray {
+        if (!encrypted(file)) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            digest.update(file, PORTABLE_HEADER, file.size - PORTABLE_HEADER)
+            if (!digest.digest().contentEquals(file.copyOfRange(PREFIX, PORTABLE_HEADER))) {
+                throw BackupFileException(BackupFileException.Reason.Damaged, "Backup checksum mismatch.")
+            }
+            return file.copyOfRange(PORTABLE_HEADER, file.size)
+        }
+        if (passphrase == null || runCatching { validatePassphrase(passphrase) }.isFailure) {
+            throw BackupFileException(BackupFileException.Reason.Unlock, "This copy needs its original password.")
+        }
         val salt = ByteArray(SALT_BYTES)
         val nonce = ByteArray(NONCE_BYTES)
         ByteBuffer.wrap(file, HEADER_BYTES - SALT_BYTES - NONCE_BYTES, SALT_BYTES + NONCE_BYTES)
@@ -86,13 +113,17 @@ object PortableBackup {
     }
 
     private fun fileLength(header: ByteArray): Int {
-        if (header.size < HEADER_BYTES || magic.indices.any { header[it] != magic[it] }) {
+        if (header.size < PREFIX || magic.indices.any { header[it] != magic[it] }) {
             throw BackupFileException(BackupFileException.Reason.WrongFile, "Choose a Gasta backup file.")
         }
-        if (header[magic.size] != VERSION) throw BackupFileException(BackupFileException.Reason.Incompatible, "Unsupported Gasta backup version.")
+        val overhead = when (header[magic.size]) {
+            ENCRYPTED -> HEADER_BYTES + TAG_BYTES
+            PORTABLE -> PORTABLE_HEADER
+            else -> throw BackupFileException(BackupFileException.Reason.Incompatible, "Unsupported Gasta backup version.")
+        }
         val length = ByteBuffer.wrap(header).getInt(magic.size + 1)
         if (length !in 1..MAX_SNAPSHOT_BYTES) throw BackupFileException(BackupFileException.Reason.Damaged, "Invalid backup payload size.")
-        return HEADER_BYTES + length + TAG_BYTES
+        return overhead + length
     }
 
     private fun initCipher(

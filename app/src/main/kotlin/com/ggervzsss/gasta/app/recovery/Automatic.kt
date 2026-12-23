@@ -10,8 +10,6 @@ import androidx.datastore.preferences.core.*
 import androidx.work.*
 import com.ggervzsss.gasta.app.GastaApplication
 import com.ggervzsss.gasta.app.preferences
-import com.ggervzsss.gasta.ledger.newId
-import java.nio.CharBuffer
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
@@ -24,6 +22,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+internal fun deviceKey(alias: String, create: Boolean): SecretKey {
+    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    val key = ks.getKey(alias, null)
+    if (key is SecretKey) return key
+    check(create)
+    val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
+    return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        .apply { init(spec) }.generateKey()
+}
 
 internal object Automatic {
     val folder = stringPreferencesKey("backup-folder")
@@ -38,31 +48,11 @@ internal object Automatic {
     private val lock = Mutex()
     private const val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
-    private fun key(create: Boolean): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val key = ks.getKey(alias, null)
-        if (key is SecretKey) return key
-        check(create)
-        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-            .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-            .apply { init(spec) }.generateKey()
-    }
+    // Absence of this flag must never opt an existing encrypted schedule into public files.
+    val portable = booleanPreferencesKey("daily-portable")
 
-    /** Only this optional convenience copy is device-bound. Exported files stay portable. */
-    suspend fun enable(context: Context, tree: Uri, password: CharArray) = withContext(Dispatchers.IO) {
+    suspend fun enable(context: Context, tree: Uri) = withContext(Dispatchers.IO) {
         lock.withLock {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, key(true))
-            val raw = Charsets.UTF_8.encode(CharBuffer.wrap(password))
-            val bytes = ByteArray(raw.remaining())
-            raw.get(bytes)
-            val encrypted = try { cipher.doFinal(bytes) } finally {
-                bytes.fill(0)
-                raw.clear()
-                while (raw.hasRemaining()) raw.put(0.toByte())
-            }
             val previous = context.preferences.data.first()[folder]
             context.contentResolver.takePersistableUriPermission(tree, flags)
             try {
@@ -73,8 +63,9 @@ internal object Automatic {
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.UPDATE, request).await()
                 context.preferences.edit {
                     it[folder] = tree.toString()
-                    it[wrapped] = encrypted
-                    it[iv] = cipher.iv
+                    it[portable] = true
+                    it.remove(wrapped)
+                    it.remove(iv)
                     it[lastVerified] = System.currentTimeMillis()
                     it[lastAttempt] = System.currentTimeMillis()
                     it.remove(failure)
@@ -102,7 +93,7 @@ internal object Automatic {
             WorkManager.getInstance(context).cancelUniqueWork(workName).await()
             val previous = context.preferences.data.first()[folder]
             context.preferences.edit {
-                it.remove(folder); it.remove(iv); it.remove(wrapped)
+                it.remove(portable); it.remove(folder); it.remove(iv); it.remove(wrapped)
                 it.remove(lastAttempt); it.remove(lastVerified); it.remove(failure)
             }
             KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) }
@@ -128,8 +119,13 @@ internal object Automatic {
     }
 
     private suspend fun export(app: GastaApplication, prefs: Preferences, folderUri: Uri) {
+        if (prefs[portable] == true) {
+            app.ledger.get().home()
+            app.writeBackup(folderUri, app.backups.get().exportPortable())
+            return
+        }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128, requireNotNull(prefs[iv])))
+        cipher.init(Cipher.DECRYPT_MODE, deviceKey(alias, false), GCMParameterSpec(128, requireNotNull(prefs[iv])))
         val bytes = cipher.doFinal(requireNotNull(prefs[wrapped]))
         val chars = try { Charsets.UTF_8.decode(java.nio.ByteBuffer.wrap(bytes)) } finally { bytes.fill(0) }
         val phrase = CharArray(chars.remaining())

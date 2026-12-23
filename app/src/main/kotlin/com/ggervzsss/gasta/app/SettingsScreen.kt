@@ -62,7 +62,7 @@ internal fun SettingsScreen(
                     }
                     DividerLine()
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
-                        ?: "Encrypted, portable copies", onClick = recovery)
+                        ?: "Portable backups and local recovery", onClick = recovery)
                     TextButton({ about = true }, Modifier.fillMaxWidth()) {
                         Mascot(size = 34.dp)
                         Text("About Gasta")
