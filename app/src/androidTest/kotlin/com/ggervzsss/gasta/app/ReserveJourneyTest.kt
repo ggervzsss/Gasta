@@ -89,7 +89,7 @@ class ReserveJourneyTest {
         tap("Mobile load")
         await(hasContentDescription("Amount this time"))
         await(hasSetTextAction()).performTextReplacement("20")
-        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+        awaitKeyboardResize()
         await(hasText("Record ₱20.00")).performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("custom-spend")
         tap("Record ₱20.00")

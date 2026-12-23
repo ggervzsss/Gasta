@@ -92,7 +92,7 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         tap("Record merchant refund")
         field("Refund amount (₱)", "30")
         // The keyboard and the new share rows can both move the review action.
-        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+        awaitKeyboardResize()
         node(hasText("Review refund")).performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("refund-amount")
         tap("Review refund")

@@ -7,7 +7,6 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.entry.Part
 import com.ggervzsss.gasta.app.entry.Plan
@@ -103,7 +102,7 @@ class EntryInteractionTest {
         if (typeFirst) {
             balance.performTextReplacement("70")
             // Wait for the physical keyboard resize before tapping below the amount field.
-            InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+            awaitKeyboardResize()
             ui.onNodeWithText("External").performScrollTo().assertIsDisplayed()
             ui.waitForIdle()
         }

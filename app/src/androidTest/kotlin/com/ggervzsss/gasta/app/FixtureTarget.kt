@@ -20,3 +20,8 @@ internal fun requireFixtureDevice() {
     val emulator = target == DEBUG && optIn == "Gasta" && Build.HARDWARE in listOf("ranchu", "goldfish")
     check(fixture || emulator) { "Run in an isolated Gasta test install with matching instrumentation arguments." }
 }
+
+/** Compose can be idle while Android is still moving the field and button above the IME. */
+internal fun awaitKeyboardResize() {
+    InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+}

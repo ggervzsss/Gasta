@@ -88,6 +88,8 @@ class AccountsJourneyTest : LedgerScreenFixture() {
             }
             tap(bank.title)
             field("Opening balance (₱)", "125")
+            awaitKeyboardResize()
+            node(hasText("Create account")).performScrollTo().assertIsDisplayed().assertIsEnabled()
             val position = save("Create account")
             val account = position.accounts.entries.single { it.value.institution == bank }
             assertEquals(bank.title, account.value.issuer)
