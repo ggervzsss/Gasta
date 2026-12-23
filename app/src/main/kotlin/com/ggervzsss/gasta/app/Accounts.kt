@@ -141,7 +141,9 @@ fun AccountsScreen(
     }
     if (arranging) Panel("Reorder accounts", { arranging = false }) {
         var ids by rememberSaveable(home.cursor.revision) { mutableStateOf<List<String>>(ordered) }
+        val feedback = interactionFeedback(Feedback.Reorder)
         fun move(index: Int, direction: Int) {
+            feedback()
             ids = ArrayList(ids).apply { add(index + direction, removeAt(index)) }
         }
         ids.forEachIndexed { index, id ->

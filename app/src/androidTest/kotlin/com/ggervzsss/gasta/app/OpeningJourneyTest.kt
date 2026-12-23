@@ -36,7 +36,9 @@ class OpeningJourneyTest {
         }
         await(hasText("Set budget"))
         await(hasContentDescription("Settings")).performClick()
+        tap("Appearance")
         tap(if (dark) "Dark" else "Light")
+        await(hasContentDescription("Back")).performClick()
         await(hasContentDescription("Back")).performClick()
         await(hasText("Set budget"))
         capture("first-launch", "Set budget")

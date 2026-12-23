@@ -176,8 +176,10 @@ private fun QuickRow(row: List<QuickItem>, buy: (QuickItem) -> Unit, inspect: (Q
     HorizontalDivider(color = LocalGastaColors.current.hairline)
 }
 
-private fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): Modifier =
-    onPreviewKeyEvent { event ->
+@Composable
+private fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): Modifier {
+    val pulse = com.ggervzsss.gasta.app.interactionFeedback(com.ggervzsss.gasta.app.Feedback.HoldMenu)
+    return onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (inspect != null && key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&
             (key.keyCode == KeyEvent.KEYCODE_MENU || (key.isShiftPressed && key.keyCode == KeyEvent.KEYCODE_F10))) {
@@ -188,9 +190,10 @@ private fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): 
         role = Role.Button,
         onClickLabel = if (inspect != null) "Record expense" else null,
         onLongClickLabel = if (inspect != null) "Inspect preset" else null,
-        onLongClick = inspect, onClick = onClick,
+        onLongClick = inspect?.let { { pulse(); it() } }, onClick = onClick,
         hapticFeedbackEnabled = false,
     )
+}
 
 @Composable
 internal fun PinGrid(

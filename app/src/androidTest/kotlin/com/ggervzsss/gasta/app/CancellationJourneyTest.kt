@@ -27,7 +27,9 @@ class CancellationJourneyTest {
         val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
         await(hasText("Set budget"))
         icon("Settings")
+        tap("Appearance")
         tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
         icon("Back")
         val before = runBlocking {
             val home = store.home()

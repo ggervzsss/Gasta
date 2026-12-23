@@ -31,7 +31,9 @@ class TransactionLogTest {
         val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
         await(hasText("Set budget"))
         await(hasContentDescription("Settings")).performClick()
+        tap("Appearance")
         tap(if (theme == "dark") "Dark" else "Light")
+        await(hasContentDescription("Back")).performClick()
         await(hasContentDescription("Back")).performClick()
         val before = runBlocking {
             val home = store.home()

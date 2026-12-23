@@ -1,0 +1,38 @@
+package com.ggervzsss.gasta.app
+
+import androidx.datastore.preferences.core.*
+import com.ggervzsss.gasta.ledger.*
+import java.time.LocalTime
+import org.junit.Assert.*
+import org.junit.Test
+
+class PreferenceTest {
+    @Test fun readOldKeysAndKeepNewHapticSettingsAcrossRestart() {
+        val saved = mutablePreferencesOf(booleanPreferencesKey("mask") to true, booleanPreferencesKey("haptic") to false)
+        val before = DisplayPreferences.read(saved)
+        assertTrue(before.masked)
+        assertFalse(before.allows(Feedback.Payment))
+        assertEquals(TextSize.Default, before.textSize)
+        val updated = before.copy(haptic = true, textSize = TextSize.Large, swipe = true,
+            feedback = setOf(Feedback.Payment, Feedback.HoldMenu))
+        DisplayPreferences.write(saved, updated)
+        assertEquals(updated, DisplayPreferences.read(saved))
+        assertFalse(updated.allows(Feedback.Keypad))
+        assertTrue(updated.allows(Feedback.Payment))
+        assertFalse(updated.darkAt(LocalTime.parse("06:00")))
+        assertTrue(updated.darkAt(LocalTime.parse("18:00")))
+        assertTrue(updated.darkAt(LocalTime.MIDNIGHT))
+    }
+
+    @Test fun distinguishSixSaveTypesAndIgnoreConfigurationEdits() {
+        fun kind(vararg actions: Action) =
+            Command("test", 0, "2027-01-01", add = actions.map { Entry(it, 123456, "Asia/Manila") }).feedback()
+        assertEquals(Feedback.Manual, kind(Purchase(1)))
+        assertEquals(Feedback.Quick, kind(Purchase(1, preset = "quick")))
+        assertEquals(Feedback.Payment, kind(Purchase(1, billCycle = "bill")))
+        assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "savings", 1), Start(100)))
+        assertEquals(Feedback.Transfer, kind(Move(mapOf(CASH to 5L), "bank")))
+        assertEquals(Feedback.Leftover, kind(Claim("2026-12-31", "bank", 10)))
+        assertNull(kind(ChangeCatalog(Catalog())))
+    }
+}

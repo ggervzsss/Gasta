@@ -166,17 +166,8 @@ internal fun CategoryEditor(
     val dirty = name != original?.name.orEmpty() || icon != (original?.icon ?: "category")
     val duplicate = catalog.categories.any { it.id != id && it.name.trim().equals(name.trim(), ignoreCase = true) }
     val leave = { if (dirty) confirmClose = true else onBack() }
-    BackHandler(onBack = leave)
-    Top(if (original == null) "New category" else "Edit category", leave)
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        OutlinedTextField(
-            value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Category name") }, singleLine = true,
-            isError = duplicate, shape = MaterialTheme.shapes.medium,
-        )
+    com.ggervzsss.gasta.app.Panel(if (original == null) "New category" else "Edit category", leave) {
+        com.ggervzsss.gasta.app.Input("Category name", name, { name = it })
         if (duplicate) Text("Category already exists.", color = MaterialTheme.colorScheme.error)
         SymbolPicker(icon) { icon = it }
         if (original != null) Hint("Changes apply to future entries. Previous receipts keep their saved details.")

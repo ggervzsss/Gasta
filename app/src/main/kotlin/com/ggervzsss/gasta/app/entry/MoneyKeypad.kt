@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app.entry
 
 import android.view.KeyEvent
+import com.ggervzsss.gasta.app.Feedback
+import com.ggervzsss.gasta.app.interactionFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -100,6 +102,7 @@ internal fun MoneyKeypad(
 
 @Composable
 private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit) {
+    val pulse = interactionFeedback(Feedback.Keypad)
     val label = spokenLabel(key)
     val clear: (() -> Unit)? = if (key == ERASE) ({ press('C') }) else null
     val scheme = MaterialTheme.colorScheme
@@ -109,6 +112,7 @@ private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit) {
             .semantics { if (label != null) contentDescription = label }
             .combinedClickable(role = Role.Button, onLongClick = clear,
                 onLongClickLabel = if (clear == null) null else "Clear amount", hapticFeedbackEnabled = false) {
+                pulse()
                 press(key)
             }.padding(vertical = 3.dp),
     ) {

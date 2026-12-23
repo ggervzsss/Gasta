@@ -47,7 +47,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class Statement(val id: String) : NavKey
 @Serializable data object Settings : NavKey
 @Serializable data object History : NavKey
-@Serializable data class Presets(val slot: Int? = null, val edit: String? = null) : NavKey
+@Serializable data class Presets(val slot: Int? = null, val edit: String? = null, val categories: Boolean = false) : NavKey
 @Serializable data object Reports : NavKey
 @Serializable data object Reminders : NavKey
 @Serializable data object Recovery : NavKey
@@ -135,6 +135,8 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         }
     }
 
+    val entryFeedback = interactionFeedback(Feedback.Entry)
+    val closeEntry = { entryFeedback(); drafts.close() }
     val needsAmount = when (sheet) {
         null, Sheet.Menu, Sheet.Log -> false
         Sheet.Receipt -> showReceiptAmounts
@@ -166,6 +168,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
                         onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
                         onEntry = {
+                            entryFeedback()
                             dismiss()
                             if (draftState?.generation == home.cursor.generation) drafts.open(home, model.clock.millis())
                             else model.launchChecked {
@@ -183,7 +186,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     }
                     EntryLayer(editor, origin) {
                         EntryOverlay(model, drafts, home, busy,
-                            onClose = { drafts.close() }, onManage = { slot, id -> open(Presets(slot, id)) },
+                            onClose = closeEntry, onManage = { slot, id -> open(Presets(slot, id)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = { page -> drafts.close(); open(page) })
                     }
@@ -216,12 +219,16 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Bills> { BillsScreen(home, model, busy, back, ::details) }
                 entry<Groups> { GroupsScreen(home, model, busy, back) }
                 entry<Sheets> { SheetsScreen(home, model, busy, back) }
-                entry<Settings> { SettingsScreen(style, model, back, { open(Presets()) }, { open(Recovery) }, { open(Reminders) }) }
+                entry<Settings> {
+                    SettingsScreen(style, model, home.position.catalog, back,
+                        categories = { open(Presets(categories = true)) }, presets = { open(Presets()) },
+                        recovery = { open(Recovery) }, reminders = { open(Reminders) })
+                }
                 entry<Reminders> { com.ggervzsss.gasta.app.reminders.ReminderScreen(model, back) }
                 entry<Presets> { route ->
                     PresetsScreen(home.position, { catalog, done ->
                         model.submit(home.command(add = listOf(model.entry(ChangeCatalog(catalog)))),done)
-                    }, ::buy, back, busy, model, home, route.slot, route.edit, { show(Sheet.Setup) })
+                    }, ::buy, back, busy, model, home, route.slot, route.edit, route.categories, { show(Sheet.Setup) })
                 }
             })
             SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))

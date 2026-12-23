@@ -17,17 +17,6 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class Appearance(
-    val mode: String = "System", val systemFont: Boolean = false, val masked: Boolean = false,
-    val haptic: Boolean = true, val darkStart: String = "18:00", val darkEnd: String = "06:00",
-) {
-    fun darkAt(now: java.time.LocalTime): Boolean {
-        val from = java.time.LocalTime.parse(darkStart)
-        val until = java.time.LocalTime.parse(darkEnd)
-        return if (from > until) now >= from || now < until else now >= from && now < until
-    }
-}
-
 @HiltViewModel
 class GastaModel @Inject constructor(
     val store: LedgerStore,
@@ -45,16 +34,9 @@ class GastaModel @Inject constructor(
         prefs.edit { it[orderKey] = kotlinx.serialization.json.Json.encodeToString(ids) }
     }
 
-    private val mask = booleanPreferencesKey("mask")
-    private val haptic = booleanPreferencesKey("haptic")
-    private val darkStart = stringPreferencesKey("darkStart")
-    private val darkEnd = stringPreferencesKey("darkEnd")
     private val feedback = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val confirmed = feedback.asSharedFlow()
-    private val font = booleanPreferencesKey("systemFont")
-    private val mode = stringPreferencesKey("appearance")
-    val appearance = prefs.data.map { Appearance(it[mode] ?: "System", it[font] ?: false, it[mask] ?: false,
-        it[haptic] ?: true, it[darkStart] ?: "18:00", it[darkEnd] ?: "06:00") }
+    val appearance = prefs.data.map { DisplayPreferences.read(it) }
         .catch { errorMessage.value = "Could not read display preferences. Amounts are hidden."
             emit(Appearance(masked = true)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -78,14 +60,7 @@ class GastaModel @Inject constructor(
 
     fun preferences(value: Appearance) = launchChecked {
         if (value.masked) context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
-        prefs.edit {
-            it[mask] = value.masked
-            it[font] = value.systemFont
-            it[mode] = value.mode
-            it[haptic] = value.haptic
-            it[darkStart] = value.darkStart
-            it[darkEnd] = value.darkEnd
-        }
+        prefs.edit { DisplayPreferences.write(it, value) }
     }
 
     fun entry(action: Action, note: String = "", at: Long = clock.millis()): Entry {
@@ -126,7 +101,7 @@ class GastaModel @Inject constructor(
             try {
                 store.save(command)
                 // Once Room commits, neither a UI callback nor a failed refresh makes this a failed save.
-                if (appearance.value?.haptic == true) feedback.tryEmit(Unit)
+                command.feedback()?.let { if (appearance.value?.allows(it) == true) feedback.tryEmit(Unit) }
                 val notified = runCatching { onSaved() }.isSuccess
                 val cleared = runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancelAll() }.isSuccess
                 try {

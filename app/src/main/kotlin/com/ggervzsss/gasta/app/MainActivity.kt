@@ -71,44 +71,48 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            GastaTheme(dark, prefs?.systemFont == true) {
-                Surface(Modifier.fillMaxSize()) {
-                    val snapshot = home
-                    val style = prefs
-                    // A replacement invalidates the entire navigation stack. Confirm it outside that stack.
-                    var shownGeneration by remember { mutableStateOf<String?>(null) }
-                    var replacement by remember { mutableStateOf(false) }
-                    LaunchedEffect(snapshot?.cursor?.generation) {
-                        val active = snapshot?.cursor?.generation ?: return@LaunchedEffect
-                        if (shownGeneration != null && shownGeneration != active) replacement = true
-                        shownGeneration = active
-                    }
-                    val notification by model.notificationTarget.collectAsStateWithLifecycle()
-                    FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
-                        if (snapshot == null || style == null) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                if (message == null) LoadingStatus("Opening Gasta")
-                                else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
-                                    Primary("Try again") { model.errorMessage.value = null; model.resume() }
-                                }
-                            }
-                        } else key(snapshot.cursor.generation) {
-                            GastaNavigation(model, snapshot, style, busy, flying)
+            ApplyPreferences(prefs ?: Appearance()) {
+                GastaTheme(dark, prefs?.systemFont == true) {
+                    Surface(Modifier.fillMaxSize().themeSwipe(prefs?.swipe == true) {
+                        prefs?.let { model.preferences(it.copy(mode = if (dark) "Light" else "Dark")) }
+                    }) {
+                        val snapshot = home
+                        val style = prefs
+                        // A replacement invalidates the entire navigation stack. Confirm it outside that stack.
+                        var shownGeneration by remember { mutableStateOf<String?>(null) }
+                        var replacement by remember { mutableStateOf(false) }
+                        LaunchedEffect(snapshot?.cursor?.generation) {
+                            val active = snapshot?.cursor?.generation ?: return@LaunchedEffect
+                            if (shownGeneration != null && shownGeneration != active) replacement = true
+                            shownGeneration = active
                         }
-                    }
-                    if (replacement && message == null) {
-                        AlertDialog(
-                            onDismissRequest = { replacement = false },
-                            title = { Text("Ledger replaced") },
-                            text = { Text("The previous ledger is saved on this device. Find its encrypted rollback copy under Settings → Backup & recovery → Restore.") },
-                            confirmButton = { TextButton({ replacement = false }) { Text("Done") } },
-                        )
-                    }
-                    if (snapshot != null && style != null) message?.let { text ->
-                        val dismiss = { model.errorMessage.value = null }
-                        AlertDialog(onDismissRequest = dismiss, text = { Text(text) }, confirmButton = {
-                            TextButton(onClick = dismiss) { Text("Close") }
-                        })
+                        val notification by model.notificationTarget.collectAsStateWithLifecycle()
+                        FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
+                            if (snapshot == null || style == null) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    if (message == null) LoadingStatus("Opening Gasta")
+                                    else StatusMessage(R.drawable.art_wallet, "Couldn’t open Gasta", message.orEmpty()) {
+                                        Primary("Try again") { model.errorMessage.value = null; model.resume() }
+                                    }
+                                }
+                            } else key(snapshot.cursor.generation) {
+                                GastaNavigation(model, snapshot, style, busy, flying)
+                            }
+                        }
+                        if (replacement && message == null) {
+                            AlertDialog(
+                                onDismissRequest = { replacement = false },
+                                title = { Text("Ledger replaced") },
+                                text = { Text("The previous ledger is saved on this device. Find its encrypted rollback copy under Settings → Backup & recovery → Restore.") },
+                                confirmButton = { TextButton({ replacement = false }) { Text("Done") } },
+                            )
+                        }
+                        if (snapshot != null && style != null) message?.let { text ->
+                            val dismiss = { model.errorMessage.value = null }
+                            AlertDialog(onDismissRequest = dismiss, text = { Text(text) }, confirmButton = {
+                                TextButton(onClick = dismiss) { Text("Close") }
+                            })
+                        }
                     }
                 }
             }

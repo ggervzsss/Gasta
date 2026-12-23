@@ -35,7 +35,9 @@ class MovementJourneyTest {
         }
         await(hasText("Set budget"))
         icon("Settings")
+        tap("Appearance")
         tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
         icon("Back")
         val at = System.currentTimeMillis()
         fun entry(action: Action) = Entry(action, at, "Asia/Manila")
