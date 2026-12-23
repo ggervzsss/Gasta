@@ -16,6 +16,11 @@ data class Cursor(
 
 data class Commit(val cursor: Cursor, val changed: List<Posted>, val removed: List<String>)
 
+fun Command.affectedIds() = add.map { it.id } + replace.map { it.id } + remove
+
+fun Command.requiresReplay(cursor: Cursor) =
+    replace.isNotEmpty() || remove.isNotEmpty() || add.any { it.at < cursor.latestAt }
+
 interface JournalView : Links {
     fun used(id: String): Boolean
     fun active(): List<Posted>
@@ -57,7 +62,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     val additions = command.add
     val edits = command.replace.associateBy { it.id }
     val removed = command.remove.toSet()
-    val targets = (additions + command.replace).map { it.id } + command.remove
+    val targets = command.affectedIds()
     require(command.id.isNotBlank() && targets.isNotEmpty() && targets.distinct().size == targets.size)
     if (edits.isNotEmpty() || removed.isNotEmpty()) require(command.reason.isNotBlank()) { "Explain this correction." }
     for (entry in additions + command.replace) {
@@ -75,7 +80,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     }
     removed.forEach { require(view.find(it) != null) { "This entry was already removed." } }
 
-    val rebuild = edits.isNotEmpty() || removed.isNotEmpty() || additions.any { it.at < cursor.latestAt }
+    val rebuild = command.requiresReplay(cursor)
     val before = if (rebuild) view.active().associateBy { it.entry.id } else emptyMap()
     val ordered = mutableListOf<Pair<Long, Entry>>()
     var sequence = cursor.sequence
@@ -113,45 +118,6 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     if (rebuild) protectLinkedHistory(cursor.position, position, before, timeline.entries)
     val next = Cursor(cursor.generation, Math.incrementExact(cursor.revision), sequence, latestAt, lastStart, position)
     return Commit(next, timeline.entries.values.filter { it != before[it.entry.id] }, command.remove)
-}
-
-@Serializable
-data class Record(val command: Command, val committedAt: Long)
-
-/** The staging validator is also a deterministic reference implementation for repository tests. */
-class Journal(generation: String) : JournalView {
-    var cursor = Cursor(generation)
-        private set
-    private val records = linkedMapOf<String, Record>()
-    private val rows = linkedMapOf<String, Posted>()
-    private val seen = mutableSetOf<String>()
-    private val edges = mutableMapOf<String, MutableSet<String>>()
-    override fun used(id: String) = id in seen
-    override fun find(id: String) = rows[id]
-    override fun active() = rows.values.sortedWith(compareBy({ it.entry.at }, { it.sequence }))
-    override fun dependents(id: String) = edges[id].orEmpty().mapNotNull { rows[it] }
-    fun history() = records.values.toList()
-
-    fun post(command: Command, now: Instant): Boolean {
-        require(command.generation == cursor.generation) { "Ledger replaced." }
-        records[command.id]?.let {
-            require(it.command == command) { "This retry has different details." }
-            return false
-        }
-        val commit = evaluate(cursor, command, now, this)
-        for (id in commit.removed + commit.changed.map { it.entry.id }) {
-            rows.remove(id)?.entry?.action?.references()?.forEach { edges[it]?.remove(id) }
-        }
-        for (row in commit.changed) {
-            val id = row.entry.id
-            rows[id] = row
-            seen.add(id)
-            row.entry.action.references().forEach { edges.getOrPut(it) { mutableSetOf() }.add(id) }
-        }
-        cursor = commit.cursor
-        records[command.id] = Record(command, now.toEpochMilli())
-        return true
-    }
 }
 
 /** A valid total cannot authorize attaching someone else's payment to a different debt. */

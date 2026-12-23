@@ -4,7 +4,6 @@ import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -130,7 +129,7 @@ internal fun Posting.payBill(a: Purchase) {
         val next = month.plusMonths(1)
         next.atDay(minOf(bill.preferredDay, next.lengthOfMonth())).toString()
     } else bill.due
-    val paidOn = Instant.ofEpochMilli(entry.at).atZone(ZoneId.of("Asia/Manila")).toLocalDate()
+    val paidOn = Instant.ofEpochMilli(entry.at).atZone(MANILA).toLocalDate()
     val paid = PaidCycle(cycle, bill.due, paidOn.toString(), entry.id, bill.name, a.cents)
     putBill(bill.copy(due = nextDue, paid = bill.paid + paid, cycleAmount = null))
 }

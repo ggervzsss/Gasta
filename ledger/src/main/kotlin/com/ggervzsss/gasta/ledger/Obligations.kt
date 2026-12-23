@@ -34,11 +34,7 @@ internal fun Posting.repay(a: Repay): Effect {
     val amount = if (incoming) full else -full
     if (a.link != null) {
         require(a.account == null)
-        val original = links.find(a.link)
-        require((original?.entry?.action as? External)?.kind in setOf(FlowKind.Deposit, FlowKind.Withdrawal, FlowKind.OutsideTransfer, FlowKind.Decrease) && original?.effect?.changes?.values?.singleOrNull() == amount) {
-            "Choose an earlier matching payment in the correct direction."
-        }
-        require(links.dependents(a.link).isEmpty()) { "This movement is already linked." }
+        links.requirePayment(a.link, amount)
     } else a.account?.let { change(it, amount) }
     return if (incoming) Effect(principalReceived = a.principal, income = a.interest)
            else Effect(principalPaid = a.principal, spending = a.interest)

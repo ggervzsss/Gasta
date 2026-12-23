@@ -247,7 +247,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
                             HistoryScreen(home, model, style.masked, back, ::details, historyDay, { day ->
                                 val at = if (day == home.today) null else java.time.LocalDate.parse(day)
-                                    .atTime(12,0).atZone(java.time.ZoneId.of("Asia/Manila")).toInstant().toEpochMilli()
+                                    .atTime(12,0).atZone(MANILA).toInstant().toEpochMilli()
                                 drafts.open(home, model.clock.millis(), at)
                             }, review = reviewed.takeIf { it.receiptIds.isNotEmpty() })
                         }

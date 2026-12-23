@@ -119,11 +119,7 @@ internal fun Posting.shared(action: Action): Effect {
                 val signed = if (owner == action.to) amount else -amount
                 if (action.link != null) {
                     require(action.account == null)
-                    val original = links.find(action.link)
-                    require((original?.entry?.action as? External)?.kind in listOf(FlowKind.Deposit, FlowKind.Withdrawal, FlowKind.OutsideTransfer, FlowKind.Decrease)
-                        && original?.effect?.changes?.values?.singleOrNull() == signed && links.dependents(action.link).isEmpty()) {
-                        "Choose an unlinked movement of the same amount and direction."
-                    }
+                    links.requirePayment(action.link, signed)
                 } else change(requireNotNull(action.account), signed)
             }
             put(action.group, group.copy(settlements = group.settlements + (entry.id to action)))

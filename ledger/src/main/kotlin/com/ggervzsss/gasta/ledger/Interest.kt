@@ -3,7 +3,6 @@ package com.ggervzsss.gasta.ledger
 import java.math.BigInteger
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,8 +23,7 @@ data class SetInterest(val account: String, val rates: RateTiers, val enabled: B
 @Serializable @SerialName("interestCredit")
 data class InterestCredit(val account: String, val through: String, val actual: Long) : Action
 
-private val manila = ZoneId.of("Asia/Manila")
-fun bankDate(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(manila).toLocalDate()
+fun bankDate(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(MANILA).toLocalDate()
 
 // Exact common denominator for 365 and 366, including two basis-point factors.
 private const val yearFactor = 365L * 366L

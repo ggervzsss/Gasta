@@ -9,7 +9,6 @@ import com.ggervzsss.gasta.app.design.BalanceField
 import com.ggervzsss.gasta.app.design.MoneyHero
 import com.ggervzsss.gasta.app.budget.displayDay
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** Deliberately separate a missed cash opening from a payment made from an account. */
 @Composable
@@ -22,7 +21,7 @@ fun PastBudgetPanel(
     var hour by rememberSaveable { mutableStateOf("04:00") }
     val later = home.cursor.lastStart?.let { it > day } == true
     val pos = home.position
-    val zone = ZoneId.of("Asia/Manila")
+    val zone = MANILA
     val start = runCatching {
         val date = LocalDate.parse(day)
         val time = java.time.LocalTime.parse(hour)

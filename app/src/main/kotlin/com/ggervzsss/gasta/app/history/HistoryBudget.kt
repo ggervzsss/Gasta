@@ -17,7 +17,6 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.home.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
-import java.time.ZoneId
 
 @Composable
 internal fun DayTotals(summary: HistoryMoney, masked: Boolean, open: () -> Unit) {
@@ -70,7 +69,7 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
     var note by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable {
         mutableLongStateOf(if (day == home.today) model.clock.millis() else LocalDate.parse(day)
-            .atTime(18, 0).atZone(ZoneId.of("Asia/Manila")).toInstant().toEpochMilli())
+            .atTime(18, 0).atZone(MANILA).toInstant().toEpochMilli())
     }
     var allocation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command, Commit>?>(null) }

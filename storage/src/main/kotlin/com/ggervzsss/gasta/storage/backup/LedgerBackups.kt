@@ -57,7 +57,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         RestorePreview(
             staged.exportedAt,
             cursor.revision.toInt(),
-            staged.journal.active().size,
+            staged.journal.activeCount,
             cursor.position.on(budgetDay(clock.instant()).toString()),
             expected,
             digest(input),
@@ -146,7 +146,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
 
     private suspend fun checkActivity(journal: Journal) {
         val count = dao.activityCount()
-        check(count == journal.active().size) { "The activity count does not match the journal." }
+        check(count == journal.activeCount) { "The activity count does not match the journal." }
         var last = 0L
         var seen = 0
         while (seen < count) {

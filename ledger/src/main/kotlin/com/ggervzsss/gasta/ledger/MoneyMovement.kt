@@ -49,3 +49,14 @@ fun Dashboard.adjustedAvailable(amount: Long, increase: Boolean): Long {
     if (increase) Math.addExact(position.holdings, amount)
     return if (increase) Math.addExact(available, amount) else available - amount
 }
+
+val paymentKinds = setOf(FlowKind.Deposit, FlowKind.Withdrawal, FlowKind.OutsideTransfer, FlowKind.Decrease)
+
+internal fun Links.requirePayment(id: String, amount: Long) {
+    val original = find(id)
+    require((original?.entry?.action as? External)?.kind in paymentKinds &&
+        original?.effect?.changes?.values?.singleOrNull() == amount) {
+        "Choose an earlier matching payment in the correct direction."
+    }
+    require(dependents(id).isEmpty()) { "This movement is already linked." }
+}

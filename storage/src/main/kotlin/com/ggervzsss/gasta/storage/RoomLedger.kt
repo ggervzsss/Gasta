@@ -9,7 +9,6 @@ import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.ledger.Period
 import com.ggervzsss.gasta.ledger.Record
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -81,7 +80,7 @@ class RoomLedger internal constructor(
     }
     override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, refunds: Boolean) =
         withContext(Dispatchers.Default) {
-            dao.movementChoices(amount, offset, includeLinked, refunds).map { row ->
+            dao.movementChoices(amount, offset, includeLinked, refunds, paymentKinds.map { it.name }).map { row ->
                 MovementCandidate(codec.decodeFromString(row.payload), row.attached?.let { codec.decodeFromString<Posted>(it) })
             }
         }
@@ -131,7 +130,7 @@ class RoomLedger internal constructor(
         val command = record.command
         val head = commit.cursor
         dao.remember(IntentRow(command.id, head.revision, codec.encodeToString(record)))
-        val affected = (command.add + command.replace).map { it.id } + command.remove
+        val affected = command.affectedIds()
         dao.index(affected.map { AuditRow(command.id, it) })
         for (id in commit.removed) {
             dao.unlink(id)
@@ -152,8 +151,7 @@ class RoomLedger internal constructor(
     }
 
     private suspend fun facts(command: Command, cursor: Cursor): JournalView {
-        val rebuild = command.remove.isNotEmpty() || command.replace.isNotEmpty() ||
-            command.add.any { it.at < cursor.latestAt }
+        val rebuild = command.requiresReplay(cursor)
         val all = if (rebuild) dao.timeline().map { it.decode() } else emptyList()
         val existing = command.add.filter { dao.used(it.id) }.map { it.id }.toSet()
         val references = command.add.flatMap { it.action.references() }.distinct()
