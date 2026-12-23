@@ -17,8 +17,8 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | 3 · daily money checkpoint | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
 | 4 · accounts and history checkpoint | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
 | 5 · device retest pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
-| 6 · pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
-| 7 · pending | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
+| 6 · implementation checkpoint, device review pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
+| 7 · in progress | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
 ## Implementation checks
 
@@ -108,3 +108,10 @@ Phase 0 reference fingerprints (SHA-256)
 
 - Group workflow `a42a12a`. All three GroupsJourneyTest cases passed in both Note 12 themes, including a rejected ₱440 split of ₱450, accepting ₱200 + ₱150 + ₱100 and a ₱30 return after settlement creating a ₱15 payable. Linking a ₱15 personal refund did not duplicate the credit. See the 16 Groups images against pages 87–94.
 - Money Notes `8b26291` covers finding 13. Both MoneyNotesTest cases passed, including the old sheet format and zero spending. The first NoteJourneyTest received unexpected keyboard input while saving the amount. Removed both temporary packages and verified the original package list. Recheck NoteJourneyTest, SecondaryFlowTest and PaymentJourneyTest on a quiet Note 12 before closing this checkpoint.
+
+## Analytics, preferences and recovery
+
+- Shared money evidence `2562b4c`. Report accounting `ecfa66a`, shared controls `85afee4`, Settings `ea3e38f` and Analytics `3d4bc36`. ReportDetails tests distinguish net refunds, principal, interest, gifts, losses and budget movements. The first budget test incorrectly separated the opening from its funding claim. It now posts one valid operation.
+- Category changes `cb9abf4` retain the affected receipt IDs for History. Recovery `f336cb3` checks the saved backup before reporting success. Reminders `4863141` handle access, already-paid items and open drafts. The isolated build and 130 unit cases passed across ledger (97), storage (10) and app (23).
+- On the Note 12 the earlier Settings build passed DeviceJournalTest, DeviceRecoveryTest, FinancialRecoveryTest and LongHistoryTest (six cases, 132.352 s). For 4,384 synthetic purchases, writing took 27,924 ms, reopening and reading Home 7 ms, aggregating 36 months 934 ms and correcting the earliest purchase 819 ms. These single-run timings include an active device. Both isolated packages were removed.
+- Recheck AnalyticsJourneyTest, SettingsJourneyTest, ReclassifyTest, RecoveryJourneyTest and ReminderJourneyTest in both themes. The automated data checks do not exercise the Android file picker or permission dialogs.
