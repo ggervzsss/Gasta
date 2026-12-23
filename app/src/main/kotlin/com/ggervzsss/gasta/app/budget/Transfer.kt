@@ -17,7 +17,7 @@ import java.time.ZoneId
 @Composable
 internal fun TransferPanel(
     home: Dashboard, model: GastaModel, page: Funds, busy: Boolean,
-    dismiss: () -> Unit, receipt: (String) -> Unit,
+    dismiss: () -> Unit,
 ) {
     val pos = home.position
     val accounts = remember(pos.accounts) { pos.accounts.filterValues { !it.archived } }
@@ -44,7 +44,7 @@ internal fun TransferPanel(
         return
     }
     review?.let {
-        ReviewMovement(it, home, model, busy, { review = null }, dismiss, receipt)
+        ReviewMovement(it, home, model, busy, { review = null }, dismiss)
         return
     }
     val dest = to.takeUnless { outside }

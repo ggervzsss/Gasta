@@ -86,6 +86,7 @@ internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable
                     Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
                 }
             }
+            FeedbackWindow(sheet = true)
             content()
         }
     }

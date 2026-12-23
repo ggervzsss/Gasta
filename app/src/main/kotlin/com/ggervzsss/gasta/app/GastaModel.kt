@@ -35,6 +35,8 @@ class GastaModel @Inject constructor(
     }
 
     private val feedback = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val saved = MutableSharedFlow<SaveNotice>(extraBufferCapacity = 4)
+    internal val notices = saved.asSharedFlow()
     val confirmed = feedback.asSharedFlow()
     val errorMessage = MutableStateFlow<String?>(null)
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
@@ -105,7 +107,10 @@ class GastaModel @Inject constructor(
         }
     }
 
-    fun submit(command: Command, onSaved: () -> Unit) {
+    fun submit(command: Command, onSaved: () -> Unit) =
+        submitWithNotice(command, SaveNotice(command.savedMessage()), onSaved)
+
+    internal fun submitWithNotice(command: Command, notice: SaveNotice, onSaved: () -> Unit) {
         if (!saving.compareAndSet(false, true)) return
         launchChecked {
             try {
@@ -132,6 +137,7 @@ class GastaModel @Inject constructor(
                     refresh()
                     if (!notified || !cleared) errorMessage.value =
                         "Saved. Reopen Gasta to review the updated activity. Do not enter it again."
+                    else saved.emit(notice)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

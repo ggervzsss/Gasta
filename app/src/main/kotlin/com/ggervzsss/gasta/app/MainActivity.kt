@@ -67,9 +67,10 @@ class MainActivity : ComponentActivity() {
                 }
                 else -> isSystemInDarkTheme()
             }
-            LaunchedEffect(dark) {
+            var statementVisible by remember { mutableStateOf(false) }
+            LaunchedEffect(dark, statementVisible) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightStatusBars = !dark && !statementVisible
                     isAppearanceLightNavigationBars = !dark
                 }
             }
@@ -96,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                     model.resume()
                                 }
                             } else key(snapshot.cursor.generation) {
-                                GastaNavigation(model, snapshot, style, busy, flying)
+                                GastaNavigation(model, snapshot, style, busy, flying) { statementVisible = it }
                             }
                         }
                         if (busy && message == null) SavingProgress()

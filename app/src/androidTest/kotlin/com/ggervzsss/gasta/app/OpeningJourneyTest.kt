@@ -24,7 +24,7 @@ class OpeningJourneyTest {
     }
     private fun tap(label: String) = await(hasText(label) and hasClickAction()).performClick()
 
-    @Test fun fundFromNewAccountReviewWithoutPostingAndSubmitOnce() {
+    @Test fun fundFromNewAccountAndSubmitOnce() {
         val store = (ui.activity.application as GastaApplication).ledger.get()
         assertEquals(0L, runBlocking { store.home().cursor.revision })
         val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
@@ -59,18 +59,13 @@ class OpeningJourneyTest {
         await(hasText("Wallet · ₱1,000.00"))
         await(hasSetTextAction()).performTextReplacement("500")
         capture("fund", "Start a budget")
-        tap("Review budget")
-        await(hasText("Start budget"))
-        capture("review", "Review budget")
+        await(hasText("Start budget") and hasClickAction()).performScrollTo().assertIsEnabled()
+        ui.onNodeWithText("Review budget").assertDoesNotExist()
         val before = runBlocking { store.home() }
         assertFalse(before.active)
         assertEquals(100000L, before.position.holdings)
-        tap("Keep editing")
-        tap("Review budget")
-        await(hasText("Start budget") and hasClickAction()).performTouchInput { doubleClick() }
+        await(hasText("Start budget") and hasClickAction()).performScrollTo().performTouchInput { doubleClick() }
         await(hasText("Budget started"))
-        capture("started", "Budget started")
-        tap("Done")
         await(hasContentDescription("Budget Options"))
         val after = runBlocking { store.home() }
         assertEquals(before.cursor.revision + 1, after.cursor.revision)

@@ -14,17 +14,11 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 internal fun AdjustPanel(
     model: GastaModel, home: Dashboard, add: Boolean, busy: Boolean, dismiss: () -> Unit,
-    transfer: () -> Unit, receipt: (String) -> Unit,
+    transfer: () -> Unit,
 ) {
     var value by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
-    var review by remember { mutableStateOf<MovementReview?>(null) }
-    var checking by remember { mutableStateOf(false) }
-    review?.let {
-        ReviewMovement(it, home, model, busy, { review = null }, dismiss, receipt)
-        return
-    }
     val cents = value.cents()
     val result = cents?.let { runCatching { home.adjustedAvailable(it, add) } }
     val after = result?.getOrNull()
@@ -51,17 +45,12 @@ internal fun AdjustPanel(
             }, color = MaterialTheme.colorScheme.error)
         }
         if (after != null) MoneyTotal("Available after", after)
-        Primary("Review change", after != null && !busy && !checking) {
-            if (checking) return@Primary
-            checking = true
+        Primary(if (add) "Add to budget" else "Decrease budget", after != null && !busy) {
             model.launchChecked {
-                try {
-                    val action = External(CASH, requireNotNull(cents), if (add) FlowKind.Increase else FlowKind.Decrease)
-                    val item = model.entry(action, note, at ?: model.clock.millis())
-                    require(item.day == home.today) { "Choose a time in today’s budget day." }
-                    val command = home.command(add = listOf(item))
-                    review = MovementReview(command, model.store.preview(command))
-                } finally { checking = false }
+                val action = External(CASH, requireNotNull(cents), if (add) FlowKind.Increase else FlowKind.Decrease)
+                val item = model.entry(action, note, at ?: model.clock.millis())
+                require(item.day == home.today) { "Choose a time in today’s budget day." }
+                model.submit(home.command(add = listOf(item)), dismiss)
             }
         }
     }

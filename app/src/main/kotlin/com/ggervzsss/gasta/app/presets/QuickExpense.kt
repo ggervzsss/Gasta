@@ -28,7 +28,7 @@ data class QuickExpense(
 )
 
 internal fun GastaModel.recordQuickExpense(
-    home: Dashboard, expense: QuickExpense, operation: String, saved: (Entry) -> Unit,
+    home: Dashboard, expense: QuickExpense, operation: String, undo: (Entry) -> Unit, saved: () -> Unit,
 ) {
     val p = home.position
     val preset = expense.preset
@@ -48,7 +48,7 @@ internal fun GastaModel.recordQuickExpense(
         }
         val item = entry(purchase.copy(supplementConfirmed = expense.confirmed),
             preset?.note?.takeIf { it.isNotBlank() } ?: expense.name, time)
-        submit(home.command(add = listOf(item), id = operation)) { saved(item) }
+        submitWithNotice(home.command(add = listOf(item), id = operation), SaveNotice("Expense saved") { undo(item) }, saved)
     }
 }
 

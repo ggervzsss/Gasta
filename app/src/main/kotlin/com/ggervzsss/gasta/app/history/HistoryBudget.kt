@@ -51,12 +51,12 @@ internal fun HistoryDaySummary(
         Line("Budget adjustments", value(summary.adjustments))
         if (summary.moved != 0L) Line("Transfers", value(summary.moved))
         Line("Paid from budget", value(-cash.expenses))
-        if (summary.refunded != 0L) Line("Refunds to budget", value(summary.refunded))
+        if (summary.refunded != 0L) Line("Budget credits", value(summary.refunded))
         if (summary.other != 0L) Line("Other cash changes", value(summary.other))
         HorizontalDivider(color = LocalGastaColors.current.hairline)
         Line("Budget left", if (cash.opening == null) "—" else value(cash.closingCash))
         Line("My spending", value(summary.spent))
-        Text("Includes your share across all accounts and the daily budget, less your refunds. Transfers and budget changes are excluded.",
+        Text("Includes your share across all accounts and the daily budget. Transfers and budget changes are excluded.",
             style = MaterialTheme.typography.bodySmall)
         if (!masked) Primary(if (cash.opening == null) openingLabel else "Adjust budget", click = adjust)
     }
@@ -114,7 +114,12 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
         MovementTime(day, at, model, "Adjustment time") { at = it }
         Input("Note (optional)", note, { note = it })
         val cents = amount.cents() ?: 0L
-        Primary("Review entry", !busy && !checking && cents > 0 && (mode != 2 || destination != null)) {
+        val direct = day == home.today && mode != 2
+        val after = if (direct) runCatching { home.adjustedAvailable(cents, mode == 0) }.getOrNull() else null
+        if (after != null) Line("Available after", money(after))
+        else if (direct && cents > 0L) Text("Check the amount against your available budget.", color = MaterialTheme.colorScheme.error)
+        Primary(if (direct) "Update budget" else "Review entry",
+            !busy && !checking && cents > 0 && (!direct || after != null) && (mode != 2 || destination != null)) {
             val action = when (mode) {
                 0 -> External(CASH, cents, FlowKind.Increase)
                 1 -> External(CASH, cents, FlowKind.Decrease)
@@ -122,6 +127,10 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
             }
             val item = model.entry(action, note.trim(), at)
             val command = home.command(add = listOf(item), reason = "Adjust budget for $day")
+            if (direct) {
+                model.submit(command, close)
+                return@Primary
+            }
             val change = home.closedChange(command, null)
             if (change != null && (change.needed > 0 || change.allocate > 0)) allocation = change
             else stage(command)

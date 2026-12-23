@@ -32,15 +32,12 @@ internal fun MovementTime(day: String, time: Long?, model: GastaModel, label: St
 @Composable
 internal fun ReviewMovement(
     review: MovementReview, home: Dashboard, model: GastaModel, busy: Boolean,
-    back: () -> Unit, dismiss: () -> Unit, receipt: (String) -> Unit,
+    back: () -> Unit, dismiss: () -> Unit,
 ) {
     val item = review.item
     val action = item.action
-    val movement = action is Move || action is Start || (action as? External)?.kind == FlowKind.OutsideTransfer
-    var saved by rememberSaveable(item.id) { mutableStateOf(false) }
     val fresh = review.command.revision == home.cursor.revision && review.command.today == home.today
     val before = home.position
-    val after = review.result.cursor.position.on(review.command.today)
     val from = when (action) {
         is Start -> action.sources
         is Move -> action.sources
@@ -52,35 +49,16 @@ internal fun ReviewMovement(
         is Move -> action.destination
         else -> null
     }
-    val increase = (action as? External)?.kind == FlowKind.Increase
-    val addsCash = to == CASH || increase
-    val label = when {
-        action is Start -> "Start budget"
-        movement -> "Record transfer"
-        increase -> "Add to budget"
-        else -> "Decrease budget"
-    }
-    val heading = when {
-        saved -> if (movement) "Transfer recorded" else "Budget updated"
-        movement -> "Review transfer"
-        else -> "Review entry"
-    }
-    Panel(heading, if (saved) dismiss else back) {
+    val addsCash = to == CASH
+    val label = if (action is Start) "Start budget" else "Record transfer"
+    Panel("Review transfer", back) {
         val palette = LocalGastaColors.current
         val amount = from.values.total()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Illustration(when {
-                movement -> R.drawable.art_transfer
-                increase -> R.drawable.art_deposit
-                else -> R.drawable.art_withdraw
-            }, 48.dp)
+            Illustration(R.drawable.art_transfer, 48.dp)
             Column(Modifier.weight(1f)) {
-                Text(when {
-                    movement -> "To " + (to?.let(before::label) ?: "Outside Gasta")
-                    increase -> "Budget increase"
-                    else -> "Budget decrease"
-                }, style = MaterialTheme.typography.titleSmall)
+                Text("To " + (to?.let(before::label) ?: "Outside Gasta"), style = MaterialTheme.typography.titleSmall)
                 val debit = !addsCash && (CASH in from || to == null)
                 Text(when {
                     debit -> money(-amount)
@@ -91,23 +69,12 @@ internal fun ReviewMovement(
             }
         }
         Line("Time", timeLabel(item.at))
-        if (movement) from.forEach { (key, cents) -> Line("From " + before.label(key), money(cents)) }
+        from.forEach { (key, cents) -> Line("From " + before.label(key), money(cents)) }
         if (item.note.isNotBlank()) Line("Note", item.note)
-        if (!saved && fresh) ChangedBalances(home, review.result)
-        else if (saved) {
-            if (addsCash || CASH in from) MoneyTotal("Available after", after.available)
-            to?.takeUnless { it == CASH }?.let { Line(after.label(it) + " after", money(after.balance(it))) }
-        }
-        if (!saved && !fresh) Text("The budget or balances changed. Check the transfer again.",
-            color = MaterialTheme.colorScheme.error)
-        if (saved) {
-            Primary("Done", click = dismiss)
-            TextButton({ receipt(item.id) }, Modifier.fillMaxWidth()) { Text("View receipt") }
-        } else {
-            Text(if (movement) "Gasta records money you’ve already moved. It can’t send money."
-            else "Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
-            Primary(label, fresh && !busy) { model.submit(review.command) { saved = true } }
-            TextButton(back, Modifier.fillMaxWidth()) { Text("Keep editing") }
-        }
+        if (fresh) ChangedBalances(home, review.result)
+        else Text("The budget or balances changed. Check the transfer again.", color = MaterialTheme.colorScheme.error)
+        Text("Gasta records money you’ve already moved. It can’t send money.", style = MaterialTheme.typography.bodySmall)
+        Primary(label, fresh && !busy) { model.submit(review.command, dismiss) }
+        TextButton(back, Modifier.fillMaxWidth()) { Text("Keep editing") }
     }
 }

@@ -33,7 +33,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     val accent = if (dark) ink.light else ink.accent
     val surface = scheme.surface
     val tint = androidx.compose.ui.graphics.lerp(surface, ink.accent, if (dark) .08f else .018f)
-    val gradient = Brush.linearGradient(listOf(ink.base, ink.glow))
+    val gradient = Brush.horizontalGradient(listOf(ink.base, ink.glow))
     var filter by rememberSaveable(id) { mutableIntStateOf(0) }
     val state = rememberLazyListState()
     var pages by rememberSaveable(id) { mutableIntStateOf(1) }
@@ -65,7 +65,9 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     }
     val gutter = Modifier.padding(horizontal = GastaSize.gutter)
     Surface(Modifier.fillMaxSize(), color = tint, contentColor = scheme.onSurface) {
-        Box(Modifier.fillMaxSize().systemBarsPadding()) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+            // Keep the same horizontal color stops under the icons as on the header below.
+            Spacer(Modifier.fillMaxWidth().background(gradient).windowInsetsTopHeight(WindowInsets.statusBars))
             LazyColumn(Modifier.fillMaxSize().background(tint), state) {
                 item {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {

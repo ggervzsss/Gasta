@@ -93,7 +93,7 @@ class ReserveJourneyTest {
         await(hasText("Record ₱20.00")).performScrollTo().assertIsDisplayed().assertIsEnabled()
         capture("custom-spend")
         tap("Record ₱20.00")
-        await(hasText("Recorded Mobile load"))
+        await(hasText("Expense saved"))
         val after = runBlocking { store.home() }
         assertEquals(8000L, after.position.available)
         assertEquals(6500L, after.position.reserved)
