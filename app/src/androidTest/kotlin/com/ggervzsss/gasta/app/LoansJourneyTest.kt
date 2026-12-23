@@ -75,6 +75,38 @@ class LoansJourneyTest : LedgerScreenFixture() {
         capture("settled")
     }
 
+    @Test fun editUnequalInstallmentsReopenAndQuoteTheNextPayment() {
+        val loan = entry(Loan("Jo", 300000, Direction.IOwe)).copy(note = "Appliance")
+        display(loan)
+        click("Appliance")
+        click("Repayment schedule")
+        tap("Installments")
+        field("First due date · YYYY-MM-DD", "2027-01-01")
+        field("Payments", "3")
+        tap("Adjust amounts")
+        field("1 · Jan 1, 2027 (₱)", "875.25")
+        node(hasText("Apply amounts")).assertIsNotEnabled()
+        node(hasText("Left to allocate"))
+        field("2 · Feb 1, 2027 (₱)", "1124.75")
+        capture("custom-monthly")
+        tap("Apply amounts")
+        tap("Weekly")
+        tap("Adjust amounts")
+        node(hasContentDescription("2 · Jan 8, 2027 (₱)")).assertTextEquals("1124.75")
+        tap("Split equally")
+        node(hasContentDescription("1 · Jan 1, 2027 (₱)")).assertTextEquals("1000.00")
+        icon("Close")
+        val scheduled = save("Save schedule")
+        assertEquals(listOf(87525L, 112475L, 100000L), scheduled.debts.getValue(loan.id).plan?.amounts)
+        node(hasText("₱875.25", substring = true))
+        click("Repayment schedule")
+        node(hasText("₱1,124.75"))
+        capture("custom-weekly")
+        icon("Close")
+        click("Record payment")
+        node(hasContentDescription("Amount paid (₱)")).assertTextEquals("875.25")
+    }
+
     @Test fun recordALoanAndScheduleTheRemainingPrincipalWithoutPostingMoneyTwice() {
         display()
         tap("Record a loan")

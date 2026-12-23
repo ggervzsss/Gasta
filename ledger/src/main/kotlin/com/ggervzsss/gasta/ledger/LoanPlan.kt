@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.ledger
 
 import java.time.LocalDate
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,19 +12,36 @@ data class BundleLoans(val loans: List<String>, val separate: Boolean = false) :
 @Serializable @SerialName("loanDates")
 data class LoanDates(val loan: String, val plan: Installments?) : Action
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Installments(
     val first: String,
     val count: Int,
     val total: Long,
     val weekly: Boolean = false,
+    // Older backups and Room journals validate the exact serialized bytes of each record.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val amounts: List<Long>? = null,
+    // Editing only the amounts after a short month must preserve later month ends.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val preferredDay: Int? = null,
 ) {
     fun dates(remaining: Long): List<Due> {
         val start = LocalDate.parse(first)
         require(start.year in 1..9999 && count in 1..120 && total >= count && remaining in 0..total)
+        require(preferredDay == null || (!weekly && preferredDay in 1..31 &&
+            start.dayOfMonth == minOf(preferredDay, start.lengthOfMonth())))
         var paid = total - remaining
-        return splitEqually(total,count).mapIndexed { index, cents ->
-            val whenDue = if (weekly) start.plusWeeks(index.toLong()) else start.plusMonths(index.toLong())
+        val schedule = amounts ?: splitEqually(total, count)
+        require(schedule.size == count && schedule.all { it > 0 } && schedule.total() == total) {
+            "Each installment must be positive and together they must match the outstanding balance."
+        }
+        return schedule.mapIndexed { index, cents ->
+            val whenDue = if (weekly) start.plusWeeks(index.toLong()) else {
+                val month = start.plusMonths(index.toLong())
+                month.withDayOfMonth(minOf(preferredDay ?: start.dayOfMonth, month.lengthOfMonth()))
+            }
+            require(whenDue.year <= 9999)
             val applied = minOf(cents,paid)
             paid -= applied
             Due(whenDue,cents,cents-applied)

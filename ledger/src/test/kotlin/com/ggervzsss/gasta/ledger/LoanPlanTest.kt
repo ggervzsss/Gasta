@@ -5,6 +5,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LoanPlanTest {
+    @Test fun customWeeklyAndMonthlyAmountsKeepTheOldWireFormatForEqualSchedules() {
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        val old = """{"first":"2028-01-31","count":3,"total":100,"weekly":false}"""
+        val equal = json.decodeFromString(Installments.serializer(), old)
+        assertEquals(old, json.encodeToString(Installments.serializer(), equal))
+        for (weekly in listOf(false, true)) {
+            val plan = equal.copy(weekly = weekly, amounts = listOf(17, 55, 28))
+            val encoded = json.encodeToString(Installments.serializer(), plan)
+            assertEquals(plan, json.decodeFromString(Installments.serializer(), encoded))
+            val dates = plan.dates(68)
+            assertEquals(listOf(0L, 40L, 28L), dates.map { it.remaining })
+            assertEquals(if (weekly) "2028-02-14" else "2028-03-31", dates.last().date.toString())
+        }
+        val revised = Installments("2028-02-29", 2, 100, amounts = listOf(20, 80), preferredDay = 31)
+        assertEquals("2028-03-31", revised.dates(100).last().date.toString())
+        for (bad in listOf(listOf(100L), listOf(0L, 50L, 50L), listOf(30L, 40L, 29L), listOf(1L, 1L, 99L))) {
+            assertThrows(IllegalArgumentException::class.java) { equal.copy(amounts = bad).dates(100) }
+        }
+        assertThrows(ArithmeticException::class.java) {
+            equal.copy(amounts = listOf(Long.MAX_VALUE, 1L, 1L)).dates(100)
+        }
+    }
+
     @Test fun datesUseOriginalMonthEndAndDeterministicCentavos() {
         val plan = Installments("2028-01-31",3,100)
         assertEquals(listOf("2028-01-31","2028-02-29","2028-03-31"),plan.dates(100).map { it.date.toString() })
