@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.entry.Part
 import com.ggervzsss.gasta.app.entry.Plan
@@ -78,7 +79,11 @@ class EntryInteractionTest {
         assertEquals(15000L, purchase.borrowed.single().cents)
     }
 
-    @Test fun splitAcrossManyBalancesAndKeepAnExternalContribution() {
+    @Test fun splitAcrossManyBalancesAndKeepAnExternalContribution() = splitPayment(typeFirst = false)
+
+    @Test fun addAnExternalContributorWithTheKeyboardAlreadyOpen() = splitPayment(typeFirst = true)
+
+    private fun splitPayment(typeFirst: Boolean) {
         val accounts = listOf("MariBank", "GoTyme", "LANDBANK").associateWith {
             Account(it, AccountType.Bank, 50000)
         }
@@ -94,13 +99,21 @@ class EntryInteractionTest {
         ui.onNodeWithText("Bank accounts").assertExists()
         captureFixtureWindow("funding-picker-dark")
         tap("GoTyme")
-        ui.onNodeWithContentDescription("GoTyme").performTextReplacement("70")
+        val balance = ui.onNodeWithContentDescription("GoTyme")
+        if (typeFirst) {
+            balance.performTextReplacement("70")
+            // Wait for the physical keyboard resize before tapping below the amount field.
+            InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+            ui.onNodeWithText("External").performScrollTo().assertIsDisplayed()
+            ui.waitForIdle()
+        }
         tap("External")
+        if (!typeFirst) balance.performTextReplacement("70")
         ui.onNodeWithContentDescription("Name").performTextReplacement("Kai")
         ui.onNodeWithContentDescription("Amount (₱)").performTextReplacement("20")
         ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
         ui.waitForIdle()
-        captureFixtureWindow("funding-split-dark")
+        captureFixtureWindow(if (typeFirst) "funding-ime-dark" else "funding-split-dark")
         tap("Done")
         val purchase = requireNotNull(result).purchase(15000, null)
         assertEquals(mapOf(CASH to 6000L, "GoTyme" to 7000L), purchase.sources)

@@ -31,7 +31,11 @@ class ExploreJourneyTest {
         // Navigation3 can compose the destination while the preceding route is still visible.
         ui.mainClock.advanceTimeBy(550)
         ui.waitForIdle()
-        captureFixtureWindow("$name-$theme")
+        // Capture the settled Compose tree directly. Only sheets need a multi-window image.
+        when (name) {
+            "yesterday", "split-leftover", "save-only", "review-leftover" -> captureFixtureWindow("$name-$theme")
+            else -> ui.onRoot().captureFixture("$name-$theme")
+        }
     }
 
     @Test fun exploreRolloverAndEveryMenuDestinationFromHome() {

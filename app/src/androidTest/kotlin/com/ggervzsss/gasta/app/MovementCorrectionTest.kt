@@ -18,6 +18,9 @@ class MovementCorrectionTest : LedgerScreenFixture() {
         }
         tap("Edit transfer")
         field("From Daily cash (₱)", "24")
+        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+        node(hasText("Review changes")).performScrollTo().assertIsDisplayed().assertIsEnabled()
+        captureFixtureWindow("transfer-edit-$theme")
         tap("Review changes")
         node(hasText("Confirm"))
         tap("Go back")

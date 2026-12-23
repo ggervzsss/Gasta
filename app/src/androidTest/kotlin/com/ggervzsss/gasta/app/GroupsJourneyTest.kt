@@ -91,7 +91,12 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         click("Taxi ride")
         tap("Record merchant refund")
         field("Refund amount (₱)", "30")
+        // The keyboard and the new share rows can both move the review action.
+        InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+        node(hasText("Review refund")).performScrollTo().assertIsDisplayed().assertIsEnabled()
+        capture("refund-amount")
         tap("Review refund")
+        node(hasText("Review group refund"))
         node(hasText("You → Jo"))
         capture("refund")
         val after = save("Confirm refund")
