@@ -80,13 +80,10 @@ fun EntryOverlay(
             throw cancel
         }
     }
-    val cents = runCatching { calculate(draft.expression).cents }.getOrNull()
-    val purchase = cents?.takeIf { it > 0 }?.let { runCatching { draft.plan.purchase(it, draft.category) }.getOrNull() }
-    val primary = draft.plan.primary ?: CASH
+    val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) { draft.review(home) }
     val source = draft.plan.sourceLabel(position, purchase)
     var quickTime by rememberSaveable { mutableStateOf<Long?>(null) }
     val time = timeLabel(if (quick) quickTime else draft.at)
-    val prior = draft.at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
     val changedBalances = remember(draft.balances, position) { draft.changedBalances(position) }
@@ -98,33 +95,6 @@ fun EntryOverlay(
         }
     }
     val paymentOptions = prior?.let { position.copy(cashDay = it,cash = 0,reserves = emptyMap()) } ?: position
-    val problem = if (prior != null) null else purchase?.sources?.entries?.firstOrNull { (id, cents) ->
-        when (id) {
-            CASH -> !home.active || cents > position.available
-            else -> position.accounts[id]?.let { it.archived || cents > it.balance } != false
-        }
-    }
-    val hint = when {
-        oldDay -> "Review budget day · " + draft.day
-        prior != null -> "Review earlier budget · $prior"
-        problem?.key == CASH && !home.active -> "Choose an account in Pay from"
-        problem != null -> {
-            val balance = if (problem.key == CASH) position.available else position.accounts[problem.key]?.takeUnless { it.archived }?.balance
-            if (balance == null) "Choose another source"
-            else money(balance) + " available · Short by " + money(problem.value - balance)
-        }
-        cents != null && cents > 0 && purchase == null -> "Review payment amounts"
-        purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
-        purchase != null && draft.plan.people.isNotEmpty() -> "My share · " + money(purchase.personal)
-        purchase != null && purchase.sources.size != 1 -> "My share · " + money(purchase.personal)
-        primary == CASH && !home.active -> "Choose an account in Pay from"
-        primary !in position.accounts && primary != CASH -> "Choose another source"
-        else -> {
-            val after = position.balance(primary) - (purchase?.sources?.get(primary) ?: 0L)
-            if (after < 0) "Short by " + money(-after)
-            else (if (purchase == null) "Available · " else "After · ") + money(after)
-        }
-    }
     fun save(cmd: Command) {
         model.submit(cmd) { drafts.update(state.copy(working = null, quick = false, quickOperation = null)) }
     }
@@ -163,7 +133,7 @@ fun EntryOverlay(
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
-                        ::submit, purchase != null && (problem == null || oldDay), busy, Modifier.fillMaxSize(),
+                        ::submit, canSubmit, busy, Modifier.fillMaxSize(),
                         catalog.category(draft.category)?.let { catalogIcon(it.icon) })
                 }
             }

@@ -27,3 +27,43 @@ internal fun DraftBalances(draft: ManualDraft, position: Position) {
         Line(position.label(id), "${money(previous)} → $current")
     }
 }
+
+internal data class DraftReview(
+    val cents: Long?, val purchase: Purchase?, val prior: String?, val hint: String, val canSubmit: Boolean,
+)
+
+internal fun ManualDraft.review(home: Dashboard): DraftReview {
+    val position = home.position
+    val cents = runCatching { calculate(expression).cents }.getOrNull()
+    val purchase = cents?.takeIf { it > 0 }?.let { runCatching { plan.purchase(it, category) }.getOrNull() }
+    val primary = plan.primary ?: CASH
+    val prior = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
+    val oldDay = day != home.today
+    val problem = if (prior != null) null else purchase?.sources?.entries?.firstOrNull { (id, cents) ->
+        when (id) {
+            CASH -> !home.active || cents > position.available
+            else -> position.accounts[id]?.let { it.archived || cents > it.balance } != false
+        }
+    }
+    val hint = when {
+        oldDay -> "Review budget day · " + day
+        prior != null -> "Review earlier budget · $prior"
+        problem?.key == CASH && !home.active -> "Choose an account in Pay from"
+        problem != null -> {
+            val balance = if (problem.key == CASH) position.available else position.accounts[problem.key]?.takeUnless { it.archived }?.balance
+            if (balance == null) "Choose another source"
+            else money(balance) + " available · Short by " + money(problem.value - balance)
+        }
+        cents != null && cents > 0 && purchase == null -> "Review payment amounts"
+        purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
+        purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My share · " + money(purchase.personal)
+        primary == CASH && !home.active -> "Choose an account in Pay from"
+        primary !in position.accounts && primary != CASH -> "Choose another source"
+        else -> {
+            val after = position.balance(primary) - (purchase?.sources?.get(primary) ?: 0L)
+            if (after < 0) "Short by " + money(-after)
+            else (if (purchase == null) "Available · " else "After · ") + money(after)
+        }
+    }
+    return DraftReview(cents, purchase, prior, hint, purchase != null && (problem == null || oldDay))
+}

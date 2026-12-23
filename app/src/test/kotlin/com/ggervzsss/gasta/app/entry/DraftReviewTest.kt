@@ -11,6 +11,21 @@ class DraftReviewTest {
     private val zone = ZoneId.of("Asia/Manila")
     private val now = Instant.parse("2026-12-31T20:00:00Z").toEpochMilli()
 
+    @Test fun draftReviewDistinguishesCashShortfallsFromHistoricalPayments() {
+        val day = "2027-01-01"
+        val cash = Position(cashDay = day, cash = 500)
+        val home = Dashboard(Cursor("test", position = cash), day, emptyList())
+        val fare = ManualDraft(day, "2+3")
+        assertTrue(fare.review(home).canSubmit)
+        val larger = fare.copy(expression = "6")
+        assertFalse(larger.review(home).canSubmit)
+        assertTrue(larger.review(home).hint.contains("Short by"))
+        val prior = larger.copy(at = now - 60_000).review(home)
+        assertEquals("2026-12-31", prior.prior)
+        assertTrue(prior.canSubmit)
+        assertFalse(fare.copy(expression = "").review(home).canSubmit)
+    }
+
     @Test fun keepOriginalMinuteAndOfferANewYearChoice() {
         val earlier = transactionInstant("2027-01-01", "3", "59", false, zone, now)
         val today = transactionInstant("2027-01-01", "4", "00", false, zone, now)
