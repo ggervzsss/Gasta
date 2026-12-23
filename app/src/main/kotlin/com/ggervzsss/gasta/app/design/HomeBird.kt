@@ -173,7 +173,6 @@ private class PerchedBird {
         val facing = 1f - 2f * p.reverse
         val side = kotlin.math.abs(facing)
         if (p.spread > 0f) {
-            // The far wing emerges from behind the chest as the wings unfold.
             scale(-facing * (.3f + .7f * p.spread), .92f, Offset(125f, 160f)) {
                 unfold(p) {
                     drawPath(wing, Color(0xff105fce), alpha = p.spread)
@@ -181,8 +180,6 @@ private class PerchedBird {
                 }
             }
         }
-        // Follow the turn after the eyes lead it. The tail passes behind the body
-        // and trails the return flight, opening into a fan on approach.
         scale(facing, 1f, Offset(120f, 168f)) {
             if (p.brake > 0f) {
                 rotate(-24f * p.brake, Offset(78f, 168f)) {

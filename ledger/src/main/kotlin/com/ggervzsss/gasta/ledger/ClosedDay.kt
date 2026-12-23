@@ -12,7 +12,7 @@ data class ClosedDayChange(
     val allocate: Long,
     val nextDay: ClosedDayChange? = null,
 ) {
-    /** Option A. Only change deposits the owner explicitly selects. */
+    /** Only change deposits the owner explicitly selects. */
     fun reviseClaims(claims: List<Entry>, reductions: Map<String, Long>): Command {
         require(needed > 0 && reductions.values.total() == needed) { "Assign the entire difference." }
         val byId = claims.associateBy { it.id }
@@ -29,7 +29,7 @@ data class ClosedDayChange(
             reason = "Correct entry and recorded leftover")
     }
 
-    /** Option C. Preserve the transfer and charge an explicitly chosen original source. */
+    /** Preserve the transfer and charge an explicitly chosen original source. */
     fun correctSource(account: String): Command {
         require(needed > 0 && account != CASH && account.isNotBlank())
         val e = (command.add + command.replace).single { it.action is Purchase }

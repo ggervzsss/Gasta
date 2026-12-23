@@ -75,7 +75,6 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
             }
             Preen -> {
                 val curl = ease(110, 580) - ease(1700, 2230)
-                // Draw the bill along each feather, releasing before resetting.
                 fun stroke(start: Int) = ease(start, start + 225) - ease(start + 240, start + 350)
                 val nibble = stroke(515) + stroke(900) + stroke(1310)
                 BirdPose(gaze = -glance(0, 1810, 2120), turn = -curl, down = curl,

@@ -14,8 +14,7 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Classic Masthead's five per-letter waves. Cache the colors, keep the original
- * shaped text as the alpha mask, and never lay out new spans on an animation frame. */
+/** Mask the cached wave with shaped text to avoid laying out spans on every frame. */
 internal fun Modifier.wordmarkFlow(
     dark: Boolean, motion: HomeMotion?, layout: () -> TextLayoutResult?,
 ): Modifier {

@@ -76,5 +76,3 @@ data class Effect(
 
 @Serializable
 data class Posted(val entry: Entry, val sequence: Long, val effect: Effect)
-
-data class Projection(val position: Position, val posted: List<Posted>)

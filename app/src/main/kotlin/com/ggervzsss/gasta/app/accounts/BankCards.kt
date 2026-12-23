@@ -45,7 +45,6 @@ internal fun DrawScope.bdo(text: TextMeasurer) {
 internal fun DrawScope.bpi(text: TextMeasurer) = translate(0f, 200f) {
     rotate(-90f, Offset.Zero) {
         background(0xff95081e, 0xffe01a2a, 0xffa30621, tall = true)
-        // Stagger the over-under crossings of the woven red bands.
         for (row in 0..7) for (col in 0..4) {
             val x = col * 46f - 5f
             val y = row * 46f - 8f

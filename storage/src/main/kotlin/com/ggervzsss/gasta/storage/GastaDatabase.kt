@@ -39,7 +39,6 @@ internal interface JournalDao {
     @Insert suspend fun remember(row: IntentRow)
     @Insert suspend fun index(rows: List<AuditRow>)
     @Query("SELECT * FROM IntentRow WHERE id = :id") suspend fun intent(id: String): IntentRow?
-    @Query("SELECT * FROM IntentRow ORDER BY revision") suspend fun history(): List<IntentRow>
     @Query("""SELECT * FROM IntentRow
         WHERE revision < :beforeRevision AND
         (json_array_length(payload,'$.command.remove') > 0 OR json_array_length(payload,'$.command.replace') > 0)

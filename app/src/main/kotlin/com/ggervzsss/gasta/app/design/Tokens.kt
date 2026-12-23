@@ -25,6 +25,5 @@ internal object GastaMotion {
     const val PageBack = 210
     const val EntryOpen = 260
     const val EntryClose = 190
-    const val Menu = 240
     const val Flight = 2360
 }

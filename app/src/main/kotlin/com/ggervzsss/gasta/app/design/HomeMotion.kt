@@ -13,7 +13,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 
-/** Only the logo observes the continuous clock. The dock and bird redraw during gestures. */
 @Stable
 internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
     var phaseMillis by mutableIntStateOf(0)

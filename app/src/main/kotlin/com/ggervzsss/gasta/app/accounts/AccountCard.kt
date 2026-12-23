@@ -15,9 +15,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.ledger.*
 
-/** Print coordinates come from Accounts/07-final. A portrait card turns
- * counterclockwise as a unit, including its chip and wordmark. The real
- * account name and balance are scalable text outside this illustration. */
+/** Rotate portrait artwork as one unit. Keep names and balances outside the print. */
 @Composable
 internal fun AccountCard(account: Account, modifier: Modifier = Modifier) {
     val issuer = account.institution

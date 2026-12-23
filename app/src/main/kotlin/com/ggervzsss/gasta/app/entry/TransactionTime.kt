@@ -35,7 +35,6 @@ internal fun transactionInstant(
     return instant
 }
 
-
 @Composable
 fun TimePanel(
     at: Long, now: Long, dismiss: () -> Unit,

@@ -10,8 +10,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.math.cos
 
-/** The three original key poses from bird-flight.js. Interpolate the control points
- * instead of rotating a flat wing. Both wings reuse the same working path. */
 internal class Wings(dark: Boolean) {
     private val line = if (dark) Color(0xFF90D4FF) else Color(0xFF093C91)
     private val outline = Stroke(4f, cap = StrokeCap.Round, join = StrokeJoin.Round)

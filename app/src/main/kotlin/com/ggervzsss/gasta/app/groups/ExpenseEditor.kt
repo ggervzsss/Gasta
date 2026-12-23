@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.semantics
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-import java.time.ZoneId
 
 @Composable
 internal fun ExpenseEditor(
