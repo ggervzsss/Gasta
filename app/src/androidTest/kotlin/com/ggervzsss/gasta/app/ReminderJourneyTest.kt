@@ -38,5 +38,15 @@ class ReminderJourneyTest : LedgerScreenFixture() {
         tap("Not now")
         node(hasText("21:00 – 07:00"))
         node(hasText("Loans")).assertIsOn()
+        // Opt in only when an operator can answer the Android system prompt.
+        if (InstrumentationRegistry.getArguments().getString("notifications") == "deny") {
+            tap("Save reminders")
+            tap("Continue")
+            node(hasText("Permission denied.", substring = true)).performScrollTo().assertIsDisplayed()
+            node(hasText("Notification settings")).assertIsDisplayed()
+            capture("denied")
+            node(hasText("Loans")).assertIsOn()
+            node(hasText("21:00 – 07:00"))
+        }
     }
 }
