@@ -35,14 +35,14 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 11 Confirm compatible loans before combining, including namesakes.
 - [x] 12 Record dated group refunds separately from purchase corrections.
 - [x] 13 Support pinned amount-first notes with optional portions and no personal posting.
-- [ ] 14 Verify backup, recovery, replacement and safe reset.
-- [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
+- [x] 14 Verify backup, recovery, replacement and safe reset.
+- [x] 15 Handle reminder permission, quiet hours, stale targets and drafts.
 - [x] 16 Preview historical category changes and enforce the receipt limit.
 - [x] 17 Separate principal, interest, gifts, losses and net refunds in reports.
 - [x] 18 Separate temporary reveal from permanent unmasking.
-- [ ] 19 Preserve originating filters, position and receipt identity after a change.
+- [x] 19 Preserve originating filters, position and receipt identity after a change.
 - [ ] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
-- [ ] 21 Exercise stale, interrupted and duplicate submissions, recovery and Undo.
+- [x] 21 Exercise stale, interrupted and duplicate submissions, recovery and Undo.
 
 ## Baseline evidence
 
@@ -73,7 +73,7 @@ Phase 0 reference fingerprints (SHA-256)
 - The user switched all further device work to the wireless Infinix Note 12 (X670, API 33). The disposable emulator was shut down. On the Note 12, existing production, debug, debug test and rebuild packages must stay untouched. Build with `-PgastaDeviceFixture=true` and use `-e disposable GastaVerification` only on the separate `.verification` and `.verification.test` pair. Check the initial package list, verify the APK identity, avoid launcher entries and remove only this pair after testing. Normal debug and release IDs are unchanged.
 - Flight `2fd88d6`, Home refinements `a83b51d`, temporary visibility `225cd44`, isolated device target `4bd8970`. Nine tests passed on the X670 in 22.589 seconds, including temporary reveal followed by backgrounding, hiding again on return, retaining form state, sliding to Analytics and releasing outside. Three rendering and menu checks passed again after correcting the clipped dock and early caption reveal. Inspect the 14 native captures in `../Gasta-Design/Android-Verification/Note12/Phase2-Refined/` alongside PDF pages 3–8, 14 and 33. The frames are timed Compose test captures from synthetic ledger data, not a speed measurement.
 - Launcher and Home commits are `9642525` and `bd51c07`. The dock correction is `9b31aa1`. Budget opening calculations and year-boundary tests are in `b86a4d0`. Rewording retained the root and every file tree. The recovery bundle and old-to-new mapping are in `../.gasta-design-history/`.
-- Home checkpoint includes opening a budget, creating an account from the funding picker and entering Restore directly. Startup errors have retry UI. Fault injection and cold-start performance measurements remain for final verification.
+- Home checkpoint includes opening a budget, creating an account from the funding picker and entering Restore directly. Startup errors have retry UI. See the final verification section for injected failures and startup measurements.
 - OpeningJourneyTest passed in both themes on the X670. The synthetic ₱1,000 wallet retained ₱500 after funding ₱500. Backing out of review made no changes. Double-tapping and recreating the activity left exactly one funding command. See `../Gasta-Design/Android-Verification/Note12/Opening/` for the 14 captures, including keyboard and sheet positions. The first capture attempt saw only the activity behind the sheet. Guarded window capture after idle fixed this and revealed a total alignment issue.
 
 ## Daily budget and Home actions
@@ -120,10 +120,51 @@ Phase 0 reference fingerprints (SHA-256)
 - On the Note 12, SettingsJourneyTest passed in both themes after a terminated dark run was repeated. The revised spacing, theme indicator, paired 24-hour fields and type previews passed again (`757f485`). Payments passed again after alignment (`7058854`). Compare Settings and Payments captures with pages 100–106 and 79–86.
 - Finding 17. AnalyticsJourneyTest passed twice per theme. Verify the displayed ₱90 December purchase, ₱30 January refund, ₱60 net week, zero tracked days, linked loan receipts and distinctions between principal, interest, gifts and losses. The original annual capture caught loading. Capturing the Compose root after chart layout (`33a71ac`) produced the completed report. Compare Analytics images with pages 71–78.
 - Finding 16. ReclassifyTest passed both cases per theme after using the fixed Keep editing action directly (`d9dc56f`). A stale batch required a new preview. A two-receipt change opened only those receipts and preserved ₱23 of spending. An empty range and 101 matches posted nothing. See CategoryChanges.
-- Findings 14–15. RecoveryJourneyTest passed in both themes. A wrong passphrase and a cancelled replacement preserved the empty ledger. Restoring the verified copy recovered ₱1,448 in holdings and ₱52 spending, with two recovery copies after reset and replacement. ReminderJourneyTest passed both themes for timing, quiet hours and declining the pre-prompt. The Android folder picker and system notification denial remain separate checks.
+- Findings 14–15. RecoveryJourneyTest passed in both themes. A wrong passphrase and a cancelled replacement preserved the empty ledger. Restoring the verified copy recovered ₱1,448 in holdings and ₱52 spending, with two recovery copies after reset and replacement. ReminderJourneyTest passed both themes for timing, quiet hours and declining the pre-prompt. Separate Android permission results are recorded below.
 
 ## Verification and release
+
+The reporting and recovery checkpoint is `00a63f0`. Earlier pending checks below are superseded by the later device results.
 
 - Shared money checkpoint `5ca0488`. Finding 19 `a1f8b3b` and finding 21 `02915ba` passed both ReceiptOriginTest and SaveRecoveryTest on the Note 12. One bill among 155 purchases retained both revisions across Home, account reads, Analytics, History and a paid notification. A paused double-tap, pre-write exception, lost response after commit and reopen retained one ₱100 posting.
 - Finding 20 `297eb8f`. A compact 320 dp layout with 2× text passed the calculator and Home checks. Keyboard testing required switching the fixture to keyboard input mode before requesting focus. Temporary amount visibility, reduced motion, menu alternatives, both launch themes and mixed plan recreation passed. Recents snapshots are disabled in MainActivity. Accessibility semantics were exercised without changing device accessibility settings.
 - Rendering probe `b9fefc9` found slow launch frames in the debug fixture with the device animator scale at 0.5×. A compile command returned success but Android subsequently reported verify rather than speed. One repeat stalled during synthetic scrolling and was stopped. Keep these measurements separate from release timing. The original storage debug lint task passed, but app lint was interrupted.
+
+### Regression map
+
+The P rows in the checkpoint table identify the screens. These are the corresponding handoff scenarios and the main executable checks. A scenario can span a JVM rule, a storage test and a device journey. The map is for traceability, not a claim that every permutation was driven manually.
+
+| Handoff | Evidence |
+|---|---|
+| V01–02, V08, V12, V16 | ReportsTest, JournalTest, DeviceJournalTest, InterestTest, RollbackMatrixTest, LongHistoryTest, AccountsJourneyTest and AnalyticsJourneyTest |
+| V03–07, V17, V22, V25–27, V39 | ClosedDayTest, CorrectionBoundaryTest, JournalTest, ReconciliationTest, BudgetTimeTest, TravelTest, ReserveJourneyTest, ClosedDayJourneyTest and MovementCorrectionTest |
+| V09–11, V34 | MoneyTest, BillsTest, SharingTest, SecondaryFlowTest, PaymentJourneyTest, GroupsJourneyTest and NoteJourneyTest |
+| V13, V20 | LedgerBackupsTest, FolderAccessTest, BackupAttemptTest, DeliveryTest, ReminderJourneyTest, RecoveryJourneyTest and ReceiptOriginTest |
+| V14–15, V18, V40 | EntryInteractionTest, DailyEntryTest, InterruptedDraftTest, SaveRecoveryTest, ProcessBoundaryTest, BackInterruptionTest, FinancialRecoveryTest and DeviceJournalTest |
+| V19, V21, V23–24, V28–33 | LoanTest, ReportsTest, FinancialRecoveryTest, RefundJourneyTest, LoansJourneyTest and PaymentLinkTest |
+| V35–38 | ReportsTest and AnalyticsJourneyTest |
+
+- Storage `a1d814c`. Following intentional termination immediately before and after the Room commit, a third process passed the retry and single-post assertions. The other ten storage checks passed in 176.605 seconds. The temporary storage instrument was removed.
+- Folder access `817e605`. Android granted access only to an empty test folder. After the persisted grant was released, retry and failure preserved the original bytes and last verification time. A second delivery succeeded after access returned. The fixture released access and both encrypted test files and the test directory were removed.
+
+### Native screen review
+
+- Use [the device gallery](../Gasta-Design/Android-Verification/index.html) or its [61-page PDF](../Gasta-Design/Android-Verification/Gasta-Android.pdf) for 30 paired workflows. 240 placements reference 234 distinct synthetic Note 12 screenshots from successive checkpoints. The gallery links to approved pages in the 106-page PDF. Each of the 21 original audit items links to an Android example. Dates, records, status bars, keyboard and Android system surfaces can differ from the prototypes.
+- The 275-entry offline package keeps the original 37 unaffected files byte-identical, replaces the audit and includes both PDFs, the device gallery and its images. Verified CRCs, linked image paths, PDF destinations and page count. SHA-256 `dcb080626840b52753de06270b70cc6e12197d8712e173a8c29c42e8301c7b9f`. Recovery copies in `../.gasta-design-history` include `offline-before-android-review.zip`, `before-android-review.html` and `Android-review-a3dcd02.tar.gz`.
+- Date selection `21f6659` and notes `d8a1d02`. A real tap moved the February 2028 selection from 28 to 29. The repeatable test enters February 29, confirms the picker and verifies persistence. Drafts `6148116` checks repeated taps against ₱500, ₱485 and ₱400. Reminder permission `fee7774` checks actual Android denial in each theme. The app kept the selected topics and 21:00–07:00 quiet hours.
+- Upgrade `c447340`. Install one opt-in APK over another with data intact. The original purchase, earlier version, ₱500 transfer, ₱420 remaining and ₱920 holdings agreed across reads. This did not upgrade the owner's signed installation.
+- Startup fault `66077a5`. Retry restored the live Room observer after the first read threw. A subsequent direct Room write updated the balance to ₱123.45. No ledger reset or second write. Both themes passed.
+- Architecture review `9fedce4`, `a3dcd02`. Production Kotlin totals 118 app, 31 ledger and seven storage files. Largest app files are Navigation (302 lines), QuickPanel (296) and EntryOverlay (285). Largest ledger and storage files are 209 and 221 lines. No new runtime dependency. Exact amounts and allocation checks stay in ledger, Room and encrypted files in storage. Chart height and progress fractions are visual ratios only. Removed eleven unused vectors. Reused the shared budget accessibility label and avoided a second measurement for every activity amount.
+
+### Display measurements
+
+Use `-PgastaDeviceFixture=true -PgastaProfile=true` for the non-debuggable, unminified measurement target `0d4d087`. Android reported speed compilation. The phone used its existing 0.5× animator setting. The synthetic host launches Home with 40 purchases, then performs six scrolls and six card swipes. Window FrameMetrics measures total frame durations, which can overlap. These are observations on one phone, not signed release guarantees.
+
+| Probe | First flight frame | Host to Home | Flight frames late | Home scroll p50 / p95 | Cards p50 / p95 |
+|---|---|---|---|---|---|
+| Before row and clock changes | 544 ms | 1,611 ms | 20/28 | 37 / 64 ms | 22 / 61 ms |
+| New layout and flight clock | 523 ms | 1,874 ms | 34/41 | 24 / 61 ms | 22 / 54 ms |
+| Repeat | 378 ms | 1,801 ms | 47/65 | 37 / 65 ms | 21 / 59 ms |
+
+- The first display frame now precedes flight progress. More flight frames were sampled at the cost of a longer measured transition. Skipping and zero-motion launch still work. First frames are excluded from the deadline counts. Home scroll missed 95/252 and 140/261 deadlines, cards 80/248 and 73/259. There is visible risk of judder. The runs do not establish a sustained frame rate improvement.
+- The two updated probes showed two outer Home compositions including arrival, none added during scroll, and zero static frames over one second. Process PSS ranged from 96,232 to 165,752 KiB. Android activity launch events for the previous non-debuggable upgrade and Back tests were 417 ms and 133 ms. They measure Activity display with instrumentation, not database restoration or a signed cold boot.
