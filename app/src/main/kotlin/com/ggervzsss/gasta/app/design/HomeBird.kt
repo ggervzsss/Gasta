@@ -82,7 +82,7 @@ private class BirdFace {
     private val lidStroke = line(5f)
 
     fun DrawScope.draw(pose: BirdPose, front: Boolean, rim: Boolean) {
-        val yaw = if (front) 0f else .58f + 1.24f * pose.turn
+        val yaw = if (front) 0f else .58f * (1 - 2 * pose.reverse) + 1.24f * pose.turn
         drawPath(crown, cap)
         drawPath(sheen, Color.White, alpha = .38f)
         drawPath(crown, if (rim) ice else Color(0xff0749ac), style = rimStroke)
@@ -168,9 +168,13 @@ private class PerchedBird {
     }
 
     private fun DrawScope.drawBody(p: BirdPose, outline: Color, dark: Boolean, lane: Float) {
+        // Move the shoulder across the chest as the bird turns through a frontal
+        // pose. Keep the head and wing volumetric and the white check legible.
+        val facing = 1f - 2f * p.reverse
+        val side = kotlin.math.abs(facing)
         if (p.spread > 0f) {
             // The far wing emerges from behind the chest as the wings unfold.
-            scale(-(.3f + .7f * p.spread), .92f, Offset(125f, 160f)) {
+            scale(-facing * (.3f + .7f * p.spread), .92f, Offset(125f, 160f)) {
                 unfold(p) {
                     drawPath(wing, Color(0xff105fce), alpha = p.spread)
                     drawPath(wing, outline, alpha = p.spread, style = edge)
@@ -179,7 +183,7 @@ private class PerchedBird {
         }
         // Follow the turn after the eyes lead it. The tail passes behind the body
         // and trails the return flight, opening into a fan on approach.
-        scale(1 - 2 * p.reverse, 1f, Offset(120f, 168f)) {
+        scale(facing, 1f, Offset(120f, 168f)) {
             if (p.brake > 0f) {
                 rotate(-24f * p.brake, Offset(78f, 168f)) {
                     drawPath(tail, Color(0xff084abb), alpha = p.brake)
@@ -195,17 +199,26 @@ private class PerchedBird {
             drawOval(belly, Offset(60f, 111f), Size(120f, 104f))
             drawOval(outline, Offset(60f, 111f), Size(120f, 104f), style = edge)
             drawOval(ink.copy(.15f), Offset(78f, 119f), Size(100f, 48f))
-            translate(48f + 6 * p.turn - 28 * p.tuck + 31.25f * lane * p.neck,
+            translate(48f - 20 * p.reverse + 6 * p.turn - 28 * p.tuck + 31.25f * lane * p.neck,
                 8f + p.down * 5 + 24 * p.tuck) {
                 rotate(p.tilt, Offset(82f, 130f)) {
                     scale(.83f, .81f, Offset.Zero) { with(head) { draw(p, front = false, rim = dark) } }
                 }
             }
-            unfold(p) {
-                translate(1f, 5f) { drawPath(wing, ink.copy(.20f)) }
-                drawPath(wing, feathers)
-                drawPath(wing, outline, style = edge)
-                drawPath(check, Color.White, style = tick)
+            // Exchange the visible wings at the front, without mirroring the badge.
+            for (sign in -1..1 step 2) {
+                val amount = .5f + .5f * sign * facing
+                if (amount <= 0f) continue
+                scale(sign * (.56f + .44f * amount), 1f, Offset(120f, 160f)) {
+                    unfold(p) {
+                        translate(1f, 5f) { drawPath(wing, ink.copy(.20f), alpha = amount) }
+                        drawPath(wing, feathers, alpha = amount)
+                        drawPath(wing, outline, style = edge, alpha = amount)
+                        scale(sign.toFloat(), 1f, Offset(83f, 165f)) {
+                            drawPath(check, Color.White, style = tick, alpha = amount * side)
+                        }
+                    }
+                }
             }
         }
     }

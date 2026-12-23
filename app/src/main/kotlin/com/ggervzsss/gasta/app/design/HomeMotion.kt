@@ -9,7 +9,6 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.*
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -19,7 +18,7 @@ import androidx.lifecycle.compose.currentStateAsState
 internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
     var phaseMillis by mutableIntStateOf(0)
         private set
-    private var sweep by mutableFloatStateOf(-1f)
+    private val sweep get() = phaseMillis / 2500f
     val buttonLight by derivedStateOf { crest(sweep, .04f, .32f) }
     val ribbons by derivedStateOf { if (sweep in 0.16f..0.68f) sweep else -1f }
     var bird by mutableStateOf(BirdPose())
@@ -52,7 +51,6 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
             start = time + routine.pauseAfter(current)
             action = null
         }
-        sweep = if (action == BirdAction.Flow) elapsed / BirdAction.Flow.millis else -1f
         val pose = action?.pose(elapsed)
         val responseTime = (time - responded).toFloat()
         if (responseTime >= (reaction?.millis ?: 0)) reaction = null
@@ -75,7 +73,8 @@ internal fun rememberHomeMotion(visible: Boolean, masked: Boolean): HomeMotion? 
     val motion = remember { HomeMotion() }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-    val enabled = visible && lifecycle == Lifecycle.State.RESUMED && LocalWindowInfo.current.isWindowFocused &&
+    // A dialog takes window focus while its underlying activity remains visible.
+    val enabled = visible && lifecycle == Lifecycle.State.RESUMED &&
         scale > 0 && !powerSaver()
     var previousMask by remember { mutableStateOf(masked) }
     LaunchedEffect(masked) {

@@ -71,7 +71,7 @@ fun HomeScreen(
     val headerVisible by remember(list) {
         derivedStateOf { list.firstVisibleItemIndex == 0 }
     }
-    val motion = rememberHomeMotion(unobscured && !menuOpen && !flightInProgress && headerVisible, masked)
+    val motion = rememberHomeMotion(unobscured && !flightInProgress && (headerVisible || menuOpen), masked)
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
     val details = LocalGastaColors.current

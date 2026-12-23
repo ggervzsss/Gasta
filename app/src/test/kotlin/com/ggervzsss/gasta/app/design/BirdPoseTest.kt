@@ -53,6 +53,25 @@ class BirdPoseTest {
         assertTrue(BirdAction.Fly.pose(2450f).crouch > .5f)
     }
 
+    @Test fun returnTripFacesHomeAndWalksWithPlantedFeet() {
+        for (step in 0..5) {
+            val side = if (step % 2 == 0) 1 else -1
+            val start = 1820f + step * 185
+            fun stanceX(p: BirdPose) = p.travel * 96 - side * p.stride * 3
+            val planted = stanceX(BirdAction.Walk.pose(start))
+            for (t in 1..184) {
+                val p = BirdAction.Walk.pose(start + t)
+                assertEquals(0f, p.lift, 0f)
+                assertTrue(p.step * side > 0 && p.reverse == 1f && p.turn <= 0f)
+                assertEquals(planted, stanceX(p), .001f)
+            }
+        }
+        for (t in 1280..2300) {
+            val p = BirdAction.Fly.pose(t.toFloat())
+            assertTrue(p.reverse == 1f && p.turn < 0f)
+        }
+    }
+
     @Test fun idleSelectionVariesWithoutRepeatingRecentGesturesOrTrips() {
         repeat(80) { seed ->
             val routine = BirdRoutine(Random(seed))

@@ -17,7 +17,7 @@ internal data class BirdPose(
 internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
     Flow(2500), Blink(230), Listen(1490), LookDown(1340), Greet(1270),
     Survey(2220), Stretch(2020), Preen(2310), Shake(990), Chirrup(1040), Doze(2700),
-    Hop(1280), Walk(2900, true), Fly(2600, true);
+    Hop(1280), Walk(3360, true), Fly(2600, true);
 
     fun pose(ms: Float): BirdPose {
         fun ease(start: Int, end: Int): Float {
@@ -100,7 +100,10 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
             }
             Walk -> {
                 // Six alternating steps. The stance foot counters the body's translation.
-                val steps = ((ms - 160) / 200).coerceIn(0f, 6f)
+                // Stop, pivot, then walk home at a slightly quicker cadence.
+                val returning = ms >= 1820
+                val direction = if (returning) -1f else 1f
+                val steps = (if (returning) (ms - 1820) / 185 else (ms - 160) / 200).coerceIn(0f, 6f)
                 val beat = steps.toInt().coerceAtMost(5)
                 val u = steps - beat
                 val side = if (beat % 2 == 0) 1f else -1f
@@ -115,14 +118,15 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
                 val thrust = (u / .45f).coerceAtMost(1f)
                 val lead = (thrust * thrust * (3 - 2 * thrust) - u) * if (beat == 0 || beat == 5) .5f else 1f
                 val bounce = 4 * u * (1 - u)
-                val back = arc(1750, 2180) + arc(2300, 2690)
-                BirdPose(travel = .3125f * (distance / 5 - .5f * (ease(1750, 2180) + ease(2300, 2690))),
-                    neck = lead, stride = stride, step = side * bounce, lift = 34 * back, wing = .18f * back,
-                    tilt = 1.5f * side * bounce - 9 * back, breath = .35f * bounce, tail = bounce - back,
-                    gaze = glance(0, 1280, 1390) - glance(1390, 2530, 2780),
-                    turn = .35f * pulse(0, 1380) - (ease(1420, 1710) - ease(2460, 2880)),
-                    reverse = ease(1480, 1750) - ease(2690, 2890),
-                    blink = blink(1370), crouch = pulse(1510, 1750) + pulse(2180, 2300) + pulse(2690, 2900))
+                val pivot = ease(1460, 1780) - ease(3000, 3340)
+                BirdPose(
+                    travel = if (returning) (5 - distance) / 16 else distance / 16,
+                    neck = direction * lead, stride = direction * stride, step = side * bounce,
+                    tilt = direction * 1.5f * side * bounce, breath = .35f * bounce, tail = bounce,
+                    gaze = glance(0, 1290, 1390) - glance(1390, 2890, 3010),
+                    turn = .42f * pulse(0, 1380) - .48f * (ease(1410, 1630) - ease(2880, 3160)),
+                    reverse = pivot, blink = blink(1450) + blink(3010),
+                    crouch = .45f * (pulse(1360, 1820) + pulse(2930, 3360)))
             }
             Fly -> {
                 // Leg extension launches the body at the start of the first downstroke.
@@ -134,13 +138,14 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
                 val raised = .5f + .5f * kotlin.math.cos(beat).toFloat()
                 val recovery = maxOf(0f, -sin(beat).toFloat())
                 val flap = open * (.09f + .91f * raised)
-                val steer = ease(905, 1240) - ease(2150, 2540)
-                BirdPose(travel = ease(220, 1250) - ease(1250, 2300),
+                val steer = ease(920, 1170) - ease(2250, 2520)
+                val bank = pulse(940, 1420)
+                BirdPose(travel = ease(220, 1220) - ease(1280, 2300),
                     lift = air * (56 - 6 * raised), spread = open, brake = brake,
                     reach = open * (1 - .48f * recovery), wing = flap + (.8f - flap) * brake,
-                    tilt = 7 * air - 14 * steer, tail = -.6f * air + .35f * flap, blink = blink(2300),
+                    tilt = 7 * air - 14 * steer - 9 * bank, tail = -.6f * air + .35f * flap, blink = blink(2300),
                     gaze = glance(0, 845, 990) - glance(990, 2160, 2410),
-                    turn = .4f * pulse(0, 1130) - steer, reverse = ease(1070, 1400) - ease(2300, 2560),
+                    turn = .46f * pulse(0, 1030) - .55f * steer, reverse = ease(975, 1260) - ease(2340, 2580),
                     crouch = pulse(0, 220) + pulse(2300, 2600))
             }
         }
