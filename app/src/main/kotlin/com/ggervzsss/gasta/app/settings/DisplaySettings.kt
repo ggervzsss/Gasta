@@ -1,6 +1,10 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,20 +31,26 @@ import java.time.LocalTime
 internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appearance) -> Unit) {
     var sheet by rememberSaveable { mutableStateOf("") }
     val close = { sheet = "" }
-    Page("Appearance", back) {
+    Page("Appearance", back, gap = 7.dp) {
         SettingsHeading("Theme")
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("System", "Light", "Dark").forEach { option ->
                 ThemeOption(option, style.mode == option, Modifier.weight(1f)) { update(style.copy(mode = option)) }
             }
         }
-        Choice("Schedule dark mode", if (style.mode == "Schedule") style.darkStart + " – " + style.darkEnd else "Off") {
+        Choice("Schedule dark mode", if (style.mode == "Schedule") style.darkStart + " – " + style.darkEnd else "Off",
+            leading = { PreferenceIcon(R.drawable.ic_moon) }) {
             sheet = "Schedule dark mode"
         }
-        ToggleRow("Two-finger swipe", style.swipe, "Swipe down to switch themes") { update(style.copy(swipe = it)) }
+        DividerLine()
+        ToggleRow("Two-finger swipe", style.swipe, "Swipe down to switch themes",
+            leading = { PreferenceIcon(R.drawable.ic_down) }) { update(style.copy(swipe = it)) }
         SettingsHeading("Text")
-        Choice("Font", if (style.systemFont) "Device font" else "Plus Jakarta Sans") { sheet = "Font" }
-        Choice("Text size", style.textSize.name) { sheet = "Text size" }
+        Choice("Font", if (style.systemFont) "Device font" else "Plus Jakarta Sans", leading = {
+            Text("Aa", Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.primary)
+        }) { sheet = "Font" }
+        DividerLine()
+        Choice("Text size", style.textSize.name, leading = { PreferenceIcon(R.drawable.ic_settings) }) { sheet = "Text size" }
         SettingsHeading("Preview")
         PreviewRow(style.masked)
     }
@@ -48,12 +58,17 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
         "Schedule dark mode" -> Panel(sheet, close) {
             var from by rememberSaveable { mutableStateOf(style.darkStart) }
             var until by rememberSaveable { mutableStateOf(style.darkEnd) }
-            Input("Dark from", from, { from = it })
-            Input("Light from", until, { until = it })
+            if (LocalDensity.current.fontScale >= 1.3f) {
+                Input("Dark from", from, { from = it })
+                Input("Light from", until, { until = it })
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { Input("Dark from", from, { from = it }) }
+                Box(Modifier.weight(1f)) { Input("Light from", until, { until = it }) }
+            }
             val valid = from != until && listOf(from, until).all {
                 it.length == 5 && runCatching { LocalTime.parse(it) }.isSuccess
             }
-            Text(if (valid) "Gasta will switch themes at these local times each day."
+            Text(if (valid) "Use 24-hour local time. Gasta switches themes at these times each day."
                 else "Enter two different times in 24-hour format, such as 19:00 and 06:00.")
             Primary("Apply schedule", valid) {
                 update(style.copy(mode = "Schedule", darkStart = from, darkEnd = until))
@@ -120,10 +135,17 @@ private fun ThemeOption(name: String, selected: Boolean, modifier: Modifier, cho
                 Text("Gasta", Modifier.padding(9.dp), color = if (name == "Dark") Color(0xff8cc4ff) else Color(0xff0964d6),
                     style = MaterialTheme.typography.labelSmall)
                 if (selected) Icon(painterResource(R.drawable.ic_check), null,
-                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp), tint = colors.primary)
+                    Modifier.align(Alignment.TopEnd).padding(7.dp).size(20.dp)
+                        .background(colors.primary, CircleShape).padding(3.dp), tint = colors.onPrimary)
             }
         }
         Text(if (name == "System") "Follow device" else name, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelMedium, color = if (selected) colors.primary else colors.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun PreferenceIcon(resource: Int) {
+    Icon(painterResource(resource), null, Modifier.size(GastaSize.toolbarIcon),
+        tint = MaterialTheme.colorScheme.primary)
 }

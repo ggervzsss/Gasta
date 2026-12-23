@@ -31,13 +31,16 @@ fun Top(title: String, back: () -> Unit, action: @Composable () -> Unit = {}) {
 }
 
 @Composable
-fun Page(title: String, back: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+fun Page(
+    title: String, back: () -> Unit, action: @Composable () -> Unit = {},
+    gap: androidx.compose.ui.unit.Dp = GastaSize.rowGap, content: @Composable ColumnScope.() -> Unit,
+) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             Top(title, back, action)
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+                verticalArrangement = Arrangement.spacedBy(gap), content = content,
             )
         }
     }
@@ -105,12 +108,19 @@ fun Line(label: String, value: String) {
 }
 
 @Composable
-fun Choice(label: String, detail: String = "", selected: Boolean = false, onClick: () -> Unit) {
+fun Choice(
+    label: String, detail: String = "", selected: Boolean = false,
+    leading: @Composable (() -> Unit)? = null, onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(onClick, Modifier.fillMaxWidth().semantics { if (selected) this.selected = true },
         shape = MaterialTheme.shapes.small,
         color = if (selected) colors.surfaceContainer else Color.Transparent, contentColor = colors.onSurface) {
         Row(Modifier.heightIn(min = 56.dp).padding(horizontal = 4.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(10.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.titleMedium)
                 if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)

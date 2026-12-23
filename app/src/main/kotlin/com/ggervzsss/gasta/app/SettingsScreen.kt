@@ -41,7 +41,7 @@ internal fun SettingsScreen(
                 val context = LocalContext.current.applicationContext
                 var verified by remember { mutableStateOf<Long?>(null) }
                 LedgerRead(Unit) { verified = context.preferences.data.first().latestVerification() }
-                Page("Settings", back) {
+                Page("Settings", back, gap = 6.dp) {
                     SettingsHeading("Organize")
                     ActionRow(R.drawable.art_setting_categories, "Categories", "${catalog.categories.size} categories", onClick = categories)
                     DividerLine()
@@ -89,16 +89,18 @@ internal fun DividerLine() = HorizontalDivider(color = LocalGastaColors.current.
 
 @Composable
 internal fun SettingsHeading(label: String) {
-    Text(label, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+    Text(label, Modifier.padding(top = 13.dp, bottom = 2.dp), style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
 internal fun ToggleRow(
-    label: String, checked: Boolean, detail: String = "", art: Int? = null, onChange: (Boolean) -> Unit,
+    label: String, checked: Boolean, detail: String = "", art: Int? = null,
+    leading: @Composable (() -> Unit)? = null, onChange: (Boolean) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (art != null) Illustration(art)
+        leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleMedium)
             if (detail.isNotBlank()) Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -113,7 +115,7 @@ private fun HapticSettings(style: Appearance, back: () -> Unit, update: (Appeara
     var choose by rememberSaveable { mutableStateOf(false) }
     fun change(actions: Collection<Feedback>, yes: Boolean) = update(style.copy(
         feedback = if (yes) style.feedback + actions else style.feedback - actions.toSet()))
-    Page("Haptic feedback", back) {
+    Page("Haptic feedback", back, gap = 6.dp) {
         ToggleRow("Haptic feedback", style.haptic, "Use gentle vibrations in Gasta") { update(style.copy(haptic = it)) }
         if (style.haptic) {
             SettingsHeading("Interactions")
