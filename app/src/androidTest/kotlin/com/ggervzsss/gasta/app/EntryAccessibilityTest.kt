@@ -76,15 +76,19 @@ class EntryAccessibilityTest {
             }
         }
         val amount = ui.onNodeWithText("₱$expression")
-        val top = amount.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val center = amount.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center.y
         ui.onNodeWithContentDescription("Show cursor navigation").performScrollTo().performClick()
         ui.onNodeWithContentDescription("Start of amount").performScrollTo().performClick()
         ui.onNodeWithText("₱│$expression").assertIsDisplayed()
         ui.onNodeWithText("1").performScrollTo().performClick()
         ui.runOnIdle { assertTrue(expression.startsWith("1123")) }
         ui.onNodeWithContentDescription("End of amount").performScrollTo().performClick()
-        ui.onNodeWithText("Save expense", substring = true).performScrollTo().assertIsDisplayed()
+        // The cursor glyph can change the line height. Compare centers across edits
+        // and the exact same bounds before and after scrolling the body.
         val end = ui.onNodeWithText("₱$expression│").assertIsDisplayed()
-        assertEquals(top, end.fetchSemanticsNode().boundsInRoot.top, 1f)
+        val bounds = end.fetchSemanticsNode().boundsInRoot
+        assertEquals(center, bounds.center.y, 1f)
+        ui.onNodeWithText("Save expense", substring = true).performScrollTo().assertIsDisplayed()
+        assertEquals(bounds, end.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
     }
 }

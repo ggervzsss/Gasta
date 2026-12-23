@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app
 
+import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.*
@@ -89,6 +90,27 @@ class NavigationMotionTest {
         ui.waitForIdle()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         find(hasText("View all")).assertIsDisplayed()
+        tap("View all")
+        icon("Add entry")
+        tap("Add expense")
+        find(hasContentDescription("Calculate")).assertIsDisplayed()
+        ui.onAllNodesWithContentDescription("Close expense entry").assertCountEquals(0)
+        icon("Back")
+        find(hasText("History")).assertIsDisplayed()
+        // Opt in only on gesture-navigation devices with the fixture in the foreground.
+        if (InstrumentationRegistry.getArguments().getString("edgeSwipe") == "true") {
+            ui.waitForIdle()
+            val activity = ui.activity
+            val root = activity.window.decorView
+            val command = ui.runOnIdle {
+                check(root.hasWindowFocus() && activity.packageName == expectedTestTarget())
+                val y = root.height / 2
+                "input swipe 1 $y ${root.width * 2 / 3} $y 350"
+            }
+            val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+            ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+            find(hasText("View all")).assertIsDisplayed()
+        } else icon("Back")
         assertEquals(before, runBlocking { store.home().cursor })
     }
 }
