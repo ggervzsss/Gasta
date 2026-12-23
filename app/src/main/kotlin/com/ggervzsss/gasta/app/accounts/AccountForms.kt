@@ -68,9 +68,9 @@ fun CreateAccountPanel(
                 }
             }
         } else {
-            Institution.entries.filter { it.kind == kind }.forEach { entry ->
+            Institution.entries.filter { it.kind == kind }.sortedBy { it.title.lowercase() }.forEach { entry ->
                 val provider = Account(entry.title, kind, 0, issuer = entry.title)
-                AccountRow(provider, kind.display, balance = null) {
+                AccountRow(provider, entry.fullName ?: kind.display, balance = null) {
                     institution = entry
                     other = false
                     picking = ""

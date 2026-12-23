@@ -282,3 +282,49 @@ The original `da8a2d3` is unchanged. This index lists the work through the packa
 - `6b88e90` chore(build): advance the Android version for the redesigned app
 
 </details>
+
+## Bank cards after 0.2.0
+
+Classic's `data/Accounts.kt` has 14 categories. Gasta now covers its ten banks,
+two e-wallets, Cash Savings (Cash wallet) and Other (Other bank or Other e-wallet).
+The picker shows full bank names to distinguish abbreviations. The issuer controls
+the face, thumbnail and statement colors. The nickname remains independent.
+
+Each issuer gets one representative illustration, even where several networks
+or editions exist. The colors below are Gasta choices for the statement header
+and actions. They are approximate and do not specify official brand colors.
+The network marks are decorative. The app stores no card credentials and
+downloads no artwork. Portrait faces rotate counterclockwise as a unit.
+
+| Issuer and reference | Illustrated face | Statement gradient | Light / dark action |
+|---|---|---|---|
+| [BDO](https://www.bdo.com.ph/personal/cards/debit-card) | Blue Mastercard with a yellow O | #032565 → #005CBF | #0048A0 / #FFCF54 |
+| [BPI](https://www.bpi.com.ph/about-bpi/sustainability/sustainable-with-you/products-and-services/redesigned-bpi-debit-mastercard) | Red woven Debit Mastercard, rotated | #780C26 → #BD172A | #AD1229 / #FFB1B8 |
+| [CIMB Bank](https://www.cimbbank.com.ph/en/products/save/fast-plus.html) | Crimson Fast Plus Visa with chevrons | #520D26 → #A40A2A | #930825 / #FF9F99 |
+| [GoTyme](https://www.gotyme.com.ph/payments) | Charcoal and turquoise Visa, rotated | #0C202C → #005056 | #007276 / #42E3DD |
+| [LANDBANK](https://landbank.com/personal/personal-cards/personal-landbank-visa-debit-card-lvdc) | Green Easy Save Visa | #005432 → #38821C | #136D2D / #BEF39A |
+| [MariBank](https://www.maribank.ph/help-center/article/10219) | Orange numberless card, rotated | #AE3500 → #CA4806 | #B73603 / #FFB48B |
+| [Metrobank](https://www.metrobank.com.ph/articles/mc-shop-anywhere) | Blue Prime Debit Mastercard with cyan curves | #002856 → #0063A6 | #004990 / #8DDCFF |
+| [PNB](https://www.pnb.com.ph/wp-content/uploads/docs/PNB_Debit_Card_Terms_and_Conditions.pdf) | Turquoise Debit Mastercard based on an [earlier savings card](https://thepinoyofw.com/pnb-ofw-savings-account/) | #062D5F → #006B78 | #006677 / #7AE5DF |
+| [Security Bank](https://www.securitybank.com/personal/accounts/debit-card/) | Blue and white Debit Mastercard with a lime accent | #003C69 → #005F89 | #004D83 / #B8E782 |
+| [UnionBank](https://www.unionbankph.com/sites/default/files/2023-10/Visa%20Classic%20KV.jpg) | Orange Classic Visa | #812600 → #B44705 | #A63E00 / #FFB785 |
+| [GCash](https://help.gcash.com/hc/en-us/articles/21907534783769-GCash-Card-FAQs) | Blue Visa, rotated | #001654 → #064DC2 | #055CCA / #88CAFF |
+| [Maya](https://www.maya.ph/pay-maya-card) | Black Visa, green statement | #111918 → #143F32 | #00734B / #56F1AD |
+
+[CIMB's advisory](https://www.cimbbank.com.ph/en/help-and-support/customer-advisories/2026/update-on-fast-plus-physical-cards.html)
+explains the phaseout of Fast Plus physical cards. The illustration represents an
+existing card and makes no claim about current availability.
+
+For future additions, keep the journal's original reserved names fixed.
+A previously valid issuer such as “SecurityBank” or a nickname such as “BPI”
+must survive replay, archive and restore. Match bank aliases by normalized full
+name and account type. Never guess from a nickname, prefix or balance. Add the
+new face and statement palette together and exercise the picker on the isolated
+Note 12 fixture.
+
+Open `../Gasta-Design/Accounts/08-bank-cards/index.html` for the paired Note 12
+screens, source links and palette comparison. The gallery includes full picker
+screens, every institution in the carousel and the seven new statements. The
+lightest gradient endpoint for each of the twelve institutions now gives at
+least 4.7 to 1 contrast with white, including the slightly darker MariBank and
+LANDBANK statement backgrounds.

@@ -3,6 +3,26 @@ package com.ggervzsss.gasta.app.accounts
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+
+internal fun DrawScope.label(
+    text: TextMeasurer, value: String, x: Float, y: Float, font: Int,
+    max: Int = 300, italic: Boolean = false, color: Color = Color.White,
+) {
+    val layout = text.measure(value, style = TextStyle(
+        fontSize = font.sp, fontWeight = if (italic) FontWeight.Black else FontWeight.Bold,
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+        letterSpacing = (if (italic) -1.5f else -0.3f).sp,
+    ), softWrap = false, overflow = TextOverflow.Ellipsis,
+        constraints = Constraints(maxWidth = max), density = Density(1f))
+    drawText(layout, color, Offset(x, y))
+}
 
 internal fun DrawScope.background(vararg colors: Long, tall: Boolean = false) {
     val frame = if (tall) Size(200f, 316f) else Size(316f, 200f)

@@ -65,6 +65,45 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         node(hasText("₱250.00") and hasClickAction()).assertIsDisplayed()
     }
 
+    @Test fun createClassicBanksFromThePickerAndOpenTheirStatements() {
+        var selected by mutableStateOf<String?>(null)
+        show(dark = theme == "dark") { home, _ ->
+            val id = selected
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if (id == null) holder.SaveableStateProvider("accounts") {
+                AccountsScreen(home, model, {}, { selected = it }, {}, {})
+            } else StatementScreen(id, home, model, { selected = null }, {}, {})
+        }
+        val banks = listOf(Institution.BDO, Institution.BPI, Institution.CIMB, Institution.Metrobank,
+            Institution.PNB, Institution.SecurityBank, Institution.UnionBank)
+        for (bank in banks) {
+            icon("New account")
+            tap("Cash")
+            tap("Bank")
+            tap("Choose a bank")
+            if (bank == banks.first()) capture("bank-picker")
+            if (bank == banks.last()) {
+                node(hasText("Other bank") and hasClickAction()).performScrollTo().assertIsDisplayed()
+                capture("bank-picker-end")
+            }
+            tap(bank.title)
+            field("Opening balance (₱)", "125")
+            val position = save("Create account")
+            val account = position.accounts.entries.single { it.value.institution == bank }
+            assertEquals(bank.title, account.value.issuer)
+            assertEquals(12500L, account.value.balance)
+            val name = bank.name.lowercase()
+            node(hasContentDescription("Open " + bank.title)).assertIsDisplayed()
+            capture(name)
+            icon("Open " + bank.title)
+            node(hasText("Balance ₱125.00")).assertIsDisplayed()
+            assertEquals(account.key, selected)
+            capture("$name-statement")
+            icon("Back")
+            node(hasContentDescription("Open " + bank.title))
+        }
+    }
+
     @Test fun keepTheRunningBalanceWhenFilteredAndPreserveAnArchivedStatement() {
         show(External(wallet.id, 2500, FlowKind.Withdrawal), External(wallet.id, 1000, FlowKind.Deposit),
             dark = theme == "dark") { home, _ ->
