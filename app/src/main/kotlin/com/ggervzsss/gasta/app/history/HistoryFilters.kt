@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app.history
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.ggervzsss.gasta.app.design.CalendarField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,8 +22,8 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
     Panel("Filter history", close) {
         Text(date?.caption(today) ?: "Search across dates", style = MaterialTheme.typography.titleMedium)
         if (date == null) {
-            Input("From · YYYY-MM-DD", value.from, { value = value.copy(from = it) })
-            Input("Through · YYYY-MM-DD", value.through, { value = value.copy(through = it) })
+            CalendarField("From · YYYY-MM-DD", value.from, { value = value.copy(from = it) })
+            CalendarField("Through · YYYY-MM-DD", value.through, { value = value.copy(through = it) })
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton({ value = value.copy(from = today.minusDays(6).toString(), through = home.today) }) { Text("Last 7 days") }
                 TextButton({ value = value.copy(from = today.withDayOfMonth(1).toString(), through = home.today) }) { Text("This month") }

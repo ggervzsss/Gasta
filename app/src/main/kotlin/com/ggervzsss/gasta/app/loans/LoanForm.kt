@@ -35,7 +35,7 @@ internal fun LoanForm(
         BalanceField(if (borrowing) "Received in" else "Paid from", home.position, account,
             { account = it }, includeCash = true, nullOption = "Record only")
         PaymentTime("Loan date and time", at, model) { at = it }
-        GastaField("Due date (optional) · YYYY-MM-DD", due, { due = it },
+        CalendarField("Due date (optional) · YYYY-MM-DD", due, { due = it },
             problem = if (invalid) "Enter a valid date." else null)
         Primary("Save loan", !busy && !invalid && person.isNotBlank() && cents != null && cents > 0) {
             val loan = Loan(person.trim(), requireNotNull(cents), kind, account)
@@ -69,7 +69,7 @@ internal fun ScheduleForm(
     Panel("Repayment schedule", close) {
         Line("Still outstanding", money(debt.due))
         OptionStrip(listOf("Once", "Installments"), if (installments) 1 else 0) { installments = it == 1 }
-        Input(if (installments) "First due date · YYYY-MM-DD" else "Due date · YYYY-MM-DD", first, { first = it })
+        CalendarField(if (installments) "First due date · YYYY-MM-DD" else "Due date · YYYY-MM-DD", first, { first = it })
         if (installments) {
             Input("Payments", count, { count = it }, true)
             OptionStrip(listOf("Monthly", "Weekly"), if (weekly) 1 else 0) { weekly = it == 1 }

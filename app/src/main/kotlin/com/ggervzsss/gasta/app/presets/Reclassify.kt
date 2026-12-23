@@ -80,8 +80,8 @@ internal fun Reclassify(
                 LoadingStatus("Checking receipts")
                 return@Panel
             }
-            Input("From · YYYY-MM-DD", start, { start = it; message = "" })
-            Input("Through · YYYY-MM-DD", end, { end = it; message = "" })
+            CalendarField("From · YYYY-MM-DD", start, { start = it; message = "" })
+            CalendarField("Through · YYYY-MM-DD", end, { end = it; message = "" })
             val valid = start.calendarDay() != null && end.calendarDay() != null && start <= end && end <= home.today
             if (!valid) Text("Choose a valid range ending today or earlier.", color = MaterialTheme.colorScheme.error)
             SettingsHeading("New category")

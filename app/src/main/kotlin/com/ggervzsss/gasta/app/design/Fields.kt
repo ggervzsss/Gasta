@@ -33,6 +33,7 @@ internal fun GastaField(
     peso: Boolean = decimal && "₱" in label,
     problem: String? = null,
     multiline: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val theme = LocalGastaColors.current
@@ -69,12 +70,13 @@ internal fun GastaField(
                         .background(theme.field, shape)
                         .border(if (focused) 2.dp else 1.dp, border, shape)
                         .heightIn(min = if (peso) 55.dp else 50.dp)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(start = 14.dp, end = if (trailing == null) 14.dp else 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     if (peso) Text("₱", Modifier.clearAndSetSemantics {}, style = style)
-                    Box(Modifier.weight(1f)) { input() }
+                    Box(Modifier.weight(1f).padding(vertical = 8.dp)) { input() }
+                    trailing?.invoke()
                 }
             },
         )

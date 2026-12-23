@@ -32,7 +32,7 @@ internal fun BillEditor(
         GastaField("Amount (₱) · optional", amount, { amount = it }, decimal = true,
             problem = if (valid) null else "Enter a positive amount.")
         Text("Leave blank if the amount varies.", style = MaterialTheme.typography.bodySmall)
-        GastaField("Due date · YYYY-MM-DD", day, { day = it }, problem = if (due == null) "Choose a valid date." else null)
+        CalendarField("Due date · YYYY-MM-DD", day, { day = it }, problem = if (due == null) "Choose a valid date." else null)
         if (bill?.paid.isNullOrEmpty()) OptionStrip(listOf("Once", "Monthly"), if (repeat) 1 else 0) { repeat = it == 1 }
         else Line("Repeat", if (repeat) "Monthly" else "Once")
         Choice("Category", home.position.catalog.category(category)?.name ?: "General") { choosing = true }

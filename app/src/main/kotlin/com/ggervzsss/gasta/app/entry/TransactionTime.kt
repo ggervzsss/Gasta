@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app.entry
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.ggervzsss.gasta.app.design.CalendarField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +61,7 @@ fun TimePanel(
         else -> null
     }
     Panel(title, dismiss) {
-        if (editDate) GastaField("Date (YYYY-MM-DD)", date, { date = it })
+        if (editDate) CalendarField("Date (YYYY-MM-DD)", date, { date = it })
         else TextButton({ editDate = true }) { Text(initial.format(caption) + " · Change") }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
