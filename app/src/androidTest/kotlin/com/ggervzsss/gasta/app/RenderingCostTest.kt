@@ -54,6 +54,9 @@ class RenderingCostTest {
         }
 
         @Synchronized
+        fun count() = nanos.size
+
+        @Synchronized
         fun finish(label: String): String {
             check(nanos.isNotEmpty()) { "No frame metrics for $label" }
             val sorted = nanos.sorted()
@@ -91,10 +94,15 @@ class RenderingCostTest {
         val thread = HandlerThread("Display samples").apply { start() }
         val ready = CountDownLatch(1)
         val passes = AtomicInteger()
+        val app = instrumentation.targetContext.applicationInfo
+        val debug = app.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        report("Debuggable=$debug")
         val started = SystemClock.elapsedRealtime()
         try {
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+                lateinit var host: ComponentActivity
                 scenario.onActivity { activity ->
+                    host = activity
                     activity.window.addOnFrameMetricsAvailableListener(frames, Handler(thread.looper))
                     activity.setContent {
                         GastaTheme(false, false) {
@@ -116,10 +124,11 @@ class RenderingCostTest {
                 }
                 assertTrue(ready.await(20, TimeUnit.SECONDS))
                 val elapsed = SystemClock.elapsedRealtime() - started
-                instrumentation.waitForIdleSync()
-                SystemClock.sleep(200)
+                SystemClock.sleep(350)
                 report(frames.finish("Flight"))
                 report("Host start through arrival=${elapsed}ms, Home compositions=${passes.get()}, PSS=${Debug.getPss()}KiB")
+                SystemClock.sleep(1_000)
+                report("Static Home frames in one second=${frames.count()}")
                 fun swipe(forward: Boolean, horizontal: Boolean) {
                     val down = SystemClock.uptimeMillis()
                     for (i in 0..16) {
@@ -128,7 +137,8 @@ class RenderingCostTest {
                             16 -> MotionEvent.ACTION_UP
                             else -> MotionEvent.ACTION_MOVE
                         }
-                        scenario.onActivity { host ->
+                        // Do not wait for the queue to become idle in the middle of a gesture.
+                        instrumentation.runOnMainSync {
                             val view = host.window.decorView
                             val position = if (forward) .74f - i * .03f else .26f + i * .03f
                             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
@@ -143,11 +153,10 @@ class RenderingCostTest {
                 repeat(6) { swipe(it < 3, false) }
                 report(frames.finish("Home scroll"))
                 report("Home compositions total=${passes.get()}, PSS=${Debug.getPss()}KiB")
-                scenario.onActivity { cards = true }
-                instrumentation.waitForIdleSync()
+                instrumentation.runOnMainSync { cards = true }
                 SystemClock.sleep(450)
                 repeat(6) { swipe(it < 4, true) }
-                scenario.onActivity { it.window.removeOnFrameMetricsAvailableListener(frames) }
+                instrumentation.runOnMainSync { host.window.removeOnFrameMetricsAvailableListener(frames) }
                 report(frames.finish("Card display and swipes"))
                 report("Card changes=${changes.get()}, PSS=${Debug.getPss()}KiB")
                 assertTrue(changes.get() > 0)

@@ -21,7 +21,11 @@ android {
         sourceSets.getByName("debug").manifest.srcFile("src/deviceFixture/AndroidManifest.xml")
     }
     buildTypes {
-        debug { applicationIdSuffix = if (deviceFixture) ".verification" else ".debug" }
+        debug {
+            applicationIdSuffix = if (deviceFixture) ".verification" else ".debug"
+            // Keep the disposable identity and test signature for display measurements.
+            if (deviceFixture && providers.gradleProperty("gastaProfile").orNull == "true") isDebuggable = false
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
