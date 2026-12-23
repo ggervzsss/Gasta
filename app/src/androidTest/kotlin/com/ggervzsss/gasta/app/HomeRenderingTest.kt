@@ -232,8 +232,14 @@ class HomeRenderingTest {
         check(!strip(first, bottom).sameAs(strip(second, bottom)))
         ui.onNodeWithContentDescription("Close App Menu").performClick()
         advance(400)
-        ui.runOnUiThread { sheet = true }
-        advance(800)
+        // The dialog attaches in a new window. Wait for its first layout before
+        // advancing the entrance, which needs the measured height of that window.
+        ui.onNodeWithText("Add").performClick()
+        ui.waitUntil(10_000) {
+            advance(64)
+            runCatching { ui.onNodeWithText("Visible header").assertIsDisplayed() }.isSuccess
+        }
+        advance(650)
         ui.onNodeWithText("Visible header").assertIsDisplayed()
         val logo = ui.onNodeWithText("Gasta")
         val before = logo.captureToImage().asAndroidBitmap()
