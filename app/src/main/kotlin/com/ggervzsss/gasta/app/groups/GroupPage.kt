@@ -1,0 +1,126 @@
+package com.ggervzsss.gasta.app.groups
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.loans.UnderlinedTabs
+import com.ggervzsss.gasta.ledger.*
+
+private enum class GroupSheet { Options, Edit, Expense, Summary, Member, Settle, Inspect, Settlement }
+
+@Composable
+internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sheet by rememberSaveable { mutableStateOf<GroupSheet?>(null) }
+    var target by rememberSaveable { mutableStateOf("") }
+    var payer by rememberSaveable { mutableStateOf<String?>(null) }
+    var receiver by rememberSaveable { mutableStateOf<String?>(null) }
+    val activity = rememberLazyListState()
+    val balances = rememberLazyListState()
+    val group = book.definition
+    val shares = remember(book) { book.share() }
+    val net = remember(book) { book.balances() }
+    val suggestions = remember(book) { book.suggestions() }
+    var rows by remember(id) { mutableStateOf<List<Posted>?>(null) }
+    LedgerRead(id, home.cursor.revision) {
+        rows = model.store.dependents(id).sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
+    }
+    val close = { sheet = null }
+    fun settle(pair: Suggestion?) {
+        payer = pair?.from
+        receiver = pair?.to
+        sheet = GroupSheet.Settle
+    }
+    fun inspect(row: Posted) {
+        target = row.entry.id
+        sheet = if (row.entry.action is Settlement) GroupSheet.Settlement else GroupSheet.Inspect
+    }
+    fun finish() {
+        close()
+        tab = 0
+        activity.requestScrollToItem(0)
+    }
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
+        Top(group.title, back) {
+            IconButton({ sheet = GroupSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Group options") }
+        }
+        LazyColumn(Modifier.weight(1f), state = if (tab == 0) activity else balances,
+            contentPadding = PaddingValues(bottom = 12.dp)) {
+            item {
+                GroupHero(book, net, shares) { sheet = GroupSheet.Summary }
+                UnderlinedTabs(listOf("Activity", "Balances"), tab) { tab = it }
+            }
+            if (tab == 0) {
+                val events = rows
+                if (events == null) item { LoadingStatus("Reading group activity") }
+                else if (events.isEmpty()) item {
+                    StatusMessage(group.icon.art, "No group activity", "Each expense can have a different set of participants.")
+                }
+                else groupActivity(book, events, home.today, ::inspect)
+            } else {
+                item { Section("Who pays whom") }
+                if (suggestions.isEmpty()) item { Text("Everyone is settled.") }
+                items(suggestions) { pair ->
+                    if (group.archived) Line(book.pairLabel(pair), money(pair.cents))
+                    else Choice(book.pairLabel(pair), money(pair.cents)) { settle(pair) }
+                }
+                item { Section("Members") }
+                items(book.members, key = { it.id }) { member ->
+                    MemberRow(member, shares.getValue(member.id), net.getValue(member.id)) {
+                        target = member.id
+                        sheet = GroupSheet.Member
+                    }
+                }
+            }
+        }
+        if (!group.archived) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton({ settle(null) }, Modifier.weight(1f).heightIn(min = GastaSize.actionHeight),
+                enabled = suggestions.isNotEmpty(), shape = GastaSize.actionShape) { Text("Settle up") }
+            Box(Modifier.weight(1.45f)) { Primary("+ Add expense") { sheet = GroupSheet.Expense } }
+        } else Primary("Restore group", !busy) { model.changeGroup(home, id, group.copy(archived = false), back) }
+    }
+    when (sheet) {
+        GroupSheet.Options -> Panel("Group options", close) {
+            Choice("Group summary") { sheet = GroupSheet.Summary }
+            Choice("Edit group") { sheet = GroupSheet.Edit }
+            Choice(if (group.archived) "Restore group" else "Archive group") {
+                model.changeGroup(home, id, group.copy(archived = !group.archived), back)
+            }
+        }
+        GroupSheet.Edit -> GroupEditor(id, home, model, busy, close) { close() }
+        GroupSheet.Expense -> ExpenseEditor(id, book, null, home, model, busy, close, ::finish)
+        GroupSheet.Summary, GroupSheet.Member -> MemberSummary(book,
+            if (sheet == GroupSheet.Member) target else null, close,
+            { tab = 1; close() }, { settle(it) })
+        GroupSheet.Settle -> {
+            val pair = suggestions.find { it.from == payer && it.to == receiver }
+            if (pair == null) Panel("Settle up", close) {
+                if (suggestions.isEmpty()) Text("Everyone is settled.")
+                suggestions.forEach { Choice(book.pairLabel(it), money(it.cents)) { settle(it) } }
+            } else SettlePanel(id, book, pair, home, model, busy, close) { finish() }
+        }
+        GroupSheet.Inspect -> {
+            val row = rows?.find { it.entry.id == target }
+            if (row != null) ExpenseDetails(row, book, home, model, busy, close, ::finish)
+            else Panel("Group activity", close) { Text(if (rows == null) "Loading…" else "Entry no longer available.") }
+        }
+        GroupSheet.Settlement -> ReceiptPanel(model, home, target, false, busy, close, {})
+        null -> Unit
+    }
+}
+
+internal fun GroupBook.pairLabel(pair: Suggestion) = name(pair.from) + " → " + name(pair.to)
+
+@Composable
+internal fun Section(text: String) {
+    Text(text, Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.titleMedium)
+}
