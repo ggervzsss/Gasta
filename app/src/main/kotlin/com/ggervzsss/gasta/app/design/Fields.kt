@@ -32,6 +32,7 @@ internal fun GastaField(
     decimal: Boolean = false,
     peso: Boolean = decimal && "₱" in label,
     problem: String? = null,
+    multiline: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val theme = LocalGastaColors.current
@@ -50,7 +51,9 @@ internal fun GastaField(
         BasicTextField(
             value = value,
             onValueChange = change,
-            singleLine = true,
+            singleLine = !multiline,
+            minLines = if (multiline) 2 else 1,
+            maxLines = if (multiline) 6 else 1,
             interactionSource = interactions,
             keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text),
             textStyle = style,

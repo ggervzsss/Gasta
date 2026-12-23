@@ -2,21 +2,9 @@
 
 package com.ggervzsss.gasta.ledger
 
-import java.time.LocalDate
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-
-@Serializable
-data class Portion(val person: String, val source: String, val cents: Long)
-
-@Serializable @SerialName("sheet")
-data class OpenSheet(
-    val title: String, val portions: List<Portion>, val date: String? = null,
-    val category: String? = null, val archived: Boolean = false,
-) : Action {
-    val cents get() = portions.map { it.cents }.total()
-}
 
 @Serializable
 data class Member(val name: String, val owner: Boolean = false, val id: String = newId())
@@ -97,12 +85,7 @@ internal fun Posting.shared(action: Action): Effect {
         position = position.copy(groups = position.groups + (id to group))
     }
     when (action) {
-        is OpenSheet -> {
-            require(action.title.isNotBlank() && action.portions.isNotEmpty() && action.cents > 0)
-            action.date?.let { require(runCatching { LocalDate.parse(it) }.isSuccess) { "Enter a valid date." } }
-            require(action.portions.all { it.person.isNotBlank() && it.cents > 0 && it.source.isNotBlank() })
-            position = position.copy(sheets = position.sheets + (entry.id to action))
-        }
+        is OpenSheet -> saveNote(action)
         is Group -> {
             require(action.title.isNotBlank() && action.members.size >= 2) { "Enter at least two members." }
             require(action.members.all { it.id.isNotBlank() && it.name.isNotBlank() })
