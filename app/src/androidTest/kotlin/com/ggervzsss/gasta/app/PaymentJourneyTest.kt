@@ -33,7 +33,7 @@ class PaymentJourneyTest : LedgerScreenFixture() {
 
     @Test fun payOneInstallmentFromTwoDestinationsAndUndoOnlyTheLaterPart() {
         val loan = entry(Loan("Alex Santos", 30000, Direction.IOwe)).copy(note = "Laptop repair")
-        display(loan, entry(LoanDates(loan.id, Installments("2027-01-01", 3, 30000))),
+        display(loan, entry(LoanDates(loan.id, Installments("2027-01-01", 3, 30000, amounts = listOf(10000L, 12500L, 7500L)))),
             entry(ChangeBill("Water", "2027-01-11", monthly = true)),
             entry(ChangeBill("Membership", "2027-01-02", 79900)))
         node(hasText("₱899.00"))
@@ -47,6 +47,8 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         click("Alex Santos")
         tap("Repayment schedule")
         node(hasText("Mar 1, 2027"))
+        node(hasText("₱125.00"))
+        node(hasText("₱75.00"))
         capture("schedule")
         tap("Back to payment")
         tap("Record payment")

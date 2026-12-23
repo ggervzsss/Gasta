@@ -98,6 +98,10 @@ class LoansJourneyTest : LedgerScreenFixture() {
         ui.onAllNodesWithContentDescription("Close").onLast().performClick()
         val scheduled = save("Save schedule")
         assertEquals(listOf(87525L, 112475L, 100000L), scheduled.debts.getValue(loan.id).plan?.amounts)
+        runBlocking {
+            val backups = com.ggervzsss.gasta.storage.backup.LedgerBackups(store, clock)
+            assertEquals(scheduled, backups.preview(backups.exportPortable()).position)
+        }
         node(hasText("₱875.25", substring = true))
         click("Repayment schedule")
         node(hasText("₱1,124.75"))
