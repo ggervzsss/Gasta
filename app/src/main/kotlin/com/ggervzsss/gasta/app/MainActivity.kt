@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
                         FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
                             if (snapshot == null || style == null) {
                                 OpeningLedger(message) {
-                                    model.errorMessage.value = null
+                                    model.dismissError()
                                     model.resume()
                                 }
                             } else key(snapshot.cursor.generation) {
@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         if (snapshot != null && style != null) message?.let { text ->
-                            val dismiss = { model.errorMessage.value = null }
+                            val dismiss = { model.dismissError() }
                             AlertDialog(onDismissRequest = dismiss, text = { Text(text) }, confirmButton = {
                                 TextButton(onClick = dismiss) { Text("Close") }
                             })
@@ -130,9 +130,9 @@ class MainActivity : ComponentActivity() {
     private fun route(intent: android.content.Intent) {
         val action = intent.action ?: return
         if (action in listOf("gasta.Home", "gasta.Loans", "gasta.Bills", "gasta.Reports"))
-            model.notificationTarget.value = com.ggervzsss.gasta.app.reminders.AlertRoute(
+            model.notifyRoute(com.ggervzsss.gasta.app.reminders.AlertRoute(
                 action.substringAfter('.'), intent.getStringExtra("notice"), intent.getStringExtra("generation"),
-            )
+            ))
     }
 
     override fun onResume() {

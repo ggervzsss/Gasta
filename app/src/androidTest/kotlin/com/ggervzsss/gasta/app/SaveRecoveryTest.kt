@@ -53,7 +53,7 @@ class SaveRecoveryTest {
                     assertEquals(1, count.get())
                     assertEquals(0, saved.get())
                     assertEquals(home.cursor, store.home().cursor)
-                    model.errorMessage.value = null
+                    model.dismissError()
                     withContext(Dispatchers.Main) { submit() }
                     waitForSave()
                     assertNull(model.errorMessage.value)

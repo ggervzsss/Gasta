@@ -49,7 +49,7 @@ class StartupRecoveryTest {
                             Surface {
                                 val snapshot = home
                                 if (snapshot == null) OpeningLedger(message) {
-                                    model.errorMessage.value = null
+                                    model.dismissError()
                                     model.resume()
                                 } else Text(money(snapshot.position.available))
                             }

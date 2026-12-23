@@ -61,7 +61,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val draftError by drafts.failed.collectAsStateWithLifecycle()
     val editor = draftState?.generation == home.cursor.generation && draftState?.working != null
     LaunchedEffect(home.cursor.generation) { drafts.load(home.cursor.generation) }
-    LaunchedEffect(draftError) { if (draftError) model.errorMessage.value = "Unable to recover or store drafts. Check available storage." }
+    LaunchedEffect(draftError) { if (draftError) model.draftFailure() }
     var origin by remember { mutableStateOf(Rect.Zero) }
     val feedbackHost = remember { FeedbackHost() }
     feedbackHost.Collect(model)

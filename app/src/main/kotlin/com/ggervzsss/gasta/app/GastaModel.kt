@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ggervzsss.gasta.app.design.SaveNotice
 import com.ggervzsss.gasta.app.design.savedMessage
+import com.ggervzsss.gasta.app.reminders.AlertRoute
 import com.ggervzsss.gasta.app.reminders.markVisible
 import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
@@ -28,7 +29,11 @@ class GastaModel @Inject constructor(
     val clock: Clock,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-    val notificationTarget = MutableStateFlow<com.ggervzsss.gasta.app.reminders.AlertRoute?>(null)
+    private val pending = MutableStateFlow<AlertRoute?>(null)
+    val notificationTarget = pending.asStateFlow()
+    fun notifyRoute(route: AlertRoute) { pending.value = route }
+    fun consumeRoute(route: AlertRoute) = pending.compareAndSet(route, null)
+
     private val prefs = context.preferences
     private val orderKey = stringPreferencesKey("accountOrder")
     val accountOrder = prefs.data.map { prefs ->
@@ -43,9 +48,13 @@ class GastaModel @Inject constructor(
     private val saved = MutableSharedFlow<SaveNotice>(extraBufferCapacity = 4)
     internal val notices = saved.asSharedFlow()
     val confirmed = feedback.asSharedFlow()
-    val errorMessage = MutableStateFlow<String?>(null)
+    private val error = MutableStateFlow<String?>(null)
+    val errorMessage = error.asStateFlow()
+    fun dismissError() { error.value = null }
+    fun draftFailure() { error.value = "Unable to recover or store drafts. Check available storage." }
+
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
-        .catch { errorMessage.value = "Could not read display preferences. Amounts are hidden."
+        .catch { error.value = "Could not read display preferences. Amounts are hidden."
             emit(Appearance(masked = true)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val snapshot = MutableStateFlow<Dashboard?>(null)
@@ -105,7 +114,7 @@ class GastaModel @Inject constructor(
     }
 
     fun showError(e: Exception) {
-        errorMessage.value = when (e) {
+        error.value = when (e) {
             is ArithmeticException -> "This amount is too large."
             is IllegalArgumentException -> e.message?.takeUnless { it == "Failed requirement." } ?: "Check the amounts and payment choices."
             else -> "Gasta couldn’t read or save your data. Reopen the ledger and check the latest activity."
@@ -129,7 +138,7 @@ class GastaModel @Inject constructor(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        errorMessage.value = "Couldn’t confirm the save. Check History before entering it again."
+                        error.value = "Couldn’t confirm the save. Check History before entering it again."
                         return@launchChecked
                     }
                     if (!applied) throw e
@@ -140,13 +149,13 @@ class GastaModel @Inject constructor(
                 val cleared = runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancelAll() }.isSuccess
                 try {
                     refresh()
-                    if (!notified || !cleared) errorMessage.value =
+                    if (!notified || !cleared) error.value =
                         "Saved. Reopen Gasta to review the updated activity. Do not enter it again."
                     else saved.emit(notice)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    errorMessage.value = "Saved. Reopen Gasta to refresh the balance. Do not enter it again."
+                    error.value = "Saved. Reopen Gasta to refresh the balance. Do not enter it again."
                 }
             } finally {
                 saving.value = false

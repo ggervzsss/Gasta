@@ -22,11 +22,11 @@ internal fun ReminderNavigation(
         if (!ready) return@LaunchedEffect
         if (blocked) {
             val result = snacks.showSnackbar("Reminder waiting. Return Home when you’re ready.", "Dismiss", duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) model.notificationTarget.compareAndSet(target, null)
+            if (result == SnackbarResult.ActionPerformed) model.consumeRoute(target)
             return@LaunchedEffect
         }
         val route = target.resolve(home.position, home.cursor.generation)
-        model.notificationTarget.compareAndSet(target, null)
+        if (!model.consumeRoute(target)) return@LaunchedEffect
         when (route) {
             AlertResult.Missing -> scope.launch { snacks.showSnackbar("This item was removed or rescheduled.") }
             is AlertResult.Bill -> open(BillReminder(route.cycle))
