@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
