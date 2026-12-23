@@ -17,6 +17,26 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$name-$theme")
     }
 
+    @Test fun openingAnotherAccountFormDoesNotMoveThePreviousNoticeIntoIt() {
+        show { home, _ ->
+            val host = remember { FeedbackHost() }
+            var form by remember { mutableStateOf(false) }
+            CompositionLocalProvider(LocalFeedbackHost provides host) {
+                LaunchedEffect(host) {
+                    host.state.showSnackbar("Account added", duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                }
+                Primary("Open another") { form = true }
+                FeedbackWindow()
+                if (form) CreateAccountPanel(model, home, false, {})
+            }
+        }
+        node(hasText("Account added")).assertIsDisplayed()
+        click("Open another")
+        node(hasText("New account")).assertIsDisplayed()
+        ui.onNodeWithText("Account added").assertDoesNotExist()
+        capture("new-without-stale-notice")
+    }
+
     @Test fun pickerKeepsParentHeadingAndFieldsAnchored() {
         show { home, busy ->
             val host = remember { FeedbackHost() }

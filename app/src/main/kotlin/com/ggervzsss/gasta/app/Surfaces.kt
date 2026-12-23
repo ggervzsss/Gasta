@@ -72,24 +72,25 @@ internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable
         contentColor = colors.onSurface,
         scrimColor = colors.scrim.copy(alpha = if (LocalGastaColors.current.dark) 0.47f else 0.32f),
     ) {
-        Column(
-            Modifier.fillMaxWidth().imePadding().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 58.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Box(Modifier.fillMaxWidth().imePadding()) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                TextButton(onClick = dismiss, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 58.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    TextButton(onClick = dismiss, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
+                    }
                 }
+                content()
             }
-            // A child picker takes over notices. Keep this slot in the layout so the
-            // parent heading stays fixed when the active snackbar host changes.
-            Box { FeedbackWindow(sheet = true) }
-            content()
+            // Notices float over this window. Never remeasure the form or move its heading.
+            FeedbackWindow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), sheet = true)
         }
     }
 }

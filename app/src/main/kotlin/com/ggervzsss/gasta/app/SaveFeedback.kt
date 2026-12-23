@@ -72,6 +72,8 @@ internal fun FeedbackWindow(modifier: Modifier = Modifier, sheet: Boolean = fals
     val host = LocalFeedbackHost.current ?: return
     val token = remember { Any() }
     if (sheet) DisposableEffect(host) {
+        // A new form must never inherit the previous screen’s success message.
+        host.state.currentSnackbarData?.dismiss()
         host.windows.add(token)
         onDispose { host.windows.remove(token) }
     }
