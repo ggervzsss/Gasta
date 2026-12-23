@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.app.home.TransactionLog
 import com.ggervzsss.gasta.app.budget.SetupPanel
+import com.ggervzsss.gasta.app.budget.StartBudget
 import com.ggervzsss.gasta.app.budget.BudgetPanel
 import com.ggervzsss.gasta.app.budget.AdjustPanel
 import com.ggervzsss.gasta.app.budget.TransferPanel
@@ -56,7 +57,6 @@ import kotlinx.serialization.Serializable
 @Serializable data object Reports : NavKey
 @Serializable data object Reminders : NavKey
 @Serializable data object Recovery : NavKey
-@Serializable data object Restore : NavKey
 @Serializable data object Loans : NavKey
 @Serializable data object Bills : NavKey
 @Serializable internal data class BillReminder(val cycle: String) : NavKey
@@ -204,7 +204,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                             HomeScreen(
                                 home, style.masked,
                                 onMask = { model.preferences(style.copy(masked = !style.masked)) },
-                                onSettings = { open(Settings) }, onSetup = { show(Sheet.Setup) },
+                                onSettings = { open(Settings) }, budgetForm = { StartBudget(model, home, busy) },
                                 onRollover = { show(Sheet.Setup) },
                                 onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
                                 onTransfer = { open(Funds(CASH, null)) },
@@ -220,7 +220,6 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                                     }
                                 },
                                 onAccounts = { open(Accounts) },
-                                onRestore = { open(Restore) },
                                 onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
                                 onDismissMenu = dismiss,
                                 onDestination = ::open,
@@ -260,7 +259,6 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         }
                     }
                     entry<Reports> { ReportScreen(home, model, back, ::details) }
-                    entry<Restore> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back, restoreFirst = true) }
                     entry<Recovery> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back) }
                     entry<Loans> { LoansScreen(home, model, busy, back, ::details) }
                     entry<Bills> { BillsScreen(home, model, busy, back, ::details) }
@@ -299,7 +297,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
 
             DayReview(model, home, !flying && stack.last() == Home && draftState != null && !editor &&
                 sheet == null && !style.masked && !busy && notification == null,
-                { show(Sheet.Setup) }, { open(History); historyDay = home.cursor.lastStart })
+                { open(History); historyDay = home.cursor.lastStart })
             when (sheet) {
                 null -> Unit
                 Sheet.Menu -> Unit // Anchored in Home alongside the gesture target.

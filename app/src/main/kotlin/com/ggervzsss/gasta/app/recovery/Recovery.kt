@@ -26,11 +26,11 @@ import com.ggervzsss.gasta.ledger.*
 private enum class RecoveryPage { Main, Export, Daily, Restore, Copies, Erase }
 
 @Composable
-fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit, restoreFirst: Boolean = false) {
+fun RecoveryScreen(model: RecoveryModel, home: Dashboard, back: () -> Unit) {
     val ui by model.state.collectAsStateWithLifecycle()
     val prefs by model.schedule.collectAsStateWithLifecycle<Preferences?>(null)
     val schedule = prefs
-    val initial = if (restoreFirst) RecoveryPage.Restore else RecoveryPage.Main
+    val initial = RecoveryPage.Main
     var page by rememberSaveable { mutableStateOf(initial) }
     val password = remember { TextFieldState() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }

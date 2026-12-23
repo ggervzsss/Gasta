@@ -2,8 +2,6 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.runtime.*
 import androidx.compose.material3.*
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.design.MoneyTotal
 import com.ggervzsss.gasta.app.design.displayDate
 import java.time.LocalDate
@@ -15,7 +13,7 @@ import kotlinx.coroutines.flow.first
 
 /** The receipt list is limited, totals are always computed over the complete previous day. */
 @Composable
-fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -> Unit, history: () -> Unit) {
+fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: () -> Unit) {
     val date = home.cursor.lastStart ?: return
     if (date >= home.today || home.active) return
     val key = remember { stringPreferencesKey("last-reviewed-day") }
@@ -51,11 +49,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
             Line("Paid from budget", money(-used))
         }
         MoneyTotal("Left to assign", home.position.pending[date] ?: 0L)
-        Primary(if (home.position.pending.isEmpty()) "Set today’s budget" else "Assign leftover") {
-            acknowledge()
-            setup()
-        }
-        TextButton(::acknowledge, Modifier.fillMaxWidth()) { Text("Decide later") }
+        Primary(if (home.position.pending.isEmpty()) "Set today’s budget" else "Assign leftover", click = ::acknowledge)
         Text("Across all balances", style = MaterialTheme.typography.titleMedium)
         Line("Personal spending", money(totals.net))
         Line("Money out", money(totals.outflow))

@@ -114,7 +114,7 @@ class HistoryJourneyTest : LedgerScreenFixture() {
         click("Budget left")
         tap("Start budget")
         node(hasText("Start a budget")).assertIsDisplayed()
-        node(hasText("Start budget") and hasClickAction()).assertIsNotEnabled()
+        node(hasText("Set budget") and hasClickAction()).assertIsNotEnabled()
         assertFalse(runBlocking { store.home() }.active)
     }
 }

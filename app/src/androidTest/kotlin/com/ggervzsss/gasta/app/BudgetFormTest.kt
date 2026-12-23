@@ -19,12 +19,12 @@ class BudgetFormTest : LedgerScreenFixture() {
         field("Add to your carry-over (₱)", "500")
         tap("Split")
         field("Amount to save (₱)", "120")
-        node(hasText("Start budget")).assertIsNotEnabled()
+        node(hasText("Set budget")).assertIsNotEnabled()
         field("Amount to save (₱)", "20")
         tap("Choose an account")
         tap("Wallet")
         node(hasText("₱600.00")).performScrollTo()
-        val result = save("Start budget")
+        val result = save("Set budget")
         assertEquals(60000L, result.available)
         assertEquals(102000L, result.balance(wallet.id))
         assertTrue(result.pending.isEmpty())
@@ -44,10 +44,10 @@ class BudgetFormTest : LedgerScreenFixture() {
 
     @Test fun distinguishBlankFromZero() {
         show(openBudget = false) { home, busy -> SetupPanel(model, home, busy, {}) }
-        node(hasText("Start budget")).assertIsNotEnabled()
+        node(hasText("Set budget")).assertIsNotEnabled()
         ui.onNodeWithText("Carry over").assertDoesNotExist()
         field("Amount for today (₱)", "0")
-        assertEquals(0L, save("Start budget").available)
+        assertEquals(0L, save("Set budget").available)
         assertTrue(runBlocking { store.home() }.active)
     }
 }

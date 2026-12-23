@@ -39,10 +39,6 @@ import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.Purchase
 import com.ggervzsss.gasta.ledger.money
-import com.ggervzsss.gasta.ledger.total
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -50,7 +46,7 @@ fun HomeScreen(
     masked: Boolean,
     onMask: () -> Unit,
     onSettings: () -> Unit,
-    onSetup: () -> Unit,
+    budgetForm: @Composable () -> Unit,
     onAccounts: () -> Unit,
     onRollover: () -> Unit,
     onAdd: () -> Unit,
@@ -63,7 +59,6 @@ fun HomeScreen(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
     entryModifier: Modifier = Modifier,
-    onRestore: () -> Unit = onSettings,
     onLog: () -> Unit = onHistory,
     onReserves: () -> Unit = onBudget,
     menuOpen: Boolean = false,
@@ -83,7 +78,7 @@ fun HomeScreen(
     Surface(modifier.fillMaxSize()) {
         Box(Modifier.systemBarsPadding().displayCutoutPadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxSize()
+                Modifier.widthIn(max = 640.dp).fillMaxSize().imePadding()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
                 state = list,
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
@@ -92,18 +87,18 @@ fun HomeScreen(
                 item(key = "header") { HomeHeader(onSettings, motion) }
                 item(key = "budget") {
                     BudgetCard(Modifier.arrival(Anchor.Card)) {
-                        if (home.active || position.pending.isNotEmpty()) {
-                            DailyBalance(home, masked, onMask, onBudget, onReserves, onRollover)
-                            if (home.active) {
-                                BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = position.available > 0,
-                                    canTransfer = position.available > 0 || hasAccount)
-                            } else {
-                                TextButton(onRollover, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                                    Text("Review leftover")
-                                    Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
-                                }
+                        if (home.active) {
+                            DailyBalance(home, masked, onMask, onBudget, onReserves)
+                            BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = position.available > 0,
+                                canTransfer = position.available > 0 || hasAccount)
+                        } else {
+                            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Start today’s budget", style = MaterialTheme.typography.titleLarge)
+                                if (masked) Primary("Set budget", click = onRollover)
+                                else budgetForm()
                             }
-                        } else StartDay(home.today, onSetup)
+                        }
                     }
                 }
                 item(key = "today") {
@@ -132,7 +127,7 @@ fun HomeScreen(
                     }
                 }
                 if (home.recent.isEmpty()) item(key = "empty") {
-                    EmptyLog(!hasAccount && home.cursor.revision == 0L, onRestore)
+                    EmptyLog()
                 }
                 itemsIndexed(home.recent, key = { _, row -> "tx-" + row.entry.id }) { i, row ->
                     if (i > 0) HorizontalDivider(Modifier.padding(start = 51.dp, end = 4.dp), color = details.hairline)
@@ -169,52 +164,30 @@ internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
     }
 }
 
-private val shortDate = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.ENGLISH)
-
-@Composable
-private fun StartDay(day: String, onSetup: () -> Unit) {
-    Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp)) {
-        Text(LocalDate.parse(day).format(shortDate), style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Start today’s budget", Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.headlineMedium)
-        Text("Choose how much you want to spend today.", style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(14.dp))
-        Primary("Set budget", click = onSetup)
-    }
-}
-
 @Composable
 private fun DailyBalance(
     home: Dashboard, masked: Boolean, onMask: () -> Unit, onBudget: () -> Unit,
-    onReserves: () -> Unit, onRollover: () -> Unit,
+    onReserves: () -> Unit,
 ) {
     val position = home.position
-    val amount = if (home.active) position.available else position.pending.values.total()
-    val yesterday = LocalDate.parse(home.today).minusDays(1).toString()
-    val label = when {
-        home.active -> "Available today"
-        position.pending.keys.singleOrNull() == yesterday -> "Left from yesterday"
-        else -> "Earlier budgets"
-    }
-    val action = if (home.active) stringResource(R.string.budget_options) else "Review leftover"
+    val action = stringResource(R.string.budget_options)
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button,
-            onClick = if (home.active) onBudget else onRollover)
+            onClick = onBudget)
             .semantics { contentDescription = action }
             .padding(top = 10.dp, bottom = 10.dp)) {
             Row(Modifier.padding(start = 7.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Available today", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            BudgetAmount(if (masked) HIDDEN else money(amount), Modifier.padding(top = 4.dp, bottom = 8.dp))
+            BudgetAmount(if (masked) HIDDEN else money(position.available), Modifier.padding(top = 4.dp, bottom = 8.dp))
         }
         IconButton(onClick = onMask, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
                 if (masked) "Show amounts" else "Hide amounts", Modifier.size(21.dp), tint = LocalGastaColors.current.amount)
         }
     }
-    if (home.active && !masked) {
+    if (!masked) {
         if (position.reserved > 0) {
             TextButton(onReserves, contentPadding = PaddingValues(horizontal = 7.dp)) {
                 Text(money(position.reserved) + " set aside")
@@ -236,7 +209,7 @@ private fun DailyBalance(
 }
 
 @Composable
-private fun EmptyLog(allowRestore: Boolean, onRestore: () -> Unit) {
+private fun EmptyLog() {
     Column(Modifier.fillMaxWidth().padding(top = 31.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(if (LocalGastaColors.current.dark) R.drawable.art_wallet_dark
             else R.drawable.art_wallet_light), null, Modifier.arrival(Anchor.Illustration).size(141.dp, 99.dp), contentScale = ContentScale.Fit)
@@ -245,10 +218,5 @@ private fun EmptyLog(allowRestore: Boolean, onRestore: () -> Unit) {
         Text("Tap the bird below to add an expense.", Modifier.arrival(Anchor.Activity).padding(top = 6.dp).widthIn(max = 282.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center)
-        if (allowRestore) TextButton(onClick = onRestore, modifier = Modifier.arrival(Anchor.Activity).padding(top = 14.dp)) {
-            Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(19.dp))
-            Spacer(Modifier.width(9.dp))
-            Text("Restore from backup")
-        }
     }
 }

@@ -86,7 +86,7 @@ class HomeRenderingTest {
             var masked by remember { mutableStateOf(false) }
             GastaTheme(dark, false) {
                 HomeScreen(if (populated) active else empty, masked, onMask = { masked = !masked },
-                    onSettings = {}, onSetup = {}, onAccounts = {}, onRollover = {}, onAdd = {},
+                    onSettings = {}, budgetForm = { com.ggervzsss.gasta.app.budget.BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
                     onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                     onEntry = {}, onMenu = { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
             }
@@ -206,7 +206,7 @@ class HomeRenderingTest {
                 GastaTheme(dark, false) {
                     FirstFlight(cold = true, interrupted = false) {
                         HomeScreen(if (populated) active else empty, false, onMask = {},
-                            onSettings = {}, onSetup = {}, onAccounts = {}, onRollover = {}, onAdd = {},
+                            onSettings = {}, budgetForm = { com.ggervzsss.gasta.app.budget.BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
                             onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                             onEntry = {}, onMenu = {})
                     }

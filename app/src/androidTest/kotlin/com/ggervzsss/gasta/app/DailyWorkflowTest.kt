@@ -47,7 +47,7 @@ class DailyWorkflowTest {
         await(hasContentDescription("Add to your carry-over (₱)")).performTextReplacement("500")
         await(hasText("₱620.00")).performScrollTo()
         captureFixtureWindow("carry-$theme")
-        await(hasText("Start budget") and hasClickAction()).performScrollTo().performClick()
+        await(hasText("Set budget") and hasClickAction()).performScrollTo().performClick()
         await(hasText("Budget started"))
         await(hasText("₱620.00"))
         ui.waitUntil(10_000) { ui.onAllNodesWithText("Budget started").fetchSemanticsNodes().isEmpty() }

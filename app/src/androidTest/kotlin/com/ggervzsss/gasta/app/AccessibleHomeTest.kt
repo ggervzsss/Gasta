@@ -39,7 +39,7 @@ class AccessibleHomeTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)) {
                 GastaTheme(true,false) {
                     HomeScreen(home,masked,onMask = { masked = !masked }, onSettings = {},
-                        onSetup = {},onAccounts = {},onRollover = {},onAdd = {},onDecrease = {},
+                        budgetForm = {},onAccounts = {},onRollover = {},onAdd = {},onDecrease = {},
                         onTransfer = {},onHistory = {},onReceipt = {},onBudget = {},
                         onEntry = { manual++ },onMenu = { menu = true }, modifier = Modifier.widthIn(max = 320.dp),
                         menuOpen = menu, onDismissMenu = { menu = false })

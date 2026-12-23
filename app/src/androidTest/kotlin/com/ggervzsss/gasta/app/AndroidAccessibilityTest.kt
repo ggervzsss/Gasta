@@ -34,7 +34,7 @@ class AndroidAccessibilityTest {
             var masked by remember { mutableStateOf(false) }
             var menu by remember { mutableStateOf(false) }
             GastaTheme(false, false) {
-                HomeScreen(home, masked, { masked = !masked }, onSettings = {}, onSetup = {}, onAccounts = {},
+                HomeScreen(home, masked, { masked = !masked }, onSettings = {}, budgetForm = {}, onAccounts = {},
                     onRollover = {}, onAdd = {}, onDecrease = {}, onTransfer = {},
                     onHistory = {}, onReceipt = {}, onBudget = {}, onEntry = {},
                     onMenu = { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })

@@ -65,10 +65,9 @@ class ExploreJourneyTest {
         capture("split-leftover")
         find(hasText("Save without starting today")).performScrollTo().assertIsEnabled()
         find(hasContentDescription("Add to your carry-over (₱)")).performScrollTo().performTextReplacement("500")
-        find(hasText("Start budget") and hasClickAction()).performScrollTo().assertIsEnabled()
+        find(hasText("Set budget") and hasClickAction()).performScrollTo().assertIsEnabled()
         capture("review-leftover")
-        icon("Close")
-        find(hasText("Review leftover"))
+        find(hasText("Split")).assertIsSelected()
         val before = runBlocking {
             store.save(store.home().command(add = sample.currentDay()))
             store.home()

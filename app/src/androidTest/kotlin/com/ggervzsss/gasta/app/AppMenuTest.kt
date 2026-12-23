@@ -22,7 +22,7 @@ class AppMenuTest {
         ui.setContent {
             var menu by remember { mutableStateOf(false) }
             GastaTheme(false, false) {
-                HomeScreen(home, false, onMask = {}, onSettings = {}, onSetup = {}, onAccounts = {},
+                HomeScreen(home, false, onMask = {}, onSettings = {}, budgetForm = {}, onAccounts = {},
                     onRollover = {}, onAdd = {}, onDecrease = {}, onTransfer = {}, onHistory = {},
                     onReceipt = {}, onBudget = {}, onEntry = {}, onMenu = { menu = true },
                     menuOpen = menu, onDismissMenu = { menu = false },
