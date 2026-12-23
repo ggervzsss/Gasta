@@ -65,3 +65,17 @@ or deployment instructions in the current request.
 
 This workflow applies to app changes. Documentation-only work and design
 exploration do not require a deployment.
+
+## Keep changes small
+
+- Keep Android screens and state in app, financial rules in ledger and
+  Room, migration and backup code in storage. Match Kotlin packages to
+  feature directories. Reuse existing controls and typed screen states.
+- Review files around 200–250 lines for separate responsibilities. Split
+  where a boundary helps testing or reuse. Keep related code together
+  and retain comments explaining money, recovery and lifecycle rules.
+- Check callers in production and tests before removing code. Preserve
+  persisted names and verify old data, replay and rollback when changing
+  storage. Exercise large records as well as long histories.
+- Check the signed APK size against the previous release. Explain new
+  dependencies or duplicated resources and preserve supported devices.
