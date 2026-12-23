@@ -94,8 +94,8 @@ class NavigationMotionTest {
         icon("Add entry")
         tap("Add expense")
         find(hasContentDescription("Calculate")).assertIsDisplayed()
-        ui.onAllNodesWithContentDescription("Close expense entry").assertCountEquals(0)
-        icon("Back")
+        ui.onAllNodesWithContentDescription("Back").assertCountEquals(0)
+        icon("Close expense entry")
         find(hasText("History")).assertIsDisplayed()
         // Opt in only on gesture-navigation devices with the fixture in the foreground.
         if (InstrumentationRegistry.getArguments().getString("edgeSwipe") == "true") {

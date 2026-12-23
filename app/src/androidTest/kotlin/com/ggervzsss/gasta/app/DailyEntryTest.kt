@@ -57,7 +57,7 @@ class DailyEntryTest {
         tap("8")
         tap("5")
         button("Save expense · ₱85.00").assertIsEnabled()
-        icon("Back")
+        icon("Close expense entry")
         see("₱500.00")
         icon("Manual Expense")
         tap("Resume draft")

@@ -40,6 +40,7 @@ class CalculatorJourneyTest {
         await(hasText("₱500.00"))
         icon("Manual Expense")
         await(hasText("Manual Entry")).assertIsSelected()
+        ui.onNodeWithContentDescription("Back").assertDoesNotExist()
         fun keypadTop() = await(hasText("1")).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
         val top = keypadTop()
         tap("8")

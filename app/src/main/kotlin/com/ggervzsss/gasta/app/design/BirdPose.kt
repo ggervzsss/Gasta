@@ -17,9 +17,11 @@ internal data class BirdPose(
 internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
     Flow(2500), Blink(230), Listen(1490), LookDown(1340), Greet(1270),
     Survey(2220), Stretch(2020), Preen(2310), Shake(990), Chirrup(1040), Doze(2700),
-    Hop(1280), Walk(3360, true), Fly(2600, true);
+    Hop(1280), Walk(10430, true), Fly(3900, true);
 
-    fun pose(ms: Float): BirdPose {
+    fun pose(elapsed: Float): BirdPose {
+        // Stretch the flight path without slowing the wing beats.
+        val ms = if (this == Fly) elapsed / 1.5f else elapsed
         fun ease(start: Int, end: Int): Float {
             val u = ((ms - start) / (end - start)).coerceIn(0f, 1f)
             return u * u * (3 - 2 * u)
@@ -99,34 +101,33 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
                     blink = blink(1040), chirp = pulse(790, 1020))
             }
             Walk -> {
-                // Six alternating steps. The stance foot counters the body's translation.
-                // Stop, pivot, then walk home at a slightly quicker cadence.
-                val returning = ms >= 1820
+                // Cross the available gap with short, alternating steps. Hold both
+                // feet at the far end for the pivot before heading back slightly faster.
+                val returning = ms >= 5660
                 val direction = if (returning) -1f else 1f
-                val steps = (if (returning) (ms - 1820) / 185 else (ms - 160) / 200).coerceIn(0f, 6f)
-                val beat = steps.toInt().coerceAtMost(5)
+                val steps = (if (returning) (ms - 5660) / 155 else (ms - 160) / 180).coerceIn(0f, 28f)
+                val beat = steps.toInt().coerceAtMost(27)
                 val u = steps - beat
                 val side = if (beat % 2 == 0) 1f else -1f
                 // Half strides at both ends let the feet start and finish together.
                 val stride = when (beat) {
                     0 -> u
-                    5 -> 1 - u
+                    27 -> 1 - u
                     else -> side * (2 * u - 1)
                 }
-                val distance = steps - .5f * (steps.coerceAtMost(1f) + (steps - 5).coerceAtLeast(0f))
-                // The head darts ahead, then the body catches up while the gaze stays level.
-                val thrust = (u / .45f).coerceAtMost(1f)
-                val lead = (thrust * thrust * (3 - 2 * thrust) - u) * if (beat == 0 || beat == 5) .5f else 1f
+                val distance = steps - .5f * (steps.coerceAtMost(1f) + (steps - 27).coerceAtLeast(0f))
+                val thrust = (u / .45f).coerceIn(0f, 1f)
+                val lead = (thrust * thrust * (3 - 2 * thrust) - u) * if (beat == 0 || beat == 27) .5f else 1f
                 val bounce = 4 * u * (1 - u)
-                val pivot = ease(1460, 1780) - ease(3000, 3340)
+                val pivot = ease(5300, 5620) - ease(10070, 10410)
                 BirdPose(
-                    travel = if (returning) (5 - distance) / 16 else distance / 16,
+                    travel = if (returning) (27 - distance) / 27 else distance / 27,
                     neck = direction * lead, stride = direction * stride, step = side * bounce,
                     tilt = direction * 1.5f * side * bounce, breath = .35f * bounce, tail = bounce,
-                    gaze = glance(0, 1290, 1390) - glance(1390, 2890, 3010),
-                    turn = .42f * pulse(0, 1380) - .48f * (ease(1410, 1630) - ease(2880, 3160)),
-                    reverse = pivot, blink = blink(1450) + blink(3010),
-                    crouch = .45f * (pulse(1360, 1820) + pulse(2930, 3360)))
+                    gaze = glance(0, 5130, 5230) - glance(5230, 9960, 10080),
+                    turn = .42f * pulse(0, 5220) - .48f * (ease(5250, 5470) - ease(9950, 10230)),
+                    reverse = pivot, blink = blink(2680) + blink(5290) + blink(8180) + blink(10080),
+                    crouch = .45f * (pulse(5200, 5660) + pulse(10000, 10430)))
             }
             Fly -> {
                 // Leg extension launches the body at the start of the first downstroke.
@@ -134,7 +135,7 @@ internal enum class BirdAction(val millis: Int, val travel: Boolean = false) {
                 val air = ease(220, 505) - ease(2000, 2300)
                 val open = ease(75, 220) - ease(2300, 2520)
                 val brake = ease(1850, 2140) - ease(2300, 2510)
-                val beat = 2 * PI * (ms - 220).coerceAtLeast(0f) / 205
+                val beat = 2 * PI * (elapsed - 330).coerceAtLeast(0f) / 205
                 val raised = .5f + .5f * kotlin.math.cos(beat).toFloat()
                 val recovery = maxOf(0f, -sin(beat).toFloat())
                 val flap = open * (.09f + .91f * raised)

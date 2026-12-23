@@ -11,7 +11,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.Accounts
-import com.ggervzsss.gasta.app.Top
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import com.ggervzsss.gasta.app.design.HomeControls
 import com.ggervzsss.gasta.app.design.UnderlinedTabs
 import com.ggervzsss.gasta.app.home.AppMenu
@@ -35,10 +37,18 @@ internal fun EntryFrame(
     val dismiss = { menu = false }
     val open = { menu = true }
     val choose: (NavKey) -> Unit = { menu = false; navigate(it) }
-    Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
-        Column(Modifier.fillMaxSize().padding(bottom = if (history) 0.dp else GastaSize.dockClearance)
+    Box(Modifier.fillMaxSize().imePadding()) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = if (history) 0.dp else GastaSize.dockClearance)
             .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier)) {
-            Top("Add expense", close) { Timestamp(time, onTime) }
+            Row(Modifier.fillMaxWidth().padding(start = GastaSize.gutter, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("Add expense", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                Timestamp(time, onTime)
+                // The historical editor has no dock, so it needs its own close control.
+                if (history) IconButton(onClick = close) {
+                    Icon(painterResource(R.drawable.ic_close), "Close expense entry")
+                }
+            }
             if (!history) {
                 Box(Modifier.padding(horizontal = GastaSize.gutter)) {
                     UnderlinedTabs(listOf("Quick Add", "Manual Entry"), if (quick) 0 else 1,
@@ -52,7 +62,7 @@ internal fun EntryFrame(
             AppMenu(menu, gesture, dismiss, choose)
             HomeControls(
                 onAccounts = { choose(Accounts) }, onEntry = close, onMenu = if (menu) dismiss else open,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = GastaSize.dockInset),
+                modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding().padding(bottom = GastaSize.dockInset),
                 expanded = true, menuOpen = menu,
                 menuModifier = Modifier.menuGesture(gesture, open, dismiss, choose),
             )

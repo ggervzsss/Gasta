@@ -137,7 +137,8 @@ internal fun BoxScope.AppMenu(
     val pivot = TransformOrigin(.73f, 1f)
     AnimatedVisibility(
         visible = open,
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.ggervzsss.gasta.app.design.GastaSize.dockClearance + 12.dp, start = 26.dp, end = 26.dp),
+        modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding()
+            .padding(bottom = GastaSize.dockClearance + 12.dp, start = 26.dp, end = 26.dp),
         enter = scaleIn(tween(265), .54f, pivot) + fadeIn(tween(150)),
         exit = scaleOut(tween(190), .54f, pivot) + fadeOut(tween(150)),
     ) {

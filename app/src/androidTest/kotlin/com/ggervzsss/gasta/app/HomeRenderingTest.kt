@@ -163,6 +163,34 @@ class HomeRenderingTest {
         ui.runOnIdle { check(entries == 1) }
     }
 
+    @Test fun scrollingTheHeaderAwayKeepsTheDockAnimating() {
+        val sample = activity()
+        val purchase = sample.recent.first()
+        val home = sample.copy(recent = List(48) { purchase.copy(entry = purchase.entry.copy(id = newId())) })
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            GastaTheme(false, false) {
+                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            }
+        }
+        ui.mainClock.advanceTimeBy(96)
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(24)
+        ui.mainClock.advanceTimeBy(128)
+        ui.onNodeWithText("Gasta").assertDoesNotExist()
+        val fab = ui.onNodeWithContentDescription("Manual Expense").assertIsDisplayed()
+        val bounds = fab.fetchSemanticsNode().boundsInRoot
+        val initial = fab.captureToImage().asAndroidBitmap()
+        ui.mainClock.advanceTimeBy(320)
+        check(!initial.sameAs(fab.captureToImage().asAndroidBitmap()))
+        ui.onRoot().captureFixture("long-list-pulse")
+        ui.mainClock.advanceTimeBy(900)
+        val resting = fab.captureToImage().asAndroidBitmap()
+        check(bounds == fab.fetchSemanticsNode().boundsInRoot)
+        ui.onRoot().captureFixture("long-list-rest")
+        ui.mainClock.advanceTimeBy(1600)
+        check(!resting.sameAs(fab.captureToImage().asAndroidBitmap()))
+    }
+
     @Test fun headerKeepsTheMovingTargetBetweenLogoAndSettings() {
         val motion = HomeMotion(BirdRoutine(Random(12)))
         var settings = 0
@@ -180,9 +208,13 @@ class HomeRenderingTest {
         }
         advanceUntil { motion.bird.step > .8f && motion.bird.travel > .1f }
         ui.onRoot().captureFixture("header-walk")
+        advanceUntil { motion.bird.travel == 1f && motion.bird.lift == 0f }
+        val far = bird.fetchSemanticsNode().boundsInRoot
+        check(far.right <= gear.left && gear.left - far.right < home.width / 3)
+        ui.onRoot().captureFixture("header-walk-turn")
         advanceUntil { motion.bird.reverse == 1f && motion.bird.step < -.8f }
         ui.onRoot().captureFixture("header-walk-home")
-        advanceUntil { motion.bird.travel > .98f }
+        advanceUntil { motion.bird.travel > .98f && motion.bird.lift > 40f }
         val airborne = bird.fetchSemanticsNode().boundsInRoot
         check(airborne.left > home.left && airborne.right <= gear.left && home.left >= title.right)
         ui.onRoot().captureFixture("header-flight")

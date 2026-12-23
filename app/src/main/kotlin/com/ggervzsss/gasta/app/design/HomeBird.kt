@@ -31,7 +31,7 @@ internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?, lane: Dp) {
         translationX = lane.toPx() * (motion?.bird?.travel ?: 0f)
     }.then(greet)) {
         scale(size.width / 250, size.height / 250, Offset.Zero) {
-            with(bird) { draw(motion?.bird ?: still, dark, lane.value / 96f) }
+            with(bird) { draw(motion?.bird ?: still, dark, lane.value / (27f * 6f)) }
         }
     }
 }
@@ -148,7 +148,7 @@ private class PerchedBird {
         translate(0f, -p.lift) {
             scale(1f - .12f * height, 1f - .12f * height, Offset(121f, 110f)) {
                 for (side in -1..1 step 2) {
-                    // Half of a six-step stride is 3 dp at full lane width.
+                    // Counter half a stride so the supporting foot stays planted.
                     val fold = height * (1 - p.brake)
                     val x = 123f + side * (24f + p.stride * lane * 15.625f - 8 * fold) - 10 * p.brake
                     val y = 227f - 16 * maxOf(0f, p.step * side) - 20 * fold

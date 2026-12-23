@@ -64,7 +64,7 @@ class UpgradeTest {
         ui.onNodeWithContentDescription("Manual Expense").performClick()
         tap("Quick Add")
         visible("Pinned presets")
-        ui.onNodeWithContentDescription("Back").performClick()
+        ui.onNodeWithContentDescription("Close expense entry").performClick()
         visible("₱420.00")
         assertEquals(before,runBlocking { store.home().cursor })
     }

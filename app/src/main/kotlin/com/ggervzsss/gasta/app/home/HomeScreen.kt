@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.TextLayoutResult
@@ -68,19 +66,17 @@ fun HomeScreen(
 ) {
     val gesture = remember { MenuGesture() }
     val list = rememberLazyListState()
-    val headerVisible by remember(list) {
-        derivedStateOf { list.firstVisibleItemIndex == 0 }
-    }
-    val motion = rememberHomeMotion(unobscured && !flightInProgress && (headerVisible || menuOpen), masked)
+    // The dock stays on screen when the list recycles the header.
+    val motion = rememberHomeMotion(unobscured && !flightInProgress, masked)
     val frost = if (!flightInProgress && list.canScrollForward)
         Modifier.frostUnderDock(MaterialTheme.colorScheme.surface) else Modifier
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
     val details = LocalGastaColors.current
     Surface(modifier.fillMaxSize()) {
-        Box(Modifier.systemBarsPadding().displayCutoutPadding(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxSize().then(frost).imePadding()
+                Modifier.systemBarsPadding().displayCutoutPadding().widthIn(max = 640.dp).fillMaxSize().then(frost).imePadding()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
                 state = list,
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
@@ -139,7 +135,7 @@ fun HomeScreen(
             AppMenu(menuOpen, gesture, onDismissMenu, onDestination)
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = GastaSize.dockInset).arrival(Anchor.Dock),
+                modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding().padding(bottom = GastaSize.dockInset).arrival(Anchor.Dock),
                 entryModifier = entryModifier, menuOpen = menuOpen, motion = motion,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
@@ -158,7 +154,7 @@ internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
             style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
         Spacer(Modifier.width(3.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
-            HeaderBird(Modifier.arrival(Anchor.Mascot), motion, (maxWidth - 48.dp).coerceIn(0.dp, 96.dp))
+            HeaderBird(Modifier.arrival(Anchor.Mascot), motion, (maxWidth - 52.dp).coerceIn(0.dp, 216.dp))
         }
         IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
             Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
