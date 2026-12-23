@@ -18,7 +18,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | 4 · accounts and history checkpoint | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
 | 5 · shared money checkpoint | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
 | 6 · reporting and recovery checkpoint | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
-| 7 · in progress | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
+| 7 · release verified | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
 ## Implementation checks
 
@@ -41,7 +41,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 17 Separate principal, interest, gifts, losses and net refunds in reports.
 - [x] 18 Separate temporary reveal from permanent unmasking.
 - [x] 19 Preserve originating filters, position and receipt identity after a change.
-- [ ] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
+- [x] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
 - [x] 21 Exercise stale, interrupted and duplicate submissions, recovery and Undo.
 
 ## Baseline evidence
@@ -150,7 +150,8 @@ The P rows in the checkpoint table identify the screens. These are the correspon
 ### Native screen review
 
 - Use [the device gallery](../Gasta-Design/Android-Verification/index.html) or its [61-page PDF](../Gasta-Design/Android-Verification/Gasta-Android.pdf) for 30 paired workflows. 240 placements reference 234 distinct synthetic Note 12 screenshots from successive checkpoints. The gallery links to approved pages in the 106-page PDF. Each of the 21 original audit items links to an Android example. Dates, records, status bars, keyboard and Android system surfaces can differ from the prototypes.
-- The 275-entry offline package keeps the original 37 unaffected files byte-identical, replaces the audit and includes both PDFs, the device gallery and its images. Verified CRCs, linked image paths, PDF destinations and page count. SHA-256 `dcb080626840b52753de06270b70cc6e12197d8712e173a8c29c42e8301c7b9f`. Recovery copies in `../.gasta-design-history` include `offline-before-android-review.zip`, `before-android-review.html` and `Android-review-a3dcd02.tar.gz`.
+- The 275-entry offline package keeps the original 37 unaffected files byte-identical, replaces the audit and includes both PDFs, the device gallery and its images. Verified CRCs, linked image paths, PDF destinations and page count. Recovery copies in `../.gasta-design-history` include `offline-before-android-review.zip`, `before-android-review.html` and `Android-review-a3dcd02.tar.gz`.
+- Refreshed the Activity and Cancellation sequences with eight captures from build 9. The original set and package are in `../.gasta-design-history/before-final-receipts`. Compared two Home runs, with 12 identical images out of 14. The other two had small differences around pressed controls in the hidden state. The updated gallery PDF has SHA-256 `a247a3e1a0ac4add6de8debf8265b10f3314b544add35f0621c68de2b73adf85`. The offline package has SHA-256 `f338872885172d1380d69559c973c0b77aa7ca3d8b52891ba4fe8bf114b40e8b`.
 - Date selection `21f6659` and notes `d8a1d02`. A real tap moved the February 2028 selection from 28 to 29. The repeatable test enters February 29, confirms the picker and verifies persistence. Drafts `6148116` checks repeated taps against ₱500, ₱485 and ₱400. Reminder permission `fee7774` checks actual Android denial in each theme. The app kept the selected topics and 21:00–07:00 quiet hours.
 - Upgrade `c447340`. Install one opt-in APK over another with data intact. The original purchase, earlier version, ₱500 transfer, ₱420 remaining and ₱920 holdings agreed across reads. This did not upgrade the owner's signed installation.
 - Startup fault `66077a5`. Retry restored the live Room observer after the first read threw. A subsequent direct Room write updated the balance to ₱123.45. No ledger reset or second write. Both themes passed.
@@ -168,3 +169,116 @@ Use `-PgastaDeviceFixture=true -PgastaProfile=true` for the non-debuggable, unmi
 
 - The first display frame now precedes flight progress. More flight frames were sampled at the cost of a longer measured transition. Skipping and zero-motion launch still work. First frames are excluded from the deadline counts. Home scroll missed 95/252 and 140/261 deadlines, cards 80/248 and 73/259. There is visible risk of judder. The runs do not establish a sustained frame rate improvement.
 - The two updated probes showed two outer Home compositions including arrival, none added during scroll, and zero static frames over one second. Process PSS ranged from 96,232 to 165,752 KiB. Android activity launch events for the previous non-debuggable upgrade and Back tests were 417 ms and 133 ms. They measure Activity display with instrumentation, not database restoration or a signed cold boot.
+
+### Final regression runs
+
+- 130 JVM tests passed across 39 suites with zero errors, failures or skips. The ledger has 97 tests, storage has 10 and the app has 23. The baseline was 86. These totals exclude instrumentation and repeated theme runs.
+- The Note 12 completed 11 storage scenarios including the three-process write test. In the app's long-history test, inserting 4,384 synthetic purchases took 23,985 ms. Reopening Home took 33 ms, 36 monthly summaries took 951 ms and correcting the oldest purchase took 789 ms. These are single-run measurements on the test installation.
+- For an update test, start FirstDayTest on a fresh fixture. Reinstall the same fixture with data retained, then run UpgradeTest and BackInterruptionTest. For cancellation, the transaction log and reminder entry, give each test an empty fixture. Funding the budget before the first two broke their starting assumption in a combined run. Both then passed separately in light and dark. After a timeout in a grouped run, all five SecondaryFlowTest cases passed on fresh light and dark fixtures.
+- Compare [the design reference](../Gasta-Design/Gasta-Design.pdf) with [the Android gallery](../Gasta-Design/Android-Verification/index.html). The gallery includes both full-app captures and isolated panels with synthetic dates and balances. Neither those comparisons nor the regression map guarantee pixel identity across Android versions, font settings or screen sizes.
+- All 80 app instrumentation tests in 50 classes have passing Note 12 reports across the isolated runs. This count includes separate permission, rendering and folder checks. Most ran on the version 9 fixture. The non-debuggable rendering run used the post-optimization source before the version bump.
+- Reminder delivery `486ad43` passed twice. A one-shot PendingIntent delivered while entering ₱73 waited for closure, opened Analytics, and preserved the saved draft and ledger cursor. This does not measure overnight reminder delivery or backup scheduling under vendor battery restrictions.
+- Accessibility `ae928a7` passed with Android automation alone and again with TalkBack bound and touch exploration enabled. The test checked entry points, focused controls, masked labels and all six menu destinations. The test did not assess spoken pronunciation or cover every screen with TalkBack. Verified the original service list and both accessibility flags afterward. The temporary app and instrument were removed and the original Gasta package list matched. Production, debug, debug test and rebuild installations were left intact.
+
+### Gasta 0.2.0 · version code 9
+
+The signed APK embeds revision `6b88e906116a38ead291f945cd2e6a425e23f1b8`. Compared the signed packages before and after committing the version. The app payload matched apart from the revision metadata and signatures. Chose a minor release for the redesign after 0.1.7 (8). The app ID, production signing identity, database version and permission set are unchanged. The new builds and their predecessors are kept under the ignored `dist` folder. This release is ready for owner evaluation. It was not installed over a daily ledger.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| [Gasta](dist/Gasta-0.2.0-9.apk) | 10,086,865 | `624aba2474c0ce8f8ec37295dc7b24750c25e498f83bcc2e16d05200f15d6a63` |
+| [Gasta Debug](dist/development/Gasta-Debug-0.2.0-9.apk) | 49,484,966 | `87e903a7e15fc21c68033ae3bf0aa6884828fe81c23a8e119a4bd504c07e87cb` |
+
+- Offline Gradle tasks covered release and debug assembly, both Android test APKs, all three local test suites, and app and storage lint for both variants. The isolated app tests explicitly opt in to a different Android package. Never direct a destructive connected suite at the ordinary debug or release IDs.
+- Android Build Tools 36.0.0 verified the release v3 and debug v2 certificates against the previous fingerprints, both launcher identities and ZIP alignment. Both archives passed CRC checks. The 12 native libraries in each were identical to 0.1.7. Each 64-bit library's load segments support 16 KiB alignment. Neither APK requests INTERNET. System backup is disabled. The signed production APK and matching R8 mapping are archived privately in `~/.local/share/gasta-release-archive/9/`.
+- Storage lint reported no issues. App lint reported zero errors and 26 warnings per variant. Nineteen concern vector dimensions for full illustrations, including flight layers whose intrinsic sizes determine placement. The animation caches rasterized layers at a capped density. The remaining warnings cover target SDK 36, four Compose naming or parameter conventions and two optional KTX substitutions. Kotlin also flagged the value-based BasicTextField overload. Kept its synchronous editing contract for caller-driven changes and resets. No new warning suppressions.
+- The signed APK is 853,308 bytes larger than 0.1.7. The main performance concern is the rate of missed deadlines during launch and movement on the Note 12. See the measurements above. This evidence covers one physical device and separate builds for UI verification, rendering and distribution.
+
+### Commit index
+
+The original `da8a2d3` is unchanged. This index lists the work through the packaged source revision. The local commit containing this index is the release checkpoint. Use `git log -1 --format='%h %s' --grep='Gasta 0.2.0'` to resolve it.
+
+<details>
+<summary>Implementation commits in chronological order</summary>
+
+- `40ecb64` docs(design): map approved screens to the implementation and test plan
+- `85e76a3` feat(design): centralize Gasta illustrations and the bird mascot
+- `6412487` feat(ui): share typography, controls and transaction styling
+- `9642525` feat(launcher): adopt the bird across adaptive and themed icons
+- `bd51c07` feat(home): connect the daily budget, entry dock and app menu
+- `2fd88d6` feat(launch): animate the bird and wallet into the Home layout
+- `a83b51d` fix(home): improve empty-state readability and menu selection
+- `225cd44` feat(privacy): limit temporary amount visibility to the current task
+- `4bd8970` test(android): isolate on-device verification from existing installs
+- `9b31aa1` fix(launch): keep the full dock visible during wallet delivery
+- `b86a4d0` feat(ledger): preview savings and funding before opening a budget
+- `765733f` docs(progress): refresh revision links after rewording the redesign history
+- `72b720e` feat(budget): guide first-time setup and review daily funding
+- `3f620c5` feat(home): filter daily transactions and revisit receipts in place
+- `b5af3d3` feat(ledger): separate daily cash movements from personal spending
+- `4d4087f` feat(ledger): quote spending against custom and linked reserves
+- `2cb2660` feat(quick-add): spend set-aside money before using available cash
+- `48d0701` feat(entry): edit expense calculations and keep the dock within reach
+- `ee1312c` feat(entry): review interrupted drafts across budget days
+- `48dfca5` feat(ledger): validate transfers before funding a daily budget
+- `5e05470` feat(transfers): review money movements from Home and Accounts
+- `cbc0501` feat(budget): trace blocked cancellations to the affected receipts
+- `490d651` feat(history): reconcile both dates when moving a closed-day purchase
+- `01b592f` fix(refunds): allocate shared refunds against the remaining amounts
+- `cc5f9b8` feat(receipts): review shared refunds and trace the original purchase
+- `ffb26b5` test(quick-add): keep the chosen minute when reviewing a repriced preset
+- `7ac14bc` docs(budget): record daily spending and correction verification
+- `802c92d` feat(accounts): retain the institution independently of the nickname
+- `513acf9` feat(accounts): browse provider cards and preserve account statements
+- `d5d460c` feat(interest): reconcile estimated earnings against bank credits
+- `f29df61` feat(ledger): reconcile historical budget movements and daily totals
+- `9cd25b8` docs(accounts): record statement and interest verification
+- `691b7fc` feat(history): browse budget weeks and search across dates
+- `92be484` feat(receipts): correct transfers and redirect carried balances
+- `54cb47c` fix(receipts): account for reserved cash when correcting a purchase
+- `53bd51c` fix(history): open the current budget from account-only activity
+- `3bfeed7` docs(history): record account and correction verification
+- `429a2dd` feat(payments): distinguish recorded transfers and preview unlinking
+- `cf8a074` feat(ledger): trace installment principal to payment receipts
+- `651f5b4` feat(loans): review namesakes before combining repayments
+- `2331e62` feat(bills): keep variable amounts scoped to one due date
+- `01f982e` feat(payments): share installment receipts across Loans and Payments
+- `1ceca4d` feat(groups): retain participant shares and dated merchant refunds
+- `a42a12a` feat(groups): split individual expenses and review settlement changes
+- `8b26291` feat(notes): save standalone amounts and optional contributions
+- `ecfa66a` feat(ledger): reconcile budget and loan reporting with receipts
+- `85afee4` refactor(design): share activity controls and date formatting
+- `ea3e38f` feat(settings): organize appearance, presets and interaction feedback
+- `3d4bc36` feat(analytics): trace spending, budget use and loan amounts to receipts
+- `cb9abf4` feat(categories): review historical changes and reopen affected receipts
+- `f336cb3` feat(recovery): verify local backups and guide ledger replacement
+- `4863141` feat(reminders): explain notification access and resolve due items
+- `2562b4c` docs(shared-money): record payment and settlement regression results
+- `a7c5df7` docs(verification): trace reporting and recovery checks to their builds
+- `a1f8b3b` fix(activity): retain receipt pages and scroll position across corrections
+- `02915ba` fix(saves): verify ambiguous writes before offering another attempt
+- `5ca0488` docs(shared-money): confirm note isolation and payment reversals
+- `b9fefc9` test(rendering): measure splash, ledger scrolling and card swipes
+- `d9dc56f` test(categories): exercise cancellation from the pinned review action
+- `297eb8f` fix(accessibility): keep large amounts readable and protect task previews
+- `33a71ac` test(analytics): capture the annual chart after the report is ready
+- `757f485` fix(settings): align preference spacing and theme controls with the design
+- `7058854` fix(payments): align filters with the first due group and clarify month selection
+- `00a63f0` test(recovery): verify restore previews and report consistency
+- `a1d814c` test(storage): exercise interrupted writes across Note 12 processes
+- `817e605` test(backups): document the isolated folder permission check
+- `c447340` test(upgrade): follow the pinned preset view after reinstalling
+- `21f6659` feat(dates): choose transaction and due dates from a shared calendar
+- `d8a1d02` feat(notes): review target dates and contributions in the editor
+- `fee7774` test(reminders): check notification denial on a physical device
+- `6148116` test(entry): follow drafts through balance changes and double taps
+- `0d4d087` test(performance): sample non-debuggable rendering on the Note 12
+- `66077a5` fix(startup): resume live ledger updates after a failed opening read
+- `9fedce4` refactor(design): remove unused category glyphs and reuse the budget label
+- `a3dcd02` perf(home): measure activity amounts once and reuse flight artwork
+- `c5f22ae` docs(verification): link Android captures to the audit and regression map
+- `486ad43` test(reminders): preserve an unfinished expense across a reminder tap
+- `ae928a7` test(accessibility): verify Home privacy and menu actions through Android
+- `6b88e90` chore(build): advance the Android version for the redesigned app
+
+</details>
