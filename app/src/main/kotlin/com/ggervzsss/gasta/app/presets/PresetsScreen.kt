@@ -45,7 +45,8 @@ internal fun PresetsScreen(
     val dirty = pins != catalog.pins
     fun leave(action: () -> Unit) { if (dirty) leaving = action else action() }
     val back = { leave(onBack) }
-    BackHandler(onBack = back)
+    // Modal editors handle their own dismissal. Let NavDisplay preview clean page pops.
+    BackHandler(enabled = dirty, onBack = back)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             if (editing != null) {

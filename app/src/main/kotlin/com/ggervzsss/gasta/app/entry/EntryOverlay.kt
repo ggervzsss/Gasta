@@ -1,18 +1,17 @@
 package com.ggervzsss.gasta.app.entry
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
+import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
@@ -40,6 +39,7 @@ private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay, Balance }
 @Composable
 fun EntryOverlay(
     model: GastaModel, drafts: DraftModel, home: Dashboard, busy: Boolean,
+    backPreview: Animatable<Float, AnimationVector1D>,
     onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (QuickExpense) -> Unit,
     onSetup: () -> Unit, onReserves: () -> Unit,
     navigate: (NavKey) -> Unit, history: Boolean = false,
@@ -52,7 +52,6 @@ fun EntryOverlay(
     if (active != null) SideEffect { last = active }
     val draft = state.working ?: return
     val accepting = active != null && !busy
-    var backMotion by remember { mutableFloatStateOf(0f) }
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
     val pager = rememberPagerState(initialPage = if (history || state.quick) 0 else 1) { if (history) 1 else 2 }
     val scope = rememberCoroutineScope()
@@ -75,9 +74,12 @@ fun EntryOverlay(
     val exit = { if (accepting) onClose() }
     PredictiveBackHandler(enabled = active != null && dialog == null) { events ->
         try {
-            events.collect { backMotion = it.progress }
+            events.collect { if (accepting) backPreview.snapTo(it.progress.coerceIn(0f, 1f)) }
             exit()
-        } finally { backMotion = 0f }
+        } catch (cancel: CancellationException) {
+            scope.launch { backPreview.animateTo(0f, tween(150)) }
+            throw cancel
+        }
     }
     val cents = runCatching { calculate(draft.expression).cents }.getOrNull()
     val purchase = cents?.takeIf { it > 0 }?.let { runCatching { draft.plan.purchase(it, draft.category) }.getOrNull() }
@@ -148,13 +150,7 @@ fun EntryOverlay(
             while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
-    Surface(Modifier.fillMaxSize().then(blocking).graphicsLayer {
-        scaleX = 1f - 0.085f * backMotion
-        scaleY = scaleX
-        translationY = size.height * backMotion * 0.035f
-        shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * backMotion).dp)
-        clip = backMotion > 0
-    }) {
+    Surface(Modifier.fillMaxSize().then(blocking)) {
         EntryFrame(
             history = history, quick = quick, time = time, onTime = { dialog = Dialog.Time },
             close = exit, navigate = navigate,

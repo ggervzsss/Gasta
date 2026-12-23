@@ -20,6 +20,8 @@ internal object GastaSize {
 
 internal object GastaMotion {
     const val Press = 120
+    const val PageOpen = 240
+    const val PageBack = 210
     const val EntryOpen = 260
     const val EntryClose = 190
     const val Menu = 240

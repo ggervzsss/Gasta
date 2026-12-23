@@ -1,12 +1,12 @@
 package com.ggervzsss.gasta.app
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -62,6 +64,17 @@ import kotlinx.serialization.Serializable
 @Serializable data object Groups : NavKey
 @Serializable data object Sheets : NavKey
 @Serializable data class Funds(val from: String?, val to: String?) : NavKey
+
+// Each page moves one viewport. Matching travel and easing keep both edges together,
+// even on destinations that rely on the host background instead of painting their own.
+private fun pageSlide(direction: Int, duration: Int, predictive: Boolean = false): ContentTransform {
+    val motion = tween<androidx.compose.ui.unit.IntOffset>(
+        durationMillis = duration,
+        easing = if (predictive) LinearEasing else FastOutSlowInEasing,
+    )
+    return slideInHorizontally(motion) { direction * it } togetherWith
+        slideOutHorizontally(motion) { -direction * it }
+}
 
 private enum class Sheet { Budget, Menu, Log, Setup, Add, Decrease, Transfer, Receipt, Cancel }
 
@@ -177,7 +190,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         alwaysShow = { model.preferences(style.copy(masked = false)) },
     ) {
         Box(Modifier.fillMaxSize()) {
-            NavDisplay(backStack = stack, onBack = back, entryProvider = entryProvider {
+            val pages = entryProvider<NavKey> {
                 entry<Home> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
                         HomeScreen(
@@ -207,8 +220,8 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                         )
                     }
-                    EntryLayer(editor, origin) {
-                        EntryOverlay(model, drafts, home, busy,
+                    EntryLayer(editor, origin) { preview ->
+                        EntryOverlay(model, drafts, home, busy, preview,
                             onClose = closeEntry, onManage = { slot, id -> open(Presets(slot, id)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = { page -> drafts.close(); open(page) })
@@ -231,9 +244,12 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                             drafts.open(home, model.clock.millis(), at)
                         }, review = reviewed.takeIf { it.receiptIds.isNotEmpty() })
                     }
-                    if (editor) EntryOverlay(model,drafts,home,busy,
-                        onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) },
-                        onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) }, navigate = ::open, history = true)
+                    EntryLayer(editor, Rect.Zero) { preview ->
+                        EntryOverlay(model, drafts, home, busy, preview,
+                            onClose = { drafts.close() }, onManage = { slot, id -> open(Presets(slot, id)) },
+                            onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
+                            navigate = ::open, history = true)
+                    }
                 }
                 entry<Reports> { ReportScreen(home, model, back, ::details) }
                 entry<Restore> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back, restoreFirst = true) }
@@ -256,7 +272,18 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     }, ::buy, back, busy, model, home, route.slot, route.edit, route.categories,
                         history = { filter -> open(History); reviewed = filter }, start = { show(Sheet.Setup) })
                 }
-            })
+            }
+            val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            NavDisplay(
+                backStack = stack,
+                modifier = Modifier.fillMaxSize(),
+                onBack = back,
+                transitionSpec = { pageSlide(forward, GastaMotion.PageOpen) },
+                popTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack) },
+                // Follow Android's gesture progress directly, including reversal on cancellation.
+                predictivePopTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack, predictive = true) },
+                entryProvider = pages,
+            )
             SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
         }
 
@@ -285,17 +312,30 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
 }
 
 @Composable
-private fun EntryLayer(visible: Boolean, origin: Rect, content: @Composable () -> Unit) {
+private fun EntryLayer(
+    visible: Boolean, origin: Rect,
+    content: @Composable (Animatable<Float, AnimationVector1D>) -> Unit,
+) {
     val transition = updateTransition(visible, label = "Entry")
-    val progress = transition.animateFloat(transitionSpec = { tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose) }, label = "Reveal") { if (it) 1f else 0f }
+    val progress = transition.animateFloat(transitionSpec = {
+        tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose)
+    }, label = "Reveal") { if (it) 1f else 0f }
     if (visible || transition.currentState) {
-        Box(Modifier.fillMaxSize().entryClip(progress, origin)) { content() }
+        // Retain the gesture fraction through dismissal so release never resets to full screen.
+        val preview = remember { Animatable(0f) }
+        val reveal = remember(progress, preview) { derivedStateOf { progress.value * (1f - preview.value) } }
+        val motion = if (origin.isEmpty) {
+            // History opens a standalone editor without a Home FAB to return to.
+            val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            Modifier.graphicsLayer { translationX = direction * size.width * (1f - reveal.value) }
+        } else Modifier.entryClip(reveal, origin)
+        Box(Modifier.fillMaxSize().then(motion)) { content(preview) }
     }
 }
 
 private fun Modifier.entryClip(animation: State<Float>, origin: Rect) = drawWithContent {
     val progress = animation.value
-    if (progress >= 1f || origin.isEmpty) drawContent() else {
+    if (progress >= 1f) drawContent() else {
         val bounds = androidx.compose.ui.geometry.lerp(origin, Rect(0f, 0f, size.width, size.height), progress)
         val radius = 26.dp.toPx() * (1f - progress)
         val path = Path().apply { addRoundRect(RoundRect(bounds, radius, radius)) }
