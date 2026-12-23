@@ -103,7 +103,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         val snapshot = db.withReadTransaction {
             val cursor = ledger.current()
             if (expected != null) checkCurrent(expected)
-            check(dao.head()?.revision == cursor.revision && dao.historyCount() == cursor.revision) {
+            check(dao.historyCount() == cursor.revision) {
                 "The journal does not match its ledger header."
             }
             val now = clock.instant()
@@ -116,6 +116,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
                 }
             }
             val staged = SnapshotCodec.stage(compressed, now)
+            check(staged.journal.cursor == cursor)
             checkActivity(staged.journal)
             compressed
         }

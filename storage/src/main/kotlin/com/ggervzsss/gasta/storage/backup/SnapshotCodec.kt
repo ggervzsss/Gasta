@@ -8,6 +8,9 @@ import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.io.OutputStream
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.time.Instant
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.Inflater
@@ -16,22 +19,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.encodeToStream
 
 internal class StagedSnapshot(val exportedAt: Long, val journal: Journal)
 
-/**
- * V1 is a zlib stream containing a version, a timestamp, the expected cursor,
- * then one framed UTF-8 record per revision. Balances and indexes are rebuilt
- * from the journal. Never copy a database or its WAL while it is in use.
- */
+/** V1 framed the entire position. V2 streams its checksum and keeps only the journal. */
 internal object SnapshotCodec {
-    private const val VERSION = 1
-    private const val MAX_RECORDS = 60_000L
-    private const val MAX_FRAME = 1024 * 1024
-    private const val MAX_EXPANDED = 32 * 1024 * 1024
+    private const val VERSION = 2
+    private const val MAX_RECORDS = 100_000L
+    private const val MAX_FRAME = 4 * 1024 * 1024
+    private const val MAX_EXPANDED = 64 * 1024 * 1024
 
-    // Read batches inside one database read transaction. The payload is opaque
-    // until the later independent decode and replay check.
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    private fun checksum(cursor: Cursor): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestOutputStream(OutputStream.nullOutputStream(), digest).use { codec.encodeToStream(cursor, it) }
+        return digest.digest()
+    }
+
     suspend fun encode(
         expected: Cursor,
         exportedAt: Long,
@@ -51,7 +56,9 @@ internal object SnapshotCodec {
                 out.write(data)
                 require(bytes.size() <= PortableBackup.MAX_SNAPSHOT_BYTES) { "The backup exceeds 16 MiB." }
             }
-            writeFrame(codec.encodeToString(expected))
+            out.writeLong(expected.revision)
+            out.write(checksum(expected))
+            writeFrame(codec.encodeToString(expected.generation))
             var revision = 0L
             while (revision < expected.revision) {
                 currentCoroutineContext().ensureActive()
@@ -77,21 +84,27 @@ internal object SnapshotCodec {
             require(compressed.size in 1..PortableBackup.MAX_SNAPSHOT_BYTES)
             val source = InflaterInputStream(compressed.inputStream(), inflater)
             DataInputStream(source).use { input ->
-                if (input.readInt() != VERSION) throw UnknownVersion()
+                val version = input.readInt()
+                if (version !in 1..VERSION) throw UnknownVersion()
                 val exportedAt = input.readLong()
                 require(exportedAt <= now.toEpochMilli())
-                val frames = Frames(input)
-                val expected = frames.read<Cursor>()
-                require(expected.revision in 0..MAX_RECORDS && expected.generation.isNotBlank())
-                val journal = Journal(expected.generation)
-                repeat(expected.revision.toInt()) {
+                val frames = Frames(input, version)
+                val legacy = if (version == 1) frames.read<Cursor>() else null
+                val revision = legacy?.revision ?: input.readLong()
+                require(revision in 0..MAX_RECORDS)
+                val expected = if (legacy == null) ByteArray(32).also(input::readFully) else null
+                val generation = legacy?.generation ?: frames.read<String>()
+                require(generation.isNotBlank())
+                val journal = Journal(generation)
+                repeat(revision.toInt()) {
                     currentCoroutineContext().ensureActive()
                     val record = frames.read<Record>()
                     require(record.committedAt <= exportedAt)
                     require(journal.post(record.command, Instant.ofEpochMilli(record.committedAt)))
                 }
                 require(input.read() == -1 && inflater.finished() && inflater.bytesRead == compressed.size.toLong())
-                require(journal.cursor == expected)
+                if (legacy != null) require(journal.cursor == legacy)
+                else require(checksum(journal.cursor).contentEquals(expected))
                 return StagedSnapshot(exportedAt, journal)
             }
         } catch (e: CancellationException) {
@@ -107,8 +120,8 @@ internal object SnapshotCodec {
 
     private class UnknownVersion : IOException()
 
-    private class Frames(private val stream: DataInputStream) {
-        private var remaining = MAX_EXPANDED - 12
+    private class Frames(private val stream: DataInputStream, version: Int) {
+        private var remaining = MAX_EXPANDED - if (version == 1) 12 else 52
 
         inline fun <reified T> read(): T {
             val size = stream.readInt()

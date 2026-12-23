@@ -10,6 +10,7 @@ import com.ggervzsss.gasta.ledger.Hold
 import com.ggervzsss.gasta.ledger.Institution
 import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.OpenAccount
+import com.ggervzsss.gasta.ledger.OpenSheet
 import com.ggervzsss.gasta.ledger.Purchase
 import com.ggervzsss.gasta.ledger.Record
 import com.ggervzsss.gasta.ledger.Release
@@ -65,6 +66,20 @@ class SnapshotCodecTest {
         } catch (_: IOException) {
             // No partial journal may escape.
         }
+    }
+
+    @Test fun largePositionAndLargeCommandRoundTripWithoutASecondCopyOfNotes() = runBlocking {
+        val note = OpenSheet("Synthetic", amount = 100, description = "ñ".repeat(512))
+        fun entry() = Entry(note, first.toEpochMilli(), "UTC")
+        repeat(1000) { append(entry()) }
+        assertTrue(codec.encodeToString(source.cursor).toByteArray().size > 1024 * 1024)
+        val file = PortableBackup.portable(encode())
+        val restored = SnapshotCodec.stage(PortableBackup.open(file, null), next).journal
+        assertEquals(source.cursor, restored.cursor)
+        assertEquals(source.history(), restored.history())
+        append(*Array(1000) { entry() })
+        assertTrue(codec.encodeToString(source.history().last()).toByteArray().size > 1024 * 1024)
+        assertEquals(source.cursor, SnapshotCodec.stage(encode(), next).journal.cursor)
     }
 
     @Test fun restoredCustomBankKeepsItsIssuerAndFormerlyUnreservedNickname() = runBlocking {
@@ -159,7 +174,8 @@ class SnapshotCodecTest {
         assertTrue(stripped != json)
         reject(build(frame = stripped))
         reject(build(frame = json.replace("\"fresh\":1000", "\"fresh\":123,\"fresh\":1000")))
-        reject(build(version = 2, frame = json))
+        assertEquals(source.cursor, SnapshotCodec.stage(build(frame = json), next).journal.cursor)
+        reject(build(version = 3, frame = json))
         reject(build(length = Int.MAX_VALUE))
         reject(build(length = -1))
         val valid = encode()
