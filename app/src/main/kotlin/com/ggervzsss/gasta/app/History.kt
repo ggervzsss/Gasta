@@ -24,16 +24,16 @@ private enum class HistoryPage { Day, Search, Changes }
 private enum class HistorySheet { Calendar, Filters, Options, Add, Summary, Missed, Adjustment }
 
 @Composable
-fun HistoryScreen(
+internal fun HistoryScreen(
     home: Dashboard, model: GastaModel, masked: Boolean, back: () -> Unit,
-    details: (String) -> Unit, initialDay: String?, onEntry: (String) -> Unit,
+    details: (String) -> Unit, initialDay: String?, onEntry: (String) -> Unit, review: HistoryFilter? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(initialDay ?: home.today) }
-    var page by rememberSaveable { mutableStateOf(HistoryPage.Day) }
+    var page by rememberSaveable { mutableStateOf(if (review == null) HistoryPage.Day else HistoryPage.Search) }
     var sheet by rememberSaveable { mutableStateOf<HistorySheet?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(HistoryFilter()) }
-    var across by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(HistoryFilter()) }
+    var across by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(review ?: HistoryFilter()) }
     var origin by rememberSaveable { mutableStateOf(HistoryPage.Day) }
     val dayState = rememberLazyListState()
     val searchState = rememberLazyListState()
@@ -57,7 +57,7 @@ fun HistoryScreen(
         CorrectionsScreen(home, model) { page = origin }
         return
     }
-    val exit = { if (search) page = HistoryPage.Day else back() }
+    val exit = { if (search && review == null) page = HistoryPage.Day else back() }
     BackHandler(enabled = search && sheet == null, onBack = exit)
     val rev = home.cursor.revision
     val sunday = day.sunday()

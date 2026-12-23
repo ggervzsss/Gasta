@@ -1,17 +1,26 @@
 package com.ggervzsss.gasta.app.presets
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.history.EntryKind
+import com.ggervzsss.gasta.app.history.HistoryFilter
 import com.ggervzsss.gasta.ledger.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
-/** Separate, dated, explicitly confirmed corrections. Never change preset assignments here. */
 @Composable
 internal fun Reclassify(
-    model: GastaModel, home: Dashboard, category: Category, busy: Boolean,
-    dismiss: () -> Unit, done: () -> Unit,
+    model: GastaModel, home: Dashboard, category: Category, busy: Boolean, dismiss: () -> Unit,
+    done: () -> Unit, history: (HistoryFilter) -> Unit,
 ) {
     var start by rememberSaveable { mutableStateOf(home.today.take(7) + "-01") }
     var end by rememberSaveable { mutableStateOf(home.today) }
@@ -19,62 +28,86 @@ internal fun Reclassify(
     var preview by remember { mutableStateOf<Command?>(null) }
     var reading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    Panel("Reclassify expenses",dismiss) {
-        val command = preview
-        if (command == null) {
-            Text("Change previous receipts in ${category.name}. Future presets and account balances stay the same.")
-            Input("From · YYYY-MM-DD",start,{ start = it; message = "" })
-            Input("Through · YYYY-MM-DD",end,{ end = it; message = "" })
-            val valid = runCatching {
-                val from = java.time.LocalDate.parse(start)
-                val through = java.time.LocalDate.parse(end)
-                from <= through && end <= home.today && start.length == 10 && end.length == 10
-            }.getOrDefault(false)
-            Text("New category")
-            Choice("General",selected = to == null) { to = null }
-            home.position.catalog.categories.filter { it.id != category.id }.forEach { c ->
-                Choice(c.name,selected = to == c.id) { to = c.id }
+    var receipt by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+    val command = preview
+    val target = home.position.catalog.category(to)
+    val name = target?.name ?: "General"
+    when {
+        savedIds.isNotEmpty() -> Panel("Category updated", done) {
+            StatusMessage(R.drawable.art_setting_categories, "${savedIds.size} updated",
+                "${category.name} → $name. Your balances and future presets are unchanged.")
+            Primary("View in History") {
+                done()
+                history(HistoryFilter(EntryKind.Expense, from = start, through = end,
+                    category = to, receiptIds = savedIds.toSet()))
             }
-            if (message.isNotBlank()) Text(message)
-            Primary(if (reading) "Checking…" else "Preview changes",valid && !reading && !busy) {
-                val target = home.position.catalog.category(to)
-                val dates = Period(start,end)
-                reading = true
-                model.launchChecked {
-                    try {
-                        val edits = mutableListOf<Entry>()
-                        var offset = 0
-                        do {
-                            val page = model.store.read(dates,100,offset)
-                            for (row in page) {
-                                val original = row.entry.action as? Purchase ?: continue
-                                if (original.category == category.id)
-                                    edits += row.entry.copy(action = original.copy(category = target?.id,categorySnapshot = target))
-                            }
-                            offset += page.size
-                        } while (page.size == 100 && edits.size <= 100)
-                        when {
-                            edits.isEmpty() -> message = "No matching purchases in these dates."
-                            edits.size > 100 -> message = "Choose a smaller period to review up to 100 receipts at a time."
-                            else -> {
-                                val cmd = home.command(replace = edits,reason = "Reclassify previous expenses")
-                                model.store.preview(cmd)
-                                preview = cmd
-                            }
+            TextButton(done, Modifier.fillMaxWidth()) { Text("Done") }
+        }
+        command != null -> {
+            val stale = home.cursor.revision != command.revision || home.cursor.generation != command.generation ||
+                home.today != command.today
+            GastaSheet("Review changes", { if (!busy) preview = null }) {
+                val n = command.replace.size
+                Text("$n " + (if (n == 1) "receipt" else "receipts") + " · ${category.name} → $name",
+                    style = MaterialTheme.typography.titleMedium)
+                Text("$start – $end")
+                Text("Category totals will change. Your spending, balances and future presets stay the same.",
+                    style = MaterialTheme.typography.bodyMedium)
+                LazyColumn(Modifier.weight(1f, fill = false)) {
+                    items(command.replace, key = { it.id }) { entry ->
+                        val amount = (entry.action as Purchase).personal
+                        ActionRow(catalogIcon(category.icon), entry.note.ifBlank { "Expense" }, entry.day, money(amount)) {
+                            receipt = entry.id
                         }
-                    } finally { reading = false }
+                        DividerLine()
+                    }
+                }
+                if (stale) Text("Your ledger changed. Review these dates again.", color = MaterialTheme.colorScheme.error)
+                Primary(if (busy) "Saving…" else "Confirm reclassification", !busy && !stale) {
+                    model.submit(command) { savedIds = command.replace.map { it.id } }
+                }
+                TextButton({ preview = null }, Modifier.fillMaxWidth(), enabled = !busy) {
+                    Text(if (stale) "Review again" else "Keep editing")
                 }
             }
-        } else {
-            val newName = (command.replace.first().action as Purchase).categorySnapshot?.name ?: "General"
-            Text("${command.replace.size} receipts · ${category.name} → $newName")
-            Text("Totals stay the same. Category reports for these dates will change.")
-            command.replace.forEach { entry ->
-                Line(entry.day + " · " + entry.note.ifBlank { "Expense" },money((entry.action as Purchase).personal))
+            receipt?.let { ReceiptPanel(model, home, it, false, busy, { receipt = null }, {}) }
+        }
+        else -> Panel("Reclassify expenses", dismiss) {
+            Text("Review past purchases in ${category.name} before changing their category.")
+            if (reading) {
+                LoadingStatus("Checking receipts")
+                return@Panel
             }
-            if (command.revision != home.cursor.revision) Text("Your ledger changed. Review these dates again.")
-            Primary("Confirm reclassification", !busy && command.revision == home.cursor.revision) { model.submit(command,done) }
-            TextButton({ preview = null }) { Text("Keep editing") }
+            Input("From · YYYY-MM-DD", start, { start = it; message = "" })
+            Input("Through · YYYY-MM-DD", end, { end = it; message = "" })
+            val valid = start.calendarDay() != null && end.calendarDay() != null && start <= end && end <= home.today
+            if (!valid) Text("Choose a valid range ending today or earlier.", color = MaterialTheme.colorScheme.error)
+            SettingsHeading("New category")
+            Choice("General", selected = to == null) { to = null }
+            home.position.catalog.categories.filter { it.id != category.id }.forEach { c ->
+                Choice(c.name, selected = to == c.id) { to = c.id }
+            }
+            if (message.isNotBlank()) Text(message)
+            Primary("Preview changes", valid && !busy && (to == null || target != null)) {
+                reading = true
+                scope.launch {
+                    try {
+                        when (val result = model.store.reviewCategory(home, category.id, to, Period(start, end))) {
+                            CategoryReview.Empty -> message = "No matching purchases in these dates."
+                            CategoryReview.TooMany -> message = "More than 100 receipts. Choose a smaller date range."
+                            is CategoryReview.Ready -> preview = result.command
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        message = "Couldn’t verify these receipts. Check the dates and try again."
+                    } finally {
+                        reading = false
+                    }
+                }
+            }
         }
     }
 }

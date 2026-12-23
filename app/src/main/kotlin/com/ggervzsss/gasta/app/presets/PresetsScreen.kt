@@ -26,10 +26,11 @@ internal fun DiscardDialog(discard: () -> Unit, dismiss: () -> Unit) {
 }
 
 @Composable
-fun PresetsScreen(
+internal fun PresetsScreen(
     position: Position, onSave: (Catalog, () -> Unit) -> Unit,
     onBuy: (QuickExpense) -> Unit, onBack: () -> Unit, busy: Boolean,
-    model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null, categories: Boolean = false, start: () -> Unit,
+    model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null, categories: Boolean = false,
+    history: (com.ggervzsss.gasta.app.history.HistoryFilter) -> Unit, start: () -> Unit,
 ) {
     val catalog = position.catalog
     val startInGrid = initialSlot != null && catalog.presets.isNotEmpty()
@@ -60,7 +61,7 @@ fun PresetsScreen(
                     }
                 }
                 if (tab == "Categories")
-                    CategoryEditor(catalog, catalog.category(editing), { editing = null }, busy, model, home, save)
+                    CategoryEditor(catalog, catalog.category(editing), { editing = null }, busy, model, home, save, history)
                 else PresetEditor(position, catalog.presets.find { it.id == editing }, {
                     if (initialPreset != null || initialSlot != null) onBack() else editing = null
                 }, busy, chosen, save)

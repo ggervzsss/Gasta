@@ -29,6 +29,9 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
                 TextButton({ value = value.copy(from = "", through = "") }) { Text("All dates") }
             }
         }
+        if (value.receiptIds.isNotEmpty()) TextButton({ value = value.copy(receiptIds = emptySet()) }) {
+            Text("Include other receipts")
+        }
         Choice("Entry type", value.type.label) { choosing = "Entry type" }
         Choice("Account or budget", value.account?.let(p::label) ?: "All sources") { choosing = "Source" }
         Choice("Expense category", p.catalog.category(value.category)?.name ?: "All categories") { choosing = "Category" }

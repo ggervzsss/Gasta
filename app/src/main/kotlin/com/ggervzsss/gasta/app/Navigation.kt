@@ -24,6 +24,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.ggervzsss.gasta.app.design.GastaMotion
+import com.ggervzsss.gasta.app.history.HistoryFilter
+import com.ggervzsss.gasta.app.history.historyFilterSaver
 import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.entry.DraftModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,6 +67,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val stack = rememberNavBackStack(Home)
     var transferFrom by rememberSaveable { mutableStateOf<String?>(null) }
     var transferTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewed by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(HistoryFilter()) }
     var historyDay by rememberSaveable { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var showReceiptAmounts by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +91,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
             return
         }
         dismiss()
-        if (page == History) historyDay = null
+        if (page == History) { historyDay = null; reviewed = HistoryFilter() }
         stack.add(page)
     }
     fun show(which: Sheet) {
@@ -202,11 +205,11 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 }
                 entry<History> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
-                        HistoryScreen(home, model, style.masked, back, ::details, historyDay) { day ->
+                        HistoryScreen(home, model, style.masked, back, ::details, historyDay, { day ->
                             val at = if (day == home.today) null else java.time.LocalDate.parse(day)
                                 .atTime(12,0).atZone(java.time.ZoneId.of("Asia/Manila")).toInstant().toEpochMilli()
                             drafts.open(home, model.clock.millis(), at)
-                        }
+                        }, review = reviewed.takeIf { it.receiptIds.isNotEmpty() })
                     }
                     if (editor) EntryOverlay(model,drafts,home,busy,
                         onClose = { drafts.close() }, onManage = { slot,id -> open(Presets(slot,id)) },
@@ -228,7 +231,8 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Presets> { route ->
                     PresetsScreen(home.position, { catalog, done ->
                         model.submit(home.command(add = listOf(model.entry(ChangeCatalog(catalog)))),done)
-                    }, ::buy, back, busy, model, home, route.slot, route.edit, route.categories, { show(Sheet.Setup) })
+                    }, ::buy, back, busy, model, home, route.slot, route.edit, route.categories,
+                        history = { filter -> open(History); reviewed = filter }, start = { show(Sheet.Setup) })
                 }
             })
             SnackbarHost(snacks, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))

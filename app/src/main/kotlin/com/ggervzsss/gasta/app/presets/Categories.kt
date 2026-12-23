@@ -156,6 +156,7 @@ internal fun CategoryEditor(
     model: com.ggervzsss.gasta.app.GastaModel,
     home: com.ggervzsss.gasta.ledger.Dashboard,
     save: (Catalog) -> Unit,
+    history: (com.ggervzsss.gasta.app.history.HistoryFilter) -> Unit,
 ) {
     val id = rememberSaveable { original?.id ?: newId() }
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
@@ -184,7 +185,7 @@ internal fun CategoryEditor(
             }
         }
     }
-    if (reassign && original != null) Reclassify(model, home, original, busy, { reassign = false }, onBack)
+    if (reassign && original != null) Reclassify(model, home, original, busy, { reassign = false }, onBack, history)
     if (deleting) {
         val affected = catalog.presets.count { it.category == id }
         AlertDialog(

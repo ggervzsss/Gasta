@@ -41,14 +41,17 @@ internal data class HistoryFilter(
     val type: EntryKind = EntryKind.All,
     val account: String? = null, val category: String? = null,
     val from: String = "", val through: String = "",
+    val receiptIds: Set<String> = emptySet(),
 ) {
     fun period(today: String) = Period(from.ifBlank { "0001-01-01" }, through.ifBlank { today }, account)
     fun summary(position: Position) = listOfNotNull(
+        "Updated receipts".takeIf { receiptIds.isNotEmpty() },
         type.label.takeIf { type != EntryKind.All }, account?.let(position::label),
         category?.let { position.catalog.category(it)?.name ?: "Previous category" },
     ).joinToString(" · ")
 
     fun matches(row: Posted, p: Position, query: String, masked: Boolean): Boolean {
+        if (receiptIds.isNotEmpty() && row.entry.id !in receiptIds) return false
         val action = row.entry.action
         val kind = EntryKind.of(action)
         if (type != EntryKind.All && kind != type) return false
