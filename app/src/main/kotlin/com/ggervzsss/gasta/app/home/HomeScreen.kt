@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -175,10 +176,11 @@ private fun DailyBalance(
         position.pending.keys.singleOrNull() == yesterday -> "Left from yesterday"
         else -> "Earlier budgets"
     }
+    val action = if (home.active) stringResource(R.string.budget_options) else "Review leftover"
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button,
             onClick = if (home.active) onBudget else onRollover)
-            .semantics { contentDescription = if (home.active) "Budget Options" else "Review leftover" }
+            .semantics { contentDescription = action }
             .padding(top = 10.dp, bottom = 10.dp)) {
             Row(Modifier.padding(start = 7.dp, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

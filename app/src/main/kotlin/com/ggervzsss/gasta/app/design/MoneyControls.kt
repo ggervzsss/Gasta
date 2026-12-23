@@ -52,7 +52,7 @@ internal fun ActionRow(
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (stack && value != null) Text(value, style = MaterialTheme.typography.titleSmall)
+            if (stack) Text(value, style = MaterialTheme.typography.titleSmall)
         }
         if (!stack && value != null) Text(value, modifier = Modifier.widthIn(max = 132.dp), textAlign = TextAlign.End,
             style = MaterialTheme.typography.titleSmall)
