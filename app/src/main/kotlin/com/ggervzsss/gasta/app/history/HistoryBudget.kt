@@ -102,7 +102,7 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
     }
     val required = allocation
     if (required != null) {
-        ClosedDayPanel(model, home, required, { allocation = null }) { allocation = null; stage(it) }
+        ClosedDayPanel(model, home, required, { allocation = null }) { allocation = null; preview = it }
         return
     }
     Panel("Adjust budget", close) {

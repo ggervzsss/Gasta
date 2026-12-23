@@ -8,17 +8,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
 
+private enum class Allocation { ReduceTransfer, ChangeSource }
+
 @Composable
 fun ClosedDayPanel(
     model: GastaModel, home: Dashboard, change: ClosedDayChange,
-    cancel: () -> Unit, ready: (Command) -> Unit,
+    cancel: () -> Unit, ready: (Pair<Command, Commit>) -> Unit,
 ) {
     var current by remember(change) { mutableStateOf(change) }
     key(current.day) {
         AllocationPanel(model, home, current, cancel) { command ->
             val following = current.nextDay
             if (following != null) current = following.copy(command = command)
-            else ready(command)
+            else ready(command to model.store.preview(command))
         }
     }
 }
@@ -26,11 +28,11 @@ fun ClosedDayPanel(
 @Composable
 private fun AllocationPanel(
     model: GastaModel, home: Dashboard, change: ClosedDayChange,
-    cancel: () -> Unit, ready: (Command) -> Unit,
+    cancel: () -> Unit, ready: suspend (Command) -> Unit,
 ) {
     val p = home.position
     val zone = ZoneId.systemDefault()
-    var choice by rememberSaveable { mutableStateOf("") }
+    var choice by rememberSaveable { mutableStateOf<Allocation?>(null) }
     val values = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var claims by remember { mutableStateOf<List<Entry>>(emptyList()) }
@@ -39,17 +41,13 @@ private fun AllocationPanel(
         claims = model.store.claims(change.day)
         summary = dailyCash(change.day, model.store.all(Period(change.day, change.day)))
     }
-    fun choose(name: String) {
+    fun choose(name: Allocation) {
         choice = name
         values.clear()
         selected = null
     }
     fun check(build: () -> Command) {
-        model.launchChecked {
-            val cmd = build()
-            if (change.nextDay == null) model.store.preview(cmd)
-            ready(cmd)
-        }
+        model.launchChecked { ready(build()) }
     }
     Panel("Review closed day", cancel) {
         Text("Budget day · " + change.day.displayDate(), style = MaterialTheme.typography.titleMedium)
@@ -63,22 +61,22 @@ private fun AllocationPanel(
         val revised = runCatching { Math.addExact(original.closingCash, change.delta) }.getOrNull()
         if (revised != null) Line("Revised closing cash", money(revised))
         if (change.nextDay != null) Text("You’ll also review ${change.nextDay?.day} before saving.")
-        if (choice != "less") claims.forEach { entry ->
+        if (choice != Allocation.ReduceTransfer) claims.forEach { entry ->
             val claim = entry.action as Claim
             Line(entry.day.displayDate() + " · " + p.label(claim.destination), money(claim.cents))
         }
         if (change.needed > 0) {
             Line("Amount to reconcile", money(change.needed))
             Text("Which amount actually moved?")
-            Choice("I transferred less", "Correct the recorded leftover too", choice == "less") { choose("less") }
+            Choice("I transferred less", "Correct the recorded leftover too", choice == Allocation.ReduceTransfer) { choose(Allocation.ReduceTransfer) }
             val editingPurchase = (change.command.add + change.command.replace).any { it.action is Purchase }
-            if (editingPurchase) Choice("The transfer was right", "Choose how you paid the difference", choice == "keep") { choose("keep") }
+            if (editingPurchase) Choice("The transfer was right", "Choose how you paid the difference", choice == Allocation.ChangeSource) { choose(Allocation.ChangeSource) }
             else Text("If the transfer was right, keep editing and correct the original amount or source.")
-            if (choice == "keep") {
+            if (choice == Allocation.ChangeSource) {
                 BalancePicker(p, selected, { selected = it }, includeCash = false)
                 Text("This records the original payment from that account on ${change.day}.")
                 Primary("Review payment", selected != null) { check { change.correctSource(requireNotNull(selected)) } }
-            } else if (choice == "less") {
+            } else if (choice == Allocation.ReduceTransfer) {
                 for (entry in claims) {
                     val claim = entry.action as Claim
                     val name = entry.day + " · " + p.label(claim.destination)
@@ -99,7 +97,7 @@ private fun AllocationPanel(
                 }
             }
         }
-        if (choice == "less") {
+        if (choice == Allocation.ReduceTransfer) {
             val amounts = values.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1L }
             val sum = runCatching { amounts.values.total() }.getOrNull()
             val target = change.needed

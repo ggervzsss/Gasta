@@ -173,7 +173,7 @@ fun EntryOverlay(
     reconciliation?.let {
         ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
             reconciliation = null
-            review(cmd)
+            preview = cmd
         }
     }
     preview?.let { (cmd, outcome) ->

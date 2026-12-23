@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app
 
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
+import com.ggervzsss.gasta.app.receipts.*
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.Composable
 import com.ggervzsss.gasta.app.home.title
 import com.ggervzsss.gasta.ledger.*
@@ -44,4 +46,40 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
         else -> Unit
     }
     if (entry.note.isNotBlank() && entry.action !is Purchase) Text(entry.note)
+}
+
+@Composable
+internal fun ReceiptReview(
+    home: Dashboard, entry: Entry, title: String, zone: String, command: Command, outcome: Commit,
+    busy: Boolean, cancel: () -> Unit, confirm: () -> Unit,
+) {
+    val id = entry.id
+    val a = entry.action
+    val purchase = a as? Purchase
+    val p = home.position
+    val heading = if (command.replace.any { it.id == entry.id } && a.paymentLink == null)
+        "Review changes" else command.reason
+    Panel(heading, cancel) {
+        Text(title)
+        Text(zone)
+        command.replace.find { it.id == entry.id && it.at != entry.at }?.let { replacement ->
+            Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
+            if (replacement.day != entry.day) Line("Revised budget day", replacement.day.displayDate())
+        }
+        command.replace.find { it.id == entry.id && it.action !is Purchase }?.let { replacement ->
+            Text("Revised entry", style = MaterialTheme.typography.titleMedium)
+            RevisedEntry(p, replacement)
+        }
+        PaymentReview(a, home, outcome, id in command.remove)
+        ChangedBalances(home, outcome)
+        if (purchase != null)
+            Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
+        if (id in command.remove) Text("This removes the entry from your totals. No real money moves.")
+        val revised = command.replace.find { it.id == entry.id }?.action as? Purchase
+        if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
+        val supplement = revised?.reserveSupplement ?: 0L
+        val button = if (supplement > 0) "Use ${money(supplement)} from available cash" else "Confirm"
+        Primary(button, !busy, confirm)
+        TextButton(cancel) { Text("Go back") }
+    }
 }

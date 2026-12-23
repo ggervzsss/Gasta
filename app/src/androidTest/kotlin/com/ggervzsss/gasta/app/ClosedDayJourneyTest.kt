@@ -19,7 +19,7 @@ class ClosedDayJourneyTest : LedgerScreenFixture() {
         show(Claim(oldDay, wallet.id, 10000), dark = theme == "dark", earlier = listOf(opening)) { h, _ ->
             val change = remember { requireNotNull(h.closedChange(h.command(add = listOf(fare)), null)) }
             var ready by remember { mutableStateOf<Command?>(null) }
-            if (ready == null) ClosedDayPanel(model, h, change, {}) { ready = it }
+            if (ready == null) ClosedDayPanel(model, h, change, {}) { ready = it.first }
             else Panel("Confirm allocation", {}) {
                 Primary("Confirm correction") { model.submit(requireNotNull(ready)) {} }
             }

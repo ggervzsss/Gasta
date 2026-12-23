@@ -14,6 +14,8 @@ import com.ggervzsss.gasta.app.home.title
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+private enum class ReceiptMode { Details, Movement, Expense }
+
 @Composable
 fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
     dismiss: () -> Unit, reveal: () -> Unit,
@@ -29,7 +31,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         return
     }
     val p = home.position
-    var mode by rememberSaveable(id) { mutableStateOf("") }
+    var mode by rememberSaveable(id) { mutableStateOf(ReceiptMode.Details) }
     var data by remember(home.cursor.revision, id, masked) { mutableStateOf<ReceiptDetails?>(null) }
     var missing by remember(home.cursor.revision, id, masked) { mutableStateOf(false) }
     LedgerRead(home.cursor.revision, id, masked) {
@@ -53,16 +55,8 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         related.isEmpty() && ancestors.isEmpty()
     val title = item.title(p)
     val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
-    var preview by remember { mutableStateOf<Command?>(null) }
-    var outcome by remember { mutableStateOf<Commit?>(null) }
+    var preview by remember { mutableStateOf<Pair<Command, Commit>?>(null) }
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
-    fun stage(command: Command) {
-        model.launchChecked {
-            val result = model.store.preview(command)
-            outcome = result
-            preview = command
-        }
-    }
     fun review(command: Command) {
         val replacement = command.replace.singleOrNull()
         if (routine && replacement?.day == home.today &&
@@ -72,42 +66,18 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         }
         val change = home.closedChange(command, entry)
         if (change != null && (change.needed > 0 || change.allocate > 0)) reconciliation = change
-        else stage(command)
+        else model.launchChecked { preview = command to model.store.preview(command) }
     }
-    @Composable fun confirmation() {
-        if (preview == null || outcome == null) return
-        val command = preview!!
-        val heading = if (command.replace.any { it.id == entry.id } && a.paymentLink == null)
-            "Review changes" else command.reason
-        Panel(heading, { preview = null }) {
-            Text(title)
-            Text(zone)
-            command.replace.find { it.id == entry.id && it.at != entry.at }?.let { replacement ->
-                Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
-                if (replacement.day != entry.day) Line("Revised budget day", replacement.day.displayDate())
-            }
-            command.replace.find { it.id == entry.id && it.action !is Purchase }?.let { replacement ->
-                Text("Revised entry", style = MaterialTheme.typography.titleMedium)
-                RevisedEntry(p, replacement)
-            }
-            PaymentReview(a, home, outcome!!, id in command.remove)
-            ChangedBalances(home, outcome!!)
-            if (purchase != null)
-                Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
-            if (id in command.remove) Text("This removes the entry from your totals. No real money moves.")
-            val revised = command.replace.find { it.id == entry.id }?.action as? Purchase
-            if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
-            val supplement = revised?.reserveSupplement ?: 0L
-            val button = if (supplement > 0) "Use ${money(supplement)} from available cash" else "Confirm"
-            Primary(button, !busy) { model.submit(command, dismiss) }
-            TextButton({ preview = null }) { Text("Go back") }
-        }
+    val panelTitle = when (mode) {
+        ReceiptMode.Details -> "Transaction details"
+        ReceiptMode.Expense -> "Edit expense"
+        ReceiptMode.Movement -> a.movementEdit ?: "Edit movement"
     }
-    val close = { if (mode.isEmpty() || masked) dismiss() else mode = "" }
+    val close = { if (mode == ReceiptMode.Details || masked) dismiss() else mode = ReceiptMode.Details }
     val editorState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    if (masked || (preview == null && reconciliation == null)) Panel(mode.ifEmpty { "Transaction details" }, close) {
+    if (masked || (preview == null && reconciliation == null)) Panel(panelTitle, close) {
         editorState.SaveableStateProvider(id) {
-            if (mode.isEmpty()) ReceiptHeader(item, p, zone, masked)
+            if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone, masked)
             else Text(zone + " · " + entry.zone)
             if (entry.localTime.take(10) != entry.day)
                 Line("Budget day", entry.day.displayDate())
@@ -117,11 +87,11 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                 return@SaveableStateProvider
             }
             when (mode) {
-                a.movementEdit -> MovementEditor(model, home, entry, busy, ::review)
-                "Edit expense" -> if (purchase != null) {
+                ReceiptMode.Movement -> MovementEditor(model, home, entry, busy, ::review)
+                ReceiptMode.Expense -> if (purchase != null) {
                     PurchaseEditor(model, home, entry, purchase, details.available?.reservedBefore ?: 0L, routine, ::review)
                 }
-                else -> {
+                ReceiptMode.Details -> {
                     details.available?.let {
                         Line("Available before", money(it.before))
                         Line("Available after", money(it.after))
@@ -156,7 +126,9 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
                     }
                     val editLabel = if (purchase != null) "Edit expense" else a.movementEdit
-                    if (editLabel != null) Primary(editLabel, !busy) { mode = editLabel }
+                    if (editLabel != null) Primary(editLabel, !busy) {
+                        mode = if (purchase == null) ReceiptMode.Movement else ReceiptMode.Expense
+                    }
                     if (related.isNotEmpty()) {
                         Text("Linked activity",style = MaterialTheme.typography.titleMedium)
                         related.forEach { child ->
@@ -185,11 +157,15 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         }
     }
     if (masked) return
-    confirmation()
+    preview?.let { (command, outcome) ->
+        ReceiptReview(home, entry, title, zone, command, outcome, busy, { preview = null }) {
+            model.submit(command, dismiss)
+        }
+    }
     reconciliation?.let {
         ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
             reconciliation = null
-            stage(cmd)
+            preview = cmd
         }
     }
 }
