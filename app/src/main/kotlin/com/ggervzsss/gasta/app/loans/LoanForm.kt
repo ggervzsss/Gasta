@@ -1,9 +1,6 @@
 package com.ggervzsss.gasta.app.loans
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.unit.dp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,8 +70,18 @@ internal fun ScheduleForm(
     // Changing the first date or frequency must not discard customized amounts.
     var edits by rememberSaveable(history.id, debt.due, size) { mutableStateOf<LongArray?>(null) }
     val amounts = edits?.toList() ?: previous.takeIf { it.size == size } ?: preview.orEmpty().map { it.planned }
-    val plan = equal.copy(amounts = amounts.takeUnless { it == preview?.map { row -> row.planned } })
-    val unchanged = sameDates && amounts == previous
+    // Paid dates are absent from the editor. Renumber only the remaining locks.
+    val previousLocks = if (installments && size == open.size) {
+        open.mapIndexedNotNull { index, payment ->
+            (index + 1).takeIf { payment.number in debt.plan?.locked.orEmpty() }
+        }
+    } else emptyList()
+    var locks by rememberSaveable(history.id, debt.due, size) { mutableStateOf(previousLocks.toIntArray()) }
+    val plan = equal.copy(
+        amounts = amounts.takeUnless { it == preview?.map { row -> row.planned } },
+        locked = locks.toList(),
+    )
+    val unchanged = sameDates && amounts == previous && plan.locked == previousLocks
     fun submit(next: Installments?) {
         model.submit(home.command(add = listOf(model.entry(LoanDates(history.id, next)))), close)
     }
@@ -100,45 +107,10 @@ internal fun ScheduleForm(
         }
     }
     if (editing && installments && preview != null && size >= 2) {
-        InstallmentEditor(preview, amounts, debt.due, { editing = false }) {
-            edits = it.toLongArray()
+        InstallmentEditor(preview, amounts, plan, { editing = false }) { adjusted, locked ->
+            edits = adjusted.toLongArray()
+            locks = locked.toIntArray()
             editing = false
         }
-    }
-}
-
-@Composable
-private fun InstallmentEditor(
-    dates: List<Due>, amounts: List<Long>, outstanding: Long, dismiss: () -> Unit, apply: (List<Long>) -> Unit,
-) {
-    val fields = rememberSaveable(saver = stringMapSaver) {
-        mutableStateMapOf<String, String>().apply {
-            amounts.forEachIndexed { i, cents -> put(i.toString(), cents.decimal()) }
-        }
-    }
-    val values = dates.indices.map { fields[it.toString()].orEmpty().cents() ?: 0L }
-    val sum = runCatching { values.total() }.getOrNull()
-    val valid = values.all { it > 0 } && sum == outstanding
-    GastaSheet("Installment amounts", dismiss) {
-        Line("Still outstanding", money(outstanding))
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(dates) { index, due ->
-                val key = index.toString()
-                GastaField("${index + 1} · ${due.date.format(fullDate)} (₱)", fields[key].orEmpty(),
-                    { fields[key] = it }, decimal = true,
-                    problem = if (values[index] <= 0) "Enter at least ₱0.01." else null)
-            }
-        }
-        when {
-            sum == null -> Text("The total is too large.", color = MaterialTheme.colorScheme.error)
-            sum > outstanding -> Line("Over by", money(sum - outstanding))
-            sum < outstanding -> Line("Left to allocate", money(outstanding - sum))
-            else -> Line("Total scheduled", money(sum))
-        }
-        TextButton({
-            dates.forEachIndexed { i, due -> fields[i.toString()] = due.planned.decimal() }
-        }, Modifier.fillMaxWidth()) { Text("Split equally") }
-        Primary("Apply amounts", valid) { apply(values) }
     }
 }

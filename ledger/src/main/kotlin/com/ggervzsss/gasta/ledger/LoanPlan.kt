@@ -25,10 +25,14 @@ data class Installments(
     // Editing only the amounts after a short month must preserve later month ends.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val preferredDay: Int? = null,
+    // One-based payment numbers, independent of the date and frequency.
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val locked: List<Int> = emptyList(),
 ) {
     fun dates(remaining: Long): List<Due> {
         val start = LocalDate.parse(first)
         require(start.year in 1..9999 && count in 1..120 && total >= count && remaining in 0..total)
+        require(locked.size <= count && locked.all { it in 1..count } && locked == locked.distinct().sorted())
         require(preferredDay == null || (!weekly && preferredDay in 1..31 &&
             start.dayOfMonth == minOf(preferredDay, start.lengthOfMonth())))
         var paid = total - remaining

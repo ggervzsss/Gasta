@@ -28,6 +28,20 @@ class LoanPlanTest {
         }
     }
 
+    @Test fun locksAreOptionalOrderedPaymentNumbersAndDoNotChangePostedAmounts() {
+        val json = kotlinx.serialization.json.Json { encodeDefaults = true }
+        val old = """{"first":"2028-01-31","count":3,"total":100,"weekly":false,"amounts":[17,55,28]}"""
+        val plan = json.decodeFromString(Installments.serializer(), old)
+        assertEquals(old, json.encodeToString(Installments.serializer(), plan))
+        val locked = plan.copy(locked = listOf(1, 3))
+        val encoded = json.encodeToString(Installments.serializer(), locked)
+        assertEquals(locked, json.decodeFromString(Installments.serializer(), encoded))
+        assertEquals(plan.dates(68), locked.dates(68))
+        for (bad in listOf(listOf(0), listOf(4), listOf(2, 2), listOf(3, 1))) {
+            assertThrows(IllegalArgumentException::class.java) { plan.copy(locked = bad).dates(100) }
+        }
+    }
+
     @Test fun datesUseOriginalMonthEndAndDeterministicCentavos() {
         val plan = Installments("2028-01-31",3,100)
         assertEquals(listOf("2028-01-31","2028-02-29","2028-03-31"),plan.dates(100).map { it.date.toString() })
