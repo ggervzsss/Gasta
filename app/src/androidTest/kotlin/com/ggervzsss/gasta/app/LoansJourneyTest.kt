@@ -95,7 +95,7 @@ class LoansJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription("2 · Jan 8, 2027 (₱)")).assertTextEquals("1124.75")
         tap("Split equally")
         node(hasContentDescription("1 · Jan 1, 2027 (₱)")).assertTextEquals("1000.00")
-        icon("Close")
+        ui.onAllNodesWithContentDescription("Close").onLast().performClick()
         val scheduled = save("Save schedule")
         assertEquals(listOf(87525L, 112475L, 100000L), scheduled.debts.getValue(loan.id).plan?.amounts)
         node(hasText("₱875.25", substring = true))
