@@ -5,9 +5,6 @@ import com.ggervzsss.gasta.app.decimal
 import com.ggervzsss.gasta.app.home.activityAmount
 import com.ggervzsss.gasta.app.home.title
 import com.ggervzsss.gasta.ledger.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
@@ -86,33 +83,3 @@ private val searchDate = DateTimeFormatter.ofPattern("EEEE MMMM d uuuu", Locale.
 internal val historyFilterSaver = Saver<HistoryFilter, String>(
     save = { Json.encodeToString(it) }, restore = { Json.decodeFromString(it) },
 )
-
-internal data class SearchPage(val rows: List<Posted> = emptyList(), val offset: Int = 0, val more: Boolean = true)
-
-/** Resume after the last examined row, even for a sparse filter. */
-internal suspend fun LedgerStore.searchHistory(
-    position: Position, today: String, filter: HistoryFilter, query: String, masked: Boolean,
-    previous: SearchPage, count: Int,
-) = withContext(Dispatchers.Default) {
-    val result = previous.rows.toMutableList()
-    var offset = previous.offset
-    val period = filter.period(today)
-    var more = previous.more
-    while (more && result.size < count) {
-        ensureActive()
-        val batch = read(period, 150, offset)
-        more = batch.size == 150
-        for (row in batch) {
-            if (filter.matches(row, position, query, masked)) {
-                if (result.size == count) {
-                    more = true
-                    break
-                }
-                result += row
-            }
-            offset++
-        }
-        if (more && result.size == count) break
-    }
-    SearchPage(result, offset, more)
-}

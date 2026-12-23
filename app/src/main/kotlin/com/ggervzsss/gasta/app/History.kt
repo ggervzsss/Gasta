@@ -170,7 +170,10 @@ private fun HistorySearch(
     LedgerRead(home.cursor.revision, query, selection, limit, masked) {
         if (query.isNotEmpty() && result.rows.isEmpty()) delay(175)
         val previous = if (loadedRevision == home.cursor.revision) result else SearchPage()
-        result = model.store.searchHistory(home.position, home.today, selection, query, masked, previous, limit)
+        val position = home.position
+        result = model.store.activityPage(selection.period(home.today), previous, limit) { row ->
+            selection.matches(row, position, query, masked)
+        }
         loadedRevision = home.cursor.revision
         loading = false
     }

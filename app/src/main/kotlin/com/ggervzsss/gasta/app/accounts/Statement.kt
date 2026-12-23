@@ -40,13 +40,15 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     var filter by rememberSaveable(id) { mutableIntStateOf(0) }
     val state = rememberLazyListState()
     var pages by rememberSaveable(id) { mutableIntStateOf(1) }
-    var lines by remember(home.cursor.revision, id) { mutableStateOf<List<StatementLine>>(emptyList()) }
+    var loadedRevision by remember(id) { mutableLongStateOf(-1L) }
+    var lines by remember(home.cursor.generation, id) { mutableStateOf<List<StatementLine>>(emptyList()) }
     var more by remember(home.cursor.revision, id) { mutableStateOf(true) }
     var loading by remember(home.cursor.revision, id) { mutableStateOf(true) }
     LedgerRead(home.cursor.revision, pages, id, home.today) {
         loading = true
         val period = Period("0001-01-01", home.today, id)
-        val rows = lines.map { it.posted }.toMutableList()
+        val previous = lines.takeIf { loadedRevision == home.cursor.revision }.orEmpty()
+        val rows = previous.map { it.posted }.toMutableList()
         while (rows.size < pages * 50 && more) {
             val count = minOf(250, pages * 50 - rows.size)
             val next = model.store.read(period, count + 1, rows.size)
@@ -54,6 +56,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
             more = next.size > count
         }
         lines = statementLines(id, account.balance, rows)
+        loadedRevision = home.cursor.revision
         loading = false
     }
     val shown = remember(lines, filter) {
@@ -105,7 +108,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                                         val selected = filter == index
                                         Column(Modifier.weight(1f).selectable(selected, role = Role.Tab) { filter = index },
                                             horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Box(Modifier.heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
+                                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                                                 Text(label, style = MaterialTheme.typography.labelLarge,
                                                     color = if (selected) accent else scheme.onSurfaceVariant)
                                             }

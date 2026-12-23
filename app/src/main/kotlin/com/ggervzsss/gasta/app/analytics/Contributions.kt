@@ -15,6 +15,7 @@ import java.time.LocalDate
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.home.ActivityRow
 
 internal data class Selection(
@@ -46,31 +47,25 @@ internal fun Contributions(
 ) {
     val period = selection.period
     var source by remember(home.cursor.revision, selection) { mutableStateOf<SourceTotals?>(null) }
-    var rows by remember(home.cursor.revision, selection) { mutableStateOf<List<Posted>?>(null) }
-    var further by remember(home.cursor.revision, selection) { mutableStateOf(false) }
-    var offset by remember(home.cursor.revision, selection) { mutableIntStateOf(0) }
-    var request by remember(home.cursor.revision, selection) { mutableIntStateOf(0) }
-    LedgerRead(home.cursor.revision, selection, request) {
-        if (period.account != null && request == 0) {
-            source = model.store.report(period).sources[period.account]
-        }
-        val matches = mutableListOf<Posted>()
-        var index = request
-        var page: List<Posted>
-        do {
-            page = model.store.read(period, 100, index)
-            matches += page.filter { selection.portion(it) != null }
-            index += page.size
-        } while (page.size == 100 && matches.size < 50)
-        rows = rows.orEmpty() + matches
-        offset = index
-        further = page.size == 100
+    val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+    var page by remember(selection, home.cursor.generation) { mutableStateOf<SearchPage?>(null) }
+    var loadedRevision by remember { mutableLongStateOf(-1L) }
+    var limit by rememberSaveable(selection) { mutableIntStateOf(60) }
+    var reading by remember(home.cursor.revision, selection, limit) { mutableStateOf(true) }
+    LedgerRead(home.cursor.revision, selection, limit) {
+        val refresh = loadedRevision != home.cursor.revision
+        if (period.account != null && refresh) source = model.store.report(period).sources[period.account]
+        val previous = page?.takeUnless { refresh } ?: SearchPage()
+        page = model.store.activityPage(period, previous, limit) { selection.portion(it) != null }
+        loadedRevision = home.cursor.revision
+        reading = false
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top(selection.title, back)
-        val loaded = rows
+        val loaded = page?.rows
+        val further = page?.more == true
         if (loaded == null) LoadingStatus("Finding receipts")
-        else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        else LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -119,7 +114,7 @@ internal fun Contributions(
                 HorizontalDivider(Modifier.padding(top = 9.dp), color = LocalGastaColors.current.hairline)
             }
             if (further) item {
-                TextButton({ request = offset }, Modifier.fillMaxWidth(), enabled = offset > request) {
+                TextButton({ limit += 60 }, Modifier.fillMaxWidth(), enabled = !reading) {
                     Text("Earlier entries")
                 }
             }
