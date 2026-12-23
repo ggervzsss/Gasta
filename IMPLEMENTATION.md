@@ -389,3 +389,50 @@ performance concerns. The two capped runs recorded 76/87 and 109/127 late
 flight frames, then 121/263 and 126/269 late scroll frames. The earlier
 uncapped run recorded 67/84 and 75/267 respectively. These short runs on one
 phone do not establish causality or measure battery drain.
+
+## Verifying the 0.2.3 design review
+
+The 106-page reference is in the sibling Gasta-Design project. Its first
+page is the index. The review uses matching page numbers for the designs
+and distinguishes a direct screen capture from a related state. The
+layered header bird and animated lettering follow the later direction
+described above. The glass dock uses drawn highlights. The underlying
+content is not sampled or blurred every frame.
+
+The Android fixture exercises the same Compose screens and Room format
+as the app. Its application ID ends in .verification and it has no launcher.
+Build it with -PgastaDeviceFixture=true and the assembleDebug and
+assembleDebugAndroidTest tasks. Use only a dedicated, disposable fixture
+on the selected physical phone. Do not point instrumentation at the
+official install.
+
+### Generate fresh test ledgers
+
+Run SampleBackupTest in the clean fixture with the instrumentation
+arguments below. Use the serial of the intended phone. The samples flag
+keeps the files in the private cache after verification. Omit that flag
+to test the round trip without retaining the examples.
+
+```bash
+fixture=com.ggervzsss.gasta.app.verification
+adb -s "$serial" shell am instrument -w \
+  -e disposable GastaVerification -e samples true \
+  -e class com.ggervzsss.gasta.app.SampleBackupTest \
+  "$fixture.test/androidx.test.runner.AndroidJUnitRunner"
+adb -s "$serial" shell run-as "$fixture" ls cache/verified-samples
+```
+
+Read each listed file with adb exec-out run-as using that same serial.
+Use a private directory and umask 077. Keep passphrase.txt off shared
+phone storage. A fresh run creates a different key. Preserve the matching
+key if recovery copies may be needed. Use a fresh fixture for each export.
+ExploreJourneyTest uses the same synthetic builder and needs an empty
+fixture. Pass theme light or dark and screenshots true for visual checks.
+
+The generator anchors records to the Manila budget day at export. Explore
+shows a live day, Rollover leaves the preceding balance unassigned and
+Empty has no entries. Reimporting replaces the active ledger and expires
+drafts. It does not move historical dates forward. Generate new examples
+after 4 AM Manila for a new current-day view. Only posted ledger data
+travels in backups. Appearance, reminder permissions and daily backup
+configuration belong to the installation.
