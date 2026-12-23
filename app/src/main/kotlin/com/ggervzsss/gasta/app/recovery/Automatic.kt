@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 
 internal object Automatic {
     val folder = stringPreferencesKey("backup-folder")
+    val manualVerified = longPreferencesKey("backup-manual-verified")
     val lastVerified = longPreferencesKey("backup-verified")
     val lastAttempt = longPreferencesKey("backup-attempt")
     val failure = stringPreferencesKey("backup-error")

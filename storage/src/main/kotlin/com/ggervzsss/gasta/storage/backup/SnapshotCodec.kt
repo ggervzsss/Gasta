@@ -97,9 +97,9 @@ internal object SnapshotCodec {
         } catch (e: CancellationException) {
             throw e
         } catch (_: UnknownVersion) {
-            throw IOException("This snapshot needs a different version of Gasta.")
+            throw BackupFileException(BackupFileException.Reason.Incompatible, "This snapshot needs a different version of Gasta.")
         } catch (_: Exception) {
-            throw IOException("This snapshot is incomplete or its journal does not reconcile. Check the date and file.")
+            throw BackupFileException(BackupFileException.Reason.Damaged, "This snapshot is incomplete or its journal does not reconcile. Check the date and file.")
         } finally {
             inflater.end()
         }

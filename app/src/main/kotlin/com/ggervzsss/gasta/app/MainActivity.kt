@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
                             AlertDialog(
                                 onDismissRequest = { replacement = false },
                                 title = { Text("Ledger replaced") },
-                                text = { Text("The previous ledger is saved on this device. Find its encrypted rollback copy under Settings → Backup & recovery → Restore.") },
+                                text = { Text("The previous ledger is saved on this device. Find its encrypted copy under Settings → Backup & recovery → Recovery copies.") },
                                 confirmButton = { TextButton({ replacement = false }) { Text("Done") } },
                             )
                         }

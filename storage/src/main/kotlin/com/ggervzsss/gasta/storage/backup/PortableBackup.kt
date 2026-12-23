@@ -2,7 +2,6 @@ package com.ggervzsss.gasta.storage.backup
 
 import java.io.DataInputStream
 import java.io.EOFException
-import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
@@ -63,16 +62,16 @@ object PortableBackup {
             stream.readFully(header)
             val file = header.copyOf(fileLength(header))
             stream.readFully(file, HEADER_BYTES, file.size - HEADER_BYTES)
-            if (stream.read() != -1) throw IOException("The backup has unexpected trailing data.")
+            if (stream.read() != -1) throw BackupFileException(BackupFileException.Reason.Damaged, "The backup has unexpected trailing data.")
             return file
         } catch (_: EOFException) {
-            throw IOException("The backup is incomplete.")
+            throw BackupFileException(BackupFileException.Reason.Damaged, "The backup is incomplete.")
         }
     }
 
     /** Authenticate before releasing any bytes for decoding and financial validation. */
     fun open(file: ByteArray, passphrase: CharArray): ByteArray {
-        if (file.size != fileLength(file)) throw IOException("The backup size is incorrect.")
+        if (file.size != fileLength(file)) throw BackupFileException(BackupFileException.Reason.Damaged, "The backup size is incorrect.")
         val salt = ByteArray(SALT_BYTES)
         val nonce = ByteArray(NONCE_BYTES)
         ByteBuffer.wrap(file, HEADER_BYTES - SALT_BYTES - NONCE_BYTES, SALT_BYTES + NONCE_BYTES)
@@ -82,17 +81,17 @@ object PortableBackup {
             cipher.doFinal(file, HEADER_BYTES, file.size - HEADER_BYTES)
         } catch (_: BadPaddingException) {
             // Includes AEADBadTagException. Do not expose provider-specific details.
-            throw IOException("Check the backup passphrase or try another copy of the file.")
+            throw BackupFileException(BackupFileException.Reason.Unlock, "Check the backup passphrase or try another copy of the file.")
         }
     }
 
     private fun fileLength(header: ByteArray): Int {
         if (header.size < HEADER_BYTES || magic.indices.any { header[it] != magic[it] }) {
-            throw IOException("Choose a Gasta backup file.")
+            throw BackupFileException(BackupFileException.Reason.WrongFile, "Choose a Gasta backup file.")
         }
-        if (header[magic.size] != VERSION) throw IOException("Unsupported Gasta backup version.")
+        if (header[magic.size] != VERSION) throw BackupFileException(BackupFileException.Reason.Incompatible, "Unsupported Gasta backup version.")
         val length = ByteBuffer.wrap(header).getInt(magic.size + 1)
-        if (length !in 1..MAX_SNAPSHOT_BYTES) throw IOException("Invalid backup payload size.")
+        if (length !in 1..MAX_SNAPSHOT_BYTES) throw BackupFileException(BackupFileException.Reason.Damaged, "Invalid backup payload size.")
         return HEADER_BYTES + length + TAG_BYTES
     }
 

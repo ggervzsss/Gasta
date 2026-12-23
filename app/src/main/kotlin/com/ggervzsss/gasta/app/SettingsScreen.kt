@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.recovery.Automatic
+import com.ggervzsss.gasta.app.recovery.latestVerification
 import com.ggervzsss.gasta.ledger.Catalog
 import java.time.Instant
 import java.time.ZoneId
@@ -40,7 +40,7 @@ internal fun SettingsScreen(
                 var about by rememberSaveable { mutableStateOf(false) }
                 val context = LocalContext.current.applicationContext
                 var verified by remember { mutableStateOf<Long?>(null) }
-                LedgerRead(Unit) { verified = context.preferences.data.first()[Automatic.lastVerified] }
+                LedgerRead(Unit) { verified = context.preferences.data.first().latestVerification() }
                 Page("Settings", back) {
                     SettingsHeading("Organize")
                     ActionRow(R.drawable.art_setting_categories, "Categories", "${catalog.categories.size} categories", onClick = categories)
