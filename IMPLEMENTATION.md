@@ -16,7 +16,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | 2 · Home checkpoint | First-Launch, Home and App-Menu, identity, privacy and routes | P01, P15 | 18 |
 | 3 · daily money checkpoint | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
 | 4 · accounts and history checkpoint | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
-| 5 · device retest pending | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
+| 5 · shared money checkpoint | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
 | 6 · implementation checkpoint, device review pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
 | 7 · in progress | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
@@ -34,7 +34,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 10 Trace a split-funded installment to one reversible receipt.
 - [x] 11 Confirm compatible loans before combining, including namesakes.
 - [x] 12 Record dated group refunds separately from purchase corrections.
-- [ ] 13 Support pinned amount-first notes with optional portions and no personal posting.
+- [x] 13 Support pinned amount-first notes with optional portions and no personal posting.
 - [ ] 14 Verify backup, recovery, replacement and safe reset.
 - [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
 - [ ] 16 Preview historical category changes and enforce the receipt limit.
@@ -107,7 +107,9 @@ Phase 0 reference fingerprints (SHA-256)
 - Group shares and merchant returns `1ceca4d`. Four GroupSharesTest cases cover included and excluded members, exact amounts, reversal after settlement, unique personal refund links, legacy rounding and later membership changes.
 
 - Group workflow `a42a12a`. All three GroupsJourneyTest cases passed in both Note 12 themes, including a rejected ₱440 split of ₱450, accepting ₱200 + ₱150 + ₱100 and a ₱30 return after settlement creating a ₱15 payable. Linking a ₱15 personal refund did not duplicate the credit. See the 16 Groups images against pages 87–94.
-- Money Notes `8b26291` covers finding 13. Both MoneyNotesTest cases passed, including the old sheet format and zero spending. The first NoteJourneyTest received unexpected keyboard input while saving the amount. Removed both temporary packages and verified the original package list. Recheck NoteJourneyTest, SecondaryFlowTest and PaymentJourneyTest on a quiet Note 12 before closing this checkpoint.
+- Money Notes `8b26291` covers finding 13. Both MoneyNotesTest cases passed, including the old sheet format and zero spending. The first NoteJourneyTest received unexpected keyboard input while saving the amount. Removed both temporary packages and verified the original package list. The later idle-device results follow.
+
+- On the idle Note 12, NoteJourneyTest passed both themes, including a ₱1,800 note split ₱600 and ₱1,200, pinning, search and masking with zero spending. PaymentJourneyTest passed both cases per theme again after the summary alignment. SecondaryFlowTest passed all five cases including archive, restore and delete. Compare the MoneyNotes images with pages 95–99. The comparison identified missing initials and an archive icon for the final polish.
 
 ## Analytics, preferences and recovery
 
