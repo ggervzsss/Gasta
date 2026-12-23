@@ -26,13 +26,15 @@ class FirstDayTest {
     private fun tap(value: String) {
         visible(value)
         val target = ui.onAllNodes(hasText(value) and hasClickAction()).onLast()
-        if (value in setOf("Review changes", "Confirm", "Set aside ₱100.00", "Release ₱100.00")) target.performScrollTo()
-        target.performClick()
+        if (value in setOf("Create account", "Review budget", "Start budget", "Review changes", "Confirm",
+                "Set aside ₱100.00", "Release ₱100.00")) target.performScrollTo()
+        target.assertIsDisplayed().assertIsEnabled().performClick()
     }
 
     private fun field(position: Int, value: String) {
         ui.waitUntil(30000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size > position }
         ui.onAllNodes(hasSetTextAction())[position].performTextReplacement(value)
+        awaitKeyboardResize()
     }
 
     private fun action(description: String) {
@@ -61,6 +63,8 @@ class FirstDayTest {
         action("Budget Options")
         tap("Set aside")
         tap("Choose a purpose")
+        visible("Custom purpose")
+        captureFixtureWindow("purpose-picker-light")
         tap("Custom purpose")
         field(0, "Lunch")
         field(1, "100")
