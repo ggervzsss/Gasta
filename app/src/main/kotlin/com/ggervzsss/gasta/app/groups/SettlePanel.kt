@@ -36,7 +36,7 @@ internal fun SettlePanel(
             if (method == 2) MovementPicker(home, model, if (paying) -cents else cents, link) { link = it }
         }
         if (method == 0) Text("Group only. Your budget and accounts stay the same.")
-        if (method != 2) PaymentTime("Date and time", at, model) { at = it }
+        if (method != 2) PaymentTime("Date and time", at, model.clock) { at = it }
         Input("Note (optional)", note, { note = it })
         if (cents > pair.cents) Text("Up to ${money(pair.cents)} is due.", color = MaterialTheme.colorScheme.error)
         else MoneyTotal("Remaining on this payment", pair.cents - cents)

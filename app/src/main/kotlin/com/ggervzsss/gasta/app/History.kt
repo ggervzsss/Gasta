@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.history.*
 import com.ggervzsss.gasta.app.home.ActivityRow
-import com.ggervzsss.gasta.app.presets.SearchField
+import com.ggervzsss.gasta.app.design.SearchField
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.delay
 import java.time.LocalDate

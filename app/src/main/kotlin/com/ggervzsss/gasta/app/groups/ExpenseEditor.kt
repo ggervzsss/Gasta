@@ -66,7 +66,7 @@ internal fun ExpenseEditor(
             if (shares.values.distinct().size == 1) Line("Each person", money(shares.values.first()))
             else if (book.owner != null) Line("Your share", money(shares[book.owner] ?: 0L))
         }
-        PaymentTime("Date and time", at, model) { at = it }
+        PaymentTime("Date and time", at, model.clock) { at = it }
         Input("Note (optional)", note, { note = it })
         Text("Only this group changes. Your budget and accounts stay the same.", style = MaterialTheme.typography.bodySmall)
         Primary(if (old == null) "Save expense" else "Save changes", !busy && cents > 0 && valid && label.isNotBlank()) {

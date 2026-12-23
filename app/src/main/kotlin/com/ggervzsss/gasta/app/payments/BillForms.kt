@@ -90,7 +90,7 @@ internal fun BillPayment(
             payment.sources.forEach { (id, cents) -> Line(home.position.label(id), money(cents)) }
             if (payment.personal != amount) Line("Your share", money(payment.personal))
         }
-        PaymentTime("Payment date and time", at, model) { at = it }
+        PaymentTime("Payment date and time", at, model.clock) { at = it }
         Input("Reference (optional)", reference, { reference = it })
         Text("Record a payment you’ve already made.", style = MaterialTheme.typography.bodySmall)
         if (expected != home.cursor.revision) Primary("Review updated bill", click = close)

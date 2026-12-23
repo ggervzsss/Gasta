@@ -8,7 +8,7 @@ import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.app.design.OptionStrip
-import com.ggervzsss.gasta.app.presets.SearchField
+import com.ggervzsss.gasta.app.design.SearchField
 import com.ggervzsss.gasta.ledger.*
 
 internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String = when {

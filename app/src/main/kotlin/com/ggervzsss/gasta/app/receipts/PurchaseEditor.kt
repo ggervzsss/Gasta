@@ -34,7 +34,7 @@ internal fun PurchaseEditor(
     var at by rememberSaveable { mutableLongStateOf(entry.at) }
     val changed = if (entry.at == at) entry else Entry(entry.action, at, ZoneId.systemDefault().id, entry.id, entry.note)
     Choice("Purchase time", changed.localTime.replace('T', ' ') + " · " + changed.zone) { changeTime = true }
-    if (changeTime) com.ggervzsss.gasta.app.entry.TimePanel(at, model.clock.millis(), { changeTime = false }) {
+    if (changeTime) com.ggervzsss.gasta.app.design.TimePanel(at, model.clock.millis(), { changeTime = false }) {
         at = it
         changeTime = false
     }

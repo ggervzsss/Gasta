@@ -3,7 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ggervzsss.gasta.app.design.GastaTheme
-import com.ggervzsss.gasta.app.entry.TimePanel
+import com.ggervzsss.gasta.app.design.TimePanel
 import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Rule

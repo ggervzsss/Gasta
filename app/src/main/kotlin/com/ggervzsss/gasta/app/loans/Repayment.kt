@@ -77,7 +77,7 @@ internal fun Repayment(
                 MovementPicker(home, model, if (incoming) total else -total, link) { link = it }
             Method.Outside -> Text("Only the outstanding loan changes. No account movement will be created.")
         }
-        if (method != Method.Link) PaymentTime("Payment date and time", time, model) { time = it }
+        if (method != Method.Link) PaymentTime("Payment date and time", time, model.clock) { time = it }
         if (parts.isNotEmpty()) {
             Text("Oldest loan first", style = MaterialTheme.typography.titleSmall)
             scope.forEach { item -> parts[item.id]?.let { Line(item.loanLabel(), money(it)) } }

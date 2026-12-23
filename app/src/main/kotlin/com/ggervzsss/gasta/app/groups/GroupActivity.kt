@@ -8,7 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.presets.timeLabel
+import com.ggervzsss.gasta.app.design.timeLabel
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 

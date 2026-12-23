@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app.entry
+package com.ggervzsss.gasta.app.design
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -14,6 +14,8 @@ import com.ggervzsss.gasta.app.design.GastaField
 import com.ggervzsss.gasta.app.design.OptionStrip
 import com.ggervzsss.gasta.ledger.budgetDay
 import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -72,3 +74,7 @@ fun TimePanel(
         Primary("Set time", instant != null && error == null) { save(requireNotNull(instant).toEpochMilli()) }
     }
 }
+
+private val timeFormat = DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.ENGLISH)
+internal fun timeLabel(time: Long?): String =
+    time?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(timeFormat) } ?: "Now"

@@ -34,7 +34,7 @@ internal fun LoanForm(
         GastaField("What was it for? (optional)", reason, { reason = it })
         BalanceField(if (borrowing) "Received in" else "Paid from", home.position, account,
             { account = it }, includeCash = true, nullOption = "Record only")
-        PaymentTime("Loan date and time", at, model) { at = it }
+        PaymentTime("Loan date and time", at, model.clock) { at = it }
         CalendarField("Due date (optional) · YYYY-MM-DD", due, { due = it },
             problem = if (invalid) "Enter a valid date." else null)
         Primary("Save loan", !busy && !invalid && person.isNotBlank() && cents != null && cents > 0) {

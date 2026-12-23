@@ -10,9 +10,9 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.entry.TimePanel
+import com.ggervzsss.gasta.app.design.TimePanel
 import com.ggervzsss.gasta.app.entry.Timestamp
-import com.ggervzsss.gasta.app.presets.timeLabel
+import com.ggervzsss.gasta.app.design.timeLabel
 import com.ggervzsss.gasta.ledger.*
 
 internal data class MovementReview(val command: Command, val result: Commit) {

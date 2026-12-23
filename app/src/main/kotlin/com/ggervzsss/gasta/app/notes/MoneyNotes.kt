@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.home.HIDDEN
 import com.ggervzsss.gasta.app.notes.*
-import com.ggervzsss.gasta.app.presets.SearchField
+import com.ggervzsss.gasta.app.design.SearchField
 import com.ggervzsss.gasta.ledger.*
 
 @Composable

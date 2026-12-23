@@ -13,7 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.loans.*
-import com.ggervzsss.gasta.app.presets.SearchField
+import com.ggervzsss.gasta.app.design.SearchField
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 

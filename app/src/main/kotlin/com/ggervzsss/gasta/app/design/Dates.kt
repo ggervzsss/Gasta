@@ -3,18 +3,16 @@ package com.ggervzsss.gasta.app.design
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.Choice
-import com.ggervzsss.gasta.app.GastaModel
+import java.time.Clock
 import java.time.format.DateTimeFormatter
-import com.ggervzsss.gasta.app.entry.TimePanel
-import com.ggervzsss.gasta.app.presets.timeLabel
 import java.time.LocalDate
 
 @Composable
-internal fun PaymentTime(label: String, at: Long?, model: GastaModel, onChange: (Long) -> Unit) {
+internal fun PaymentTime(label: String, at: Long?, clock: Clock, onChange: (Long) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     Choice(label, timeLabel(at)) { choosing = true }
     if (choosing) {
-        val now = model.clock.millis()
+        val now = clock.millis()
         TimePanel(at ?: now, now, { choosing = false }, label) { onChange(it); choosing = false }
     }
 }

@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.entry
 
+import com.ggervzsss.gasta.app.design.TimePanel
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -23,7 +24,7 @@ import com.ggervzsss.gasta.app.presets.catalogIcon
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.app.presets.QuickPanel
 import com.ggervzsss.gasta.app.presets.QuickExpense
-import com.ggervzsss.gasta.app.presets.timeLabel
+import com.ggervzsss.gasta.app.design.timeLabel
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import java.time.Instant
