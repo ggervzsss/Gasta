@@ -7,6 +7,25 @@ for interactions, `Gasta-Design.pdf` for the 14 sections and `Design-Audit.html`
 for acceptance scenarios. The newer visuals supersede older styling in
 [the handoff](HANDOFF.md). Preserve its P01–P16 capabilities and V01–V40 tests.
 
+## Gasta 0.3.1
+
+The Home budget card and the secondary setup sheets use the same form.
+An amount typed here adds new cash. To use existing account funds, open
+at zero or with carry-over and transfer from that account. Saving or
+splitting leftovers uses an existing destination. Masked Home still
+requires permission before showing balances. To restore a file, open
+Settings → Backup & recovery → Restore from a file.
+
+Date and time forms expose the calendar field immediately. The 4 AM
+Manila boundary still applies. The parent sheet keeps its feedback slot
+when a child picker takes focus.
+
+The system launch window uses a transparent icon. The signature belongs
+to the animated scene. Home keeps the wordmark, travelling mascot and
+dock reflections running under sheets and the menu. Opening expense
+entry, leaving Home, reduced motion and battery saver suspend the clock.
+The dock blurs only its own footprint over scrollable Home activity.
+
 ## Gasta 0.3.0
 
 The earlier checkpoints below describe the original design. In 0.3.0, Home and
