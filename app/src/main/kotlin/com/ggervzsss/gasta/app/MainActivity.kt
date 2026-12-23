@@ -127,7 +127,9 @@ class MainActivity : ComponentActivity() {
     private fun route(intent: android.content.Intent) {
         val action = intent.action ?: return
         if (action in listOf("gasta.Home", "gasta.Loans", "gasta.Bills", "gasta.Reports"))
-            model.notificationTarget.value = action.substringAfter('.')
+            model.notificationTarget.value = com.ggervzsss.gasta.app.reminders.AlertRoute(
+                action.substringAfter('.'), intent.getStringExtra("notice"), intent.getStringExtra("generation"),
+            )
     }
 
     override fun onResume() {

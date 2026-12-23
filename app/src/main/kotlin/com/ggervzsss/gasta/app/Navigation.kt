@@ -27,6 +27,7 @@ import com.ggervzsss.gasta.app.design.GastaMotion
 import com.ggervzsss.gasta.app.history.HistoryFilter
 import com.ggervzsss.gasta.app.history.historyFilterSaver
 import com.ggervzsss.gasta.app.entry.EntryOverlay
+import com.ggervzsss.gasta.app.reminders.AlertResult
 import com.ggervzsss.gasta.app.entry.DraftModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ggervzsss.gasta.app.home.HomeScreen
@@ -56,6 +57,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object Restore : NavKey
 @Serializable data object Loans : NavKey
 @Serializable data object Bills : NavKey
+@Serializable internal data class BillReminder(val cycle: String) : NavKey
+@Serializable internal data class LoanReminder(val id: String) : NavKey
 @Serializable data object Groups : NavKey
 @Serializable data object Sheets : NavKey
 @Serializable data class Funds(val from: String?, val to: String?) : NavKey
@@ -98,24 +101,40 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         sheet = which
     }
     val notification by model.notificationTarget.collectAsStateWithLifecycle()
-    LaunchedEffect(notification, editor, draftState != null, sheet, style.masked, busy) {
-        val target = notification ?: return@LaunchedEffect
-        if (draftState == null || busy || editor || sheet != null) return@LaunchedEffect
-        val page = when (target) {
-            "Bills" -> Bills
-            "Loans" -> Loans
-            "Reports" -> Reports
-            else -> Home
-        }
-        if (page == Home) {
-            while (stack.size > 1) back()
-        } else if (stack.last() != page) open(page)
-        model.notificationTarget.value = null
-    }
     fun details(id: String) {
         showReceiptAmounts = false
         receipt = id
         show(Sheet.Receipt)
+    }
+    val atHome = stack.last() == Home
+    LaunchedEffect(notification, editor, draftState != null, sheet, atHome, busy, home.cursor.generation) {
+        val target = notification ?: return@LaunchedEffect
+        if (draftState == null || busy) return@LaunchedEffect
+        if (editor || sheet != null || !atHome) {
+            val result = snacks.showSnackbar("Reminder waiting. Return Home when you’re ready.", "Dismiss")
+            if (result == SnackbarResult.ActionPerformed) model.notificationTarget.compareAndSet(target, null)
+            return@LaunchedEffect
+        }
+        val route = target.resolve(home.position, home.cursor.generation)
+        model.notificationTarget.compareAndSet(target, null)
+        when (route) {
+            AlertResult.Missing -> scope.launch { snacks.showSnackbar("This item was removed or rescheduled.") }
+            is AlertResult.Bill -> open(BillReminder(route.cycle))
+            is AlertResult.Loan -> {
+                open(LoanReminder(route.id))
+                if (route.paid) scope.launch { snacks.showSnackbar("This installment was already settled.") }
+            }
+            is AlertResult.Paid -> {
+                open(Bills)
+                details(route.receipt)
+            }
+            AlertResult.Overview -> when (target.page) {
+                "Bills" -> open(Bills)
+                "Loans" -> open(Loans)
+                "Reports" -> open(Reports)
+                else -> Unit
+            }
+        }
     }
     fun buy(expense: QuickExpense) {
         val operation = draftState?.quickOperation ?: newId()
@@ -220,6 +239,8 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Recovery> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back) }
                 entry<Loans> { LoansScreen(home, model, busy, back, ::details) }
                 entry<Bills> { BillsScreen(home, model, busy, back, ::details) }
+                entry<BillReminder> { BillsScreen(home, model, busy, back, ::details, it.cycle) }
+                entry<LoanReminder> { LoansScreen(home, model, busy, back, ::details, it.id) }
                 entry<Groups> { GroupsScreen(home, model, busy, back) }
                 entry<Sheets> { SheetsScreen(home, model, busy, back) }
                 entry<Settings> {

@@ -19,13 +19,13 @@ import java.time.YearMonth
 private enum class PaymentSheet { Filter, Summary, New, Detail, Options, Archived, Earlier, Edit }
 
 @Composable
-fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit) {
+fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit, initialCycle: String? = null) {
     val today = bankDate(model.clock.millis())
     val current = YearMonth.from(today)
-    var key by rememberSaveable { mutableStateOf(current.toString()) }
-    var target by rememberSaveable { mutableStateOf<String?>(null) }
+    var key by rememberSaveable { mutableStateOf(initialCycle?.takeLast(10)?.take(7) ?: current.toString()) }
+    var target by rememberSaveable { mutableStateOf(initialCycle) }
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
-    var sheet by rememberSaveable { mutableStateOf<PaymentSheet?>(null) }
+    var sheet by rememberSaveable { mutableStateOf(if (initialCycle == null) null else PaymentSheet.Detail) }
     var paid by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(key)
     val openList = rememberLazyListState()

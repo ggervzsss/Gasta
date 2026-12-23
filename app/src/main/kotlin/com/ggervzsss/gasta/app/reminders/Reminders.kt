@@ -106,6 +106,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val channel = NotificationChannel("reminders", "Local reminders", NotificationManager.IMPORTANCE_DEFAULT)
         manager.createNotificationChannel(channel)
         val intent = Intent(app, MainActivity::class.java).setAction("gasta." + item.target)
+            .setIdentifier(key)
+            .putExtra("notice", item.id)
+            .putExtra("generation", home.cursor.generation)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val destination = PendingIntent.getActivity(app, item.target.hashCode(), intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -158,7 +161,7 @@ internal suspend fun planNotice(
             val idleTime = instant.toEpochMilli() - (foreground ?: instant.toEpochMilli())
             if (alerts.idle && idleTime >= TimeUnit.MINUTES.toMillis(alerts.idleMinutes.toLong()))
                 notices += Notice("idle", "Home", "Check today’s activity", "Any purchases left to record?")
-            if (alerts.insight) {
+            if (alerts.insight && prefix + "insight" !in delivered && notices.none { prefix + it.id !in delivered }) {
                 val day = LocalDate.parse(home.today)
                 val week = weeklySpending(day)
                 if (week > 0)

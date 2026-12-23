@@ -18,12 +18,12 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
 @Composable
-fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit) {
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit, initialLoan: String? = null) {
+    var selected by rememberSaveable { mutableStateOf(initialLoan) }
     var component by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var settled by rememberSaveable { mutableStateOf(false) }
-    var kind by rememberSaveable { mutableStateOf(Direction.IOwe) }
+    var kind by rememberSaveable { mutableStateOf(home.position.debts[initialLoan]?.direction ?: Direction.IOwe) }
     var search by rememberSaveable { mutableStateOf("") }
     var settledSearch by rememberSaveable { mutableStateOf("") }
     var byDate by rememberSaveable { mutableStateOf(true) }

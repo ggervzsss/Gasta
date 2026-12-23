@@ -23,7 +23,7 @@ class GastaModel @Inject constructor(
     val clock: Clock,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-    val notificationTarget = MutableStateFlow<String?>(null)
+    val notificationTarget = MutableStateFlow<com.ggervzsss.gasta.app.reminders.AlertRoute?>(null)
     private val prefs = context.preferences
     private val orderKey = stringPreferencesKey("accountOrder")
     val accountOrder = prefs.data.map { prefs ->

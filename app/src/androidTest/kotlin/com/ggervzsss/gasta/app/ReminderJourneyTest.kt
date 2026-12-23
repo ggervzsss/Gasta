@@ -1,0 +1,42 @@
+package com.ggervzsss.gasta.app
+
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.reminders.ReminderScreen
+import org.junit.Test
+
+class ReminderJourneyTest : LedgerScreenFixture() {
+    private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+    private fun capture(label: String) {
+        ui.waitForIdle()
+        captureFixtureWindow("$label-$theme")
+    }
+
+    @Test fun validateTimingAndExplainPermissionBeforeAskingAndroid() {
+        show(dark = theme == "dark") { _, _ -> Surface { ReminderScreen(model, {}) } }
+        tap("Allow reminders")
+        tap("Loans")
+        tap("Unrecorded expenses")
+        tap("Spending insights")
+        node(hasText("Delivery"))
+        capture("preferences")
+        tap("Quiet hours")
+        field("Quiet from", "27:00")
+        node(hasText("Done")).assertIsNotEnabled()
+        field("Quiet from", "21:00")
+        node(hasText("Done")).performScrollTo()
+        capture("quiet")
+        tap("Done")
+        tap("Reminder timing")
+        node(hasText("Minimum interval for tips"))
+        capture("timing")
+        tap("Done")
+        tap("Save reminders")
+        node(hasText("Allow notifications?"))
+        capture("permission")
+        tap("Not now")
+        node(hasText("21:00 – 07:00"))
+        node(hasText("Loans")).assertIsOn()
+    }
+}
