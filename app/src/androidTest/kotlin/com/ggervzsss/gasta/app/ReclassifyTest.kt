@@ -33,7 +33,7 @@ class ReclassifyTest : LedgerScreenFixture() {
         tap("Preview changes")
         node(hasText("2 receipts · Food → Coffee"))
         capture("review")
-        tap("Keep editing")
+        node(hasText("Keep editing")).assertIsDisplayed().performClick()
         assertEquals(before.cursor, runBlocking { store.home().cursor })
         tap("Preview changes")
         node(hasText("Confirm reclassification"))
