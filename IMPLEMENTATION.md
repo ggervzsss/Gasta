@@ -17,7 +17,7 @@ for acceptance scenarios. The newer visuals supersede older styling in
 | 3 · daily money checkpoint | Budget, Home-Actions and FAB, corrections and carry-overs | P02–07, P09 | 01, 02, 04–06 |
 | 4 · accounts and history checkpoint | Accounts and History, statements, transfers and interest | P07–09 | 03, 07, 08 |
 | 5 · shared money checkpoint | Loans, Payments, Groups and Money-Notes | P10–13 | 09–13 |
-| 6 · implementation checkpoint, device review pending | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
+| 6 · reporting and recovery checkpoint | Analytics and Settings, reports, preferences, recovery and alerts | P06, P14–16 | 14–17 |
 | 7 · in progress | All screens, connected verification, regressions, performance, accessibility and APKs | P01–16, V01–40 | 19–21 and recheck 01–18 |
 
 ## Implementation checks
@@ -37,8 +37,8 @@ for acceptance scenarios. The newer visuals supersede older styling in
 - [x] 13 Support pinned amount-first notes with optional portions and no personal posting.
 - [ ] 14 Verify backup, recovery, replacement and safe reset.
 - [ ] 15 Handle reminder permission, quiet hours, stale targets and drafts.
-- [ ] 16 Preview historical category changes and enforce the receipt limit.
-- [ ] 17 Separate principal, interest, gifts, losses and net refunds in reports.
+- [x] 16 Preview historical category changes and enforce the receipt limit.
+- [x] 17 Separate principal, interest, gifts, losses and net refunds in reports.
 - [x] 18 Separate temporary reveal from permanent unmasking.
 - [ ] 19 Preserve originating filters, position and receipt identity after a change.
 - [ ] 20 Verify both themes, accessibility, motion, privacy, IME and Back.
@@ -116,4 +116,14 @@ Phase 0 reference fingerprints (SHA-256)
 - Shared money evidence `2562b4c`. Report accounting `ecfa66a`, shared controls `85afee4`, Settings `ea3e38f` and Analytics `3d4bc36`. ReportDetails tests distinguish net refunds, principal, interest, gifts, losses and budget movements. The first budget test incorrectly separated the opening from its funding claim. It now posts one valid operation.
 - Category changes `cb9abf4` retain the affected receipt IDs for History. Recovery `f336cb3` checks the saved backup before reporting success. Reminders `4863141` handle access, already-paid items and open drafts. The isolated build and 130 unit cases passed across ledger (97), storage (10) and app (23).
 - On the Note 12 the earlier Settings build passed DeviceJournalTest, DeviceRecoveryTest, FinancialRecoveryTest and LongHistoryTest (six cases, 132.352 s). For 4,384 synthetic purchases, writing took 27,924 ms, reopening and reading Home 7 ms, aggregating 36 months 934 ms and correcting the earliest purchase 819 ms. These single-run timings include an active device. Both isolated packages were removed.
-- Recheck AnalyticsJourneyTest, SettingsJourneyTest, ReclassifyTest, RecoveryJourneyTest and ReminderJourneyTest in both themes. The automated data checks do not exercise the Android file picker or permission dialogs.
+
+- On the Note 12, SettingsJourneyTest passed in both themes after a terminated dark run was repeated. The revised spacing, theme indicator, paired 24-hour fields and type previews passed again (`757f485`). Payments passed again after alignment (`7058854`). Compare Settings and Payments captures with pages 100–106 and 79–86.
+- Finding 17. AnalyticsJourneyTest passed twice per theme. Verify the displayed ₱90 December purchase, ₱30 January refund, ₱60 net week, zero tracked days, linked loan receipts and distinctions between principal, interest, gifts and losses. The original annual capture caught loading. Capturing the Compose root after chart layout (`33a71ac`) produced the completed report. Compare Analytics images with pages 71–78.
+- Finding 16. ReclassifyTest passed both cases per theme after using the fixed Keep editing action directly (`d9dc56f`). A stale batch required a new preview. A two-receipt change opened only those receipts and preserved ₱23 of spending. An empty range and 101 matches posted nothing. See CategoryChanges.
+- Findings 14–15. RecoveryJourneyTest passed in both themes. A wrong passphrase and a cancelled replacement preserved the empty ledger. Restoring the verified copy recovered ₱1,448 in holdings and ₱52 spending, with two recovery copies after reset and replacement. ReminderJourneyTest passed both themes for timing, quiet hours and declining the pre-prompt. The Android folder picker and system notification denial remain separate checks.
+
+## Verification and release
+
+- Shared money checkpoint `5ca0488`. Finding 19 `a1f8b3b` and finding 21 `02915ba` passed both ReceiptOriginTest and SaveRecoveryTest on the Note 12. One bill among 155 purchases retained both revisions across Home, account reads, Analytics, History and a paid notification. A paused double-tap, pre-write exception, lost response after commit and reopen retained one ₱100 posting.
+- Finding 20 `297eb8f`. A compact 320 dp layout with 2× text passed the calculator and Home checks. Keyboard testing required switching the fixture to keyboard input mode before requesting focus. Temporary amount visibility, reduced motion, menu alternatives, both launch themes and mixed plan recreation passed. Recents snapshots are disabled in MainActivity. Accessibility semantics were exercised without changing device accessibility settings.
+- Rendering probe `b9fefc9` found slow launch frames in the debug fixture with the device animator scale at 0.5×. A compile command returned success but Android subsequently reported verify rather than speed. One repeat stalled during synthetic scrolling and was stopped. Keep these measurements separate from release timing. The original storage debug lint task passed, but app lint was interrupted.
