@@ -51,6 +51,17 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         target = item.key
         sheet = PaymentSheet.Detail
     }
+    val sections = remember(data, today, paid, month, current) {
+        if (paid) mapOf("Completed" to data.paid).filterValues { it.isNotEmpty() }
+        else data.open.groupBy {
+            when {
+                it.date < today -> "Overdue"
+                it.date == today -> "Today"
+                month == current -> "Coming up"
+                else -> "Scheduled"
+            }
+        }
+    }
     val selected = (data.items + data.earlier).find { it.key == target }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Payments", back) {
@@ -62,14 +73,11 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                 MonthBar(month, current, ::choose)
                 MonthSummary(data) { sheet = PaymentSheet.Summary }
                 UnderlinedTabs(listOf("To pay  ${data.open.size}", "Paid  ${data.paid.size}"), if (paid) 1 else 0) { paid = it == 1 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (month == current && data.earlier.isNotEmpty() && !paid) {
-                        TextButton({ sheet = PaymentSheet.Earlier }) { Text("Earlier unpaid · ${data.earlier.size}") }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    TextButton({ sheet = PaymentSheet.Filter }) { Text(if (filter == Filter.All) "Filter" else filter.title) }
+                if (month == current && data.earlier.isNotEmpty() && !paid) {
+                    TextButton({ sheet = PaymentSheet.Earlier }) { Text("Earlier unpaid · ${data.earlier.size}") }
                 }
-                if (if (paid) data.paid.isEmpty() else data.open.isEmpty()) {
+                if (sections.isEmpty()) {
+                    PaymentHeading("", filter) { sheet = PaymentSheet.Filter }
                     StatusMessage(R.drawable.art_menu_payments,
                         if (paid) "No completed payments" else if (data.paid.isEmpty()) "Nothing scheduled" else "All paid",
                         if (paid) "Payments appear in the month they were due." else "Bills and loan installments due this month appear here.") {
@@ -77,12 +85,9 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                     }
                 }
             }
-            if (paid) scheduleRows("Completed", data.paid, today, loans, ::inspect)
-            else {
-                scheduleRows("Overdue", data.open.filter { it.date < today }, today, loans, ::inspect)
-                scheduleRows("Today", data.open.filter { it.date == today }, today, loans, ::inspect)
-                scheduleRows(if (month == current) "Coming up" else "Scheduled",
-                    data.open.filter { it.date > today }, today, loans, ::inspect)
+            sections.entries.forEachIndexed { index, (label, rows) ->
+                item { PaymentHeading(label, filter.takeIf { index == 0 }) { sheet = PaymentSheet.Filter } }
+                scheduleRows(rows, today, loans, ::inspect)
             }
         }
     }

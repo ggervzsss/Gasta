@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.payments
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -55,16 +56,18 @@ internal fun PaymentItem.label() = when (kind) {
 internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton({ choosing = true }, Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
-            Text(month.format(monthLabel), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface)
+        Row(Modifier.weight(1f).heightIn(min = GastaSize.touch).clickable { choosing = true },
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(month.format(monthLabel), Modifier.weight(1f, false), style = MaterialTheme.typography.titleMedium)
+            Icon(painterResource(R.drawable.ic_chevron), "Choose month", Modifier.size(GastaSize.inlineIcon).rotate(90f),
+                tint = MaterialTheme.colorScheme.primary)
         }
         if (current != month) TextButton({ change(current) }) { Text("This month") }
         IconButton({ change(month.minusMonths(1)) }, enabled = month > YearMonth.of(1, 1)) {
-            Icon(painterResource(R.drawable.ic_chevron), "Previous month", Modifier.rotate(180f))
+            Icon(painterResource(R.drawable.ic_chevron), "Previous month", Modifier.size(GastaSize.inlineIcon).rotate(180f))
         }
         IconButton({ change(month.plusMonths(1)) }, enabled = month < YearMonth.of(9999, 12)) {
-            Icon(painterResource(R.drawable.ic_chevron), "Next month")
+            Icon(painterResource(R.drawable.ic_chevron), "Next month", Modifier.size(GastaSize.inlineIcon))
         }
     }
     if (choosing) Panel("Choose month", { choosing = false }) {
@@ -117,19 +120,26 @@ internal fun MonthSummary(month: PaymentMonth, show: () -> Unit) {
     }
 }
 
-internal fun LazyListScope.scheduleRows(
-    label: String, items: List<PaymentItem>, today: LocalDate,
-    loans: Map<String, LoanHistory>, select: (PaymentItem) -> Unit,
-) {
-    if (items.isEmpty()) return
-    item {
-        Text(label, Modifier.padding(vertical = 9.dp), style = MaterialTheme.typography.titleMedium,
+@Composable
+internal fun PaymentHeading(label: String, filter: Filter? = null, choose: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(vertical = 9.dp), style = MaterialTheme.typography.titleMedium,
             color = when (label) {
                 "Overdue" -> LocalGastaColors.current.debit
                 "Today" -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.onSurface
             })
+        if (filter != null) TextButton(choose, contentPadding = PaddingValues(horizontal = 4.dp)) {
+            Icon(painterResource(R.drawable.ic_filter), null, Modifier.size(GastaSize.inlineIcon))
+            Spacer(Modifier.width(5.dp))
+            Text(if (filter == Filter.All) "Filter" else filter.title)
+        }
     }
+}
+
+internal fun LazyListScope.scheduleRows(
+    items: List<PaymentItem>, today: LocalDate, loans: Map<String, LoanHistory>, select: (PaymentItem) -> Unit,
+) {
     items(items, key = { it.key }) { payment ->
         PaymentRow(payment, today, loans[payment.id]) { select(payment) }
         HorizontalDivider(color = LocalGastaColors.current.hairline)
