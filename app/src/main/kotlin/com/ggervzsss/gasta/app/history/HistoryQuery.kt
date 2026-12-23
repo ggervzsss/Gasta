@@ -13,7 +13,7 @@ import java.util.Locale
 
 internal enum class EntryKind(val label: String) {
     All("All types"), Expense("Expense"), Budget("Budget"), Transfer("Transfer"),
-    LoanActivity("Loan"), RefundActivity("Refund"), AccountActivity("Account"), GroupActivity("Group");
+    LoanActivity("Loan"), AccountActivity("Account"), GroupActivity("Group");
 
     companion object {
         fun of(action: Action): EntryKind = when (action) {
@@ -26,7 +26,7 @@ internal enum class EntryKind(val label: String) {
             }
             is Move -> Transfer
             is Loan, is CloseDebt, is Repay -> LoanActivity
-            is Refund -> RefundActivity
+            is Refund -> Expense
             is Settlement -> GroupActivity
             else -> AccountActivity
         }

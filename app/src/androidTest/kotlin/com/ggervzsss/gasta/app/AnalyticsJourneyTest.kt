@@ -81,7 +81,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         node(hasText("No personal spending in this period."))
         capture("refund")
         tap("Daily average")
-        tap("After refunds")
+        ui.onNodeWithText("After refunds").assertDoesNotExist()
         node(hasText("No days for this average"))
         tap("Calendar days")
         node(hasText("−₱30.00 ÷ 1 day"))

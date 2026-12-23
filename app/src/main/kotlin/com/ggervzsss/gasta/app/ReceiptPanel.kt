@@ -39,7 +39,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
     val details = data
     if (details == null) {
         Panel(if (missing) "Entry unavailable" else "Transaction", dismiss) {
-            if (missing) Text("Review Changes in History for earlier versions.")
+            if (missing) Text("This transaction is no longer available.")
             else LoadingStatus("Opening receipt")
         }
         return
@@ -49,6 +49,8 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
     val entry = item.entry
     val a = entry.action
     val purchase = a as? Purchase
+    val routine = purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
+        related.isEmpty() && ancestors.isEmpty()
     val title = item.title(p)
     val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
     var preview by remember { mutableStateOf<Command?>(null) }
@@ -62,6 +64,12 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         }
     }
     fun review(command: Command) {
+        val replacement = command.replace.singleOrNull()
+        if (routine && replacement?.day == home.today &&
+            (replacement.action as? Purchase)?.isSimpleExpense() == true) {
+            model.submit(command, dismiss)
+            return
+        }
         val change = home.closedChange(command, entry)
         if (change != null && (change.needed > 0 || change.allocate > 0)) reconciliation = change
         else stage(command)
@@ -78,22 +86,15 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                 Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
                 Line("Revised budget day", replacement.day.displayDate())
             }
-            val refund = command.add.firstOrNull { it.action is Refund }
-            val labels = if (purchase != null && refund != null) purchase.refundLabels(refund) else emptyMap()
             command.replace.find { it.id == entry.id && it.action !is Purchase }?.let { replacement ->
                 Text("Revised entry", style = MaterialTheme.typography.titleMedium)
-                EntryVersion(p, replacement)
+                RevisedEntry(p, replacement)
             }
             PaymentReview(a, home, outcome!!, id in command.remove)
-            ChangedBalances(home, outcome!!, labels)
-            command.add.mapNotNull { it.action as? Refund }.forEach {
-                Line("Received",money(it.cents))
-                Line("Your refund",money(it.mine))
-                Line("Other participants",money(it.others.values.total()))
-            }
-            if (purchase != null && mode != "Refund")
+            ChangedBalances(home, outcome!!)
+            if (purchase != null)
                 Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
-            if (id in command.remove) Text("This removes the entry from totals and keeps its correction history. No real money moves.")
+            if (id in command.remove) Text("This removes the entry from your totals. No real money moves.")
             val revised = command.replace.find { it.id == entry.id }?.action as? Purchase
             if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
             val supplement = revised?.reserveSupplement ?: 0L
@@ -108,7 +109,8 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         editorState.SaveableStateProvider(id) {
             if (mode.isEmpty()) ReceiptHeader(item, p, zone, masked)
             else Text(zone + " · " + entry.zone)
-            Line("Budget day", entry.day.displayDate())
+            if (entry.localTime.take(10) != entry.day || mode.isNotEmpty())
+                Line("Budget day", entry.day.displayDate())
             if (masked) {
                 Text("Amounts hidden")
                 Primary("View amounts and actions", click = reveal)
@@ -116,40 +118,19 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             }
             when (mode) {
                 a.movementEdit -> MovementEditor(model, home, entry, busy, ::review)
-                "Changes" -> {
-                    var changes by remember { mutableStateOf<List<com.ggervzsss.gasta.ledger.Record>>(emptyList()) }
-                    LedgerRead(id) { changes = model.store.changes(id) }
-                    changes.forEach { record ->
-                        val revision = record.command
-                        Text(revision.reason.ifBlank { "Original entry" }, style = MaterialTheme.typography.titleMedium)
-                        val old = (revision.add + revision.replace).find { it.id == id }
-                        old?.let { EntryVersion(p,it) }
-                    }
-                }
                 "Edit expense" -> if (purchase != null) {
-                    PurchaseEditor(model, home, entry, purchase, details.available?.reservedBefore ?: 0L, ::review)
-                }
-                "Refund" -> if (purchase != null) {
-                    val plan = remember(details, p) {
-                        p.refundPlan(id, purchase, related.mapNotNull { it.entry.action as? Refund })
-                    }
-                    var refundAt by rememberSaveable { mutableStateOf<Long?>(null) }
-                    com.ggervzsss.gasta.app.budget.MovementTime(home.today, refundAt, model, "Refund time") { refundAt = it }
-                    RefundFields(plan, p, busy) { refund ->
-                        val credit = model.entry(refund, at = refundAt ?: model.clock.millis())
-                        review(home.command(add = listOf(credit), reason = "Record refund"))
-                    }
+                    PurchaseEditor(model, home, entry, purchase, details.available?.reservedBefore ?: 0L, routine, ::review)
                 }
                 else -> {
                     details.available?.let {
                         Line("Available before", money(it.before))
                         Line("Available after", money(it.after))
                     }
-                    if (purchase != null) PurchaseDetails(purchase, p, related)
+                    if (purchase != null) PurchaseDetails(purchase, p)
                     when (a) {
                         is Refund -> {
-                            Line("Your refund",money(a.mine))
-                            Line("Other participants",money(a.others.values.total()))
+                            Line("Your credit", money(a.mine))
+                            if (a.others.isNotEmpty()) Line("Other participants", money(a.others.values.total()))
                             details.source?.let { source ->
                                 Choice("Original receipt", source.title(p)) {
                                     if (source.entry.id in ancestors) dismiss() else inspect = source.entry.id
@@ -175,10 +156,9 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
                     }
                     val editLabel = if (purchase != null) "Edit expense" else a.movementEdit
-                    ReceiptActions(editLabel, { mode = requireNotNull(editLabel) }, { mode = "Refund" }, { mode = "Changes" })
+                    if (editLabel != null) Primary(editLabel, !busy) { mode = editLabel }
                     if (related.isNotEmpty()) {
                         Text("Linked activity",style = MaterialTheme.typography.titleMedium)
-                        Text("Review these entries before reversing their source.")
                         related.forEach { child ->
                             Choice(child.title(p),child.entry.day.displayDate()) {
                                 if (child.entry.id in ancestors) dismiss() else inspect = child.entry.id
@@ -187,13 +167,15 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                     }
                     if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
                         val removal = when (a) {
-                            is Purchase -> if (a.billCycle == null) "Remove entry" else "Undo payment"
+                            is Purchase -> if (a.billCycle == null) "Delete expense" else "Undo payment"
                             is Repay -> "Undo repayment"
                             is Settlement -> "Undo settlement"
                             else -> "Remove entry"
                         }
                         TextButton({
-                            review(home.command(remove = listOf(id), reason = removal))
+                            val command = home.command(remove = listOf(id), reason = removal)
+                            if (routine) model.deleteExpense(home, entry, command, dismiss)
+                            else review(command)
                         }, Modifier.fillMaxWidth(), enabled = !busy) {
                             Text(removal, color = MaterialTheme.colorScheme.error)
                         }
@@ -210,4 +192,26 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             stage(cmd)
         }
     }
+}
+
+internal fun Purchase.isSimpleExpense() = sources.size == 1 && borrowed.isEmpty() &&
+    contributions.isEmpty() && advanced.isEmpty() && billCycle == null && reserve == null
+
+private fun GastaModel.deleteExpense(home: Dashboard, original: Entry, command: Command, close: () -> Unit) {
+    val notice = SaveNotice("Transaction removed") {
+        launchChecked {
+            val current = store.home()
+            require(current.today == home.today && current.cursor.generation == command.generation &&
+                current.cursor.revision == command.revision + 1 && store.detail(original.id) == null) {
+                "The ledger changed. Check History before re-entering this expense."
+            }
+            // Journal IDs cannot be reused. Repost the same details only if every balance reconciles.
+            val restore = current.command(add = listOf(original.copy(id = newId())), reason = "Undo deletion")
+            require(store.preview(restore).cursor.position.on(current.today) == home.position) {
+                "Couldn’t restore the original balances. Check History."
+            }
+            submitWithNotice(restore, SaveNotice("Expense restored")) {}
+        }
+    }
+    submitWithNotice(command, notice, close)
 }

@@ -77,8 +77,8 @@ internal fun Contributions(
                         Text(when (selection.line) {
                             ReportLine.Source -> "Net movement including transfers"
                             ReportLine.Movements -> "Net change excluding transfers"
-                            ReportLine.Net -> "My share after refunds"
-                            ReportLine.Gross, ReportLine.General -> "My share before refunds"
+                            ReportLine.Net -> "My net share"
+                            ReportLine.Gross, ReportLine.General -> "My share of purchases"
                             else -> selection.title + " · " + loaded.size + if (loaded.size == 1) " receipt" else " receipts"
                         }, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     }
@@ -103,7 +103,7 @@ internal fun Contributions(
                 val portion = selection.portion(row)
                 if (portion != null && selection.line !in setOf(ReportLine.Movements, ReportLine.Source)) {
                     val caption = when (selection.line) {
-                        ReportLine.Net -> if (portion < 0) "My refund" else "My share"
+                        ReportLine.Net -> if (portion < 0) "Prior credit" else "My share"
                         ReportLine.Gross, ReportLine.General -> "My share"
                         else -> selection.title
                     }

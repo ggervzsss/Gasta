@@ -20,8 +20,8 @@ import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
-private enum class HistoryPage { Day, Search, Changes }
-private enum class HistorySheet { Calendar, Filters, Options, Add, Summary, Missed, Adjustment }
+private enum class HistoryPage { Day, Search }
+private enum class HistorySheet { Calendar, Filters, Add, Summary, Missed, Adjustment }
 
 @Composable
 internal fun HistoryScreen(
@@ -34,7 +34,6 @@ internal fun HistoryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(HistoryFilter()) }
     var across by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(review ?: HistoryFilter()) }
-    var origin by rememberSaveable { mutableStateOf(HistoryPage.Day) }
     val dayState = rememberLazyListState()
     val searchState = rememberLazyListState()
     var limit by rememberSaveable { mutableIntStateOf(60) }
@@ -47,15 +46,6 @@ internal fun HistoryScreen(
         page = HistoryPage.Day
         dayState.requestScrollToItem(0)
         close()
-    }
-    fun changes() {
-        origin = page
-        page = HistoryPage.Changes
-        close()
-    }
-    if (page == HistoryPage.Changes && !masked) {
-        CorrectionsScreen(home, model) { page = origin }
-        return
     }
     val exit = { if (search && review == null) page = HistoryPage.Day else back() }
     BackHandler(enabled = search && sheet == null, onBack = exit)
@@ -76,14 +66,12 @@ internal fun HistoryScreen(
     val add = { sheet = HistorySheet.Add }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
         Top(if (search) "Search history" else "History", exit) {
-            if (search) {
-                if (!masked) TextButton(::changes) { Text("Changes") }
-            } else {
+            if (!search) {
                 IconButton({ page = HistoryPage.Search }) {
                     Icon(painterResource(R.drawable.ic_search), "Search all dates")
                 }
-                IconButton({ sheet = HistorySheet.Options }) {
-                    Icon(painterResource(R.drawable.ic_more), "History options")
+                IconButton({ sheet = HistorySheet.Calendar }) {
+                    Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
                 }
                 if (!masked) IconButton(add) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
             }
@@ -135,10 +123,6 @@ internal fun HistoryScreen(
             if (search) { across = it; limit = 60; searchState.requestScrollToItem(0) }
             else { filter = it; dayState.requestScrollToItem(0) }
             close()
-        }
-        HistorySheet.Options -> Panel("History options", close) {
-            Choice("Choose a day") { sheet = HistorySheet.Calendar }
-            if (!masked) Choice("Changes", "Corrections and removed entries", onClick = ::changes)
         }
         HistorySheet.Add -> if (!masked) Panel("Add entry", close) {
             Text(day.caption(today))

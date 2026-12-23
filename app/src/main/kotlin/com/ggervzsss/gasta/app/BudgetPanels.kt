@@ -85,7 +85,7 @@ fun CancelPanel(
         ActionRow(R.drawable.art_deposit, "Edit starting budget", "Keep later activity and correct the opening.") {
             editing = true
         }
-        Text("Cancelling only changes your Gasta records. It won’t refund purchases or move money at your bank.",
+        Text("Cancelling only changes your Gasta records. It won’t move money at your bank.",
             style = MaterialTheme.typography.bodyMedium)
         if (blocked) Primary("Keep budget open", click = dismiss)
         Text("Affected activity · " + plan.affected.size, style = MaterialTheme.typography.titleMedium)

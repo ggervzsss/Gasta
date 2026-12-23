@@ -82,7 +82,7 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
     is Loan -> if (action.direction == Direction.IOwe) "Borrowed from ${action.person}" else "Lent to ${action.person}"
     is Repay -> if (effect.principalReceived > 0L) "Repayment received" else "Loan repayment"
     is CloseDebt -> if (action.gift) "Forgiven as a gift" else "Written off as a loss"
-    is Refund -> "Refund to ${position.label(action.destination)}"
+    is Refund -> "Credit to ${position.label(action.destination)}"
     is Settlement -> "Group settlement"
     is InterestCredit -> "Interest · ${position.label(action.account)}"
     else -> "Activity"

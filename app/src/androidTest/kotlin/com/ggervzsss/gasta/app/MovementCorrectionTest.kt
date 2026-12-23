@@ -11,7 +11,7 @@ import org.junit.Test
 class MovementCorrectionTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
 
-    @Test fun editAnAccountTransferAndReadBothVersions() {
+    @Test fun editTransferWithoutExposingJournal() {
         show(Move(mapOf(CASH to 2000L), wallet.id), dark = theme == "dark") { h, busy ->
             val id = h.recent.single { it.entry.action is Move }.entry.id
             key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
@@ -31,10 +31,10 @@ class MovementCorrectionTest : LedgerScreenFixture() {
         val end = save("Confirm")
         assertEquals(47600L, end.available)
         assertEquals(102400L, end.balance(wallet.id))
-        tap("Changes")
-        node(hasText("₱24.00"))
-        node(hasText("₱20.00"))
-        captureFixtureWindow("versions-$theme")
+        node(hasText("Edit transfer"))
+        ui.onNodeWithText("Changes").assertDoesNotExist()
+        val transfer = runBlocking { store.all(day) }.single { it.entry.action is Move }
+        assertEquals(2, runBlocking { store.changes(transfer.entry.id) }.size)
         assertEquals(1, runBlocking { store.all(day) }.count { it.entry.action is Move })
     }
 

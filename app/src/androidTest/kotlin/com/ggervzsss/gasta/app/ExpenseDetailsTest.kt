@@ -8,10 +8,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
-class RefundJourneyTest : LedgerScreenFixture() {
+class ExpenseDetailsTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
 
-    @Test fun refundSettledAndOutstandingPortionsOfNamesakesOnce() {
+    @Test fun keepLinkedPaymentsVisibleWithoutOfferingReturns() {
         val first = PersonAmount("Sam", 2500)
         val second = PersonAmount("Sam", 1500)
         val purchase = Purchase(10000, mapOf(CASH to 8500), advanced = listOf(first), contributions = listOf(second))
@@ -21,33 +21,12 @@ class RefundJourneyTest : LedgerScreenFixture() {
             if (visible) ReceiptPanel(model, h, id, false, busy, { visible = false }, {})
             else Primary("Reopen purchase") { visible = true }
         }
-        node(hasText("Available before"))
+        node(hasText("Linked activity"))
+        node(hasText("Personal spending"))
+        ui.onNodeWithText("Record refund").assertDoesNotExist()
+        ui.onNodeWithText("Changes").assertDoesNotExist()
         captureFixtureWindow("shared-$theme")
-        tap("Record refund")
-        field("Received (₱)", "101")
-        node(hasText("Review refund")).assertIsNotEnabled()
-        field("Received (₱)", "80")
-        node(hasText("Split refund")).performClick()
-        tap("Split proportionally")
-        node(hasText("You’ll owe Sam · share 1")).performScrollTo()
-        node(hasText("You’ll owe Sam · share 2")).assertExists()
-        captureFixtureWindow("split-$theme")
-        tap("Choose an account")
-        tap("Wallet")
-        tap("Review refund")
-        node(hasText("Confirm"))
-        captureFixtureWindow("review-$theme")
-        val position = save("Confirm")
-        assertEquals(108000L, position.balance(wallet.id))
-        assertEquals(43500L, position.available)
-        assertEquals(0L, position.debts.getValue(first.id).due)
-        assertEquals(listOf(1200L, 1500L), position.debts.values.filter { it.direction == Direction.IOwe }.map { it.due }.sorted())
-        node(hasText("Reopen purchase")).performClick()
-        tap("Refund to Wallet")
-        tap("Original receipt")
-        tap("Record refund")
-        node(hasText("₱20.00")).assertExists()
-        assertEquals(1, runBlocking { store.all(day) }.count { it.entry.action is Refund })
+        assertEquals(0, runBlocking { store.all(day) }.count { it.entry.action is Refund })
     }
 
     @Test fun replaceTheSplitWithoutChangingReceiptIdentity() {

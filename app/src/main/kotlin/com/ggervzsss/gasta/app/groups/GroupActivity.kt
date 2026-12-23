@@ -34,7 +34,7 @@ internal fun LazyListScope.groupActivity(
                 is Settlement -> ActionRow(R.drawable.art_transfer, book.name(a.from) + " → " + book.name(a.to),
                     if (a.link != null) "Linked transaction" else if (a.account == null) "Group only" else "Settlement",
                     money(a.cents)) { inspect(row) }
-                is GroupRefund -> ActionRow(R.drawable.art_refund, "Merchant refund",
+                is GroupRefund -> ActionRow(R.drawable.art_refund, "Group credit",
                     "Received by " + book.name(a.receiver), money(a.cents)) { inspect(row) }
                 else -> Unit
             }
@@ -43,7 +43,7 @@ internal fun LazyListScope.groupActivity(
     }
 }
 
-private enum class ExpenseSheet { Details, Edit, Refund, Personal, Remove }
+private enum class ExpenseSheet { Details, Edit, Personal, Remove }
 
 @Composable
 internal fun ExpenseDetails(
@@ -57,11 +57,10 @@ internal fun ExpenseDetails(
     val cancel = { sheet = ExpenseSheet.Details }
     when (sheet) {
         ExpenseSheet.Edit -> ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done)
-        ExpenseSheet.Refund -> GroupRefundPanel(home, book, id, model, busy, cancel, done)
         ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link), false, busy, cancel, {})
         ExpenseSheet.Remove -> {
             val cmd = remember(entry, home.cursor.revision) {
-                home.command(remove = listOf(entry.id), reason = if (refund == null) "Remove group expense" else "Undo group refund")
+                home.command(remove = listOf(entry.id), reason = if (refund == null) "Remove group expense" else "Remove group credit")
             }
             var result by remember(cmd) { mutableStateOf<GroupBook?>(null) }
             var error by remember(cmd) { mutableStateOf<String?>(null) }
@@ -69,7 +68,7 @@ internal fun ExpenseDetails(
                 try { result = model.store.preview(cmd).cursor.position.groups.getValue(action.group) }
                 catch (e: IllegalArgumentException) { error = e.message ?: "Review later group activity." }
             }
-            Panel(if (refund == null) "Remove expense?" else "Undo refund?", cancel) {
+            Panel(if (refund == null) "Remove expense?" else "Remove credit?", cancel) {
                 val after = result
                 if (after != null) {
                     GroupImpact(book, after)
@@ -78,7 +77,7 @@ internal fun ExpenseDetails(
                 } else if (error != null) Text(requireNotNull(error)) else LoadingStatus("Checking shares")
             }
         }
-        ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Refund details", close) {
+        ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Credit details", close) {
             MoneyHero(if (refund == null) action.art() else R.drawable.art_refund,
                 action.label.ifBlank { "Group expense" }, refund?.cents ?: action.cents)
             Text(timeLabel(entry.at))
@@ -88,21 +87,29 @@ internal fun ExpenseDetails(
                 Line("Split", if (action.exact) "Exact amounts" else "Equally")
             } else {
                 Line("Received by", book.name(refund.receiver))
-                if (refund.link != null) Choice("Personal refund") { sheet = ExpenseSheet.Personal }
+                if (refund.link != null) Choice("Linked credit") { sheet = ExpenseSheet.Personal }
             }
             val shares = refund?.shares ?: book.partsFor(id)
             shares.forEach { (member, cents) -> Line(book.name(member), money(cents)) }
-            if (refund == null) {
-                val remaining = book.refundable(id).values.total()
-                if (remaining != action.cents) Line("Remaining refundable", money(remaining))
-                if (!book.definition.archived) {
-                    Primary("Edit expense") { sheet = ExpenseSheet.Edit }
-                    if (remaining > 0) Choice("Record merchant refund") { sheet = ExpenseSheet.Refund }
-                }
+            if (refund == null && !book.definition.archived) {
+                Primary("Edit expense") { sheet = ExpenseSheet.Edit }
             }
             if (!book.definition.archived) TextButton({ sheet = ExpenseSheet.Remove }) {
-                Text(if (refund == null) "Remove expense" else "Undo refund", color = MaterialTheme.colorScheme.error)
+                Text(if (refund == null) "Remove expense" else "Remove credit", color = MaterialTheme.colorScheme.error)
             }
         }
     }
+}
+
+@Composable
+private fun GroupImpact(before: GroupBook, after: GroupBook) {
+    val old = before.balances()
+    val new = after.balances()
+    Line("Group total", money(before.total) + " → " + money(after.total))
+    Text("Positive balances are owed to the member. Negative balances are what they owe.")
+    before.members.forEach { member ->
+        val id = member.id
+        if (old[id] != new[id]) Line(member.name, money(old.getValue(id)) + " → " + money(new.getValue(id)))
+    }
+    after.suggestions().forEach { Line(after.name(it.from) + " → " + after.name(it.to), money(it.cents)) }
 }

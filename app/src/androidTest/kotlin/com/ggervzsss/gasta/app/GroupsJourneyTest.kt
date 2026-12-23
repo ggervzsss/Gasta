@@ -70,7 +70,7 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         assertEquals(0L, runBlocking { store.report(day) }.spending)
     }
 
-    @Test fun refundAnExpenseAfterSettlementAndUndoOnlyTheGroupRefund() {
+    @Test fun settleWithoutOfferingMerchantReturns() {
         display(trip)
         click("Baguio weekend")
         click("+ Add expense")
@@ -89,51 +89,31 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         val settled = save("Save payment")
         assertTrue(settled.groups.getValue(trip.id).suggestions().isEmpty())
         click("Taxi ride")
-        tap("Record merchant refund")
-        field("Refund amount (₱)", "30")
-        // The keyboard and the new share rows can both move the review action.
-        awaitKeyboardResize()
-        node(hasText("Review refund")).performScrollTo().assertIsDisplayed().assertIsEnabled()
-        capture("refund-amount")
-        tap("Review refund")
-        node(hasText("Review group refund"))
-        node(hasText("You → Jo"))
-        capture("refund")
-        val after = save("Confirm refund")
-        assertEquals(1500L, after.groups.getValue(trip.id).suggestions().single().cents)
-        assertEquals(150000L, after.holdings)
-        node(hasText("Merchant refund"))
-        capture("activity")
-        click("Merchant refund")
-        tap("Undo refund")
-        val undone = save("Confirm removal")
-        assertTrue(undone.groups.getValue(trip.id).suggestions().isEmpty())
+        node(hasText("Expense details"))
+        ui.onNodeWithText("Record merchant refund").assertDoesNotExist()
+        icon("Close")
         icon("Back")
         node(hasText("Baguio weekend"))
         capture("groups")
     }
 
-    @Test fun attachAnExistingPersonalRefundAndKeepItAfterUndo() {
+    @Test fun keepLegacyCreditAfterUnlinkingGroupCredit() {
         val expense = entry(GroupBuy(trip.id, me.id, 9000, group.split(9000, listOf(me.id, jo.id, pat.id)), label = "Dinner"))
         val purchase = entry(Purchase(9000))
         val personal = entry(Refund(purchase.id, CASH, 1500, 1500))
-        show(earlier = listOf(entry(Start(50000)), trip, expense, purchase, personal), openBudget = false,
+        val credit = entry(GroupRefund(trip.id, expense.id, me.id, 1500,
+            mapOf(me.id to 500L, jo.id to 500L, pat.id to 500L), personal.id))
+        show(earlier = listOf(entry(Start(50000)), trip, expense, purchase, personal, credit), openBudget = false,
             dark = theme == "dark") { home, busy -> Surface { GroupsScreen(home, model, busy, {}) } }
         click("Baguio weekend")
-        click("Dinner")
-        tap("Record merchant refund")
-        field("Refund amount (₱)", "15")
-        tap("Link personal refund")
-        node(hasText("Daily cash · ", substring = true) and hasClickAction()).performScrollTo().performClick()
-        tap("Review refund")
-        val after = save("Confirm refund")
+        val after = runBlocking { store.home().position }
         assertEquals(42500L, after.available)
         assertEquals(personal.id, after.groups.getValue(trip.id).refunds.values.single().link)
-        click("Merchant refund")
-        tap("Personal refund")
-        node(hasText("Your refund"))
+        click("Group credit")
+        tap("Linked credit")
+        node(hasText("Your credit"))
         icon("Close")
-        tap("Undo refund")
+        tap("Remove credit")
         assertEquals(42500L, save("Confirm removal").available)
         assertEquals(1500L, runBlocking { store.report(day) }.refund)
     }

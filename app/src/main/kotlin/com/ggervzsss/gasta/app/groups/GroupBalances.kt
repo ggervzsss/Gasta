@@ -76,7 +76,7 @@ internal fun MemberSummary(
             Line("Settlements sent", money(payments.filter { it.from == id }.map { it.cents }.total()))
             Line("Settlements received", money(payments.filter { it.to == id }.map { it.cents }.total()))
             val refunds = book.refunds.values.filter { it.receiver == id }.map { it.cents }.total()
-            if (refunds > 0) Line("Merchant refunds", money(refunds))
+            if (refunds > 0) Line("Prior credits", money(refunds))
             MoneyTotal(if (net < 0) "Owes" else if (net > 0) "Is owed" else "Settled", abs(net))
             if (selected != null && !book.definition.archived) {
                 book.suggestions().filter { it.from == id || it.to == id }.forEach {

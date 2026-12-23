@@ -30,16 +30,16 @@ private fun Posted.linkOwner(position: Position) = when (val action = entry.acti
  * can tell why a recorded credit or debit cannot be selected twice. */
 @Composable
 internal fun MovementPicker(
-    home: Dashboard, model: GastaModel, amount: Long, selected: String?, paidAt: Long? = null, refunds: Boolean = false,
+    home: Dashboard, model: GastaModel, amount: Long, selected: String?, paidAt: Long? = null,
     choose: (String) -> Unit,
 ) {
     if (amount == 0L) {
         Text("Enter the amount to look for a payment.")
         return
     }
-    var offset by remember(amount, refunds, home.cursor.revision) { mutableIntStateOf(0) }
-    var rows by remember(amount, refunds, home.cursor.revision, offset) { mutableStateOf<List<MovementCandidate>?>(null) }
-    LedgerRead(amount, refunds, home.cursor.revision, offset) { rows = model.store.movementChoices(amount, offset, refunds = refunds) }
+    var offset by remember(amount, home.cursor.revision) { mutableIntStateOf(0) }
+    var rows by remember(amount, home.cursor.revision, offset) { mutableStateOf<List<MovementCandidate>?>(null) }
+    LedgerRead(amount, home.cursor.revision, offset) { rows = model.store.movementChoices(amount, offset) }
     val page = rows
     val direction = if (amount > 0) "Received" else "Sent"
     val label = direction + " · " + money(kotlin.math.abs(amount))
@@ -48,7 +48,7 @@ internal fun MovementPicker(
         LoadingStatus("Finding recorded payments")
         return
     }
-    if (page.isEmpty()) Text(if (offset > 0) "No earlier matches." else if (refunds) "No personal refund matches this amount." else
+    if (page.isEmpty()) Text(if (offset > 0) "No earlier matches." else
         "No matching movement. Check the amount and direction or choose a different payment method.")
     else Text("Choose one transaction. Your balance won’t change again.", style = MaterialTheme.typography.bodyMedium)
     for ((movement, linked) in page) {

@@ -30,7 +30,7 @@ internal fun Summary.Budget() {
     item("Carry-overs", b.carry, ReportLine.Carry, true)
     item("Adjustments", b.adjustment, ReportLine.Adjustment, true)
     item("Transfers", b.moved, ReportLine.Moved, true)
-    item("Refunds to budget", b.returned, ReportLine.Returned, true)
+    if (b.returned != 0L) item("Budget credits", b.returned, ReportLine.Returned, true)
     item("Other cash movements", b.other, ReportLine.OtherCash, true)
     item("Paid from budget", -b.used, ReportLine.Used)
     Box(Modifier.padding(vertical = 12.dp)) { Line("Unused across days", display(b.unused)) }
@@ -83,7 +83,7 @@ internal fun Summary.CashFlow(position: Position) {
 internal fun ExplainReport(loan: Boolean, close: () -> Unit) {
     Panel(if (loan) "Loan amounts" else "About Analytics", close) {
         if (!loan) {
-            Text("My spending shows your share after refunds. Categories and the highest and lowest days use amounts before refunds.")
+            Text("My spending shows your net share. Categories and daily highs and lows use purchase amounts.")
             Text("Daily budget includes advances paid for others. Account payments are separate. Days start at 4 AM in Manila.")
             Text("Cash flow counts actual money in and out once. Transfers between balances and opening balances are excluded.")
         }

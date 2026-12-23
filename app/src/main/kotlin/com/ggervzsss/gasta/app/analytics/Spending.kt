@@ -15,7 +15,7 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
 @Composable
-internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis, net: Boolean) {
+internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
     val r = report
     val comparison = Period(previous.from.toString(), previous.through.toString())
     val trend = when {
@@ -29,12 +29,11 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis, net: Boolea
     Trend(false)
     if (unit != ReportUnit.Day) {
         val high = r.highestDay
-        PairOfStats("Daily average", r.average(basis, net)?.let { display(it) } ?: "—", "Highest day",
+        PairOfStats("Daily average", r.average(basis, net = true)?.let { display(it) } ?: "—", "Highest day",
             high?.let { display(r.daily.getValue(it).spending) } ?: "—",
             { panel("Daily average") }, { showDay(high) })
     }
     Heading("Categories", "All entries") { show("My spending", ReportLine.Net) }
-    if (r.refund > 0) Text("Before refunds · " + display(r.spending), style = MaterialTheme.typography.bodySmall)
     if (r.categories.isEmpty()) Text("No personal spending in this period.", style = MaterialTheme.typography.bodyMedium)
     r.categories.entries.sortedByDescending { it.value }.forEach { (key, amount) ->
         val category = (key as? SpendingCategory.Custom)?.let { catalog.category(it.id) }
@@ -56,7 +55,6 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis, net: Boolea
             }
         }
     }
-    if (r.refund > 0) item("Refunds", r.refund, ReportLine.Refunds)
     Heading("Spending details")
     ReportRow("How it adds up", display(r.net)) { panel("My spending") }
     if (unit != ReportUnit.Day) {
@@ -76,9 +74,11 @@ private fun Summary.showDay(day: LocalDate?) {
 @Composable
 internal fun Summary.SpendingDetails(close: () -> Unit) {
     Panel("My spending", close) {
-        CenterTotal(period.range(), display(report.net), "After refunds")
-        item("My share of purchases", report.spending, ReportLine.Gross)
-        item("My refunds", -report.refund, ReportLine.Refunds)
+        CenterTotal(period.range(), display(report.net), "Net spending")
+        if (report.refund != 0L) {
+            item("My share of purchases", report.spending, ReportLine.Gross)
+            Line("Prior credits", display(-report.refund))
+        }
         Text("Your share includes borrowed funds, interest paid and gifts. Advances to others, principal and transfers are excluded.",
             style = MaterialTheme.typography.bodyMedium)
         Heading("Period comparison")
@@ -102,14 +102,13 @@ internal fun CenterTotal(label: String, value: String, caption: String) {
 
 @Composable
 internal fun Summary.AveragePanel(
-    basis: AverageBasis, net: Boolean, changeBasis: (AverageBasis) -> Unit, changeNet: (Boolean) -> Unit, close: () -> Unit,
+    basis: AverageBasis, changeBasis: (AverageBasis) -> Unit, close: () -> Unit,
 ) {
     Panel("Daily average", close) {
         val count = report.dayCount(basis)
         val caption = if (count == 0L) "No days for this average" else
-            display(if (net) report.net else report.spending) + " ÷ " + count + if (count == 1L) " day" else " days"
-        CenterTotal(period.range(), report.average(basis, net)?.let { display(it) } ?: "—", caption)
-        OptionStrip(listOf("Before refunds", "After refunds"), if (net) 1 else 0) { changeNet(it == 1) }
+            display(report.net) + " ÷ " + count + if (count == 1L) " day" else " days"
+        CenterTotal(period.range(), report.average(basis, net = true)?.let { display(it) } ?: "—", caption)
         AverageBasis.entries.forEach { b ->
             val detail = when (b) {
                 AverageBasis.Tracked -> "Days with a budget or personal spending"

@@ -68,7 +68,7 @@ internal fun Summary.Trend(flow: Boolean) {
             } else {
                 CenterTotal(bar.period.range(), display(totals.net), "My spending")
                 Line("My purchases", display(totals.spending))
-                Line("Refunds", display(-totals.refund))
+                if (totals.refund != 0L) Line("Prior credits", display(-totals.refund))
             }
             Primary(if (month) "Open month" else "Open daily analytics") {
                 close()

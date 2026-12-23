@@ -52,7 +52,7 @@ class CancellationJourneyTest {
         ui.onAllNodesWithText("Confirm cancellation").assertCountEquals(0)
         captureFixtureWindow("blocked-$theme")
         tap("Withdrawal from Wallet")
-        await(hasText("Budget day")).assertIsDisplayed()
+        await(hasText("Transaction details")).assertIsDisplayed()
         icon("Close")
         tap("Record return transfer")
         await(hasText("Select the actual return time in today’s budget day."))

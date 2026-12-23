@@ -26,7 +26,7 @@ class FirstDayTest {
     private fun tap(value: String) {
         visible(value)
         val target = ui.onAllNodes(hasText(value) and hasClickAction()).onLast()
-        if (value in setOf("Create account", "Review budget", "Start budget", "Review changes", "Confirm",
+        if (value in setOf("Create account", "Start budget", "Save changes",
                 "Set aside ₱100.00", "Release ₱100.00")) target.performScrollTo()
         target.assertIsDisplayed().assertIsEnabled().performClick()
     }
@@ -56,9 +56,7 @@ class FirstDayTest {
         tap("New cash")
         tap("Wallet")
         field(0, "500")
-        tap("Review budget")
         tap("Start budget")
-        tap("Done")
         visible("₱500.00")
         action("Budget Options")
         tap("Set aside")
@@ -83,8 +81,7 @@ class FirstDayTest {
         tap("Expense")
         tap("Edit expense")
         field(0, "80")
-        tap("Review changes")
-        tap("Confirm")
+        tap("Save changes")
         visible("₱320.00")
         action("Budget Options")
         tap("Set aside")

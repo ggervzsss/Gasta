@@ -45,7 +45,6 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     }
     BackHandler(parents.isNotEmpty(), onBack = up)
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
-    var net by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var masked by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf("") }
@@ -94,7 +93,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
-                        0 -> summary.Spending(home.position.catalog, basis, net)
+                        0 -> summary.Spending(home.position.catalog, basis)
                         1 -> summary.Budget()
                         else -> summary.CashFlow(home.position)
                     }
@@ -108,7 +107,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                     close()
                 }
                 "My spending" -> summary.SpendingDetails(close)
-                "Daily average" -> summary.AveragePanel(basis, net, { basis = it }, { net = it }, close)
+                "Daily average" -> summary.AveragePanel(basis, { basis = it }, close)
                 "Loan amounts", "About Analytics" -> ExplainReport(panel == "Loan amounts", close)
             }
         }
