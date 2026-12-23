@@ -78,6 +78,52 @@ class HomeRenderingTest {
         }
     }
 
+    @Test fun flowAndGreetingKeepTheWordmarkAndControlsInPlace() {
+        val home = activity()
+        val captureFrames = InstrumentationRegistry.getArguments().getString("motionFrames") == "true"
+        var dark by mutableStateOf(false)
+        var entries = 0
+        var visible by mutableStateOf(false)
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            key(dark) {
+                GastaTheme(dark, false) {
+                    HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { entries++ }, {},
+                        unobscured = visible)
+                }
+            }
+        }
+        for (mode in listOf("light", "dark")) {
+            ui.runOnUiThread { dark = mode == "dark"; visible = false }
+            ui.mainClock.advanceTimeBy(64)
+            ui.onNodeWithContentDescription("Greet Gasta mascot").assertDoesNotExist()
+            val title = ui.onNodeWithText("Gasta").assertIsDisplayed()
+            val bounds = title.fetchSemanticsNode().boundsInRoot
+            val resting = title.captureToImage().asAndroidBitmap()
+            ui.runOnUiThread { visible = true }
+            ui.mainClock.advanceTimeBy(48)
+            val greet = ui.onNodeWithContentDescription("Greet Gasta mascot")
+            greet.assertHasClickAction().assertIsDisplayed()
+            val fab = ui.onNodeWithContentDescription("Manual Expense").assertHasClickAction()
+            val origin = fab.fetchSemanticsNode().boundsInRoot
+            for (frame in 0..134) {
+                if (frame == 87) greet.performClick()
+                ui.mainClock.advanceTimeBy(32)
+                if (captureFrames || frame in listOf(19, 30, 81, 98)) {
+                    ui.onRoot().captureFixture("identity-$mode-${frame.toString().padStart(3, '0')}")
+                }
+                if (frame == 30) check(!resting.sameAs(title.captureToImage().asAndroidBitmap()))
+                if (frame in listOf(30, 81, 98)) {
+                    check(title.fetchSemanticsNode().boundsInRoot == bounds)
+                    check(fab.fetchSemanticsNode().boundsInRoot == origin)
+                    check(entries == 0)
+                }
+            }
+        }
+        ui.onNodeWithContentDescription("Manual Expense").performClick()
+        ui.runOnIdle { check(entries == 1) }
+    }
+
     @Test fun walletReachesBothDestinations() {
         val active = activity()
         val empty = Dashboard(Cursor(newId()), active.today, emptyList())

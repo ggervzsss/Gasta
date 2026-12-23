@@ -46,6 +46,9 @@ class AccessibleHomeTest {
                 }
             }
         }
+        ui.onNodeWithContentDescription("Greet Gasta mascot").assertDoesNotExist()
+        ui.onNodeWithText("Gasta").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Settings").assertIsDisplayed().assertHasClickAction()
         val layouts = mutableListOf<TextLayoutResult>()
         ui.onNodeWithText(money(total), useUnmergedTree = true).assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }

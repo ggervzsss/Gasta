@@ -86,6 +86,7 @@ internal class Flight(private val dock: GraphicsLayer? = null) {
 }
 
 private val LocalFlight = staticCompositionLocalOf<Flight?> { null }
+internal val flightInProgress: Boolean @Composable get() = LocalFlight.current != null
 
 @Composable
 internal fun Modifier.arrival(anchor: Anchor) = LocalFlight.current?.attach(this, anchor) ?: this

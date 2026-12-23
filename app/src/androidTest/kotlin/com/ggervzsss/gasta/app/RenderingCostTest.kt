@@ -124,11 +124,13 @@ class RenderingCostTest {
                 }
                 assertTrue(ready.await(20, TimeUnit.SECONDS))
                 val elapsed = SystemClock.elapsedRealtime() - started
-                SystemClock.sleep(350)
                 report(frames.finish("Flight"))
                 report("Host start through arrival=${elapsed}ms, Home compositions=${passes.get()}, PSS=${Debug.getPss()}KiB")
+                // Isolate Home's introductory wave from its first quiet interval at normal speed.
+                SystemClock.sleep(2900)
+                if (frames.count() > 0) report(frames.finish("Home arrival and wave"))
                 SystemClock.sleep(1_000)
-                report("Static Home frames in one second=${frames.count()}")
+                report("Resting Home frames in one second=${frames.count()}")
                 fun swipe(forward: Boolean, horizontal: Boolean) {
                     val down = SystemClock.uptimeMillis()
                     for (i in 0..16) {

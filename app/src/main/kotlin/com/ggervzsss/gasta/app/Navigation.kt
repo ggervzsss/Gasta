@@ -203,6 +203,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
                         onDismissMenu = dismiss,
                         onDestination = ::open,
+                        unobscured = !editor && sheet == null && stack.last() == Home,
                         entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                         )
                     }

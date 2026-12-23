@@ -328,3 +328,44 @@ screens, every institution in the carousel and the seven new statements. The
 lightest gradient endpoint for each of the twelve institutions now gives at
 least 4.7 to 1 contrast with white, including the slightly darker MariBank and
 LANDBANK statement backgrounds.
+
+## Home identity after 0.2.0
+
+Classic's `Masthead` advances a highlight by 0.12 of a 2.5 second cycle per
+letter. Its dock has a separate entrance pulse and two outward reflections.
+`BrandFlow.kt` keeps the same rhythm with a continuous color strip masked to
+the existing Jakarta text. The center button peaks at 500 ms. The reflections
+start at 400 and 700 ms and finish by 1.7 seconds. Only the lettering and the
+perched bird are still moving as the gesture ends.
+
+`HomeBird.kt` shares one shaded face across the header and expense button.
+The head turns in layers, with the bill moving farther than the cheeks and
+the far eye narrowing. The feet stay in place. Tap the header bird to greet
+it or toggle amount visibility to make it glance down. The FAB still opens
+expense entry. The launcher, Settings illustrations and launch scene retain
+their existing artwork.
+
+`HomeMotion.kt` waits for the flight to finish and pauses when Home is covered,
+scrolling, off the top of the list, unfocused or outside the resumed lifecycle.
+Battery Saver and a zero animator scale leave the design still. A slower
+system animation scale extends each gesture. Idle actions have 3.5–5.8 second
+quiet intervals, with a sweep every fourth action. No new runtime dependency.
+
+### Note 12 timing check
+
+The non-debuggable verification target used speed compilation, 1× animation
+scale and the synthetic 40-purchase Home in `RenderingCostTest`. These samples
+include the transition out of the flight. The table reports the first frame
+separately, then the overlapping Android frame durations and missed deadlines.
+
+| Home arrival and sweep | First | Median | 95th percentile | Late | Frames in next idle second |
+|---|---:|---:|---:|---:|---:|
+| Update every display frame | 123 ms | 54 ms | 69 ms | 104/134 | 0 |
+| About 30 updates per second, first run | 127 ms | 18 ms | 48 ms | 13/75 | 0 |
+| Same limit, repeat | 69 ms | 13 ms | 15 ms | 2/76 | 0 |
+
+The limit applies only to decorative drawing. Startup and scrolling remain
+performance concerns. The two capped runs recorded 76/87 and 109/127 late
+flight frames, then 121/263 and 126/269 late scroll frames. The earlier
+uncapped run recorded 67/84 and 75/267 respectively. These short runs on one
+phone do not establish causality or measure battery drain.

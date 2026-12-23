@@ -1,23 +1,23 @@
 package com.ggervzsss.gasta.app.home
 
-import com.ggervzsss.gasta.app.launch.Anchor
-import com.ggervzsss.gasta.app.launch.arrival
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.navigation3.runtime.NavKey
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -25,9 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.Primary
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.launch.Anchor
+import com.ggervzsss.gasta.app.launch.arrival
+import com.ggervzsss.gasta.app.launch.flightInProgress
 import com.ggervzsss.gasta.ledger.Dashboard
 import com.ggervzsss.gasta.ledger.money
 import com.ggervzsss.gasta.ledger.total
@@ -58,10 +62,16 @@ fun HomeScreen(
     onLog: () -> Unit = onHistory,
     onReserves: () -> Unit = onBudget,
     menuOpen: Boolean = false,
+    unobscured: Boolean = true,
     onDismissMenu: () -> Unit = {},
     onDestination: (NavKey) -> Unit = {},
 ) {
     val gesture = remember { MenuGesture() }
+    val list = rememberLazyListState()
+    val atRest by remember(list) {
+        derivedStateOf { list.firstVisibleItemIndex == 0 && !list.isScrollInProgress }
+    }
+    val motion = rememberHomeMotion(unobscured && !menuOpen && !flightInProgress && atRest, masked)
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
     val details = LocalGastaColors.current
@@ -70,10 +80,11 @@ fun HomeScreen(
             LazyColumn(
                 Modifier.widthIn(max = 640.dp).fillMaxSize()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
+                state = list,
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,
                     top = 0.dp, bottom = 118.dp),
             ) {
-                item(key = "header") { HomeHeader(onSettings) }
+                item(key = "header") { HomeHeader(onSettings, motion) }
                 item(key = "budget") {
                     BudgetCard(Modifier.arrival(Anchor.Card)) {
                         if (home.active || position.pending.isNotEmpty()) {
@@ -127,7 +138,7 @@ fun HomeScreen(
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).arrival(Anchor.Dock),
-                entryModifier = entryModifier, menuOpen = menuOpen,
+                entryModifier = entryModifier, menuOpen = menuOpen, motion = motion,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
         }
@@ -135,12 +146,14 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(onSettings: () -> Unit) {
+private fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
+    val colors = LocalGastaColors.current
     Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Gasta", Modifier.arrival(Anchor.Logo).semantics { heading() }, color = LocalGastaColors.current.brand,
+        Text("Gasta", Modifier.arrival(Anchor.Logo).wordmarkFlow(colors.dark, motion).semantics { heading() },
+            color = colors.brand, maxLines = 1,
             style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
-        Spacer(Modifier.width(7.dp))
-        Mascot(Modifier.arrival(Anchor.Mascot), 40.dp)
+        Spacer(Modifier.width(3.dp))
+        HeaderBird(Modifier.arrival(Anchor.Mascot), motion)
         Spacer(Modifier.weight(1f))
         IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
             Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))

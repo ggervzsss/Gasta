@@ -36,7 +36,7 @@ import com.ggervzsss.gasta.app.launch.arrival
 
 /** Attach the editor's transition anchor to entryModifier. Leave system insets to the Home host. */
 @Composable
-fun HomeControls(
+internal fun HomeControls(
     onAccounts: () -> Unit,
     onEntry: () -> Unit,
     onMenu: () -> Unit,
@@ -45,21 +45,23 @@ fun HomeControls(
     menuModifier: Modifier = Modifier,
     expanded: Boolean = false,
     menuOpen: Boolean = false,
+    motion: HomeMotion? = null,
 ) {
+    val dark = LocalGastaColors.current.dark
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier.widthIn(max = 226.dp).fillMaxWidth().height(66.dp)
-                .dockGlass(LocalGastaColors.current.dark).padding(horizontal = 14.dp),
+                .dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FloatingControl(R.drawable.ic_wallet, "Accounts", onAccounts)
             FloatingControl(
-                if (expanded) R.drawable.ic_close else R.drawable.art_face,
+                if (expanded) R.drawable.ic_close else null,
                 if (expanded) "Close expense entry" else stringResource(R.string.manual_expense),
                 onEntry,
                 modifier = entryModifier,
-                primary = true,
+                primary = true, motion = motion,
             )
             FloatingControl(
                 if (menuOpen) R.drawable.ic_close else R.drawable.ic_grid,
@@ -72,11 +74,12 @@ fun HomeControls(
 
 @Composable
 private fun FloatingControl(
-    icon: Int,
+    icon: Int?,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
+    motion: HomeMotion? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
@@ -102,7 +105,7 @@ private fun FloatingControl(
         shadowElevation = if (primary) 4.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (icon == R.drawable.art_face) Illustration(icon, 54.dp, description = label)
+            if (icon == null) DockBird(label, motion)
             else {
                 val target = if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier
                 if (icon == R.drawable.ic_close && !primary) {
