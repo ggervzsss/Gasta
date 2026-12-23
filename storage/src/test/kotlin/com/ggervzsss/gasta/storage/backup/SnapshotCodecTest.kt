@@ -1,11 +1,13 @@
 package com.ggervzsss.gasta.storage.backup
 
+import com.ggervzsss.gasta.ledger.AccountType
 import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Claim
 import com.ggervzsss.gasta.ledger.Command
 import com.ggervzsss.gasta.ledger.Cursor
 import com.ggervzsss.gasta.ledger.Entry
 import com.ggervzsss.gasta.ledger.Hold
+import com.ggervzsss.gasta.ledger.Institution
 import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.OpenAccount
 import com.ggervzsss.gasta.ledger.Purchase
@@ -14,6 +16,7 @@ import com.ggervzsss.gasta.ledger.Release
 import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.budgetDay
 import com.ggervzsss.gasta.ledger.calculate
+import com.ggervzsss.gasta.ledger.institution
 import com.ggervzsss.gasta.ledger.newId
 import com.ggervzsss.gasta.ledger.report
 import com.ggervzsss.gasta.storage.codec
@@ -62,6 +65,19 @@ class SnapshotCodecTest {
         } catch (_: IOException) {
             // No partial journal may escape.
         }
+    }
+
+    @Test fun restoredCustomBankKeepsItsIssuerAndFormerlyUnreservedNickname() = runBlocking {
+        val bank = Entry(OpenAccount("SecurityBank · PNB", 12345, AccountType.Bank, "SecurityBank"),
+            first.toEpochMilli(), "Asia/Manila")
+        append(bank)
+        val restored = SnapshotCodec.stage(encode(), next).journal
+        assertEquals(source.history(), restored.history())
+        assertEquals(source.cursor, restored.cursor)
+        val account = restored.cursor.position.accounts.getValue(bank.id)
+        assertEquals("SecurityBank · PNB", account.name)
+        assertEquals(Institution.SecurityBank, account.institution)
+        assertEquals(12345L, account.balance)
     }
 
     @Test fun firstFlowReplaysCorrectedFareAndCarryOnce() = runBlocking {

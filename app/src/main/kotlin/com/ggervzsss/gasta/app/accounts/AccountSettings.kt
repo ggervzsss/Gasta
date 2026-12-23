@@ -29,7 +29,7 @@ internal fun AccountSettings(
                 if (issuer != null) Line(account.kind.display, issuer)
                 Input(if (issuer == null) "Account name" else "Nickname (optional)", raw, { raw = it })
                 val name = runCatching {
-                    val display = if (issuer != null) accountName(account.kind, issuer, raw) else raw.trim()
+                    val display = account.renamed(raw)
                     require(display.isNotEmpty()) { "Enter an account name." }
                     home.position.requireDistinctAccount(display, id)
                     display
