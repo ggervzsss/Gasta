@@ -50,7 +50,7 @@ internal fun HomeControls(
     val dark = LocalGastaColors.current.dark
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            modifier = Modifier.widthIn(max = 226.dp).fillMaxWidth().height(GastaSize.dockHeight)
+            modifier = Modifier.widthIn(max = GastaSize.dockWidth).fillMaxWidth().height(GastaSize.dockHeight)
                 .dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,

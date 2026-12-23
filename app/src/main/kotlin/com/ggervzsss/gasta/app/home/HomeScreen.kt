@@ -72,13 +72,15 @@ fun HomeScreen(
         derivedStateOf { list.firstVisibleItemIndex == 0 }
     }
     val motion = rememberHomeMotion(unobscured && !flightInProgress && (headerVisible || menuOpen), masked)
+    val frost = if (!flightInProgress && list.canScrollForward)
+        Modifier.frostUnderDock(MaterialTheme.colorScheme.surface) else Modifier
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
     val details = LocalGastaColors.current
     Surface(modifier.fillMaxSize()) {
         Box(Modifier.systemBarsPadding().displayCutoutPadding(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                Modifier.widthIn(max = 640.dp).fillMaxSize().imePadding()
+                Modifier.widthIn(max = 640.dp).fillMaxSize().then(frost).imePadding()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
                 state = list,
                 contentPadding = PaddingValues(start = GastaSize.gutter, end = GastaSize.gutter,

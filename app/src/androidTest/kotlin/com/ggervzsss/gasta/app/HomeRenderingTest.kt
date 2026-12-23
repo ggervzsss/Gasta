@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.budget.BudgetForm
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.design.BirdRoutine
 import com.ggervzsss.gasta.app.design.HomeMotion
@@ -86,7 +87,7 @@ class HomeRenderingTest {
             var masked by remember { mutableStateOf(false) }
             GastaTheme(dark, false) {
                 HomeScreen(if (populated) active else empty, masked, onMask = { masked = !masked },
-                    onSettings = {}, budgetForm = { com.ggervzsss.gasta.app.budget.BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
+                    onSettings = {}, budgetForm = { BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
                     onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                     onEntry = {}, onMenu = { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
             }
@@ -179,6 +180,8 @@ class HomeRenderingTest {
         }
         advanceUntil { motion.bird.step > .8f && motion.bird.travel > .1f }
         ui.onRoot().captureFixture("header-walk")
+        advanceUntil { motion.bird.reverse == 1f && motion.bird.step < -.8f }
+        ui.onRoot().captureFixture("header-walk-home")
         advanceUntil { motion.bird.travel > .98f }
         val airborne = bird.fetchSemanticsNode().boundsInRoot
         check(airborne.left > home.left && airborne.right <= gear.left && home.left >= title.right)
@@ -186,6 +189,8 @@ class HomeRenderingTest {
         bird.performTouchInput { click() }
         ui.runOnIdle { motion.advance(370.0) }
         check(motion.bird.chirp > .95f && motion.bird.travel > 0f)
+        advanceUntil { motion.bird.reverse == 1f && motion.bird.lift > 40f && motion.bird.travel < .85f }
+        ui.onRoot().captureFixture("header-flight-home")
         advanceUntil { motion.bird.brake > .99f }
         ui.onRoot().captureFixture("header-brake")
         advanceUntil { motion.bird.crouch > .8f }
@@ -193,6 +198,49 @@ class HomeRenderingTest {
         ui.onRoot().captureFixture("header-landing")
         advanceUntil { motion.bird.tuck > .98f }
         ui.onRoot().captureFixture("header-preen")
+    }
+
+    @Test fun homeKeepsAnimatingUnderTheMenuAndSheet() {
+        val home = activity()
+        var menu by mutableStateOf(false)
+        var sheet by mutableStateOf(false)
+        ui.mainClock.autoAdvance = false
+        ui.setContent {
+            GastaTheme(false, false) {
+                HomeScreen(home, false, {}, {}, {}, {}, {}, { sheet = true }, {}, {}, {}, {}, {}, {},
+                    { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
+                if (sheet) Panel("Test sheet", { sheet = false }) { androidx.compose.material3.Text("Visible header") }
+            }
+        }
+        fun advance(ms: Long) {
+            ui.mainClock.advanceTimeBy(ms)
+            ui.waitForIdle()
+        }
+        advance(96)
+        ui.onNodeWithContentDescription("App Menu").performClick()
+        advance(560)
+        ui.onNodeWithText("Money Notes").assertIsDisplayed()
+        fun screen() = ui.onRoot().captureToImage().asAndroidBitmap()
+        val first = screen()
+        ui.onRoot().captureFixture("menu-a")
+        advance(850)
+        val second = screen()
+        ui.onRoot().captureFixture("menu-b")
+        fun strip(frame: Bitmap, y: Int) = Bitmap.createBitmap(frame, 0, y, frame.width, frame.height / 6)
+        check(!strip(first, 0).sameAs(strip(second, 0)))
+        val bottom = first.height * 5 / 6
+        check(!strip(first, bottom).sameAs(strip(second, bottom)))
+        ui.onNodeWithContentDescription("Close App Menu").performClick()
+        advance(400)
+        ui.runOnUiThread { sheet = true }
+        advance(800)
+        ui.onNodeWithText("Visible header").assertIsDisplayed()
+        val logo = ui.onNodeWithText("Gasta")
+        val before = logo.captureToImage().asAndroidBitmap()
+        captureFixtureWindow("sheet-a")
+        advance(780)
+        check(!before.sameAs(logo.captureToImage().asAndroidBitmap()))
+        captureFixtureWindow("sheet-b")
     }
 
     @Test fun walletReachesBothDestinations() {
@@ -206,7 +254,7 @@ class HomeRenderingTest {
                 GastaTheme(dark, false) {
                     FirstFlight(cold = true, interrupted = false) {
                         HomeScreen(if (populated) active else empty, false, onMask = {},
-                            onSettings = {}, budgetForm = { com.ggervzsss.gasta.app.budget.BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
+                            onSettings = {}, budgetForm = { BudgetForm(empty, false, {}, { _, _ -> }) }, onAccounts = {}, onRollover = {}, onAdd = {},
                             onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                             onEntry = {}, onMenu = {})
                     }
