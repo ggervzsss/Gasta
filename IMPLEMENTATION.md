@@ -7,6 +7,23 @@ for interactions, `Gasta-Design.pdf` for the 14 sections and `Design-Audit.html`
 for acceptance scenarios. The newer visuals supersede older styling in
 [the handoff](HANDOFF.md). Preserve its P01–P16 capabilities and V01–V40 tests.
 
+## Gasta 0.3.0
+
+The earlier checkpoints below describe the original design. In 0.3.0, Home and
+the daily log show budget activity, spending, transfers, loans and payments.
+Account openings stay in statements and History. Budget setup is a single
+form. Ordinary edits save directly and simple same-day deletions offer Undo.
+Older credits still reconcile, but the refund editors and revision lists
+are retired. The underlying journal remains intact.
+
+New .gasta exports use the unencrypted v2 envelope. A checksum detects
+corruption, but anyone with the file can read or modify its contents,
+including prior versions of deleted entries. Choose private folders and
+restore only trusted files. Old v1 files require their original password.
+Old daily schedules stay encrypted until the owner selects a folder in
+Daily backup. New rollback files are encrypted with a device-protected
+secret independent of the daily schedule. They do not survive uninstall.
+
 ## Checkpoints
 
 | Phase | Reference folders and scope | Functional coverage | Audit IDs |
@@ -423,9 +440,8 @@ adb -s "$serial" shell run-as "$fixture" ls cache/verified-samples
 ```
 
 Read each listed file with adb exec-out run-as using that same serial.
-Use a private directory and umask 077. Keep passphrase.txt off shared
-phone storage. A fresh run creates a different key. Preserve the matching
-key if recovery copies may be needed. Use a fresh fixture for each export.
+Use a private directory and umask 077. The examples use the portable
+format and contain synthetic records. Use a fresh fixture for each export.
 ExploreJourneyTest uses the same synthetic builder and needs an empty
 fixture. Pass theme light or dark and screenshots true for visual checks.
 
