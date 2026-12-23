@@ -1,10 +1,11 @@
 <resources>
     <color name="gasta_window">#F4F8FF</color>
+    <color name="launch_sky">#DDECFF</color>
 
     <style name="Theme.Gasta" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/gasta_window</item>
-        <item name="android:windowSplashScreenBackground">@color/gasta_window</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_sky</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_clear</item>
         <!-- Avoid legacy visibility flags competing with the app theme after launch. -->
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>

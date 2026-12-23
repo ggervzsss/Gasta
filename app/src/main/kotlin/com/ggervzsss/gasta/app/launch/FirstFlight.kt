@@ -7,6 +7,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -129,6 +132,8 @@ internal fun FlightScene(flight: Flight, skip: () -> Unit) {
     val delivery = delivery(dark)
     val background = MaterialTheme.colorScheme.surface
     val brand = if (dark) Color.White else Color(0xFF0A56BA)
+    val safe = WindowInsets.safeDrawing
+    val signature = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, letterSpacing = .35.sp)
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.headlineMedium.copy(
         fontSize = 64.sp, lineHeight = 92.sp, letterSpacing = (-3.8).sp,
@@ -138,6 +143,9 @@ internal fun FlightScene(flight: Flight, skip: () -> Unit) {
             onClickLabel = "Skip animation", onClick = skip)
         .drawWithCache {
             val text = measurer.measure("Gasta", style, softWrap = false)
+            val mark = measurer.measure("ggervzsss", signature, softWrap = false)
+            val corner = Offset(size.width - safe.getRight(this, layoutDirection) - 18.dp.toPx() - mark.size.width,
+                size.height - safe.getBottom(this) - 12.dp.toPx() - mark.size.height)
             val unit = min(size.width / 400, size.height / 836)
             val offset = Offset((size.width - 400 * unit) / 2, (size.height - 836 * unit) / 2)
             val gradient = if (dark) Brush.verticalGradient(
@@ -166,6 +174,7 @@ internal fun FlightScene(flight: Flight, skip: () -> Unit) {
                     fun DrawScope.landscape() {
                         drawRect(gradient)
                         scale(size.width / 400, size.height / 836, Offset.Zero) { sky.draw(this, t) }
+                        drawText(mark, Color.White, corner, alpha = .74f * (1 - step(t, 1.25f, 1.65f)))
                         if (t > 1.81f) drawRect(background, alpha = step(t, 1.81f, 2.055f))
                     }
                     if (radius <= 0f) landscape() else {
