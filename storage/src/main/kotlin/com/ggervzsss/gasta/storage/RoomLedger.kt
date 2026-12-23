@@ -76,9 +76,9 @@ class RoomLedger internal constructor(
         }
         rows.distinctBy { it.id }.map { it.decode() }
     }
-    override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, refunds: Boolean) =
+    override suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean) =
         withContext(Dispatchers.Default) {
-            dao.movementChoices(amount, offset, includeLinked, refunds, paymentKinds.map { it.name }).map { row ->
+            dao.movementChoices(amount, offset, includeLinked, paymentKinds.map { it.name }).map { row ->
                 MovementCandidate(codec.decodeFromString(row.payload), row.attached?.let { codec.decodeFromString<Posted>(it) })
             }
         }
@@ -149,7 +149,7 @@ class RoomLedger internal constructor(
         val rebuild = command.requiresReplay(cursor)
         val all = if (rebuild) dao.timeline().map { it.decode() } else emptyList()
         val existing = command.add.filter { dao.used(it.id) }.map { it.id }.toSet()
-        val references = command.add.flatMap { it.action.references() }.distinct()
+        val references = if (rebuild) emptyList() else command.add.flatMap { it.action.references() }.distinct()
         val found = if (rebuild) all.associateBy { it.entry.id } else
             references.mapNotNull { detail(it) }.associateBy { it.entry.id }
         val children = references.associateWith { id -> dao.children(id).map { it.decode() } }

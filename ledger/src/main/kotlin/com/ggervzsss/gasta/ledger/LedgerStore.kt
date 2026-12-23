@@ -28,7 +28,7 @@ interface LedgerStore {
     suspend fun claims(fromDay: String): List<Entry>
     suspend fun dependents(id: String): List<Posted>
     suspend fun relatedActivity(ids: Set<String>): List<Posted>
-    suspend fun movementChoices(amount: Long, offset: Int = 0, includeLinked: Boolean = true, refunds: Boolean = false): List<MovementCandidate>
+    suspend fun movementChoices(amount: Long, offset: Int = 0, includeLinked: Boolean = true): List<MovementCandidate>
     suspend fun matchingMovement(amount: Long, offset: Int = 0): List<Posted> =
         movementChoices(amount, offset, includeLinked = false).map { it.movement }
     suspend fun detail(id: String): Posted?

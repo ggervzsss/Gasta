@@ -81,14 +81,11 @@ internal interface JournalDao {
         FROM MovementRow m JOIN ActivityRow a ON m.entry = a.id
         LEFT JOIN EdgeRow e ON e.parent = m.entry
         LEFT JOIN ActivityRow child ON child.id = e.entry
-        WHERE m.cents = :amount AND (
-          (:refunds AND json_extract(a.payload, '$.entry.action.type') = 'refund')
-          OR (NOT :refunds AND json_extract(a.payload, '$.entry.action.type') = 'external'
-            AND json_extract(a.payload, '$.entry.action.kind') IN (:kinds))
-        )
+        WHERE m.cents = :amount AND json_extract(a.payload, '$.entry.action.type') = 'external'
+        AND json_extract(a.payload, '$.entry.action.kind') IN (:kinds)
         AND (:includeLinked OR e.entry IS NULL)
         ORDER BY a.at DESC, a.seq DESC LIMIT 50 OFFSET :offset""")
-    suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, refunds: Boolean, kinds: List<String>): List<MovementLinkRow>
+    suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, kinds: List<String>): List<MovementLinkRow>
     @Query("SELECT * FROM ActivityRow ORDER BY at, seq") suspend fun timeline(): List<ActivityRow>
     @Query("SELECT DISTINCT day FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end")
     suspend fun activityDays(start: String, end: String): List<String>

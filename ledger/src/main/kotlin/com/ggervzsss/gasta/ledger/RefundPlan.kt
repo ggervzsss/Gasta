@@ -1,19 +1,13 @@
 package com.ggervzsss.gasta.ledger
 
-data class RefundShare(val participant: PersonAmount, val remaining: Long, val due: Long) {
+internal class RefundShare(val participant: PersonAmount, val remaining: Long, val due: Long) {
     fun owedBack(amount: Long): Long = (amount - due).coerceAtLeast(0L)
 }
 
 /** A refund belongs to the people who paid for the purchase. Its destination
  * is independent of this allocation. Always split against remaining shares. */
-data class RefundPlan(val receipt: String, val mine: Long, val shares: List<RefundShare>) {
+internal class RefundPlan(val mine: Long, val shares: List<RefundShare>) {
     val remaining = Math.addExact(mine, shares.map { it.remaining }.total())
-
-    fun split(cents: Long): Map<String, Long> {
-        require(cents in 1..remaining) { "Refund up to ${money(remaining)}." }
-        val allocations = proportional(cents, listOf(mine) + shares.map { it.remaining })
-        return shares.mapIndexed { index, share -> share.participant.id to allocations[index + 1] }.toMap()
-    }
 
     fun assign(cents: Long, others: Map<String, Long>): Long {
         require(cents in 1..remaining) { "Refund up to ${money(remaining)}." }
@@ -28,12 +22,9 @@ data class RefundPlan(val receipt: String, val mine: Long, val shares: List<Refu
         require(personal <= mine) { "Your remaining share is ${money(mine)}." }
         return personal
     }
-
-    fun action(destination: String, cents: Long, others: Map<String, Long>): Refund =
-        Refund(receipt, destination, cents, assign(cents, others), others.filterValues { it > 0 })
 }
 
-fun Position.refundPlan(receipt: String, purchase: Purchase, refunds: List<Refund>): RefundPlan {
+internal fun Position.refundPlan(receipt: String, purchase: Purchase, refunds: List<Refund>): RefundPlan {
     val related = refunds.filter { it.receipt == receipt }
     val remaining = purchase.personal - related.map { it.mine }.total()
     val others = (purchase.advanced + purchase.contributions).map { person ->
@@ -41,5 +32,5 @@ fun Position.refundPlan(receipt: String, purchase: Purchase, refunds: List<Refun
         val due = if (person in purchase.advanced) debts[person.id]?.due ?: 0L else 0L
         RefundShare(person, person.cents - refunded, due)
     }
-    return RefundPlan(receipt, remaining, others)
+    return RefundPlan(remaining, others)
 }
