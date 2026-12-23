@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -45,13 +46,15 @@ internal fun ActionRow(
     Row(modifier.fillMaxWidth().heightIn(min = 62.dp).clip(MaterialTheme.shapes.small)
         .clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        val stack = value != null && (value.length > 15 || LocalDensity.current.fontScale >= 1.3f)
         Illustration(art)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (stack && value != null) Text(value, style = MaterialTheme.typography.titleSmall)
         }
-        if (value != null) Text(value, modifier = Modifier.widthIn(max = 132.dp), textAlign = TextAlign.End,
+        if (!stack && value != null) Text(value, modifier = Modifier.widthIn(max = 132.dp), textAlign = TextAlign.End,
             style = MaterialTheme.typography.titleSmall)
         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon),
             tint = MaterialTheme.colorScheme.primary)
@@ -61,10 +64,18 @@ internal fun ActionRow(
 @Composable
 internal fun MoneyTotal(label: String, cents: Long) {
     HorizontalDivider(color = LocalGastaColors.current.hairline)
+    val amount = money(cents)
+    if (amount.length > 15 || LocalDensity.current.fontScale >= 1.3f) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Text(label, style = MaterialTheme.typography.titleMedium)
+            Text(amount, style = MaterialTheme.typography.titleLarge, color = LocalGastaColors.current.amount)
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text(money(cents), Modifier.weight(1.25f), textAlign = TextAlign.End,
+        Text(amount, Modifier.weight(1.25f), textAlign = TextAlign.End,
             style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
             color = LocalGastaColors.current.amount)
     }

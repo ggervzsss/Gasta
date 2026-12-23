@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -157,12 +158,17 @@ private fun EntryField(label: String, value: String, icon: Int, onClick: () -> U
         Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
-            Text(label, style = MaterialTheme.typography.titleSmall)
-            if (value.isNotBlank()) {
+            if (value.isNotBlank() && LocalDensity.current.fontScale >= 1.3f) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                }
+            } else {
+                Text(label, style = MaterialTheme.typography.titleSmall)
                 Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary,
                     textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 3,
                     overflow = TextOverflow.Ellipsis)
-            } else Spacer(Modifier.weight(1f))
+            }
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = colors.primary)
         }
     }
