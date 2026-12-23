@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Use a clean Gasta emulator and grant the single empty Documents/GastaFixture directory in the picker. */
+/** Use a disposable Gasta test installation and grant the single empty Documents/GastaFixture directory in the picker. */
 @RunWith(AndroidJUnit4::class)
 class FolderAccessTest {
     companion object {
@@ -49,7 +49,7 @@ class FolderAccessTest {
             }
             LaunchedEffect(Unit) { picker.launch(DocumentsContract.buildDocumentUri(provider,target)) }
         }
-        assertTrue("Select the test folder in the emulator",done.await(180,TimeUnit.SECONDS))
+        assertTrue("Select the test folder on the test device",done.await(180,TimeUnit.SECONDS))
         assertEquals(expected,granted)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(expected,target)
         val id = DocumentsContract.Document.COLUMN_DOCUMENT_ID
