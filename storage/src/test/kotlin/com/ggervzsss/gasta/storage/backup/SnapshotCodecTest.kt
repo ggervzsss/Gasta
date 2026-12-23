@@ -21,6 +21,7 @@ import com.ggervzsss.gasta.ledger.institution
 import com.ggervzsss.gasta.ledger.newId
 import com.ggervzsss.gasta.ledger.report
 import com.ggervzsss.gasta.storage.codec
+import com.ggervzsss.gasta.storage.intentRow
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -56,7 +57,7 @@ class SnapshotCodecTest {
         cursor: Cursor = source.cursor,
         records: List<Record> = source.history(),
     ) = SnapshotCodec.encode(cursor, next.toEpochMilli()) { after ->
-        records.subList(after.toInt(), minOf(records.size, after.toInt() + 2))
+        records.subList(after.toInt(), minOf(records.size, after.toInt() + 2)).map { it.intentRow() }
     }
 
     private suspend fun reject(bytes: ByteArray, now: Instant = next) {
@@ -80,6 +81,15 @@ class SnapshotCodecTest {
         append(*Array(1000) { entry() })
         assertTrue(codec.encodeToString(source.history().last()).toByteArray().size > 1024 * 1024)
         assertEquals(source.cursor, SnapshotCodec.stage(encode(), next).journal.cursor)
+    }
+
+    @Test fun capacityFailureIsDistinctFromCorruption() = runBlocking {
+        val large = OpenSheet("Test", amount = 100, description = "₱".repeat(1_500_000))
+        append(Entry(large, first.toEpochMilli(), "UTC"))
+        assertTrue(runCatching { source.history().single().intentRow() }.exceptionOrNull() is IllegalArgumentException)
+        val oversized = source.cursor.copy(revision = 100_001)
+        val failure = runCatching { encode(oversized) }.exceptionOrNull() as BackupFileException
+        assertEquals(BackupFileException.Reason.Capacity, failure.reason)
     }
 
     @Test fun restoredCustomBankKeepsItsIssuerAndFormerlyUnreservedNickname() = runBlocking {

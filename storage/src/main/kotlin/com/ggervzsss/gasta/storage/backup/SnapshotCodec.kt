@@ -3,7 +3,10 @@ package com.ggervzsss.gasta.storage.backup
 import com.ggervzsss.gasta.ledger.Cursor
 import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.Record
+import com.ggervzsss.gasta.storage.IntentRow
+import com.ggervzsss.gasta.storage.MAX_RECORD_BYTES
 import com.ggervzsss.gasta.storage.codec
+import com.ggervzsss.gasta.storage.record
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -27,7 +30,6 @@ internal class StagedSnapshot(val exportedAt: Long, val journal: Journal)
 internal object SnapshotCodec {
     private const val VERSION = 2
     private const val MAX_RECORDS = 100_000L
-    private const val MAX_FRAME = 4 * 1024 * 1024
     private const val MAX_EXPANDED = 64 * 1024 * 1024
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -37,24 +39,26 @@ internal object SnapshotCodec {
         return digest.digest()
     }
 
+    private fun checkCapacity(fits: Boolean) {
+        if (!fits) throw BackupFileException(BackupFileException.Reason.Capacity, "Backup capacity exceeded.")
+    }
+
     suspend fun encode(
         expected: Cursor,
         exportedAt: Long,
-        batchAfter: suspend (Long) -> List<Record>,
+        batchAfter: suspend (Long) -> List<IntentRow>,
     ): ByteArray {
-        require(expected.revision in 0..MAX_RECORDS) { "This ledger exceeds the backup record limit." }
+        checkCapacity(expected.revision in 0..MAX_RECORDS)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(DeflaterOutputStream(bytes)).use { out ->
             out.writeInt(VERSION)
             out.writeLong(exportedAt)
             fun writeFrame(json: String) {
                 val data = json.encodeToByteArray(throwOnInvalidSequence = true)
-                require(data.size in 1..MAX_FRAME && out.size() + 4 + data.size <= MAX_EXPANDED) {
-                    "The ledger exceeds the backup size limit."
-                }
+                checkCapacity(data.size in 1..MAX_RECORD_BYTES && out.size() + 4 + data.size <= MAX_EXPANDED)
                 out.writeInt(data.size)
                 out.write(data)
-                require(bytes.size() <= PortableBackup.MAX_SNAPSHOT_BYTES) { "The backup exceeds 16 MiB." }
+                checkCapacity(bytes.size() <= PortableBackup.MAX_SNAPSHOT_BYTES)
             }
             out.writeLong(expected.revision)
             out.write(checksum(expected))
@@ -64,16 +68,19 @@ internal object SnapshotCodec {
                 currentCoroutineContext().ensureActive()
                 val batch = batchAfter(revision)
                 check(batch.isNotEmpty()) { "Part of the journal is missing." }
-                for (record in batch) {
-                    check(record.command.revision == revision && revision < expected.revision) {
+                for (row in batch) {
+                    val command = row.record().command
+                    check(row.id == command.id && row.revision == revision + 1 &&
+                        command.revision == revision && revision < expected.revision) {
                         "The journal revisions do not match."
                     }
-                    writeFrame(codec.encodeToString(record))
+                    // Staging verifies these exact bytes against the canonical record.
+                    writeFrame(row.payload)
                     revision++
                 }
             }
         }
-        require(bytes.size() <= PortableBackup.MAX_SNAPSHOT_BYTES) { "The backup exceeds 16 MiB." }
+        checkCapacity(bytes.size() <= PortableBackup.MAX_SNAPSHOT_BYTES)
         return bytes.toByteArray()
     }
 
@@ -125,7 +132,7 @@ internal object SnapshotCodec {
 
         inline fun <reified T> read(): T {
             val size = stream.readInt()
-            require(size in 1..MAX_FRAME && size + 4 <= remaining)
+            require(size in 1..MAX_RECORD_BYTES && size + 4 <= remaining)
             remaining -= size + 4
             val bytes = ByteArray(size)
             stream.readFully(bytes)

@@ -194,6 +194,8 @@ internal fun recoveryMessage(e: Exception): String = when {
     e is java.io.FileNotFoundException -> "File unavailable. Choose the file or folder again."
     e.message == "Turn off daily backup first." -> "Turn off daily backup before clearing the ledger."
     e is BackupFileException -> when (e.reason) {
+        BackupFileException.Reason.Capacity ->
+            "This ledger exceeds the backup limit. Keep this device and your previous backups. No records were replaced."
         BackupFileException.Reason.Incompatible ->
             "This backup needs a different version of Gasta. Choose a compatible file."
         BackupFileException.Reason.Unlock ->

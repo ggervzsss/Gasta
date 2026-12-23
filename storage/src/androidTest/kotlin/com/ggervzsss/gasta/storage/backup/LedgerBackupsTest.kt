@@ -11,6 +11,7 @@ import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Entry
 import com.ggervzsss.gasta.ledger.Hold
 import com.ggervzsss.gasta.ledger.OpenAccount
+import com.ggervzsss.gasta.ledger.OpenSheet
 import com.ggervzsss.gasta.ledger.Period
 import com.ggervzsss.gasta.ledger.PersonAmount
 import com.ggervzsss.gasta.ledger.Purchase
@@ -67,6 +68,26 @@ class LedgerBackupsTest {
             out.fd.sync()
         }
         return inputStream().use(PortableBackup::read)
+    }
+
+    @Test fun largeNotesRoundTripThroughRoomAndRollback() = runBlocking {
+        isolated { name, file ->
+            val note = OpenSheet("Sample", amount = 100, description = "ñ".repeat(512))
+            open(name).use { ledger ->
+                val backup = LedgerBackups(ledger, clock)
+                val entries = List(1000) { Entry(note, at, zone) }
+                ledger.save(ledger.home().command(add = entries))
+                val expected = ledger.home().position
+                val bytes = backup.exportPortable()
+                val preview = backup.preview(bytes)
+                assertEquals(1000, preview.entryCount)
+                assertTrue(ledger.activityDays(now.atZone(clock.zone).toLocalDate(),
+                    now.atZone(clock.zone).toLocalDate().plusDays(1)).isEmpty())
+                backup.restore(preview, bytes, null, phrase) { file.saveAndRead(it) }
+                assertEquals(expected, ledger.home().position)
+                assertEquals(expected, backup.preview(file.readBytes(), phrase).position)
+            }
+        }
     }
 
     @Test fun androidReadsIndependentUnicodeFixture() {

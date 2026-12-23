@@ -5,6 +5,7 @@ import com.ggervzsss.gasta.ledger.Record
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+internal const val MAX_RECORD_BYTES = 4 * 1024 * 1024
 internal val codec = Json { encodeDefaults = true }
 internal fun ActivityRow.decode() = codec.decodeFromString<Posted>(payload)
 internal fun IntentRow.record() = codec.decodeFromString<Record>(payload)
@@ -16,7 +17,15 @@ internal fun Posted.inActivity(): Boolean = when (val a = entry.action) {
     else -> true
 }
 
-internal fun Record.intentRow() = IntentRow(command.id, command.revision + 1, codec.encodeToString(this))
+internal fun Record.intentRow(): IntentRow {
+    val payload = codec.encodeToString(this)
+    // At most three UTF-8 bytes per UTF-16 code unit. Avoid a copy for ordinary entries.
+    require(payload.length <= MAX_RECORD_BYTES / 3 || payload.toByteArray().size <= MAX_RECORD_BYTES) {
+        "This entry is too large to back up. Shorten it or split it into smaller entries."
+    }
+    return IntentRow(command.id, command.revision + 1, payload)
+}
+
 internal fun Command.auditRows() = affectedIds().map { AuditRow(id, it) }
 internal fun Posted.activityRow() =
     ActivityRow(entry.id, entry.day, entry.at, sequence, codec.encodeToString(this), inActivity())

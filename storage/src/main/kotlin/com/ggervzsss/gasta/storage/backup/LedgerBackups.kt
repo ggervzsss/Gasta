@@ -107,14 +107,7 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
                 "The journal does not match its ledger header."
             }
             val now = clock.instant()
-            val compressed = SnapshotCodec.encode(cursor, now.toEpochMilli()) { after ->
-                dao.historyAfter(after).map { row ->
-                    val record = row.record()
-                    check(row.id == record.command.id && row.revision == record.command.revision + 1L)
-                    check(row.payload == codec.encodeToString(record))
-                    record
-                }
-            }
+            val compressed = SnapshotCodec.encode(cursor, now.toEpochMilli(), dao::historyAfter)
             val staged = SnapshotCodec.stage(compressed, now)
             check(staged.journal.cursor == cursor)
             checkActivity(staged.journal)
