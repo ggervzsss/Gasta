@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app
 
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ggervzsss.gasta.ledger.*
@@ -18,7 +20,15 @@ import org.junit.runner.RunWith
 /** No production names, existing files, backup providers or changes to the system clock. */
 @RunWith(AndroidJUnit4::class)
 class DeviceRecoveryTest {
-    @Test fun encryptedRolloverAndRollback() = runBlocking {
+    @Test fun encryptedRolloverAndRollback() {
+        requireFixtureDevice()
+        // Keep the isolated process in the foreground during the legacy import checks.
+        ActivityScenario.launch(ComponentActivity::class.java).use {
+            runBlocking { checkRecovery() }
+        }
+    }
+
+    private suspend fun checkRecovery() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals(expectedTestTarget(), context.packageName)
         val source = "source-${newId()}.db"

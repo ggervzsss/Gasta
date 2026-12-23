@@ -82,7 +82,8 @@ class MovementJourneyTest {
         await(hasText("Wallet · ₱150.00"))
         button("Outside Gasta").performClick()
         amount("20")
-        button("Review transfer").performClick()
+        awaitKeyboardResize()
+        button("Review transfer").assertIsDisplayed().assertIsEnabled().performClick()
         button("Record transfer").performClick()
         await(hasText("Transfer recorded"))
         val after = runBlocking { store.home() }
