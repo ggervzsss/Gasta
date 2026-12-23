@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -120,12 +121,12 @@ private val DarkDetails = GastaColors(
 )
 internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }
 
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private val Jakarta = FontFamily(
-    Font(R.font.jakarta_400, FontWeight.Normal),
-    Font(R.font.jakarta_500, FontWeight.Medium),
-    Font(R.font.jakarta_600, FontWeight.SemiBold),
-    Font(R.font.jakarta_700, FontWeight.Bold),
-    Font(R.font.jakarta_800, FontWeight.ExtraBold),
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
+        .map { weight ->
+            Font(R.font.jakarta, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+        },
 )
 
 private fun typeScale(family: FontFamily) = Typography(
