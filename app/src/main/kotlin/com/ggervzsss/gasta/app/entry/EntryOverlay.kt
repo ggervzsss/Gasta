@@ -20,6 +20,8 @@ import java.time.ZoneId
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.design.displayDate
+import com.ggervzsss.gasta.app.presets.catalogIcon
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.app.presets.QuickPanel
 import com.ggervzsss.gasta.app.presets.QuickExpense
@@ -55,6 +57,10 @@ fun EntryOverlay(
     val pager = rememberPagerState(initialPage = if (history || state.quick) 0 else 1) { if (history) 1 else 2 }
     val scope = rememberCoroutineScope()
     val quick = !history && pager.currentPage == 0
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(quick) {
+        if (!quick) focus.clearFocus()
+    }
     LaunchedEffect(pager.settledPage) {
         val current = drafts.state.value ?: return@LaunchedEffect
         if (current.working != null) drafts.update(current.copy(quick = !history && pager.settledPage == 0))
@@ -76,7 +82,7 @@ fun EntryOverlay(
     val cents = runCatching { calculate(draft.expression).cents }.getOrNull()
     val purchase = cents?.takeIf { it > 0 }?.let { runCatching { draft.plan.purchase(it, draft.category) }.getOrNull() }
     val primary = draft.plan.primary ?: CASH
-    val source = if (draft.plan.people.isNotEmpty() || draft.plan.portions.isNotEmpty()) "Split payment" else position.label(primary)
+    val source = draft.plan.sourceLabel(position, purchase)
     var quickTime by rememberSaveable { mutableStateOf<Long?>(null) }
     val time = timeLabel(if (quick) quickTime else draft.at)
     val prior = draft.at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
@@ -107,6 +113,8 @@ fun EntryOverlay(
             else money(balance) + " available · Short by " + money(problem.value - balance)
         }
         cents != null && cents > 0 && purchase == null -> "Review payment amounts"
+        purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
+        purchase != null && draft.plan.people.isNotEmpty() -> "My share · " + money(purchase.personal)
         purchase != null && purchase.sources.size != 1 -> "My share · " + money(purchase.personal)
         primary == CASH && !home.active -> "Choose an account in Pay from"
         primary !in position.accounts && primary != CASH -> "Choose another source"
@@ -160,7 +168,8 @@ fun EntryOverlay(
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
-                        ::submit, purchase != null && (problem == null || oldDay), busy, Modifier.fillMaxSize())
+                        ::submit, purchase != null && (problem == null || oldDay), busy, Modifier.fillMaxSize(),
+                        catalog.category(draft.category)?.let { catalogIcon(it.icon) })
                 }
             }
         }
@@ -224,7 +233,7 @@ fun EntryOverlay(
         Dialog.Drafts -> Panel("Resume draft", close) {
             var discard by rememberSaveable { mutableStateOf<String?>(null) }
             state.saved.forEach { item ->
-                Choice(item.note.ifBlank { "Manual expense" }, item.expression + " · " + item.day) {
+                Choice(item.note.ifBlank { "Manual expense" }, item.expression + " · " + item.day.displayDate()) {
                     drafts.update(state.copy(working = item, saved = state.saved - item)); close()
                 }
                 DraftBalances(item, position)
@@ -234,52 +243,5 @@ fun EntryOverlay(
                 }) { Text(if (discard == item.id) "Confirm discard" else "Discard") }
             }
         }
-    }
-}
-
-@Composable
-fun PlanPanel(pos: Position, cents: Long, initial: Plan, dismiss: () -> Unit, historical: Boolean = false, apply: (Plan) -> Unit) {
-    var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initial) }
-    var split by rememberSaveable { mutableStateOf(plan.portions.isNotEmpty()) }
-    var person by rememberSaveable { mutableStateOf(false) }
-    Panel("Pay from", dismiss) {
-        fun select(key: String) { plan = plan.copy(primary = key, portions = plan.portions - key) }
-        if (historical) {
-            Text("Gasta checks balances at the original purchase time before posting.")
-            Choice("Daily cash", pos.cashDay.orEmpty(), plan.primary == CASH) { select(CASH) }
-            pos.accounts.forEach { (id,a) -> Choice(a.name, selected = plan.primary == id) { select(id) } }
-        } else BalancePicker(pos, plan.primary, ::select)
-        if (cents > 0) {
-            TextButton({ split = !split }) { Text(if (split) "Hide sources" else "Split payment") }
-            if (split) {
-                Text("The selected balance pays the remainder.")
-                (listOf(CASH).filter { pos.cashDay != null } + pos.accounts.filterValues { !it.archived }.keys)
-                    .filterNot { it == plan.primary }.forEach { id ->
-                        Input(pos.label(id), plan.portions[id].orEmpty(), {
-                            plan = plan.copy(portions = if (it.isBlank()) plan.portions - id else plan.portions + (id to it))
-                        }, true)
-                    }
-            }
-            plan.people.forEach { p ->
-                fun update(part: Part) { plan = plan.copy(people = plan.people.map { if (it.id == p.id) part else it }) }
-                Text(p.role.label, style = MaterialTheme.typography.titleMedium)
-                Input("Name", p.name, { update(p.copy(name = it)) })
-                Input("Amount (₱)", p.amount, { update(p.copy(amount = it)) }, true)
-                TextButton({ plan = plan.copy(people = plan.people - p) }) { Text("Remove person") }
-            }
-            TextButton({ person = !person }) { Text("Add person") }
-            if (person) Role.entries.forEach { role ->
-                Choice(role.label) { plan = plan.copy(people = plan.people + Part(role)); person = false }
-            }
-            val result = runCatching { plan.purchase(cents, null) }
-            result.getOrNull()?.let { purchase ->
-                purchase.sources.forEach { (id, amount) -> Line(pos.label(id), money(amount)) }
-                if (plan.people.isNotEmpty()) {
-                    Line("My share", money(purchase.personal))
-                    Line("I pay", money(purchase.sources.values.total()))
-                }
-            } ?: Text(result.exceptionOrNull()?.message ?: "Check amounts")
-            Primary("Done", result.isSuccess) { apply(plan) }
-        } else Primary("Done") { apply(plan) }
     }
 }

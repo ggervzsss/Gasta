@@ -5,7 +5,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.design.Illustration
+import com.ggervzsss.gasta.app.design.LocalGastaColors
 import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.MoneyTotal
 import com.ggervzsss.gasta.app.entry.TimePanel
 import com.ggervzsss.gasta.ledger.*
@@ -73,17 +78,30 @@ internal fun QuickDetails(
     }
     val validTime = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
     val originalPrice = rememberSaveable { preset?.cents ?: 0L }
-    Panel(name, dismiss) {
+    Panel(if (preset != null) "Preset details" else "Spend from set aside", dismiss) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Illustration(preset?.let { catalogIcon(it.icon) } ?: R.drawable.art_wallet)
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (preset != null) {
+                    val slot = position.catalog.pins.indexOf(preset.id)
+                    Hint(if (slot >= 0) "Pinned · Position ${slot + 1}" else "Preset library")
+                }
+            }
+            if (manage != null) TextButton(manage) { Text(if (preset != null) "Edit preset" else "Manage") }
+        }
+        HorizontalDivider(color = LocalGastaColors.current.hairline)
         if (preset != null) {
             Line("Category", position.catalog.category(preset.category)?.name ?: "General")
-            if (preset.note.isNotBlank()) Text(preset.note)
+            if (preset.note.isNotBlank()) Line("Note", preset.note)
             Line("Usual price", money(preset.cents))
             if (originalPrice != preset.cents) Hint("The usual price changed. Check the amount for this purchase.")
         } else if (reserve?.reserve?.preset != null) {
             Hint("This preset was removed. The money is still yours to spend or release.")
         }
         if (reserve != null) {
-            Line("Set aside", money(reserve.reserve.cents))
+            Line("Set aside", money(reserve.reserve.cents) + " held")
             if (preset != null) Hint(usesLabel(requireNotNull(reserve.uses), requireNotNull(reserve.extra)))
         }
         PriceField("Amount this time", raw) { raw = it }
@@ -100,7 +118,10 @@ internal fun QuickDetails(
                 color = MaterialTheme.colorScheme.error)
             quote != null -> {
                 val covered = quote.purchase.reservedCents
-                if (reserve != null) Line("Left set aside", money(reserve.reserve.cents - covered))
+                if (reserve != null) {
+                    Line("Covered by set aside", money(covered))
+                    Line("Left set aside", money(reserve.reserve.cents - covered))
+                }
                 Line("From available cash", money(cents - covered))
                 if (quote.after < 0) Text("Short by " + money(-quote.after), color = MaterialTheme.colorScheme.error)
                 else {
@@ -113,7 +134,6 @@ internal fun QuickDetails(
             }
             raw.isNotBlank() -> Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
         }
-        if (manage != null) TextButton(manage) { Text("Manage preset") }
     }
     if (choosingTime) {
         val now = System.currentTimeMillis()

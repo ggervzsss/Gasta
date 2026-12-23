@@ -91,11 +91,7 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
                     }
                 }
                 if (!archived) item {
-                    TextButton({ archived = true; query = "" }, Modifier.fillMaxWidth()) {
-                        Icon(painterResource(R.drawable.ic_archive), null, Modifier.size(GastaSize.inlineIcon))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Archived notes")
-                    }
+                    ArchiveLink("Archived notes") { archived = true; query = "" }
                 }
             }
         }

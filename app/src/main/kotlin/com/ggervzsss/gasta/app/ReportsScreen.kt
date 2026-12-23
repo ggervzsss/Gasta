@@ -33,6 +33,17 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     val today = LocalDate.parse(home.today)
     var day by rememberSaveable { mutableStateOf<String?>(null) }
     var unit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
+    // Only Year → Month → Day (or Week → Day) can be drilled into.
+    var parents by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val up = {
+        if (parents.isEmpty()) back() else {
+            val previous = parents.last()
+            parents = ArrayList(parents.dropLast(1))
+            unit = ReportUnit.valueOf(previous.substringBefore('/'))
+            day = previous.substringAfter('/').ifEmpty { null }
+        }
+    }
+    BackHandler(parents.isNotEmpty(), onBack = up)
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var net by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -60,7 +71,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         else panel = title
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
-        Top("Analytics", back) {
+        Top("Analytics", up) {
             IconButton({ masked = !masked }) {
                 Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
                     if (masked) "Show amounts" else "Hide amounts")
@@ -74,7 +85,11 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
-            val summary = Summary(reports.first, reports.second, period, unit, masked, ::drill, ::show)
+            val summary = Summary(reports.first, reports.second, period, unit, masked, ::drill, ::show) { next, target ->
+                parents = ArrayList(parents + (unit.name + "/" + day.orEmpty()))
+                day = target
+                unit = next
+            }
             key(tab, period) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -87,6 +102,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
             }
             when (panel) {
                 "Choose period" -> PeriodChooser(unit, date, today, close) { selected, target ->
+                    parents = arrayListOf()
                     unit = selected
                     day = target.takeUnless { it == today }?.toString()
                     close()

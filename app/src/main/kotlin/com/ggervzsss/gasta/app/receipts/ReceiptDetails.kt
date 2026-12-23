@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,13 +85,13 @@ internal fun PurchaseDetails(purchase: Purchase, p: Position, related: List<Post
         val bill = p.bills[cycle.substringBeforeLast(':')]
         val event = bill?.paid?.find { it.cycle == cycle }
         if (event != null) {
-            Line("Bill due", event.due)
+            Line("Bill due", event.due.displayDate())
             Line(when {
                 event.paidOn < event.due -> "Paid early"
                 event.paidOn > event.due -> "Paid late"
                 else -> "Paid on time"
             }, event.paidOn)
-            if (bill.active) Line("Next due", bill.due)
+            if (bill.active) Line("Next due", bill.due.displayDate())
         }
     }
     if (split) Line("Receipt", money(purchase.cents))

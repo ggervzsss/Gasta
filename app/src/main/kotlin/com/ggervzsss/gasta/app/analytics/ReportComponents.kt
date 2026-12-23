@@ -84,6 +84,7 @@ internal fun ReportRow(label: String, value: String, open: () -> Unit) {
 internal data class Summary(
     val report: Report, val previous: Report, val period: Period, val unit: ReportUnit,
     val masked: Boolean, val open: (Selection) -> Unit, val panel: (String) -> Unit,
+    val zoom: (ReportUnit, String) -> Unit,
 ) {
     fun display(cents: Long, signed: Boolean = false) = if (masked) HIDDEN else
         (if (signed && cents > 0L) "+" else "") + money(cents)

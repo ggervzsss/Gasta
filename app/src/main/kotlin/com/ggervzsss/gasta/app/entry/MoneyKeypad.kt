@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 
 private fun spokenLabel(key: Char): String? = when (key) {
@@ -70,12 +71,13 @@ internal fun Modifier.calculatorKeys(press: (Char) -> Unit): Modifier = onPrevie
 @Composable
 internal fun MoneyKeypad(
     navigation: Boolean, toggle: () -> Unit, press: (Char) -> Unit, modifier: Modifier = Modifier,
+    keyHeight: Dp = 48.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(scheme.surfaceContainer)) {
             for (key in if (navigation) "⇤←→⇥" else "+−×÷") {
-                PadButton(key, Modifier.weight(1f), press)
+                PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight), press)
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -83,7 +85,7 @@ internal fun MoneyKeypad(
                 for (row in listOf("123", "456", "789", if (navigation) "±0." else "↔0.")) {
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { key ->
-                            PadButton(key, Modifier.weight(1f)) {
+                            PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight)) {
                                 if (it == '±' || it == '↔') toggle() else press(it)
                             }
                         }
@@ -91,8 +93,8 @@ internal fun MoneyKeypad(
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                PadButton('C', Modifier.fillMaxWidth(), press)
-                PadButton(ERASE, Modifier.fillMaxWidth(), press)
+                PadButton('C', Modifier.fillMaxWidth().heightIn(min = keyHeight), press)
+                PadButton(ERASE, Modifier.fillMaxWidth().heightIn(min = keyHeight), press)
                 PadButton('=', Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.medium)
                     .background(scheme.surfaceContainer), press)
             }

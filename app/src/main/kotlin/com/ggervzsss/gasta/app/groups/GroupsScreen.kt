@@ -89,7 +89,7 @@ fun GroupsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
                 }
             }
-            if (!archived) item { TextButton({ archived = true; query = "" }, Modifier.fillMaxWidth()) { Text("Archived groups") } }
+            if (!archived) item { ArchiveLink("Archived groups") { archived = true; query = "" } }
         }
     }
     if (adding) GroupEditor(null, home, model, busy, { adding = false }) { selected = it; adding = false; query = "" }

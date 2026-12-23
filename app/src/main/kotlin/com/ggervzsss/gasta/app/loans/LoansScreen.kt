@@ -98,7 +98,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
             if (!settled) item {
-                TextButton({ settled = true }, Modifier.fillMaxWidth()) { Text("Settled loans") }
+                ArchiveLink("Settled loans") { settled = true }
             }
         }
     }

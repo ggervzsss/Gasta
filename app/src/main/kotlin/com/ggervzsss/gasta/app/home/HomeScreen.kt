@@ -35,6 +35,9 @@ import com.ggervzsss.gasta.app.launch.Anchor
 import com.ggervzsss.gasta.app.launch.arrival
 import com.ggervzsss.gasta.app.launch.flightInProgress
 import com.ggervzsss.gasta.ledger.Dashboard
+import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.Purchase
 import com.ggervzsss.gasta.ledger.money
 import com.ggervzsss.gasta.ledger.total
 import java.time.LocalDate
@@ -139,7 +142,7 @@ fun HomeScreen(
             AppMenu(menuOpen, gesture, onDismissMenu, onDestination)
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).arrival(Anchor.Dock),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = GastaSize.dockInset).arrival(Anchor.Dock),
                 entryModifier = entryModifier, menuOpen = menuOpen, motion = motion,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
@@ -218,7 +221,15 @@ private fun DailyBalance(
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
             }
         } else if (position.cash == 0L) {
-            Text("Add money or pay from an account.", Modifier.padding(start = 7.dp, bottom = 12.dp),
+            val zeroOpening = home.recent.firstOrNull { it.entry.action is Start }
+                ?.let { it.effect.changes[CASH] == null }
+            val message = when {
+                home.recent.size == 1 && zeroOpening == true -> "You started at ₱0. Add money anytime."
+                home.recent.any { it.entry.action is Purchase &&
+                    CASH in it.effect.changes } -> "You’ve used today’s budget."
+                else -> "Add money or pay from an account."
+            }
+            Text(message, Modifier.padding(start = 7.dp, bottom = 12.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }

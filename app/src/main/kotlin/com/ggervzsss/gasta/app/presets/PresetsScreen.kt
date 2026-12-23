@@ -79,7 +79,7 @@ internal fun PresetsScreen(
             if (tab != "Pinned") SearchField(query, if (categories) "Search categories" else "Search presets") { query = it }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 when (tab) {
-                    "Categories" -> items(catalog.categories.filter { it.name.contains(query, true) }.sortedBy { it.name }, key = { it.id }) { c ->
+                    "Categories" -> items(catalog.categories.filter { it.name.contains(query, true) }, key = { it.id }) { c ->
                         val count = catalog.presets.count { it.category == c.id }
                         ActionRow(catalogIcon(c.icon), c.name, value = when (count) {
                             0 -> null

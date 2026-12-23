@@ -23,3 +23,5 @@ internal fun String.calendarDay() = runCatching { LocalDate.parse(this) }.getOrN
 
 internal val shortDate = DateTimeFormatter.ofPattern("MMM d")
 internal val fullDate = DateTimeFormatter.ofPattern("MMM d, uuuu")
+
+internal fun String.displayDate() = LocalDate.parse(this).format(fullDate)

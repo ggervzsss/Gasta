@@ -105,7 +105,8 @@ internal fun Modifier.menuGesture(
                 }
                 val selected = state.hovered
                 if (selected != null) navigate(selected)
-                else if (pointer.position.y < 0) hideNow()
+                else if (pointer.position.y !in 0f..size.height.toFloat() ||
+                    pointer.position.x !in 0f..size.width.toFloat()) hideNow()
             } finally {
                 state.hovered = null
             }
@@ -136,7 +137,7 @@ internal fun BoxScope.AppMenu(
     val pivot = TransformOrigin(.73f, 1f)
     AnimatedVisibility(
         visible = open,
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 89.dp, start = 26.dp, end = 26.dp),
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = com.ggervzsss.gasta.app.design.GastaSize.dockClearance + 12.dp, start = 26.dp, end = 26.dp),
         enter = scaleIn(tween(265), .54f, pivot) + fadeIn(tween(150)),
         exit = scaleOut(tween(190), .54f, pivot) + fadeOut(tween(150)),
     ) {

@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.material3.*
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.Composable
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.ledger.*
@@ -30,7 +31,7 @@ internal fun PaymentLink(
                 if (action.components.isNotEmpty()) Line("Applied here", money(applied))
                 for (part in loan.schedule) {
                     val allocation = part.allocations.find { it.receipt == entry.id } ?: continue
-                    Line("Due " + part.due.date, money(allocation.amount))
+                    Line("Due " + part.due.date.toString().displayDate(), money(allocation.amount))
                     Line("Left on installment", money(part.due.remaining))
                 }
                 Line("Loan balance now", money(debt.due))

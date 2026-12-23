@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import com.ggervzsss.gasta.app.receipts.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             Text(zone)
             command.replace.find { it.id == entry.id && it.at != entry.at }?.let { replacement ->
                 Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
-                Line("Revised budget day", replacement.day)
+                Line("Revised budget day", replacement.day.displayDate())
             }
             val refund = command.add.firstOrNull { it.action is Refund }
             val labels = if (purchase != null && refund != null) purchase.refundLabels(refund) else emptyMap()
@@ -107,7 +108,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         editorState.SaveableStateProvider(id) {
             if (mode.isEmpty()) ReceiptHeader(item, p, zone, masked)
             else Text(zone + " · " + entry.zone)
-            Line("Budget day", entry.day)
+            Line("Budget day", entry.day.displayDate())
             if (masked) {
                 Text("Amounts hidden")
                 Primary("View amounts and actions", click = reveal)
@@ -163,7 +164,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                         is Hold -> Line("Set aside",money(a.cents))
                         is Refill -> Line("Added to reserve",money(a.cents))
                         is Release -> Text(a.cents?.let(::money) ?: "Released the remaining amount")
-                        is Claim -> Line("From budget day",a.fromDay)
+                        is Claim -> Line("From budget day",a.fromDay.displayDate())
                         else -> Unit
                     }
                     if (purchase == null) item.effect.changes.forEach { (key, value) ->
@@ -179,7 +180,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
                         Text("Linked activity",style = MaterialTheme.typography.titleMedium)
                         Text("Review these entries before reversing their source.")
                         related.forEach { child ->
-                            Choice(child.title(p),child.entry.day) {
+                            Choice(child.title(p),child.entry.day.displayDate()) {
                                 if (child.entry.id in ancestors) dismiss() else inspect = child.entry.id
                             }
                         }

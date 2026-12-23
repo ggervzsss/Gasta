@@ -262,7 +262,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
 
         DayReview(model, home, !flying && stack.last() == Home && draftState != null && !editor &&
             sheet == null && !style.masked && !busy && notification == null,
-            { show(Sheet.Setup) }, { open(History) })
+            { show(Sheet.Setup) }, { open(History); historyDay = home.cursor.lastStart })
         when (sheet) {
             null -> Unit
             Sheet.Menu -> Unit // Anchored in Home alongside the gesture target.
@@ -287,13 +287,14 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
 @Composable
 private fun EntryLayer(visible: Boolean, origin: Rect, content: @Composable () -> Unit) {
     val transition = updateTransition(visible, label = "Entry")
-    val progress by transition.animateFloat(transitionSpec = { tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose) }, label = "Reveal") { if (it) 1f else 0f }
+    val progress = transition.animateFloat(transitionSpec = { tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose) }, label = "Reveal") { if (it) 1f else 0f }
     if (visible || transition.currentState) {
         Box(Modifier.fillMaxSize().entryClip(progress, origin)) { content() }
     }
 }
 
-private fun Modifier.entryClip(progress: Float, origin: Rect) = drawWithContent {
+private fun Modifier.entryClip(animation: State<Float>, origin: Rect) = drawWithContent {
+    val progress = animation.value
     if (progress >= 1f || origin.isEmpty) drawContent() else {
         val bounds = androidx.compose.ui.geometry.lerp(origin, Rect(0f, 0f, size.width, size.height), progress)
         val radius = 26.dp.toPx() * (1f - progress)

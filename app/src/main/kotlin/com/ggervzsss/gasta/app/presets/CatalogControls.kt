@@ -1,7 +1,6 @@
 package com.ggervzsss.gasta.app.presets
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -38,7 +37,7 @@ internal fun SearchField(query: String, prompt: String, update: (String) -> Unit
         onValueChange = update,
         placeholder = { Text(prompt, style = MaterialTheme.typography.bodyMedium) },
         modifier = Modifier.fillMaxWidth(),
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp)) },

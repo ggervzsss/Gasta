@@ -28,6 +28,85 @@ class EntryInteractionTest {
         ui.onNode(hasText(name) and hasClickAction()).performScrollTo().performClick()
     }
 
+    @Test fun chooseAnAccountAndDivideTheReceiptWithoutChangingTheTotal() {
+        val bank = Account("MariBank", AccountType.Bank, 50000)
+        val wallet = Account("GCash", AccountType.Wallet, 35000)
+        val position = Position(cashDay = "2027-01-01", cash = 50000,
+            accounts = mapOf("bank" to bank, "mobile" to wallet))
+        var result: Plan? = null
+        ui.setContent {
+            GastaTheme(false, false) {
+                PlanPanel(position, 15000, Plan(), {}) { result = it }
+            }
+        }
+        tap("Account")
+        ui.onNodeWithText("Bank accounts").assertExists()
+        captureFixtureWindow("funding-accounts")
+        ui.onNode(hasSetTextAction()).performTextReplacement("gca")
+        ui.onNodeWithText("MariBank").assertDoesNotExist()
+        tap("GCash")
+        tap("Track as lending")
+        ui.onNodeWithContentDescription("Name").performTextReplacement("Rei")
+        tap("+ Add person")
+        ui.onAllNodesWithContentDescription("Name")[1].performTextReplacement("Luz")
+        tap("Divide equally")
+        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
+        ui.waitForIdle()
+        captureFixtureWindow("funding-lending")
+        tap("Done")
+        val purchase = requireNotNull(result).purchase(15000, null)
+        assertEquals(mapOf("mobile" to 15000L), purchase.sources)
+        assertEquals(5000L, purchase.personal)
+        assertEquals(listOf(5000L, 5000L), purchase.advanced.map { it.cents })
+    }
+
+    @Test fun borrowTheWholeAmountWithoutDebitingAnAccount() {
+        var result: Plan? = null
+        ui.setContent {
+            GastaTheme(true, false) {
+                PlanPanel(Position(), 15000, Plan(), {}) { result = it }
+            }
+        }
+        tap("Borrow")
+        ui.onNodeWithContentDescription("Name").performTextReplacement("Rio")
+        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
+        ui.waitForIdle()
+        captureFixtureWindow("funding-borrow")
+        tap("Done")
+        val purchase = requireNotNull(result).purchase(15000, null)
+        assertTrue(purchase.sources.isEmpty())
+        assertEquals(15000L, purchase.borrowed.single().cents)
+    }
+
+    @Test fun splitAcrossManyBalancesAndKeepAnExternalContribution() {
+        val accounts = listOf("MariBank", "GoTyme", "LANDBANK").associateWith {
+            Account(it, AccountType.Bank, 50000)
+        }
+        val position = Position(cashDay = "2027-01-01", cash = 50000, accounts = accounts)
+        var result: Plan? = null
+        ui.setContent {
+            GastaTheme(true, false) {
+                PlanPanel(position, 15000, Plan(), {}) { result = it }
+            }
+        }
+        tap("Split")
+        tap("+ Add source")
+        ui.onNodeWithText("Bank accounts").assertExists()
+        captureFixtureWindow("funding-picker-dark")
+        tap("GoTyme")
+        ui.onNodeWithContentDescription("GoTyme").performTextReplacement("70")
+        tap("External")
+        ui.onNodeWithContentDescription("Name").performTextReplacement("Kai")
+        ui.onNodeWithContentDescription("Amount (₱)").performTextReplacement("20")
+        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
+        ui.waitForIdle()
+        captureFixtureWindow("funding-split-dark")
+        tap("Done")
+        val purchase = requireNotNull(result).purchase(15000, null)
+        assertEquals(mapOf(CASH to 6000L, "GoTyme" to 7000L), purchase.sources)
+        assertEquals(2000L, purchase.contributions.single().cents)
+    }
+
     @Test fun v15v40MixedPaymentSurvivesSavedStateWithLargeText() {
         val restore = StateRestorationTester(ui)
         val wallet = Account("Wallet",AccountType.Wallet,50000)

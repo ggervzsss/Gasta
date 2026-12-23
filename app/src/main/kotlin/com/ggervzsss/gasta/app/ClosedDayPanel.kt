@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app
 
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +60,7 @@ private fun AllocationPanel(
         }
     }
     Panel("Review closed day", cancel) {
-        Text("Budget day · " + change.day, style = MaterialTheme.typography.titleMedium)
+        Text("Budget day · " + change.day.displayDate(), style = MaterialTheme.typography.titleMedium)
         val original = summary
         if (original == null) {
             com.ggervzsss.gasta.app.design.LoadingStatus("Checking recorded allocations")
@@ -72,7 +73,7 @@ private fun AllocationPanel(
         if (change.nextDay != null) Text("You’ll also review ${change.nextDay?.day} before saving.")
         if (choice != "less") claims.forEach { entry ->
             val claim = entry.action as Claim
-            Line(entry.day + " · " + p.label(claim.destination), money(claim.cents))
+            Line(entry.day.displayDate() + " · " + p.label(claim.destination), money(claim.cents))
         }
         if (change.needed > 0) {
             Line("Amount to reconcile", money(change.needed))

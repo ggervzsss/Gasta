@@ -6,6 +6,9 @@ import androidx.compose.ui.unit.dp
 internal object GastaSize {
     val gutter = 20.dp
     val rowGap = 12.dp
+    val dockHeight = 66.dp
+    val dockInset = 14.dp
+    val dockClearance = dockHeight + dockInset
     val touch = 48.dp
     val toolbarIcon = 22.dp
     val inlineIcon = 18.dp

@@ -43,7 +43,7 @@ private fun Report.samples(unit: ReportUnit): List<Interval> {
 internal fun Summary.Trend(flow: Boolean) {
     if (masked || unit == ReportUnit.Day) return
     val bars = remember(report, unit) { report.samples(unit) }
-    if (bars.size < 2) return
+    if (bars.isEmpty()) return
     val peak = bars.maxOf { if (flow) maxOf(it.totals.inflow, it.totals.outflow) else abs(it.totals.net) }
     if (peak == 0L) return
     val negative = !flow && bars.any { it.totals.net < 0 }
@@ -53,9 +53,32 @@ internal fun Summary.Trend(flow: Boolean) {
     val grid = LocalGastaColors.current.hairline
     val debit = LocalGastaColors.current.debit
     val blue = MaterialTheme.colorScheme.primary
-    val choose by rememberUpdatedState<(Int) -> Unit> { index ->
-        val bar = bars[index]
-        show(bar.label, line, bar.period)
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    fun choose(index: Int) { selected = index }
+    val bar = bars.getOrNull(selected)
+    if (bar != null) {
+        val month = unit == ReportUnit.Year
+        val close = { selected = -1 }
+        Panel(if (month) bar.label + " " + report.from.year else "Daily breakdown", close) {
+            val totals = bar.totals
+            if (flow) {
+                CenterTotal(bar.period.range(), display(totals.inflow - totals.outflow, true), "Net cash flow")
+                Line("Money in", display(totals.inflow))
+                Line("Money out", display(-totals.outflow))
+            } else {
+                CenterTotal(bar.period.range(), display(totals.net), "My spending")
+                Line("My purchases", display(totals.spending))
+                Line("Refunds", display(-totals.refund))
+            }
+            Primary(if (month) "Open month" else "Open daily analytics") {
+                close()
+                zoom(if (month) ReportUnit.Month else ReportUnit.Day, bar.period.from)
+            }
+            TextButton({
+                close()
+                show(bar.label, line, bar.period)
+            }, Modifier.fillMaxWidth()) { Text("View entries") }
+        }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.height(120.dp).widthIn(max = 88.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -90,9 +113,9 @@ internal fun Summary.Trend(flow: Boolean) {
                 }
             }
             val count = if (unit == ReportUnit.Year) bars.size else minOf(bars.size, 7)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (count == 1) Arrangement.Center else Arrangement.SpaceBetween) {
                 repeat(count) { i ->
-                    val tick = bars[i * bars.lastIndex / (count - 1)].tick
+                    val tick = bars[i * bars.lastIndex / (count - 1).coerceAtLeast(1)].tick
                     Text(tick, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

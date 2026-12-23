@@ -1,9 +1,6 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -68,7 +65,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     }
     val gutter = Modifier.padding(horizontal = GastaSize.gutter)
     Surface(Modifier.fillMaxSize(), color = tint, contentColor = scheme.onSurface) {
-        Box(Modifier.fillMaxSize().background(gradient).systemBarsPadding()) {
+        Box(Modifier.fillMaxSize().systemBarsPadding()) {
             LazyColumn(Modifier.fillMaxSize().background(tint), state) {
                 item {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -103,18 +100,8 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                         Surface(Modifier.fillMaxWidth(), shape = GastaSize.sheetShape, color = tint) {
                             Column(gutter.padding(vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("All activity", style = MaterialTheme.typography.titleLarge)
-                                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    listOf("All", "Money in", "Money out").forEachIndexed { index, label ->
-                                        val selected = filter == index
-                                        Column(Modifier.weight(1f).selectable(selected, role = Role.Tab) { filter = index },
-                                            horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                                                Text(label, style = MaterialTheme.typography.labelLarge,
-                                                    color = if (selected) accent else scheme.onSurfaceVariant)
-                                            }
-                                            HorizontalDivider(thickness = 2.dp, color = if (selected) accent else Color.Transparent)
-                                        }
-                                    }
+                                UnderlinedTabs(listOf("All", "Money in", "Money out"), filter, accent = accent) {
+                                    filter = it
                                 }
                             }
                         }
@@ -127,7 +114,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                         }
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(line.posted.entry.day, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(line.posted.entry.day.displayDate(), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                             Text("Balance " + money(line.balanceAfter), style = MaterialTheme.typography.labelMedium)
                         }
                         HorizontalDivider(color = LocalGastaColors.current.hairline)

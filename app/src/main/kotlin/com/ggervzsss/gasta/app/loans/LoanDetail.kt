@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.loans
 
+import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -81,7 +82,7 @@ internal fun LoanDetail(
         LoanSheet.Payment -> Repayment(scope, home, model, busy,
             if (multiple) due else next?.due?.remaining ?: due, close) { close(); receipt(it) }
         LoanSheet.Options -> Panel("Loan options", close) {
-            if (!multiple) Choice("Original receipt", item.origin.entry.day) { close(); receipt(debt.origin) }
+            if (!multiple) Choice("Original receipt", item.origin.entry.day.displayDate()) { close(); receipt(debt.origin) }
             if (multiple || matches) Choice(if (multiple) "Separate loans" else "Combine loans") { panel = LoanSheet.Group }
             if (!multiple && due > 0) {
                 Choice("Repayment schedule") { panel = LoanSheet.Schedule }

@@ -53,6 +53,7 @@ internal fun BudgetPanel(
         else -> Panel("Budget options", dismiss) {
             MoneyHero(R.drawable.art_wallet, "Available today", pos.available)
             Line("Daily cash", money(pos.cash))
+            if (pos.reserved > 0) Line("Less set aside", money(-pos.reserved))
             HorizontalDivider(color = LocalGastaColors.current.hairline)
             ActionRow(R.drawable.art_receipt, "Day summary", displayDay(home.today)) { section = Option.Summary }
             val count = pos.reserves.count { !it.value.released && it.value.cents > 0 }

@@ -50,7 +50,7 @@ internal fun AdjustPanel(
                 else -> "Enter a peso amount with up to two decimal places."
             }, color = MaterialTheme.colorScheme.error)
         }
-        MoneyTotal("Available after", after ?: home.position.available)
+        if (after != null) MoneyTotal("Available after", after)
         Primary("Review change", after != null && !busy && !checking) {
             if (checking) return@Primary
             checking = true

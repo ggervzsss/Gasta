@@ -3,6 +3,10 @@ package com.ggervzsss.gasta.app.entry
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.rotate
+import com.ggervzsss.gasta.app.design.GastaSize
+import com.ggervzsss.gasta.app.design.Illustration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +63,7 @@ fun ManualPanel(
     valid: Boolean,
     busy: Boolean,
     modifier: Modifier = Modifier,
+    categoryArt: Int? = null,
 ) {
     val calculation = remember(expression) {
         try {
@@ -81,27 +86,38 @@ fun ManualPanel(
         if (edited.text != expression) onExpression(edited.text)
     }
 
-    Column(modifier.fillMaxWidth().calculatorKeys(::press).verticalScroll(rememberScrollState())
-        .padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        AmountExpression(if (navigation || current.offset < expression.length)
-            expression.take(current.offset) + "│" + expression.drop(current.offset) else expression)
-        Text(
-            text = issue ?: hint,
-            color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-        )
-        EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory)
-        EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
-        EntryField("Add note", note, R.drawable.ic_edit, onNote)
-        MoneyKeypad(navigation, { navigation = !navigation }, ::press, Modifier.padding(vertical = 6.dp))
-        val label = when {
-            amount == null || amount.cents <= 0 -> "Save expense"
-            amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
-            else -> "Save expense · ${money(amount.cents)}"
+    BoxWithConstraints(modifier.fillMaxWidth().calculatorKeys(::press)) {
+        // Distribute spare height across the keys. Retain scrolling for compact windows and large type.
+        val room = if (constraints.hasBoundedHeight) (maxHeight - 525.dp).coerceIn(0.dp, 140.dp) else 0.dp
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = GastaSize.gutter), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(room * .09f))
+            AmountExpression(if (navigation || current.offset < expression.length)
+                expression.take(current.offset) + "│" + expression.drop(current.offset) else expression)
+            Text(
+                text = when {
+                    issue != null -> issue
+                    amount != null && expression.any { it in OPERATORS } -> "= " + money(amount.cents) + "  ·  " + hint
+                    else -> hint
+                },
+                color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+            )
+            Spacer(Modifier.height(room * .06f))
+            EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
+            EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
+            EntryField("Add note", note, R.drawable.ic_edit, onNote)
+            MoneyKeypad(navigation, { navigation = !navigation }, ::press,
+                Modifier.padding(vertical = 6.dp + room * .075f), keyHeight = GastaSize.touch + room * .11f)
+            val label = when {
+                amount == null || amount.cents <= 0 -> "Save expense"
+                amount.rounded -> "Save expense · ${money(amount.cents)} (rounded)"
+                else -> "Save expense · ${money(amount.cents)}"
+            }
+            Primary(label, valid && complete && !busy, onSave)
+            Spacer(Modifier.height(8.dp + room * .15f))
         }
-        Primary(label, valid && complete && !busy, onSave)
-        Spacer(Modifier.size(8.dp))
     }
 }
 
@@ -118,7 +134,8 @@ internal fun Timestamp(time: String, onClick: () -> Unit) {
             drawLine(color, center, center - Offset(0f, size.height * 0.24f), stroke, StrokeCap.Round)
             drawLine(color, center, center + Offset(size.width * 0.16f, size.height * 0.1f), stroke, StrokeCap.Round)
         }
-        Text(time, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+        Text(time, modifier = Modifier.padding(horizontal = 5.dp), style = MaterialTheme.typography.labelMedium)
+        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(14.dp).rotate(90f))
     }
 }
 
@@ -148,7 +165,7 @@ private fun AmountExpression(expression: String) {
 }
 
 @Composable
-private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit) {
+private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit, art: Int? = null) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
@@ -157,7 +174,7 @@ private fun EntryField(label: String, value: String, icon: Int, onClick: () -> U
     ) {
         Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
+            if (art != null) Illustration(art, 23.dp) else Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
             if (value.isNotBlank() && LocalDensity.current.fontScale >= 1.3f) {
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.titleSmall)
@@ -169,7 +186,7 @@ private fun EntryField(label: String, value: String, icon: Int, onClick: () -> U
                     textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 3,
                     overflow = TextOverflow.Ellipsis)
             }
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = colors.primary)
+            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp).rotate(90f), tint = colors.primary)
         }
     }
     androidx.compose.material3.HorizontalDivider(color = LocalGastaColors.current.hairline)

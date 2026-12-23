@@ -50,6 +50,32 @@ class HomeRenderingTest {
         return Dashboard(journal.cursor, day, journal.active().reversed())
     }
 
+    @Test fun distinguishZeroOpeningFromAnExhaustedDay() {
+        val now = Instant.parse("2027-01-01T10:00:00Z")
+        val day = budgetDay(now).toString()
+        fun snapshot(vararg actions: Action): Dashboard {
+            val book = Journal(newId())
+            val events = actions.map { Entry(it, now.toEpochMilli(), "Asia/Manila") }
+            book.post(Dashboard(book.cursor, day, emptyList()).command(add = events), now)
+            return Dashboard(book.cursor, day, book.active().reversed())
+        }
+        var home by mutableStateOf(snapshot(Start(0)))
+        ui.setContent {
+            GastaTheme(false, false) {
+                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            }
+        }
+        ui.onNodeWithText("You started at ₱0.", substring = true).assertIsDisplayed()
+        ui.onRoot().captureFixture("zero-opening-light")
+        ui.runOnIdle { home = snapshot(Start(5000), Purchase(5000, category = "food")) }
+        ui.onNodeWithText("You’ve used today’s budget.").assertIsDisplayed()
+        ui.onRoot().captureFixture("spent-all-light")
+        ui.runOnIdle { home = snapshot(Start(5000), Hold("Lunch", 5000)) }
+        ui.onNodeWithText("₱50.00 set aside").assertIsDisplayed()
+        ui.onNodeWithText("You’ve used today’s budget.").assertDoesNotExist()
+        ui.onRoot().captureFixture("all-reserved-light")
+    }
+
     @Test fun homeAndMenuInBothThemes() {
         val active = activity()
         val empty = Dashboard(Cursor(newId()), active.today, emptyList())

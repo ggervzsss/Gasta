@@ -2,6 +2,11 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.runtime.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.design.MoneyTotal
+import com.ggervzsss.gasta.app.design.displayDate
+import java.time.LocalDate
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.compose.ui.platform.LocalContext
@@ -17,7 +22,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
     val prefs = LocalContext.current.preferences
     val marker = home.cursor.generation + "/" + date
     var show by remember(marker) { mutableStateOf(false) }
-    var report by remember(home.cursor.revision) { mutableStateOf<Report?>(null) }
+    var report by remember(date, home.cursor.revision) { mutableStateOf<Report?>(null) }
     var purchases by remember(home.cursor.revision) { mutableStateOf<List<Posted>>(emptyList()) }
     LedgerRead(marker, eligible, home.cursor.revision) {
         if (eligible && prefs.data.first()[key] != marker) {
@@ -33,13 +38,29 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
         show = false
         model.launchChecked { prefs.edit { it[key] = marker } }
     }
-    Panel("Day summary", ::acknowledge) {
-        Text(date + " · closed at 4 AM Manila")
+    val yesterday = LocalDate.parse(home.today).minusDays(1).toString()
+    Panel(if (date == yesterday) "Yesterday’s summary" else "Day summary", ::acknowledge) {
+        Text(date.displayDate() + " · closed at 4 AM Manila")
+        with(totals.budget) {
+            Line("Starting budget", money(base))
+            if (carry != 0L) Line("Carried over", money(carry))
+            if (adjustment != 0L) Line("Budget adjustments", money(adjustment))
+            if (moved != 0L) Line("Net transfers", money(moved))
+            if (returned != 0L) Line("Refunds to budget", money(returned))
+            if (other != 0L) Line("Other cash movements", money(other))
+            Line("Paid from budget", money(-used))
+        }
+        MoneyTotal("Left to assign", home.position.pending[date] ?: 0L)
+        Primary(if (home.position.pending.isEmpty()) "Set today’s budget" else "Assign leftover") {
+            acknowledge()
+            setup()
+        }
+        TextButton(::acknowledge, Modifier.fillMaxWidth()) { Text("Decide later") }
+        Text("Across all balances", style = MaterialTheme.typography.titleMedium)
         Line("Personal spending", money(totals.spending))
         if (totals.refund != 0L) Line("Refunds", money(totals.refund))
         Line("Money out", money(totals.outflow))
         Line("Transfers", money(totals.transfer))
-        Line("Left to assign", money(home.position.pending[date] ?: 0L))
         if (purchases.isNotEmpty()) {
             Text("Latest activity", style = MaterialTheme.typography.titleMedium)
             purchases.forEach { row ->
@@ -49,10 +70,6 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, setup: () -
                 }
             }
             TextButton({ acknowledge(); history() }) { Text("All activity") }
-        }
-        Primary(if (home.position.pending.isEmpty()) "Set today’s budget" else "Assign leftover") {
-            acknowledge()
-            setup()
         }
     }
 }

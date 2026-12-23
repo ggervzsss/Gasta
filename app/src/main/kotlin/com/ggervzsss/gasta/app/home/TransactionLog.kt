@@ -70,7 +70,7 @@ internal fun TransactionLog(
     }
     GastaSheet("Transaction log", dismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (day == home.today) "Today · ${displayDay(day)}" else day, Modifier.weight(1f),
+            Text(if (day == home.today) "Today · ${displayDay(day)}" else day.displayDate(), Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium)
             TextButton({ choosing = true }) { Text("Change") }
         }

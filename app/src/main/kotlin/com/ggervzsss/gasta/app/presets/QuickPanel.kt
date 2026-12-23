@@ -2,8 +2,9 @@ package com.ggervzsss.gasta.app.presets
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
+import com.ggervzsss.gasta.app.design.GastaSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -79,7 +80,7 @@ fun QuickPanel(
     val state = rememberLazyListState()
     LaunchedEffect(query) { state.scrollToItem(0) }
     LazyColumn(
-        modifier.imePadding().padding(horizontal = 18.dp), state = state,
+        modifier.imePadding().padding(horizontal = GastaSize.gutter), state = state,
         contentPadding = PaddingValues(bottom = 20.dp),
     ) {
         item {
@@ -90,9 +91,14 @@ fun QuickPanel(
                     Text(money(position.available), style = MaterialTheme.typography.titleLarge,
                         color = LocalGastaColors.current.amount)
                 }
-                TextButton({ editFirst = !editFirst }) { Text("Edit first") }
-                Switch(editFirst, { editFirst = it }, Modifier.semantics { contentDescription = "Edit first" })
+                Row(Modifier.heightIn(min = GastaSize.touch).toggleable(editFirst, role = Role.Switch,
+                    onValueChange = { editFirst = it }), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Edit first", style = MaterialTheme.typography.labelMedium)
+                    Switch(editFirst, onCheckedChange = null)
+                }
             }
+            Spacer(Modifier.height(8.dp))
             SearchField(query, "Search presets and purposes") { query = it }
         }
         if (shown.first.isNotEmpty()) {
@@ -134,7 +140,8 @@ fun QuickPanel(
             inspecting = null
             onBuy(it)
         }, at, busy,
-            manage = preset?.let { { inspecting = null; onManage(null, it.id) } },
+            manage = if (preset != null) ({ inspecting = null; onManage(null, preset.id) })
+                else ({ inspecting = null; onReserves() }),
             start = { inspecting = null; onSetup() })
     } else if (inspecting != null) {
         Panel("Preset changed", { inspecting = null }) {
@@ -216,17 +223,12 @@ internal fun PinGrid(
                     val slot = row * 3 + column
                     val preset = index[pins[slot]]
                     val chosen = slot == selectedIndex
-                    val background = when {
-                        chosen -> colors.primaryContainer
-                        preset == null -> colors.surface
-                        else -> colors.surfaceContainer
-                    }
+                    val background = if (chosen) colors.primaryContainer else colors.surface
                     val longPress: (() -> Unit)? =
                         if (inspect != null && preset != null) ({ inspect(preset) }) else null
                     Column(
                         modifier = Modifier.weight(1f).heightIn(min = 88.dp).fillMaxHeight()
                             .clip(shape).background(background)
-                            .then(if (preset == null) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
                             .presetClicks({ onSlot(slot, preset) }, longPress)
                             .semantics {
                                 if (inspect == null) selected = chosen
@@ -246,12 +248,13 @@ internal fun PinGrid(
                             color = if (preset != null) ink else colors.onSurfaceVariant,
                         )
                         if (preset != null) {
-                            Text(preset.cents.price(), style = MaterialTheme.typography.titleMedium,
+                            Text(money(preset.cents), style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center, color = ink)
                         }
                     }
                 }
             }
+            if (row < 3) HorizontalDivider(color = LocalGastaColors.current.hairline)
         }
     }
 }

@@ -101,7 +101,7 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         save("Save amount")
         tap("Record payment")
         tap("Paid from")
-        tap("Split payment")
+        tap("Split")
         field("Wallet", "75.50")
         tap("Done")
         node(hasText("Daily cash + Wallet") or hasText("Wallet + Daily cash"))
