@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.home
 
+import com.ggervzsss.gasta.app.activity.HIDDEN
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,9 +9,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -21,21 +21,22 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
-import com.ggervzsss.gasta.app.Primary
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.ActivityRow
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.launch.Anchor
 import com.ggervzsss.gasta.app.launch.arrival
 import com.ggervzsss.gasta.app.launch.flightInProgress
-import com.ggervzsss.gasta.ledger.Dashboard
 import com.ggervzsss.gasta.ledger.CASH
-import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.Dashboard
 import com.ggervzsss.gasta.ledger.Purchase
+import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.money
 
 @Composable

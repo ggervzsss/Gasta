@@ -2,6 +2,8 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.accounts.InterestPanel
+import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

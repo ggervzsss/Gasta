@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app.home
+package com.ggervzsss.gasta.app.activity
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
@@ -29,9 +29,8 @@ import com.ggervzsss.gasta.ledger.Direction
 import com.ggervzsss.gasta.ledger.External
 import com.ggervzsss.gasta.ledger.FlowKind
 import com.ggervzsss.gasta.ledger.Hold
-import com.ggervzsss.gasta.ledger.Loan
 import com.ggervzsss.gasta.ledger.InterestCredit
-import com.ggervzsss.gasta.ledger.Settlement
+import com.ggervzsss.gasta.ledger.Loan
 import com.ggervzsss.gasta.ledger.Move
 import com.ggervzsss.gasta.ledger.OpenAccount
 import com.ggervzsss.gasta.ledger.Position
@@ -41,6 +40,7 @@ import com.ggervzsss.gasta.ledger.Refill
 import com.ggervzsss.gasta.ledger.Refund
 import com.ggervzsss.gasta.ledger.Release
 import com.ggervzsss.gasta.ledger.Repay
+import com.ggervzsss.gasta.ledger.Settlement
 import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.UpdateAccount
 import com.ggervzsss.gasta.ledger.money

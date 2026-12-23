@@ -11,6 +11,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.design.Illustration
+import com.ggervzsss.gasta.app.design.Panel
+import com.ggervzsss.gasta.app.design.Primary
 
 internal fun NavKey.canBrowseMasked() = this == Home || this == History || this == Settings || this == Reminders
 

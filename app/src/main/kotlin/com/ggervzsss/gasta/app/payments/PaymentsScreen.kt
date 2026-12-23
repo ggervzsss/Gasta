@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.payments
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -8,10 +8,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.loans.*
-import com.ggervzsss.gasta.app.payments.*
-import com.ggervzsss.gasta.app.payments.Filter
 import com.ggervzsss.gasta.ledger.*
 import java.time.YearMonth
 

@@ -1,6 +1,10 @@
 package com.ggervzsss.gasta.app
 
 import androidx.datastore.preferences.core.*
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
+import com.ggervzsss.gasta.app.settings.Feedback
+import com.ggervzsss.gasta.app.settings.TextSize
+import com.ggervzsss.gasta.app.settings.feedback
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalTime
 import org.junit.Assert.*

@@ -7,7 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*

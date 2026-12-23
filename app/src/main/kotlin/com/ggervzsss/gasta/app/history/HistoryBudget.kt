@@ -10,11 +10,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.budget.ChangedBalances
+import com.ggervzsss.gasta.app.budget.ClosedDayPanel
 import com.ggervzsss.gasta.app.budget.MovementTime
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.home.HIDDEN
+import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 

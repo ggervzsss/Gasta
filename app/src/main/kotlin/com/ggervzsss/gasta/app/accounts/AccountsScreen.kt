@@ -1,25 +1,26 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.accounts
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.ledger.*
-
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.ggervzsss.gasta.app.accounts.*
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.home.HIDDEN
+import com.ggervzsss.gasta.app.activity.HIDDEN
+import com.ggervzsss.gasta.app.settings.Feedback
+import com.ggervzsss.gasta.app.settings.interactionFeedback
+import com.ggervzsss.gasta.ledger.*
 
 @Composable
 fun AccountsScreen(

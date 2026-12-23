@@ -1,10 +1,13 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.budget
 
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.all
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
 
@@ -53,7 +56,7 @@ private fun AllocationPanel(
         Text("Budget day · " + change.day.displayDate(), style = MaterialTheme.typography.titleMedium)
         val original = summary
         if (original == null) {
-            com.ggervzsss.gasta.app.design.LoadingStatus("Checking recorded allocations")
+            LoadingStatus("Checking recorded allocations")
             return@Panel
         }
         Line("Original closing cash", money(original.closingCash))

@@ -1,33 +1,32 @@
 package com.ggervzsss.gasta.app.entry
 
-import com.ggervzsss.gasta.app.design.TimePanel
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
-import kotlinx.coroutines.CancellationException
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import com.ggervzsss.gasta.app.*
-import com.ggervzsss.gasta.ledger.*
-
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ggervzsss.gasta.app.design.displayDate
-import com.ggervzsss.gasta.app.presets.catalogIcon
-import com.ggervzsss.gasta.app.presets.CategoryPicker
-import com.ggervzsss.gasta.app.presets.QuickPanel
-import com.ggervzsss.gasta.app.presets.QuickExpense
-import com.ggervzsss.gasta.app.design.timeLabel
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.launch
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.budget.ChangedBalances
+import com.ggervzsss.gasta.app.budget.ClosedDayPanel
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.presets.CategoryPicker
+import com.ggervzsss.gasta.app.presets.QuickExpense
+import com.ggervzsss.gasta.app.presets.QuickPanel
+import com.ggervzsss.gasta.app.presets.catalogIcon
+import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal val planSaver = androidx.compose.runtime.saveable.Saver<Plan, String>(
     save = { kotlinx.serialization.json.Json.encodeToString(it) },

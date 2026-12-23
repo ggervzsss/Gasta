@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.design
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -7,18 +7,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.ggervzsss.gasta.app.design.GastaField
-import com.ggervzsss.gasta.app.design.GastaSize
-import com.ggervzsss.gasta.app.design.LocalGastaColors
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -168,26 +166,3 @@ internal val stringMapSaver = androidx.compose.runtime.saveable.mapSaver<android
 
 fun String.cents(): Long? = runCatching { parsePesos(trim()) }.getOrNull()
 fun Long.decimal(): String = java.math.BigDecimal.valueOf(this, 2).toPlainString()
-
-/** Keep transient read failures out of the activity crash path. Retry only the failing read. */
-@Composable
-internal fun LedgerRead(vararg keys: Any?, query: suspend () -> Unit) {
-    var retry by remember(*keys) { mutableIntStateOf(0) }
-    var failed by remember(*keys) { mutableStateOf(false) }
-    LaunchedEffect(*keys, retry) {
-        try {
-            query()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            failed = true
-        }
-    }
-    if (failed) AlertDialog(
-        onDismissRequest = { failed = false },
-        title = { Text("Couldn’t refresh this view") },
-        text = { Text("The information here may be incomplete. Try reading it again before making changes.") },
-        confirmButton = { TextButton({ failed = false; retry++ }) { Text("Try again") } },
-        dismissButton = { TextButton({ failed = false }) { Text("Close") } },
-    )
-}

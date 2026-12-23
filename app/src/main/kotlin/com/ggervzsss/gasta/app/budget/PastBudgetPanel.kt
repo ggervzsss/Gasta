@@ -1,13 +1,13 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.budget
 
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-import com.ggervzsss.gasta.app.design.BalanceField
-import com.ggervzsss.gasta.app.design.MoneyHero
-import com.ggervzsss.gasta.app.budget.displayDay
 import java.time.LocalDate
 
 /** Deliberately separate a missed cash opening from a payment made from an account. */

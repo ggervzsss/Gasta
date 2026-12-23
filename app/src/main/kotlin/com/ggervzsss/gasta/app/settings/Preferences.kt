@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.settings
 
 import androidx.datastore.preferences.core.*
 import com.ggervzsss.gasta.ledger.*

@@ -5,6 +5,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.design.Choice
+import com.ggervzsss.gasta.app.design.Panel
+import com.ggervzsss.gasta.app.design.Primary
+import com.ggervzsss.gasta.app.receipts.MovementPicker
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

@@ -25,7 +25,7 @@ import com.ggervzsss.gasta.ledger.*
 
 @Composable
 internal fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): Modifier {
-    val pulse = com.ggervzsss.gasta.app.interactionFeedback(com.ggervzsss.gasta.app.Feedback.HoldMenu)
+    val pulse = com.ggervzsss.gasta.app.settings.interactionFeedback(com.ggervzsss.gasta.app.settings.Feedback.HoldMenu)
     return onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (inspect != null && key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&

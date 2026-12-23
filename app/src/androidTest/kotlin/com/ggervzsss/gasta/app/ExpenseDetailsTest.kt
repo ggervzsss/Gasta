@@ -3,6 +3,9 @@ package com.ggervzsss.gasta.app
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.activity.all
+import com.ggervzsss.gasta.app.design.Primary
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

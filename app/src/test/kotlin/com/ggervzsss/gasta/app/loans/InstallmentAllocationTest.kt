@@ -1,6 +1,6 @@
 package com.ggervzsss.gasta.app.loans
 
-import com.ggervzsss.gasta.app.decimal
+import com.ggervzsss.gasta.app.design.decimal
 import com.ggervzsss.gasta.ledger.total
 import org.junit.Assert.*
 import org.junit.Test

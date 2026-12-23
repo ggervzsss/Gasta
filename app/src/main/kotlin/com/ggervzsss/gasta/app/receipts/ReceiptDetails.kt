@@ -1,16 +1,14 @@
 package com.ggervzsss.gasta.app.receipts
 
+import com.ggervzsss.gasta.app.activity.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
-import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.app.design.LocalGastaColors
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.home.*
 import com.ggervzsss.gasta.ledger.*
 

@@ -2,6 +2,8 @@ package com.ggervzsss.gasta.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.activity.SearchPage
+import com.ggervzsss.gasta.app.activity.activityPage
 import com.ggervzsss.gasta.app.analytics.Selection
 import com.ggervzsss.gasta.app.history.EntryKind
 import com.ggervzsss.gasta.app.history.HistoryFilter

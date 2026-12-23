@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.loans
 
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -12,10 +11,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.ActivityRow
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.home.ActivityRow
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 

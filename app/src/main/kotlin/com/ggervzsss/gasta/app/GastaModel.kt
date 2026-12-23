@@ -1,10 +1,15 @@
 package com.ggervzsss.gasta.app
 
 import android.content.Context
-import com.ggervzsss.gasta.app.reminders.markVisible
 import androidx.datastore.preferences.core.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ggervzsss.gasta.app.design.SaveNotice
+import com.ggervzsss.gasta.app.design.savedMessage
+import com.ggervzsss.gasta.app.reminders.markVisible
+import com.ggervzsss.gasta.app.settings.Appearance
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
+import com.ggervzsss.gasta.app.settings.feedback
 import com.ggervzsss.gasta.ledger.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

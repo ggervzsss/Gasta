@@ -10,7 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.datastore.preferences.core.*
 import androidx.work.*
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaApplication
+import com.ggervzsss.gasta.app.MainActivity
+import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.ledger.*
 import java.time.*

@@ -1,12 +1,10 @@
 package com.ggervzsss.gasta.app.presets
 
-import com.ggervzsss.gasta.app.design.SearchField
-import androidx.compose.foundation.selection.toggleable
-import com.ggervzsss.gasta.app.design.GastaSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,10 +17,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.app.design.LocalGastaColors
-import com.ggervzsss.gasta.app.Panel
-import com.ggervzsss.gasta.app.Primary
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 private data class QuickItem(val preset: Preset?, val held: SetAsideItem?, val slot: Int?) {

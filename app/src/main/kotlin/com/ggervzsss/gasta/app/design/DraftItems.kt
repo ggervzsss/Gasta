@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.design
 
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshots.SnapshotStateList

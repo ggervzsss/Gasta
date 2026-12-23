@@ -2,10 +2,9 @@ package com.ggervzsss.gasta.app.design
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ggervzsss.gasta.app.Choice
 import java.time.Clock
-import java.time.format.DateTimeFormatter
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 internal fun PaymentTime(label: String, at: Long?, clock: Clock, onChange: (Long) -> Unit) {

@@ -8,9 +8,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 
 private enum class GroupSheet { Options, Edit, Expense, Summary, Member, Settle, Inspect, Settlement }

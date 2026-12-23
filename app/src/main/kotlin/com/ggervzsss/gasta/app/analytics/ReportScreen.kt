@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.analytics
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -10,7 +10,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.analytics.*
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate

@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

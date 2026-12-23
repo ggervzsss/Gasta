@@ -8,7 +8,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.Input
+import com.ggervzsss.gasta.app.design.Line
+import com.ggervzsss.gasta.app.design.Primary
+import com.ggervzsss.gasta.app.settings.DividerLine
+import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.storage.backup.RestorePreview
 

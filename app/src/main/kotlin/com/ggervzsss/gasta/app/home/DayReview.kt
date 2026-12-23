@@ -1,14 +1,16 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.home
 
-import androidx.compose.runtime.*
 import androidx.compose.material3.*
-import com.ggervzsss.gasta.app.design.MoneyTotal
-import com.ggervzsss.gasta.app.design.displayDate
-import java.time.LocalDate
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.compose.ui.platform.LocalContext
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.preferences
+import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 /** The receipt list is limited, totals are always computed over the complete previous day. */
@@ -57,7 +59,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
         if (purchases.isNotEmpty()) {
             Text("Latest activity", style = MaterialTheme.typography.titleMedium)
             purchases.forEach { row ->
-                com.ggervzsss.gasta.app.home.ActivityRow(row, home.position, false) {
+                com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position, false) {
                     acknowledge()
                     history()
                 }

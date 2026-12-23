@@ -1,15 +1,15 @@
 package com.ggervzsss.gasta.app.history
 
 import androidx.compose.runtime.saveable.Saver
-import com.ggervzsss.gasta.app.decimal
-import com.ggervzsss.gasta.app.home.activityAmount
-import com.ggervzsss.gasta.app.home.title
+import com.ggervzsss.gasta.app.activity.activityAmount
+import com.ggervzsss.gasta.app.activity.title
+import com.ggervzsss.gasta.app.design.decimal
 import com.ggervzsss.gasta.ledger.*
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 internal enum class EntryKind(val label: String) {
     All("All types"), Expense("Expense"), Budget("Budget"), Transfer("Transfer"),

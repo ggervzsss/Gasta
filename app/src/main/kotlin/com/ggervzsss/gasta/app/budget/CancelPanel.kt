@@ -1,20 +1,19 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.budget
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.Funds
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.ActivityRow
+import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.home.ActivityRow
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
-
-suspend fun LedgerStore.all(period: Period): List<Posted> = buildList {
-    do {
-        val page = read(period, 250, size)
-        addAll(page)
-    } while (page.size == 250)
-}
 
 private data class CancellationReview(
     val plan: BudgetCancellation,

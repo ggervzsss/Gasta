@@ -1,8 +1,5 @@
 package com.ggervzsss.gasta.app.presets
 
-import com.ggervzsss.gasta.app.design.SearchField
-import com.ggervzsss.gasta.app.Primary
-import com.ggervzsss.gasta.app.GastaSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,8 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.app.design.catalogArt
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.Catalog
 import com.ggervzsss.gasta.ledger.Category
 import com.ggervzsss.gasta.ledger.newId
@@ -164,8 +160,8 @@ internal fun CategoryEditor(
     val dirty = name != original?.name.orEmpty() || icon != (original?.icon ?: "category")
     val duplicate = catalog.categories.any { it.id != id && it.name.trim().equals(name.trim(), ignoreCase = true) }
     val leave = { if (dirty) confirmClose = true else onBack() }
-    com.ggervzsss.gasta.app.Panel(if (original == null) "New category" else "Edit category", leave) {
-        com.ggervzsss.gasta.app.Input("Category name", name, { name = it })
+    Panel(if (original == null) "New category" else "Edit category", leave) {
+        Input("Category name", name, { name = it })
         if (duplicate) Text("Category already exists.", color = MaterialTheme.colorScheme.error)
         SymbolPicker(icon) { icon = it }
         if (original != null) Hint("Changes apply to future entries. Previous receipts keep their saved details.")

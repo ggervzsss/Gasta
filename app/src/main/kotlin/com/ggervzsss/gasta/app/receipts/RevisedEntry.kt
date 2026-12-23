@@ -1,10 +1,10 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.material3.*
-import com.ggervzsss.gasta.app.receipts.*
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.Composable
-import com.ggervzsss.gasta.app.home.title
+import com.ggervzsss.gasta.app.activity.title
+import com.ggervzsss.gasta.app.budget.ChangedBalances
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable

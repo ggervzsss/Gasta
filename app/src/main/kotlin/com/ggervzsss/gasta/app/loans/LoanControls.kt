@@ -1,7 +1,7 @@
 package com.ggervzsss.gasta.app.loans
 
 import androidx.compose.runtime.*
-import com.ggervzsss.gasta.app.LedgerRead
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.shortDate
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate

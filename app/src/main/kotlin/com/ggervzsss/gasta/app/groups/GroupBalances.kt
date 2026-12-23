@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import kotlin.math.abs

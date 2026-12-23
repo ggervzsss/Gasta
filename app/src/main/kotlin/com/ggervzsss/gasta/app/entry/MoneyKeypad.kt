@@ -1,8 +1,6 @@
 package com.ggervzsss.gasta.app.entry
 
 import android.view.KeyEvent
-import com.ggervzsss.gasta.app.Feedback
-import com.ggervzsss.gasta.app.interactionFeedback
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -24,9 +22,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ggervzsss.gasta.app.settings.Feedback
+import com.ggervzsss.gasta.app.settings.interactionFeedback
 
 private fun spokenLabel(key: Char): String? = when (key) {
     ERASE -> "Backspace"

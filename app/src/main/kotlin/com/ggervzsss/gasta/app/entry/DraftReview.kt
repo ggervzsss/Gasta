@@ -1,7 +1,7 @@
 package com.ggervzsss.gasta.app.entry
 
 import androidx.compose.runtime.Composable
-import com.ggervzsss.gasta.app.Line
+import com.ggervzsss.gasta.app.design.Line
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 

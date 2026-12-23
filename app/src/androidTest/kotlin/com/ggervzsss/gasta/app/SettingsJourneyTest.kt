@@ -5,6 +5,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.presets.PresetsScreen
+import com.ggervzsss.gasta.app.settings.Appearance
+import com.ggervzsss.gasta.app.settings.ApplyPreferences
+import com.ggervzsss.gasta.app.settings.Feedback
+import com.ggervzsss.gasta.app.settings.SettingsScreen
+import com.ggervzsss.gasta.app.settings.TextSize
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

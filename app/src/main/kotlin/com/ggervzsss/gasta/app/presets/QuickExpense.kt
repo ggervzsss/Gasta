@@ -1,19 +1,15 @@
 package com.ggervzsss.gasta.app.presets
 
-import com.ggervzsss.gasta.app.design.timeLabel
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.app.design.LocalGastaColors
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.design.MoneyTotal
-import com.ggervzsss.gasta.app.design.TimePanel
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 

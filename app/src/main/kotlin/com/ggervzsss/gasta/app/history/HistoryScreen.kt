@@ -1,8 +1,6 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.history
 
 import androidx.activity.compose.BackHandler
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ggervzsss.gasta.app.budget.SetupPanel
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -12,13 +10,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.*
+import com.ggervzsss.gasta.app.budget.PastBudgetPanel
+import com.ggervzsss.gasta.app.budget.SetupPanel
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.history.*
-import com.ggervzsss.gasta.app.home.ActivityRow
-import com.ggervzsss.gasta.app.design.SearchField
 import com.ggervzsss.gasta.ledger.*
-import kotlinx.coroutines.delay
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 private enum class HistoryPage { Day, Search }
 private enum class HistorySheet { Calendar, Filters, Add, Summary, Missed, Adjustment }

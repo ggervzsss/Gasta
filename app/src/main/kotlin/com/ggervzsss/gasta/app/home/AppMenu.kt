@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,12 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.unit.sp
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
@@ -70,7 +70,7 @@ internal fun Modifier.menuGesture(
     dismiss: () -> Unit,
     choose: (NavKey) -> Unit,
 ): Modifier {
-    val pulse = com.ggervzsss.gasta.app.interactionFeedback(com.ggervzsss.gasta.app.Feedback.HoldMenu)
+    val pulse = com.ggervzsss.gasta.app.settings.interactionFeedback(com.ggervzsss.gasta.app.settings.Feedback.HoldMenu)
     val showNow by rememberUpdatedState { pulse(); show() }
     val hideNow by rememberUpdatedState(dismiss)
     val navigate by rememberUpdatedState(choose)

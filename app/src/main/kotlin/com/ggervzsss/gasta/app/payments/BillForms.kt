@@ -3,7 +3,7 @@ package com.ggervzsss.gasta.app.payments
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.entry.*
 import com.ggervzsss.gasta.app.loans.*

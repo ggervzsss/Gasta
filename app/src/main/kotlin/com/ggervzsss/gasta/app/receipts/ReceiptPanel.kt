@@ -1,16 +1,16 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.receipts
 
-import com.ggervzsss.gasta.app.receipts.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.title
+import com.ggervzsss.gasta.app.budget.ClosedDayPanel
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-
-import com.ggervzsss.gasta.app.design.LoadingStatus
-import com.ggervzsss.gasta.app.home.title
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

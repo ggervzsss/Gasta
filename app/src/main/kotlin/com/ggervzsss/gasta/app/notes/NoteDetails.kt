@@ -12,10 +12,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.home.HIDDEN
+import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 
 internal fun OpenSheet.displayName() = title.ifBlank { "Money note" }

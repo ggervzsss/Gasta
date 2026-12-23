@@ -1,10 +1,15 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
+import com.ggervzsss.gasta.app.accounts.StatementScreen
+import com.ggervzsss.gasta.app.groups.GroupsScreen
+import com.ggervzsss.gasta.app.loans.LoansScreen
+import com.ggervzsss.gasta.app.notes.SheetsScreen
+import com.ggervzsss.gasta.app.payments.BillsScreen
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
-import org.junit.Test
 import org.junit.Assert.*
+import org.junit.Test
 
 class SecondaryFlowTest : LedgerScreenFixture() {
     @Test fun groupSettlementDefaultsToNotesAndOnlyExplicitMovementChangesWallet() {

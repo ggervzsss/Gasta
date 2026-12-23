@@ -3,7 +3,6 @@ package com.ggervzsss.gasta.app.recovery
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,11 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.ledger.*
 
 private enum class RecoveryPage { Main, Export, Daily, Restore, Copies, Erase }

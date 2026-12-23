@@ -3,8 +3,9 @@ package com.ggervzsss.gasta.app.groups
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.receipts.MovementPicker
 import com.ggervzsss.gasta.ledger.*
 
 @Composable

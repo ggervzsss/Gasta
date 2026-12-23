@@ -3,13 +3,14 @@ package com.ggervzsss.gasta.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.ledger.*
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
-import kotlin.time.Duration.Companion.minutes
 
 class OpeningJourneyTest {
     companion object {

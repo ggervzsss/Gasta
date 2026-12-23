@@ -7,13 +7,18 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.AmountVisibility
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.ActivityCalendar
+import com.ggervzsss.gasta.app.activity.ActivityRow
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.budget.displayDay
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 
 private enum class LogSection(val label: String) {

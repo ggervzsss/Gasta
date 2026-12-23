@@ -2,14 +2,15 @@ package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ggervzsss.gasta.app.*
-import com.ggervzsss.gasta.ledger.*
-import java.time.ZoneId
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.entry.Part
 import com.ggervzsss.gasta.app.entry.Plan
 import com.ggervzsss.gasta.app.entry.PlanPanel
-import com.ggervzsss.gasta.app.entry.Part
 import com.ggervzsss.gasta.app.entry.Role
 import com.ggervzsss.gasta.app.presets.CategoryPicker
+import com.ggervzsss.gasta.ledger.*
+import java.time.ZoneId
 
 private fun Purchase.plan(): Plan {
     val first = sources.keys.firstOrNull()
@@ -34,7 +35,7 @@ internal fun PurchaseEditor(
     var at by rememberSaveable { mutableLongStateOf(entry.at) }
     val changed = if (entry.at == at) entry else Entry(entry.action, at, ZoneId.systemDefault().id, entry.id, entry.note)
     Choice("Purchase time", changed.localTime.replace('T', ' ') + " · " + changed.zone) { changeTime = true }
-    if (changeTime) com.ggervzsss.gasta.app.design.TimePanel(at, model.clock.millis(), { changeTime = false }) {
+    if (changeTime) TimePanel(at, model.clock.millis(), { changeTime = false }) {
         at = it
         changeTime = false
     }

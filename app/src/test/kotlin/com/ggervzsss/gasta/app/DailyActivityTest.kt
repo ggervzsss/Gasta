@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app
 
+import com.ggervzsss.gasta.app.design.savedMessage
+import com.ggervzsss.gasta.app.receipts.isSimpleExpense
 import com.ggervzsss.gasta.ledger.*
 import org.junit.Assert.*
 import org.junit.Test

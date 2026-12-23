@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app.home
 
+import com.ggervzsss.gasta.app.activity.activityAmount
+import com.ggervzsss.gasta.app.activity.activityTitle
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 import org.junit.Assert.*

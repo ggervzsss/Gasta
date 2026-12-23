@@ -1,12 +1,19 @@
 package com.ggervzsss.gasta.app
 
-import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.accounts.AccountsScreen
+import com.ggervzsss.gasta.app.accounts.CreateAccountPanel
+import com.ggervzsss.gasta.app.accounts.StatementScreen
+import com.ggervzsss.gasta.app.design.FeedbackHost
+import com.ggervzsss.gasta.app.design.FeedbackWindow
+import com.ggervzsss.gasta.app.design.LocalFeedbackHost
+import com.ggervzsss.gasta.app.design.Primary
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

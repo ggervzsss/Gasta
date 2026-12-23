@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ggervzsss.gasta.app.*
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.design.Illustration
-import com.ggervzsss.gasta.app.design.OptionStrip
-import com.ggervzsss.gasta.app.design.SearchField
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.settings.ToggleRow
 import com.ggervzsss.gasta.ledger.*
 
 internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String = when {

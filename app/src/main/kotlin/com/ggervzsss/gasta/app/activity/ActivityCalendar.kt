@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app
+package com.ggervzsss.gasta.app.activity
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -9,6 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.Panel
+import com.ggervzsss.gasta.app.design.Primary
 import com.ggervzsss.gasta.app.history.DateButton
 import com.ggervzsss.gasta.app.history.monthTitle
 import com.ggervzsss.gasta.ledger.*

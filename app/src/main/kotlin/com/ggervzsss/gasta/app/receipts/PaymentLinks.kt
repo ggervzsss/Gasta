@@ -1,9 +1,10 @@
 package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.material3.*
-import com.ggervzsss.gasta.app.design.displayDate
 import androidx.compose.runtime.Composable
-import com.ggervzsss.gasta.app.*
+import com.ggervzsss.gasta.app.design.Choice
+import com.ggervzsss.gasta.app.design.Line
+import com.ggervzsss.gasta.app.design.displayDate
 import com.ggervzsss.gasta.ledger.*
 
 internal val Action.paymentLink: String?

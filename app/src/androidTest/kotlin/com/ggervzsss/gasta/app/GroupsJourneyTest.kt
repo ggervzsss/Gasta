@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.groups.GroupsScreen
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.ledger.Group
 import kotlinx.coroutines.runBlocking
