@@ -22,7 +22,7 @@ data class QuickExpense(
 )
 
 internal fun GastaModel.recordQuickExpense(
-    home: Dashboard, expense: QuickExpense, operation: String, undo: (Entry) -> Unit, saved: () -> Unit,
+    home: Dashboard, expense: QuickExpense, operation: String, details: (String) -> Unit, saved: () -> Unit,
 ) {
     val p = home.position
     val preset = expense.preset
@@ -42,7 +42,18 @@ internal fun GastaModel.recordQuickExpense(
         }
         val item = entry(purchase.copy(supplementConfirmed = expense.confirmed),
             preset?.note?.takeIf { it.isNotBlank() } ?: expense.name, time)
-        submitWithNotice(home.command(add = listOf(item), id = operation), SaveNotice("Expense saved") { undo(item) }, saved)
+        submitWithNotice(home.command(add = listOf(item), id = operation), SaveNotice("Expense saved") { undoQuickExpense(home, item, details) }, saved)
+    }
+}
+
+private fun GastaModel.undoQuickExpense(home: Dashboard, item: Entry, details: (String) -> Unit) {
+    launchChecked {
+        val current = store.home()
+        val receipt = store.detail(item.id)
+        if (current.today == home.today && current.cursor.generation == home.cursor.generation &&
+            receipt?.entry == item && store.dependents(item.id).isEmpty()) {
+            submit(current.command(remove = listOf(item.id), reason = "Undo Quick Add")) {}
+        } else if (receipt != null) details(item.id)
     }
 }
 

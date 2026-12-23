@@ -1,19 +1,11 @@
 package com.ggervzsss.gasta.app
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -47,40 +39,9 @@ import com.ggervzsss.gasta.app.presets.PresetsScreen
 import com.ggervzsss.gasta.app.presets.QuickExpense
 import com.ggervzsss.gasta.app.presets.recordQuickExpense
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
-import com.ggervzsss.gasta.app.reminders.AlertResult
+import com.ggervzsss.gasta.app.reminders.ReminderNavigation
 import com.ggervzsss.gasta.app.settings.*
 import com.ggervzsss.gasta.ledger.*
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-
-@Serializable data object Home : NavKey
-@Serializable data object SetAside : NavKey
-@Serializable data object Accounts : NavKey
-@Serializable data class Statement(val id: String) : NavKey
-@Serializable data object Settings : NavKey
-@Serializable data object History : NavKey
-@Serializable data class Presets(val slot: Int? = null, val edit: String? = null, val categories: Boolean = false) : NavKey
-@Serializable data object Reports : NavKey
-@Serializable data object Reminders : NavKey
-@Serializable data object Recovery : NavKey
-@Serializable data object Loans : NavKey
-@Serializable data object Bills : NavKey
-@Serializable internal data class BillReminder(val cycle: String) : NavKey
-@Serializable internal data class LoanReminder(val id: String) : NavKey
-@Serializable data object Groups : NavKey
-@Serializable data object Sheets : NavKey
-@Serializable data class Funds(val from: String?, val to: String?) : NavKey
-
-// Each page moves one viewport. Matching travel and easing keep both edges together,
-// even on destinations that rely on the host background instead of painting their own.
-private fun pageSlide(direction: Int, duration: Int, predictive: Boolean = false): ContentTransform {
-    val motion = tween<androidx.compose.ui.unit.IntOffset>(
-        durationMillis = duration,
-        easing = if (predictive) LinearEasing else FastOutSlowInEasing,
-    )
-    return slideInHorizontally(motion) { direction * it } togetherWith
-        slideOutHorizontally(motion) { -direction * it }
-}
 
 private enum class Sheet { Budget, Menu, Log, Setup, Add, Decrease, Transfer, Receipt, Cancel }
 
@@ -105,7 +66,6 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val feedbackHost = remember { FeedbackHost() }
     feedbackHost.Collect(model)
     val snacks = feedbackHost.state
-    val scope = rememberCoroutineScope()
     val dismiss = { sheet = null }
     // A previous task's message must never intercept the calculator's fixed Save row.
     LaunchedEffect(editor) { if (editor) snacks.currentSnackbarData?.dismiss() }
@@ -136,48 +96,13 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         receipt = id
         show(Sheet.Receipt)
     }
-    val atHome = stack.last() == Home
-    LaunchedEffect(notification, editor, draftState != null, sheet, atHome, busy, home.cursor.generation) {
-        val target = notification ?: return@LaunchedEffect
-        if (draftState == null || busy) return@LaunchedEffect
-        if (editor || sheet != null || !atHome) {
-            val result = snacks.showSnackbar("Reminder waiting. Return Home when you’re ready.", "Dismiss", duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) model.notificationTarget.compareAndSet(target, null)
-            return@LaunchedEffect
-        }
-        val route = target.resolve(home.position, home.cursor.generation)
-        model.notificationTarget.compareAndSet(target, null)
-        when (route) {
-            AlertResult.Missing -> scope.launch { snacks.showSnackbar("This item was removed or rescheduled.") }
-            is AlertResult.Bill -> open(BillReminder(route.cycle))
-            is AlertResult.Loan -> {
-                open(LoanReminder(route.id))
-                if (route.paid) scope.launch { snacks.showSnackbar("This installment was already settled.") }
-            }
-            is AlertResult.Paid -> {
-                open(Bills)
-                details(route.receipt)
-            }
-            AlertResult.Overview -> when (target.page) {
-                "Bills" -> open(Bills)
-                "Loans" -> open(Loans)
-                "Reports" -> open(Reports)
-                else -> Unit
-            }
-        }
-    }
+    ReminderNavigation(model, home, notification, snacks,
+        ready = draftState != null && !busy, blocked = editor || sheet != null || stack.last() != Home,
+        open = ::open, details = ::details)
+
     fun buy(expense: QuickExpense) {
         val operation = draftState?.quickOperation ?: newId()
-        model.recordQuickExpense(home, expense, operation, undo = { item ->
-            model.launchChecked {
-                val current = model.store.home()
-                val receipt = model.store.detail(item.id)
-                if (current.today == home.today && current.cursor.generation == home.cursor.generation &&
-                    receipt?.entry == item && model.store.dependents(item.id).isEmpty())
-                    model.submit(current.command(remove = listOf(item.id), reason = "Undo Quick Add")) {}
-                else if (receipt != null) details(item.id)
-            }
-        }) {
+        model.recordQuickExpense(home, expense, operation, ::details) {
             if (stack.last() is Presets || stack.last() is SetAside) back()
             if (editor) drafts.close()
         }
@@ -323,37 +248,5 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     busy, dismiss, reveal = { showReceiptAmounts = true })
             }
         }
-    }
-}
-
-@Composable
-private fun EntryLayer(
-    visible: Boolean, origin: Rect,
-    content: @Composable (Animatable<Float, AnimationVector1D>) -> Unit,
-) {
-    val transition = updateTransition(visible, label = "Entry")
-    val progress = transition.animateFloat(transitionSpec = {
-        tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose)
-    }, label = "Reveal") { if (it) 1f else 0f }
-    if (visible || transition.currentState) {
-        // Retain the gesture fraction through dismissal so release never resets to full screen.
-        val preview = remember { Animatable(0f) }
-        val reveal = remember(progress, preview) { derivedStateOf { progress.value * (1f - preview.value) } }
-        val motion = if (origin.isEmpty) {
-            // History opens a standalone editor without a Home FAB to return to.
-            val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-            Modifier.graphicsLayer { translationX = direction * size.width * (1f - reveal.value) }
-        } else Modifier.entryClip(reveal, origin)
-        Box(Modifier.fillMaxSize().then(motion)) { content(preview) }
-    }
-}
-
-private fun Modifier.entryClip(animation: State<Float>, origin: Rect) = drawWithContent {
-    val progress = animation.value
-    if (progress >= 1f) drawContent() else {
-        val bounds = androidx.compose.ui.geometry.lerp(origin, Rect(0f, 0f, size.width, size.height), progress)
-        val radius = 26.dp.toPx() * (1f - progress)
-        val path = Path().apply { addRoundRect(RoundRect(bounds, radius, radius)) }
-        clipPath(path) { this@drawWithContent.drawContent() }
     }
 }
