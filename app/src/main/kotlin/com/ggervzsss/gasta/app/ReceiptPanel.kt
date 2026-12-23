@@ -84,7 +84,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             Text(zone)
             command.replace.find { it.id == entry.id && it.at != entry.at }?.let { replacement ->
                 Text("Revised time · " + replacement.localTime.replace('T',' ') + " · " + replacement.zone)
-                Line("Revised budget day", replacement.day.displayDate())
+                if (replacement.day != entry.day) Line("Revised budget day", replacement.day.displayDate())
             }
             command.replace.find { it.id == entry.id && it.action !is Purchase }?.let { replacement ->
                 Text("Revised entry", style = MaterialTheme.typography.titleMedium)
@@ -109,7 +109,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         editorState.SaveableStateProvider(id) {
             if (mode.isEmpty()) ReceiptHeader(item, p, zone, masked)
             else Text(zone + " · " + entry.zone)
-            if (entry.localTime.take(10) != entry.day || mode.isNotEmpty())
+            if (entry.localTime.take(10) != entry.day)
                 Line("Budget day", entry.day.displayDate())
             if (masked) {
                 Text("Amounts hidden")

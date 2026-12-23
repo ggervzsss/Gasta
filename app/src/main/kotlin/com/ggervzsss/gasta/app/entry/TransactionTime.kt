@@ -8,7 +8,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.Line
 import com.ggervzsss.gasta.app.Panel
 import com.ggervzsss.gasta.app.Primary
 import com.ggervzsss.gasta.app.design.GastaField
@@ -17,8 +16,6 @@ import com.ggervzsss.gasta.ledger.budgetDay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** Resolve a real local minute, rejecting daylight-saving gaps and future times. */
 internal fun transactionInstant(
@@ -38,7 +35,6 @@ internal fun transactionInstant(
     return instant
 }
 
-private val caption = DateTimeFormatter.ofPattern("EEEE, MMM d, uuuu", Locale.ENGLISH)
 
 @Composable
 fun TimePanel(
@@ -51,7 +47,6 @@ fun TimePanel(
     var hour by rememberSaveable { mutableStateOf(((initial.hour + 11) % 12 + 1).toString()) }
     var minute by rememberSaveable { mutableStateOf(initial.minute.toString().padStart(2, '0')) }
     var pm by rememberSaveable { mutableStateOf(initial.hour >= 12) }
-    var editDate by rememberSaveable { mutableStateOf(false) }
     val parsed = runCatching { transactionInstant(date, hour, minute, pm, zone, now) }
     val instant = parsed.getOrNull()
     val budget = instant?.let { budgetDay(it).toString() }
@@ -61,8 +56,7 @@ fun TimePanel(
         else -> null
     }
     Panel(title, dismiss) {
-        if (editDate) CalendarField("Date (YYYY-MM-DD)", date, { date = it })
-        else TextButton({ editDate = true }) { Text(initial.format(caption) + " · Change") }
+        CalendarField("Date (YYYY-MM-DD)", date, { date = it })
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.weight(1f)) { GastaField("Hour", hour, { hour = it }, decimal = true) }
@@ -72,9 +66,6 @@ fun TimePanel(
                 OptionStrip(listOf("AM", "PM"), if (pm) 1 else 0) { pm = it == 1 }
             }
         }
-        if (budget != null) Line("Budget day", budget)
-        Text("Local time · ${zone.id}. Budget days start at 4 AM in Manila.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
         if (requiredDay == null || requiredDay == budgetDay(Instant.ofEpochMilli(now)).toString()) {
             TextButton({ save(now) }) { Text("Use current time") }

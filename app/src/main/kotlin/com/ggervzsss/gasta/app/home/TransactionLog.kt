@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.*
@@ -69,11 +69,8 @@ internal fun TransactionLog(
         return
     }
     GastaSheet("Transaction log", dismiss) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (day == home.today) "Today · ${displayDay(day)}" else day.displayDate(), Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium)
-            TextButton({ choosing = true }) { Text("Change") }
-        }
+        Choice(if (day == home.today) "Today · ${displayDay(day)}" else day.displayDate(),
+            leading = { Icon(painterResource(R.drawable.ic_calendar), "Choose a day") }) { choosing = true }
         OptionStrip(LogSection.entries.map { it.label }, filter.ordinal) { filter = LogSection.entries[it] }
         when {
             visible == null -> LoadingStatus("Reading transactions")

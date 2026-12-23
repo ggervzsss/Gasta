@@ -17,6 +17,25 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$name-$theme")
     }
 
+    @Test fun pickerKeepsParentHeadingAndFieldsAnchored() {
+        show { home, busy ->
+            val host = remember { FeedbackHost() }
+            CompositionLocalProvider(LocalFeedbackHost provides host) {
+                CreateAccountPanel(model, home, busy, {})
+            }
+        }
+        fun positions() = listOf(node(hasText("New account")), node(hasContentDescription("Nickname (optional)")))
+            .map { it.fetchSemanticsNode().boundsInWindow }
+        val resting = positions()
+        capture("account-parent")
+        tap("Cash")
+        node(hasText("E-wallet")).assertIsDisplayed()
+        capture("account-picker")
+        assertEquals(resting, positions())
+        tap("Bank")
+        node(hasText("Choose a bank")).assertIsDisplayed()
+    }
+
     @Test fun cycleCardsAndSelectAProviderWithoutChangingItsArtwork() {
         val accounts = Institution.entries.mapIndexed { index, bank ->
             OpenAccount(bank.title, 84000L + 1000L * index, bank.kind, bank.title)

@@ -8,7 +8,6 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 internal fun RevisedEntry(position: Position,entry: Entry) {
     Text(Posted(entry,0,Effect()).title(position))
-    Line("Budget day",entry.day)
     when (val a = entry.action) {
         is Purchase -> {
             Line("Receipt",money(a.cents))

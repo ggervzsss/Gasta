@@ -4,7 +4,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.entry.TimePanel
-import com.ggervzsss.gasta.ledger.budgetDay
 import java.time.Instant
 import org.junit.Assert.*
 import org.junit.Rule
@@ -22,8 +21,9 @@ class TimePanelTest {
                 TimePanel(original.toEpochMilli(), now.toEpochMilli(), {}) { saved = it }
             }
         }
-        ui.onNodeWithText(budgetDay(original).toString()).assertExists()
-        ui.onNodeWithText("Change", substring = true).performClick()
+        ui.onNodeWithText("Budget day").assertDoesNotExist()
+        ui.onNodeWithText("Local time", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Change", substring = true).assertDoesNotExist()
         val field = ui.onNodeWithContentDescription("Date (YYYY-MM-DD)")
         val originalDate = original.atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString()
         field.performTextReplacement("2027-01-03")

@@ -86,7 +86,9 @@ internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable
                     Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
                 }
             }
-            FeedbackWindow(sheet = true)
+            // A child picker takes over notices. Keep this slot in the layout so the
+            // parent heading stays fixed when the active snackbar host changes.
+            Box { FeedbackWindow(sheet = true) }
             content()
         }
     }
