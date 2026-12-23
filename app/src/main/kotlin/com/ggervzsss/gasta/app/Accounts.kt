@@ -136,7 +136,7 @@ fun AccountsScreen(
         Line("Accounts", amount(total))
         if (archived.isNotEmpty()) Text("Includes archived account balances.")
         Line("Daily cash", amount(p.cash))
-        Line("Unassigned", amount(p.pending.values.total()))
+        Line("Carry-over", amount(p.pending.values.total()))
         Line("Total holdings", amount(p.holdings))
     }
     if (arranging) Panel("Reorder accounts", { arranging = false }) {

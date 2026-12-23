@@ -100,7 +100,7 @@ fun CancelPanel(
             val after = preview.cursor.position.on(home.today)
             Text("After cancellation", style = MaterialTheme.typography.titleMedium)
             ChangedBalances(home, preview)
-            Line("Left to reassign", money(after.pending.values.total()))
+            Line("Pending carry-over", money(after.pending.values.total()))
             pos.bills.forEach { (id, bill) ->
                 if (bill.paid != after.bills[id]?.paid) Text("Reopen bill · " + bill.name)
             }

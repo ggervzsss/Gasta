@@ -16,25 +16,21 @@ class PastBudgetTest {
     @Test fun historicalOpeningAfterLaterStartRequiresEveryCentavoAssigned() {
         val wallet = entry(OpenAccount("Wallet",50000),yesterday)
         journal.post(today.command(add = listOf(wallet,entry(Start(20000),now))),now)
-        val before = journal.cursor
-        assertThrows(IllegalArgumentException::class.java) {
-            today.missedOpening(yesterday,zone,now,12345,wallet.id,mapOf(CASH to 12344L))
-        }
-        assertEquals(before,journal.cursor)
-        val c = today.missedOpening(yesterday,zone,now,12345,wallet.id,mapOf(CASH to 12000L,wallet.id to 345L))
+        val c = today.missedOpening(yesterday,zone,now,12345,wallet.id)
+        assertEquals(Claim("2027-01-01", CASH, 12345), c.add.last().action)
         assertTrue(journal.post(c,now))
         assertFalse(journal.post(c,now))
-        assertEquals(32000,today.position.available)
-        assertEquals(38000,today.position.balance(wallet.id))
+        assertEquals(32345,today.position.available)
+        assertEquals(37655,today.position.balance(wallet.id))
         assertEquals(70000,today.position.holdings)
         assertTrue(today.position.pending.isEmpty())
         assertEquals(0,journal.active().map { it.effect.spending }.total())
-        val duplicate = today.missedOpening(yesterday,zone,now,100,null,mapOf(CASH to 100L))
+        val duplicate = today.missedOpening(yesterday,zone,now,100,null)
         assertThrows(IllegalArgumentException::class.java) { journal.post(duplicate,now) }
     }
 
     @Test fun aLateBudgetWithoutLaterStartLeavesTheActualRemainderForReview() {
-        val c = today.missedOpening(yesterday,zone,now,10000,null,emptyMap())
+        val c = today.missedOpening(yesterday,zone,now,10000,null)
         journal.post(c,now)
         journal.post(today.command(add = listOf(entry(Purchase(7000),yesterday.plusSeconds(200)))),now)
         assertEquals(mapOf("2027-01-01" to 3000L),today.position.pending)
@@ -49,7 +45,7 @@ class PastBudgetTest {
         val deposit = entry(External(wallet.id,10000,FlowKind.Deposit),now)
         journal.post(today.command(add = listOf(wallet,withdrawal,deposit)),now)
         val before = journal.cursor
-        val missed = today.missedOpening(yesterday,zone,now,5000,wallet.id,emptyMap())
+        val missed = today.missedOpening(yesterday,zone,now,5000,wallet.id)
         assertThrows(IllegalArgumentException::class.java) { journal.post(missed,now) }
         assertEquals(before,journal.cursor)
     }

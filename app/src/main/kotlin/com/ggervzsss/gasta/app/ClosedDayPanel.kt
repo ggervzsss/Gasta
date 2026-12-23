@@ -98,17 +98,19 @@ private fun AllocationPanel(
                 }
             }
         } else {
-            Line("Extra leftover", money(change.allocate))
-            Text("Assign it all. Previous allocations will stay as recorded.")
-            if (home.active) Input("Add to today (₱)", values[CASH].orEmpty(), { values[CASH] = it }, true)
-            p.accounts.filterValues { !it.archived }.forEach { (id, account) ->
-                Input("Save to ${account.name} (₱)", values[id].orEmpty(), { values[id] = it }, true)
+            Line("Extra carry-over", money(change.allocate))
+            if (!home.active) Text("Start today’s budget first to receive the carry-over.")
+            else {
+                Text("The difference goes into today’s budget. Earlier transfers stay as recorded.")
+                Primary(if (change.nextDay == null) "Review changes" else "Review next day") {
+                    check { change.distribute(mapOf(CASH to change.allocate), model.clock.instant(), zone) }
+                }
             }
         }
-        if (choice == "less" || change.allocate > 0) {
+        if (choice == "less") {
             val amounts = values.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1L }
             val sum = runCatching { amounts.values.total() }.getOrNull()
-            val target = maxOf(change.allocate,change.needed)
+            val target = change.needed
             val valid = sum != null && amounts.values.all { it > 0 } && claims.all {
                 (amounts[it.id] ?: 0L) <= (it.action as Claim).cents
             }
@@ -117,10 +119,7 @@ private fun AllocationPanel(
                 else Line("Unassigned", money(target - sum))
             }
             Primary(if (change.nextDay == null) "Review changes" else "Review next day", valid && sum == target) {
-                check {
-                    if (change.allocate > 0) change.distribute(amounts, model.clock.instant(), zone)
-                    else change.reviseClaims(claims, amounts)
-                }
+                check { change.reviseClaims(claims, amounts) }
             }
         }
         TextButton(cancel) { Text("Keep editing") }

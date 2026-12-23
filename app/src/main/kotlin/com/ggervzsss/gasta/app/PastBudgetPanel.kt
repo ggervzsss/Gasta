@@ -20,7 +20,6 @@ fun PastBudgetPanel(
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
     var hour by rememberSaveable { mutableStateOf("04:00") }
-    val amounts = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String,String>() }
     val later = home.cursor.lastStart?.let { it > day } == true
     val pos = home.position
     val zone = ZoneId.of("Asia/Manila")
@@ -37,11 +36,11 @@ fun PastBudgetPanel(
     Panel("Record missed budget",close) {
         Text("Budget day · " + displayDay(day) + " · " + day.take(4))
         preview?.let { (command, result) ->
-            Text("This records the opening and the destinations shown here. No payment is sent.")
+            Text("This records the missed opening. No payment is sent.")
             MoneyHero(R.drawable.art_wallet, "Opening", requireNotNull(total))
             Line("From",source?.let(pos::label) ?: "New cash")
             ChangedBalances(home,result)
-            Line("Unassigned after",money(result.cursor.position.on(home.today).pending.values.total()))
+            Line("Pending carry-over",money(result.cursor.position.on(home.today).pending.values.total()))
             val current = command.revision == home.cursor.revision && command.today == home.today
             if (!current) Text("The day or balances changed. Review the opening again.")
             Primary("Confirm opening", current && !reviewing) { model.submit(command,dismiss) }
@@ -54,26 +53,19 @@ fun PastBudgetPanel(
         BalanceField("Funded from", pos, source, { source = it }, nullOption = "New cash")
         Input("Opening amount (₱)",raw,{ raw = it },true)
         Input("Note",note,{ note = it })
-        val parts = amounts.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1 }
-        val sum = runCatching { parts.values.total() }.getOrNull()
-        if (later) {
-            Text("A later budget already exists. Assign the full opening now. Record any missed purchases separately and review their effect on these amounts.")
-            if (home.active) Input("Add to today (₱)", amounts[CASH].orEmpty(), { amounts[CASH] = it },true)
-            pos.accounts.filterValues { !it.archived }.forEach { (key,a) ->
-                Input("Save to ${a.name} (₱)",amounts[key].orEmpty(),{ amounts[key] = it },true)
-            }
-            if (total != null && sum != null && sum >= 0) {
-                if (sum > total) Line("Over by", money(sum - total)) else Line("Unassigned", money(total - sum))
-            }
-        } else Text("This amount will be available to assign when you start your next budget.")
-        val valid = total != null && (source == null || total > 0) && start != null &&
-            (!later || (sum == total && parts.values.all { it > 0 }))
+        val needsBudget = later && !home.active && total != null && total > 0
+        Text(when {
+            needsBudget -> "Start today’s budget first to receive the carry-over."
+            later -> "The full opening will carry into today’s budget. Record missed purchases separately."
+            else -> "Any remaining cash will carry into your next budget."
+        })
+        val valid = total != null && (source == null || total > 0) && start != null && !needsBudget
         Primary("Review opening",valid && !reviewing) {
             reviewing = true
             model.launchChecked {
                 try {
                     val cmd = home.missedOpening(requireNotNull(start),zone,model.clock.instant(),requireNotNull(total),
-                        source,parts,note)
+                        source,note)
                     preview = cmd to model.store.preview(cmd)
                 } finally { reviewing = false }
             }

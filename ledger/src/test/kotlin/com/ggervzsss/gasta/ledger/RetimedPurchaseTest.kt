@@ -17,8 +17,14 @@ class RetimedPurchaseTest {
         val bank = entry(OpenAccount("Wallet", 15000))
         val old = entry(Purchase(4000))
         journal.post(home(first).command(add = listOf(bank, entry(Start(10000)), old)), first)
-        journal.post(home(second).setup(second, zone, 10000, saveTo = bank.id, save = 6000), second)
-        journal.post(home(today).setup(today, zone, 5000, saveTo = bank.id, save = 10000), today)
+        journal.post(home(second).command(add = listOf(
+            Entry(Claim("2026-12-31", bank.id, 6000), second.toEpochMilli(), zone.id),
+            Entry(Start(10000), second.toEpochMilli(), zone.id),
+        )), second)
+        journal.post(home(today).command(add = listOf(
+            Entry(Claim("2027-01-01", bank.id, 10000), today.toEpochMilli(), zone.id),
+            Entry(Start(5000), today.toEpochMilli(), zone.id),
+        )), today)
         val claim = journal.active().map { it.entry }.single { (it.action as? Claim)?.fromDay == "2027-01-01" }
         val revised = Entry(old.action, second.plusSeconds(60).toEpochMilli(), zone.id, id = old.id)
         val change = home(today).command(replace = listOf(revised), reason = "Change purchase time")

@@ -108,7 +108,13 @@ class ReconciliationTest {
             journal.add(Start(42000))
             val future = now.plusSeconds(3 * 86400L)
             val next = Dashboard(journal.cursor, budgetDay(future).toString(), emptyList())
-            val command = next.setup(future, zone, 50000, saveTo = a, save = savings)
+            val command = next.command(add = buildList {
+                // Replay a legacy split exactly as originally recorded.
+                fun row(action: Action) = Entry(action, future.toEpochMilli(), zone.id)
+                if (savings > 0) add(row(Claim(date, a, savings)))
+                add(row(Start(50000)))
+                if (savings < 42000) add(row(Claim(date, CASH, 42000 - savings)))
+            })
             assertTrue(journal.post(command, future))
             assertFalse(journal.post(command, future))
             assertEquals(92000 - savings, journal.cursor.position.available)

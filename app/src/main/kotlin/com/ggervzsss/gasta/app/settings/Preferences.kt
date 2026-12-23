@@ -9,7 +9,7 @@ enum class TextSize(val scale: Float) { Small(.9f), Default(1f), Large(1.15f), L
 enum class Feedback(val label: String) {
     Keypad("Amount keypad"), HoldMenu("Long press"), Reorder("Rearranging items"), Entry("Open or close Add expense"),
     Manual("Manual expenses"), Quick("Quick Add"), Payment("Payment entries"), Budget("Daily budget changes"),
-    Transfer("Transfers"), Leftover("Saving leftovers");
+    Transfer("Transfers");
 
     companion object {
         val interactions = entries.take(4)
@@ -36,7 +36,7 @@ internal fun Command.feedback(): Feedback? {
     if (actions.any { it is Start }) return Feedback.Budget
     if (actions.any { it is Settlement || it is Repay }) return Feedback.Payment
     return when (val action = actions.firstOrNull()) {
-        is Claim -> Feedback.Leftover
+        is Claim -> Feedback.Budget
         is Purchase -> when {
             action.billCycle != null -> Feedback.Payment
             action.preset != null || action.reserve != null -> Feedback.Quick

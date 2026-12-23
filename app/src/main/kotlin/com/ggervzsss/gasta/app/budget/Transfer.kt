@@ -30,8 +30,6 @@ internal fun TransferPanel(
     var outside by rememberSaveable { mutableStateOf(false) }
     var actualTime by rememberSaveable { mutableStateOf<Long?>(null) }
     val portions = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
-    var save by rememberSaveable { mutableStateOf("") }
-    var savings by rememberSaveable { mutableStateOf<String?>(null) }
     var review by remember { mutableStateOf<MovementReview?>(null) }
     var checking by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
@@ -52,8 +50,7 @@ internal fun TransferPanel(
     val pending = pos.pending.values.total()
     val sources = if (split) portions.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: 0L }
         else from?.let { mapOf(it to (amount.cents() ?: 0L)) }.orEmpty()
-    val saving = if (starts && pending > 0) save.cents() else 0L
-    val request = TransferRequest(sources, dest, savings.takeIf { (saving ?: 0L) > 0 }, saving)
+    val request = TransferRequest(sources, dest)
     val result = runCatching { request.validate(home) }
     val total = result.getOrNull()
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
@@ -61,7 +58,7 @@ internal fun TransferPanel(
     Panel(if (returning) "Record return transfer" else "Transfer", dismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                MoneyHero(R.drawable.art_transfer, if (home.active) "Available today" else "Left to assign",
+                MoneyHero(R.drawable.art_transfer, if (home.active) "Available today" else "Carry-over",
                     if (home.active) pos.available else pending)
             }
             MovementTime(home.today, actualTime, model, "Transfer time") { actualTime = it }
@@ -117,13 +114,7 @@ internal fun TransferPanel(
                 Input(account.name + " · " + money(account.balance), portions[id].orEmpty(), { portions[id] = it }, true)
             }
         } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true)
-        if (starts && pending > 0) {
-            Line("Left to assign", money(pending))
-            Input("Save to an account (₱)", save, { save = it }, true)
-            TextButton({ save = "0" }) { Text("Carry all into today") }
-            if ((saving ?: 0L) > 0) BalanceField("Save to", pos, savings, { savings = it })
-            if (saving != null && saving in 0..pending) Line("Carry into today", money(pending - saving))
-        }
+        if (starts && pending > 0) Line("Carried into today", money(pending))
         Input("Note (optional)", note, { note = it })
         if (total != null && (dest != null || outside)) MoneyTotal("Transfer total", total)
         else if (if (split) portions.values.any(String::isNotBlank) else amount.isNotBlank()) {

@@ -32,7 +32,7 @@ class PreferenceTest {
         assertEquals(Feedback.Payment, kind(Purchase(1, billCycle = "bill")))
         assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "savings", 1), Start(100)))
         assertEquals(Feedback.Transfer, kind(Move(mapOf(CASH to 5L), "bank")))
-        assertEquals(Feedback.Leftover, kind(Claim("2026-12-31", "bank", 10)))
+        assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "bank", 10)))
         assertNull(kind(ChangeCatalog(Catalog())))
     }
 }

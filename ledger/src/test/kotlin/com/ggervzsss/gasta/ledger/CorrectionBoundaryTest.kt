@@ -74,7 +74,7 @@ class CorrectionBoundaryTest {
         val wallet = item(OpenAccount("Savings",0),prior)
         journal.post(at(prior).command(add = listOf(wallet,item(Start(10000),prior))),prior)
         val priorHome = at(now)
-        val save = priorHome.saveLeftover(now,zone,wallet.id,6000)
+        val save = priorHome.command(add = listOf(item(Claim(at(prior).today, wallet.id, 6000))))
         journal.post(save,now)
         assertFalse(at(now).active)
         assertEquals(4000,at(now).position.pending.values.total())
@@ -84,7 +84,7 @@ class CorrectionBoundaryTest {
             journal.post(priorHome.setup(now,zone,50000),now)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            at(now).saveLeftover(now,zone,wallet.id,4001)
+            journal.post(at(now).command(add = listOf(item(Claim(at(prior).today, wallet.id, 4001)))), now)
         }
         journal.post(at(now).setup(now,zone,50000),now)
         assertEquals(54000,at(now).position.available)

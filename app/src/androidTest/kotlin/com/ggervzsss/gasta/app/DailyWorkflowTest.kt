@@ -42,8 +42,8 @@ class DailyWorkflowTest {
             assertEquals(0L, empty.cursor.revision)
             store.save(empty.command(add = listOf(start, bank)))
         }
-        tap("Assign leftover")
-        await(hasText("Carry over")).assertIsSelected()
+        tap("Set today’s budget")
+        ui.onNodeWithText("Save all").assertDoesNotExist()
         await(hasContentDescription("Add to your carry-over (₱)")).performTextReplacement("500")
         await(hasText("₱620.00")).performScrollTo()
         captureFixtureWindow("carry-$theme")

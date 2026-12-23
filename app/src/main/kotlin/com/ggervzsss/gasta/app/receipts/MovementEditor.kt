@@ -12,7 +12,7 @@ internal val Action.movementEdit: String?
     get() = when (this) {
         is External -> if (account == CASH) "Edit adjustment" else "Edit movement"
         is Start -> "Edit starting budget"
-        is Claim -> "Correct carry-over"
+        is Claim -> if (destination == CASH) null else "Correct carry-over"
         is Move -> "Edit transfer"
         else -> null
     }
@@ -56,9 +56,10 @@ internal fun MovementEditor(
     }
     if (action is Claim) {
         Line("Leftover from ${action.fromDay}", money(action.cents))
-        Text("Change where this portion went. The total assigned from that day stays the same.")
+        Text("Return this previously saved amount to the original day’s carry-over.")
+        Choice("Daily cash", selected = destination == CASH) { destination = CASH }
     }
-    if (action is Move || action is Claim || (action is External && action.account != CASH)) {
+    if (action is Move || (action is External && action.account != CASH)) {
         Choice(if (action is External) "Account" else "Destination", p.label(destination)) { choosing = true }
         if (choosing) Panel("Choose balance", { choosing = false }) {
             fun select(id: String) { destination = id; choosing = false }

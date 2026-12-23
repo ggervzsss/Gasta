@@ -73,7 +73,7 @@ internal fun SettingsScreen(
                     Mascot(Modifier.align(Alignment.CenterHorizontally), 72.dp)
                     Line("Gasta", version.orEmpty())
                     Text("Daily budgets, accounts and shared expenses. Your ledger stays on this device unless you export a backup.")
-                    Text("A budget day starts at 4 AM in Manila. Unused money stays yours to carry over or save.")
+                    Text("A budget day starts at 4 AM in Manila. Unused money carries into your next budget.")
                     Primary("Done") { about = false }
                 }
             }

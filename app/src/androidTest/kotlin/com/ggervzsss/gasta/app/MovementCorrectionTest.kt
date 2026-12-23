@@ -45,7 +45,6 @@ class MovementCorrectionTest : LedgerScreenFixture() {
             key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
         }
         tap("Correct carry-over")
-        tap("Destination")
         tap("Daily cash")
         tap("Review changes")
         node(hasText("Confirm"))

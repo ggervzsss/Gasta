@@ -21,7 +21,7 @@ internal fun Command.savedMessage(): String = when {
     else -> when (val action = add.firstOrNull()?.action) {
         is OpenAccount -> "Account added"
         is UpdateAccount -> "Account updated"
-        is Claim -> "Savings recorded"
+        is Claim -> "Carry-over updated"
         is Purchase -> if (action.billCycle == null) "Expense saved" else "Payment recorded"
         is External -> when (action.kind) {
             FlowKind.Increase, FlowKind.Decrease -> "Budget updated"

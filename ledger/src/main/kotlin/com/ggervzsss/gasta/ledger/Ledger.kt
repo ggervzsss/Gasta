@@ -108,7 +108,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
         timeline.put(Posted(entry, order, step.effect))
     }
     if (lastStart != null) require(position.pending.keys.none { it < lastStart }) {
-        "Assign the entire leftover to savings or carry before starting another day."
+        "Carry the full remaining balance into the next budget."
     }
     if (rebuild) protectLinkedHistory(cursor.position, position, before, timeline.entries)
     val next = Cursor(cursor.generation, Math.incrementExact(cursor.revision), sequence, latestAt, lastStart, position)

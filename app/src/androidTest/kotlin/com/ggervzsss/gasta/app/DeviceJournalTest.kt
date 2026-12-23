@@ -121,7 +121,9 @@ class DeviceJournalTest {
         }
         open(db,next).use { store ->
             val other = store.home().position.accounts.entries.single { it.value.name == "GCash" }.key
-            store.save(store.home().setup(next,zone,0,mapOf(other to 50000L),account.id,41500))
+            store.save(store.home().command(add = listOf(
+                at(Claim(start.day, account.id, 41500), next), at(Start(0, mapOf(other to 50000L)), next),
+            )))
             val independent = at(Purchase(4000,mapOf(other to 4000L)),next)
             store.save(store.home().command(add = listOf(at(Move(mapOf(CASH to 10000L),other),next),
                 at(Purchase(8000,mapOf(CASH to 5000L,other to 3000L)),next), independent)))

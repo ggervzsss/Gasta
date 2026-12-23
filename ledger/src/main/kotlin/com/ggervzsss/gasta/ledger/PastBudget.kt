@@ -10,7 +10,6 @@ fun Dashboard.missedOpening(
     now: Instant,
     amount: Long,
     source: String?,
-    allocations: Map<String, Long>,
     note: String = "",
 ): Command {
     val day = budgetDay(start).toString()
@@ -18,16 +17,14 @@ fun Dashboard.missedOpening(
     require(amount >= 0 && (amount > 0 || source == null))
     require(source != CASH) { "Choose an account or new cash." }
     require(position.pending.keys.none { it < day }) {
-        "Assign the older leftover before recording this budget."
+        "Start today’s budget to carry over the earlier balance first."
     }
     val later = cursor.lastStart?.let { it > day } == true
-    require(allocations.values.all { it > 0 })
-    require(if (later) allocations.values.total() == amount else allocations.isEmpty()) {
-        "Assign the entire extra balance to savings or today's budget."
-    }
-    require(CASH !in allocations || active) { "Start today's budget before adding cash to it." }
+    require(!later || amount == 0L || active) { "Start today’s budget to receive the carry-over first." }
     val opening = if (source == null) Start(amount) else Start(0,mapOf(source to amount))
-    val actions = listOf(Entry(opening,start.toEpochMilli(),zone.id,note = note.trim())) +
-        allocations.map { (id, cents) -> Entry(Claim(day,id,cents),now.toEpochMilli(),zone.id) }
+    val actions = buildList {
+        add(Entry(opening, start.toEpochMilli(), zone.id, note = note.trim()))
+        if (later && amount > 0) add(Entry(Claim(day, CASH, amount), now.toEpochMilli(), zone.id))
+    }
     return command(add = actions, reason = "Record missed opening")
 }

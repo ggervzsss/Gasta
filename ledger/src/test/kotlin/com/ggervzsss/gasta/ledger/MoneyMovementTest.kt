@@ -23,7 +23,7 @@ class MoneyMovementTest {
         post(Start(5000), then)
         val request = TransferRequest(mapOf(a to 1500L, b to 500L), CASH)
         assertThrows(IllegalArgumentException::class.java) { request.validate(home()) }
-        val cmd = request.copy(saveTo = a, savings = 1000).command(home(), now, zone, "Opening")
+        val cmd = request.copy(sources = mapOf(a to 500L, b to 500L)).command(home(), now, zone, "Opening")
         assertTrue(j.post(cmd, now))
         assertFalse(j.post(cmd, now))
         val p = home().position

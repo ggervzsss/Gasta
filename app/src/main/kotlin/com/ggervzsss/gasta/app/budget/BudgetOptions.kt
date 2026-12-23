@@ -20,7 +20,7 @@ internal fun BudgetPanel(
     val pos = home.position
     if (!home.active) {
         Panel("Budget options", dismiss) {
-            Primary(if (pos.pending.isEmpty()) "Set today’s budget" else "Review leftover", click = setup)
+            Primary("Set today’s budget", click = setup)
         }
         return
     }

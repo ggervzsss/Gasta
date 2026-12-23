@@ -39,15 +39,13 @@ class ClosedDayJourneyTest : LedgerScreenFixture() {
     @Test fun requireEveryCentavoWhenABudgetWasMissed() {
         show(dark = theme == "dark") { h, _ -> PastBudgetPanel(h, model, oldDay) {} }
         field("Opening amount (₱)", "200")
-        field("Add to today (₱)", "199.99")
-        node(hasText("Review opening")).assertIsNotEnabled()
-        field("Save to Wallet (₱)", "0.01")
+        ui.onNodeWithContentDescription("Save to Wallet (₱)").assertDoesNotExist()
         tap("Review opening")
         node(hasText("Confirm opening")).assertExists()
         captureFixtureWindow("opening-$theme")
         val end = save("Confirm opening")
-        assertEquals(69999L, end.available)
-        assertEquals(100001L, end.balance(wallet.id))
+        assertEquals(70000L, end.available)
+        assertEquals(100000L, end.balance(wallet.id))
         assertTrue(end.pending.isEmpty())
     }
 }

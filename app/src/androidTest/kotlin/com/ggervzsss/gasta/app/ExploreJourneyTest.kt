@@ -33,7 +33,7 @@ class ExploreJourneyTest {
         ui.waitForIdle()
         // Capture the settled Compose tree directly. Only sheets need a multi-window image.
         when (name) {
-            "yesterday", "split-leftover", "save-only", "review-leftover" -> captureFixtureWindow("$name-$theme")
+            "yesterday", "review-leftover" -> captureFixtureWindow("$name-$theme")
             else -> ui.onRoot().captureFixture("$name-$theme")
         }
     }
@@ -54,20 +54,14 @@ class ExploreJourneyTest {
             assertEquals(0L, home.cursor.revision)
             store.save(home.command(add = sample.history()))
         }
-        find(hasText("Assign leftover"))
+        find(hasText("Set today’s budget"))
         capture("yesterday")
-        tap("Assign leftover")
-        tap("Split")
-        find(hasContentDescription("Amount to save (₱)")).performTextReplacement("100")
-        find(hasText("Choose an account") and hasClickAction()).performScrollTo().performClick()
-        find(hasText("GoTyme") and hasClickAction()).performScrollTo().performClick()
-        find(hasText("Carry into today"))
-        capture("split-leftover")
-        find(hasText("Save without starting today")).performScrollTo().assertIsEnabled()
+        tap("Set today’s budget")
+        ui.onNodeWithText("Split").assertDoesNotExist()
         find(hasContentDescription("Add to your carry-over (₱)")).performScrollTo().performTextReplacement("500")
         find(hasText("Set budget") and hasClickAction()).performScrollTo().assertIsEnabled()
         capture("review-leftover")
-        find(hasText("Split")).assertIsSelected()
+        ui.onNodeWithText("Save all").assertDoesNotExist()
         val before = runBlocking {
             store.save(store.home().command(add = sample.currentDay()))
             store.home()
