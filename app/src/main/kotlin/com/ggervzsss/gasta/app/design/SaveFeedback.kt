@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app.design
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,7 +17,11 @@ import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal class SaveNotice(val text: String, val undo: (() -> Unit)? = null)
+internal class SaveNotice(override val message: String, val undo: (() -> Unit)? = null) : SnackbarVisuals {
+    override val actionLabel = undo?.let { "Undo" }
+    override val withDismissAction = false
+    override val duration = SnackbarDuration.Indefinite // Collect applies the accessibility timeout.
+}
 
 internal fun Command.savedMessage(): String = when {
     remove.isNotEmpty() -> if (reason == "Cancel budget") "Budget cancelled" else "Transaction removed"
@@ -62,7 +69,7 @@ internal fun FeedbackHost.Collect(model: GastaModel) {
             ) ?: base
             state.currentSnackbarData?.dismiss()
             val result = withTimeoutOrNull(duration) {
-                state.showSnackbar(notice.text, notice.undo?.let { "Undo" }, duration = SnackbarDuration.Indefinite)
+                state.showSnackbar(notice)
             }
             if (result == SnackbarResult.ActionPerformed) notice.undo?.invoke()
         }
@@ -80,19 +87,41 @@ internal fun FeedbackWindow(modifier: Modifier = Modifier, sheet: Boolean = fals
         onDispose { host.windows.remove(token) }
     }
     if (if (sheet) host.windows.lastOrNull() === token else host.windows.isEmpty()) {
-        SnackbarHost(host.state, modifier) { data ->
-            Snackbar(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                shape = MaterialTheme.shapes.large,
-                action = data.visuals.actionLabel?.let { label ->
-                    { TextButton(data::performAction) { Text(label, color = MaterialTheme.colorScheme.inversePrimary) } }
-                },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (data.visuals.duration == SnackbarDuration.Indefinite) {
-                        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp))
-                    }
-                    Text(data.visuals.message)
+        SnackbarHost(host.state, modifier) { data -> NoticeBubble(data) }
+    }
+}
+
+@Composable
+private fun NoticeBubble(data: SnackbarData) {
+    val palette = LocalGastaColors.current
+    val colors = MaterialTheme.colorScheme
+    val action = data.visuals.actionLabel
+    val saved = data.visuals is SaveNotice
+    val radius = 26.dp
+    Surface(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).widthIn(max = 440.dp),
+        shape = RoundedCornerShape(radius), shadowElevation = 5.dp,
+        color = colors.surface, contentColor = colors.onSurface,
+    ) {
+        Row(
+            Modifier.glassPanel(palette.dark, radius, floating = true)
+                .heightIn(min = 52.dp).padding(start = 10.dp, end = if (action == null) 20.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                painterResource(if (saved) R.drawable.ic_check else R.drawable.ic_info), null,
+                Modifier.size(32.dp).background(colors.primary, CircleShape).padding(6.dp),
+                tint = colors.onPrimary,
+            )
+            Text(data.visuals.message, Modifier.weight(1f, fill = false).padding(vertical = 10.dp),
+                style = MaterialTheme.typography.titleSmall)
+            if (action != null) {
+                if (saved) TextButton(data::performAction, Modifier.heightIn(min = GastaSize.touch)) {
+                    Text(action, color = colors.primary)
+                }
+                else IconButton(data::performAction, Modifier.size(GastaSize.touch)) {
+                    Icon(painterResource(R.drawable.ic_close), action, Modifier.size(20.dp), tint = colors.primary)
                 }
             }
         }

@@ -7,6 +7,8 @@ import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.GastaSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import com.ggervzsss.gasta.app.design.LocalFeedbackHost
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -42,7 +44,11 @@ internal fun EntryFrame(
             .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier)) {
             Row(Modifier.fillMaxWidth().padding(start = GastaSize.gutter, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Add expense", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                // The notice temporarily occupies the title space without moving the keypad.
+                val feedback = LocalFeedbackHost.current
+                Text("Add expense", Modifier.weight(1f).semantics { heading() }.graphicsLayer {
+                    alpha = if (feedback?.state?.currentSnackbarData == null || feedback.windows.isNotEmpty()) 1f else 0f
+                }, style = MaterialTheme.typography.titleLarge)
                 Timestamp(time, onTime)
                 // The historical editor has no dock, so it needs its own close control.
                 if (history) IconButton(onClick = close) {

@@ -74,6 +74,8 @@ class DailyEntryTest {
         see("Pinned presets")
         button("Fare").assertIsDisplayed().performTouchInput { doubleClick() }
         see("₱485.00")
+        button("Undo").assertIsDisplayed()
+        capture("quick-notice")
         node(hasText("Quick Add")).assertIsSelected()
         ui.activityRule.scenario.recreate()
         see("₱485.00")
@@ -87,6 +89,7 @@ class DailyEntryTest {
         tap("Review expense")
         button("Save expense · ₱85.00").assertIsDisplayed().performTouchInput { doubleClick() }
         see("Available · ₱385.00")
+        capture("manual-notice")
         node(hasText("Manual Entry")).assertIsSelected()
         button("Save expense").assertIsNotEnabled()
         tap("5")

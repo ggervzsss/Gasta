@@ -21,7 +21,7 @@ internal fun ReminderNavigation(
         val target = notification ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
         if (blocked) {
-            val result = snacks.showSnackbar("Reminder waiting. Return Home when you’re ready.", "Dismiss", duration = SnackbarDuration.Short)
+            val result = snacks.showSnackbar("Reminder waiting. Return Home.", "Dismiss", duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) model.consumeRoute(target)
             return@LaunchedEffect
         }

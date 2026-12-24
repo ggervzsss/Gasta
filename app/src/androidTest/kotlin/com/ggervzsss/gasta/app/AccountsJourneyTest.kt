@@ -14,6 +14,7 @@ import com.ggervzsss.gasta.app.design.FeedbackHost
 import com.ggervzsss.gasta.app.design.FeedbackWindow
 import com.ggervzsss.gasta.app.design.LocalFeedbackHost
 import com.ggervzsss.gasta.app.design.Primary
+import com.ggervzsss.gasta.app.design.SaveNotice
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -34,7 +35,7 @@ class AccountsJourneyTest : LedgerScreenFixture() {
             var form by remember { mutableStateOf(false) }
             CompositionLocalProvider(LocalFeedbackHost provides host) {
                 LaunchedEffect(host) {
-                    host.state.showSnackbar("Account added", duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                    host.state.showSnackbar(SaveNotice("Account added"))
                 }
                 Box(Modifier.fillMaxSize()) {
                     Primary("Open another") { form = true }

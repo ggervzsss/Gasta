@@ -214,7 +214,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 }
             }
             val editing = editor && (stack.last() == Home || stack.last() == History)
-            FeedbackWindow(if (editing) Modifier.align(Alignment.TopCenter).statusBarsPadding()
+            FeedbackWindow(if (editing) Modifier.align(Alignment.TopStart).statusBarsPadding().displayCutoutPadding()
                 else Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
         }
 
