@@ -40,6 +40,7 @@ class FirstFlightTest {
                 runBlocking { flight.clock.snapTo(time) }
                 ui.waitForIdle()
                 ui.onNodeWithContentDescription("Gasta").assertIsDisplayed()
+                ui.onRoot().captureFixture("flight-${if (night) "night" else "day"}-${(time * 100).toInt()}")
             }
         }
     }

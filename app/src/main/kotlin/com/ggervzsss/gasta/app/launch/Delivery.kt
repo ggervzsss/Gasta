@@ -29,14 +29,14 @@ internal data class Landing(
 @Composable
 internal fun delivery(dark: Boolean) = Delivery(
     remember(dark) { Wings(dark) },
-    sprite(R.drawable.art_flight_strap, -49, -6),
-    sprite(R.drawable.art_flight_wallet, -105, -57),
-    sprite(R.drawable.art_flight_coin, -35, -35),
-    sprite(R.drawable.art_flight_feet, -30, 38),
-    sprite(R.drawable.art_flight_tail, -94, -30),
-    sprite(R.drawable.art_flight_chest, -65, -62),
-    sprite(R.drawable.art_flight_face),
-    sprite(R.drawable.art_flight_eye, -21, -25),
+    sprite(R.drawable.art_flight_strap, 98, 64, -49, -6),
+    sprite(R.drawable.art_flight_wallet, 226, 150, -105, -57),
+    sprite(R.drawable.art_flight_coin, 70, 70, -35, -35),
+    sprite(R.drawable.art_flight_feet, 50, 30, -30, 38),
+    sprite(R.drawable.art_flight_tail, 112, 78, -94, -30),
+    sprite(R.drawable.art_flight_chest, 142, 122, -65, -62),
+    sprite(R.drawable.art_flight_face, 200, 201),
+    sprite(R.drawable.art_flight_eye, 42, 50, -21, -25),
 )
 
 internal class Delivery(

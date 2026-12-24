@@ -19,18 +19,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 @Composable
-internal fun sprite(@DrawableRes id: Int, x: Int = 0, y: Int = 0): Sprite {
+// Layer bounds are in the flight's 400 × 836 coordinate space, independent of the XML preview size.
+internal fun sprite(@DrawableRes id: Int, width: Int, height: Int, x: Int = 0, y: Int = 0): Sprite {
     val art = requireNotNull(LocalIllustrations.current)
     val density = androidx.compose.ui.platform.LocalDensity.current.density
-    return remember(art, id, density, x, y) {
+    return remember(art, id, density, width, height, x, y) {
         // These temporary layers only live for the flight. Render once with the platform
         // vector implementation, keeping the same resolution through every rotation.
         val drawable = art.drawable(id)
         val pixels = density.coerceAtMost(2.5f)
-        val width = (drawable.intrinsicWidth * pixels / density).roundToInt().coerceAtLeast(1)
-        val height = (drawable.intrinsicHeight * pixels / density).roundToInt().coerceAtLeast(1)
-        val bitmap = createBitmap(width, height)
-        drawable.setBounds(0, 0, width, height)
+        val bitmap = createBitmap((width * pixels).roundToInt(), (height * pixels).roundToInt())
+        drawable.setBounds(0, 0, bitmap.width, bitmap.height)
         drawable.draw(Canvas(bitmap))
         bitmap.prepareToDraw()
         Sprite(bitmap.asImageBitmap(), 1f / pixels, x.toFloat(), y.toFloat())
@@ -52,16 +51,16 @@ internal class Sprite(
 
 @Composable
 internal fun skyline(dark: Boolean) = Skyline(
-    if (dark) sprite(R.drawable.art_flight_stars) else null,
-    sprite(R.drawable.art_flight_sun, 240, 70),
-    sprite(R.drawable.art_flight_cloud, -2, -58),
-    sprite(R.drawable.art_flight_spark),
-    sprite(R.drawable.art_flight_city, 0, 440),
-    sprite(R.drawable.art_flight_water, 0, 680),
-    sprite(R.drawable.art_flight_jeep, -30, -26),
-    sprite(R.drawable.art_flight_palm, -70),
-    sprite(R.drawable.art_flight_fronds, -108, -94),
-    sprite(R.drawable.art_flight_leaves, -3, -166),
+    if (dark) sprite(R.drawable.art_flight_stars, 400, 500) else null,
+    sprite(R.drawable.art_flight_sun, 92, 92, 240, 70),
+    sprite(R.drawable.art_flight_cloud, 152, 60, -2, -58),
+    sprite(R.drawable.art_flight_spark, 400, 475),
+    sprite(R.drawable.art_flight_city, 400, 396, 0, 440),
+    sprite(R.drawable.art_flight_water, 400, 156, 0, 680),
+    sprite(R.drawable.art_flight_jeep, 106, 50, -30, -26),
+    sprite(R.drawable.art_flight_palm, 76, 218, -70),
+    sprite(R.drawable.art_flight_fronds, 218, 190, -108, -94),
+    sprite(R.drawable.art_flight_leaves, 190, 172, -3, -166),
 )
 
 internal class Skyline(
