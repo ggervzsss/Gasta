@@ -77,7 +77,7 @@ class FirstDayTest {
         visible("Available · ₱315.00")
         action("Close expense entry")
         visible("₱315.00")
-        tap("Expense")
+        tap("General")
         tap("Edit expense")
         field(0, "80")
         tap("Save changes")
@@ -93,6 +93,6 @@ class FirstDayTest {
         visible("₱420.00")
         ui.activityRule.scenario.recreate()
         visible("₱420.00")
-        ui.onAllNodesWithText("Expense").assertCountEquals(1)
+        ui.onAllNodesWithText("General").assertCountEquals(1)
     }
 }

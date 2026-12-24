@@ -46,7 +46,7 @@ class TransactionLogTest {
             val account = row(OpenAccount("Wallet", 0))
             store.save(home.command(add = listOf(
                 account, row(Start(50_000)), row(External(CASH, 4_000, FlowKind.Decrease)),
-                row(Purchase(12_000), "Lunch"), row(Move(mapOf(CASH to 6_500L), account.id)),
+                row(Purchase(12_000, category = "food"), "Lunch"), row(Move(mapOf(CASH to 6_500L), account.id)),
             )))
             store.home()
         }
@@ -62,7 +62,7 @@ class TransactionLogTest {
         tap("Transfers")
         await(hasText("To Wallet")).assertIsDisplayed()
         tap("Expenses")
-        tap("Lunch")
+        await(hasText("Food") and hasText("Lunch")).performClick()
         await(hasText("Paid from")).assertIsDisplayed()
         ui.onNodeWithText("Changes").assertDoesNotExist()
         ui.onNodeWithText("Record refund").assertDoesNotExist()

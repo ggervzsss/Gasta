@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app.receipts
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import com.ggervzsss.gasta.app.activity.categoryLabel
 import com.ggervzsss.gasta.app.activity.title
 import com.ggervzsss.gasta.app.budget.ChangedBalances
 import com.ggervzsss.gasta.app.design.*
@@ -14,7 +15,7 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
         is Purchase -> {
             Line("Receipt",money(a.cents))
             Line("Personal spending",money(a.personal))
-            Line("Category",a.categorySnapshot?.name ?: position.catalog.category(a.category)?.name ?: "General")
+            Line("Category",a.categoryLabel(position))
             a.sources.forEach { (key,amount) -> Line(position.label(key),money(amount)) }
             a.borrowed.forEach { Line("Borrowed from " + it.person,money(it.cents)) }
             a.advanced.forEach { Line("Advanced to " + it.person,money(it.cents)) }

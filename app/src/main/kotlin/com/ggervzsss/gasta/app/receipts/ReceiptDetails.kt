@@ -83,7 +83,7 @@ internal fun PurchaseDetails(purchase: Purchase, p: Position) {
     }
     if (purchase.reservedCents > 0) Line("From set aside", money(purchase.reservedCents))
     if (split) Line("Personal spending", money(purchase.personal))
-    Line("Category", purchase.categorySnapshot?.name ?: p.catalog.category(purchase.category)?.name ?: "General")
+    Line("Category", purchase.categoryLabel(p))
     purchase.borrowed.forEach { Line("Borrowed from " + it.person, money(it.cents)) }
     purchase.contributions.forEach { Line(it.person + " contributed", money(it.cents)) }
     purchase.advanced.forEach { Line("Advanced to " + it.person, money(it.cents)) }

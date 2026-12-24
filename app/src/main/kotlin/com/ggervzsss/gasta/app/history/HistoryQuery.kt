@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app.history
 
 import androidx.compose.runtime.saveable.Saver
 import com.ggervzsss.gasta.app.activity.activityAmount
+import com.ggervzsss.gasta.app.activity.categoryLabel
 import com.ggervzsss.gasta.app.activity.title
 import com.ggervzsss.gasta.app.design.decimal
 import com.ggervzsss.gasta.ledger.*
@@ -64,7 +65,7 @@ internal data class HistoryFilter(
             row.effect.changes.keys.forEach { add(p.label(it)) }
             when (action) {
                 is Purchase -> {
-                    add(action.categorySnapshot?.name ?: p.catalog.category(action.category)?.name ?: "General")
+                    add(action.categoryLabel(p))
                     (action.advanced + action.borrowed + action.contributions).forEach { add(it.person) }
                     add(action.cents.decimal())
                 }

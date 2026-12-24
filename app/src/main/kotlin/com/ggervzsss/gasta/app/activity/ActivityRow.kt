@@ -51,6 +51,9 @@ import java.util.Locale
 private fun Position.names(sources: Map<String, Long>): String =
     sources.keys.joinToString(" + ") { label(it) }
 
+internal fun Purchase.categoryLabel(position: Position): String =
+    categorySnapshot?.name ?: position.catalog.category(category)?.name ?: "General"
+
 fun Posted.title(position: Position): String = when (val action = entry.action) {
     is Purchase -> entry.note.ifBlank { action.categorySnapshot?.name ?: position.catalog.category(action.category)?.name ?: "Expense" }
     is Start -> when {
@@ -89,14 +92,23 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
 private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 private val datedClock = DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.ENGLISH)
 
-private fun Posted.caption(position: Position): String {
+private fun Posted.timestamp(): String {
     val timestamp = LocalDateTime.parse(entry.localTime)
     val format = if (timestamp.toLocalDate().toString() == entry.day) clock else datedClock
+    return timestamp.format(format)
+}
+
+private val lineBreaks = Regex("""\R+""")
+
+internal fun Posted.activityCaption(position: Position, title: String): String? {
+    val note = entry.note.trim().replace(lineBreaks, " ").takeUnless {
+        it.isBlank() || it.equals(title, ignoreCase = true)
+    }
     val detail = when (val action = entry.action) {
         is Purchase -> when {
             action.sources.isEmpty() -> if (action.borrowed.isNotEmpty()) "Borrowed" else "Contributed"
             action.sources.size > 1 || action.borrowed.isNotEmpty() || action.contributions.isNotEmpty() -> "Split"
-            action.sources.keys.singleOrNull() == CASH -> null
+            action.sources.keys.singleOrNull() == CASH && note != null -> null
             else -> position.names(action.sources)
         }
         is Release -> position.reserves[action.reserve]?.purpose
@@ -109,7 +121,11 @@ private fun Posted.caption(position: Position): String {
         }
         else -> null
     }
-    return listOfNotNull(timestamp.format(format), detail).joinToString(" · ")
+    return when {
+        note == null -> detail
+        detail == null || note.equals(detail, ignoreCase = true) -> note
+        else -> "$note · $detail"
+    }
 }
 
 internal data class ActivityAmount(val cents: Long, val signed: Boolean = true) {
@@ -140,8 +156,10 @@ internal fun Posted.activityAmount(account: String? = null): ActivityAmount? {
 }
 
 internal fun Posted.activityTitle(position: Position, account: String?): String {
+    val action = entry.action
+    if (action is Purchase) return action.categoryLabel(position)
     if (account == null) return title(position)
-    return when (val action = entry.action) {
+    return when (action) {
         is Start -> if (account == CASH) title(position) else "To daily cash"
         is Move -> if (account == action.destination) "From " + position.names(action.sources)
             else "To " + position.label(action.destination)
@@ -174,7 +192,8 @@ fun ActivityRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = row.activityTitle(position, account)
-    val caption = remember(row, position) { row.caption(position) }
+    val caption = remember(row, position, title) { row.activityCaption(position, title) }
+    val time = remember(row.entry.localTime, row.entry.day) { row.timestamp() }
     val amount = row.activityAmount(account)
     val amountText = amount?.text()
     val palette = LocalGastaColors.current
@@ -197,29 +216,29 @@ fun ActivityRow(
             amount.cents < 0 -> palette.debit
             else -> scheme.onSurface
         }
-        // Measure the actual amount once. A wide amount goes beneath the
-        // caption without subcomposing every row as it enters the viewport.
+        // Give unusually wide amounts their own line instead of clipping money.
         Layout(modifier = Modifier.weight(1f), content = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(caption, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (amountText != null) Text(amountText, style = style, color = amountColor)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (amountText != null) Text(amountText, style = style, color = amountColor)
+                Text(time, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
         }) { children, constraints ->
             val width = constraints.maxWidth
-            val value = children.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            val stack = value != null && value.width > width * 0.48f
-            val space = if (stack || value == null) 0 else value.width + 8.dp.roundToPx()
+            val value = children[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val stack = value.width > width * 0.48f
+            val space = if (stack) 0 else value.width + 8.dp.roundToPx()
             val available = (width - space).coerceAtLeast(0)
             val copy = children.first().measure(constraints.copy(minWidth = available, maxWidth = available))
             val height = if (stack) copy.height + 2.dp.roundToPx() + value.height
-                else maxOf(copy.height, value?.height ?: 0)
+                else maxOf(copy.height, value.height)
             layout(width, height) {
                 copy.placeRelative(0, if (stack) 0 else (height - copy.height) / 2)
-                if (value != null) {
-                    if (stack) value.placeRelative(0, height - value.height)
-                    else value.placeRelative(width - value.width, (height - value.height) / 2)
-                }
+                value.placeRelative(width - value.width, if (stack) height - value.height else (height - value.height) / 2)
             }
         }
     }
