@@ -73,7 +73,7 @@ internal fun TransactionLog(
         }
         return
     }
-    GastaSheet("Transaction log", dismiss) {
+    GastaSheet("Transaction log", dismiss, details = true) {
         Choice(if (day == home.today) "Today · ${displayDay(day)}" else day.displayDate(),
             leading = { Icon(painterResource(R.drawable.ic_calendar), "Choose a day") }) { choosing = true }
         OptionStrip(LogSection.entries.map { it.label }, filter.ordinal) { filter = LogSection.entries[it] }

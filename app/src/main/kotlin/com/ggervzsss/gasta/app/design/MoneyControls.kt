@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -83,16 +84,20 @@ internal fun MoneyTotal(label: String, cents: Long) {
 @Composable
 internal fun OptionStrip(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().selectableGroup().background(colors.surfaceContainer, MaterialTheme.shapes.medium)
+    val dark = LocalGastaColors.current.dark
+    val track = if (dark) colors.surfaceContainer else Color(0xFFE3EFFD)
+    val thumb = if (dark) Color(0xFF0F233D) else colors.surfaceContainerLowest
+    Row(Modifier.fillMaxWidth().selectableGroup().background(track, MaterialTheme.shapes.medium)
         .padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
         options.forEachIndexed { i, label ->
             val active = i == selected
             Box(Modifier.weight(1f).heightIn(min = GastaSize.touch).clip(MaterialTheme.shapes.small)
-                .background(if (active) colors.surfaceContainerLowest else androidx.compose.ui.graphics.Color.Transparent)
+                .background(if (active) thumb else Color.Transparent)
                 .selectable(active, role = Role.RadioButton) { onSelect(i) }.padding(4.dp),
                 contentAlignment = Alignment.Center) {
                 Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
-                    color = if (active) colors.primary else colors.onSurface)
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (active) LocalGastaColors.current.amount else colors.onSurface)
             }
         }
     }

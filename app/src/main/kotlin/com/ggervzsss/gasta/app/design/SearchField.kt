@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.design
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,12 +17,12 @@ import com.ggervzsss.gasta.app.R
 @Composable
 internal fun SearchField(query: String, prompt: String, update: (String) -> Unit) {
     val focus = LocalFocusManager.current
-    val colors = MaterialTheme.colorScheme
+    val theme = LocalGastaColors.current
     TextField(
         value = query,
         onValueChange = update,
         placeholder = { Text(prompt, style = MaterialTheme.typography.bodyMedium) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().border(1.dp, theme.fieldEdge, MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
@@ -35,8 +36,8 @@ internal fun SearchField(query: String, prompt: String, update: (String) -> Unit
         },
         singleLine = true,
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = colors.surfaceContainer,
-            unfocusedContainerColor = colors.surfaceContainer,
+            focusedContainerColor = theme.field,
+            unfocusedContainerColor = theme.field,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),

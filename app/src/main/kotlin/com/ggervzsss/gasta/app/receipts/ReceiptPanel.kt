@@ -75,7 +75,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
     }
     val close = { if (mode == ReceiptMode.Details || masked) dismiss() else mode = ReceiptMode.Details }
     val editorState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    if (masked || (preview == null && reconciliation == null)) Panel(panelTitle, close) {
+    if (masked || (preview == null && reconciliation == null)) Panel(panelTitle, close, details = mode == ReceiptMode.Details) {
         editorState.SaveableStateProvider(id) {
             if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone, masked)
             else Text(zone + " · " + entry.zone)

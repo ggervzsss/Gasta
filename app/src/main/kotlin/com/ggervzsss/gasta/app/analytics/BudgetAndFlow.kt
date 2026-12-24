@@ -80,7 +80,7 @@ internal fun Summary.CashFlow(position: Position) {
 
 @Composable
 internal fun ExplainReport(loan: Boolean, close: () -> Unit) {
-    Panel(if (loan) "Loan amounts" else "About Analytics", close) {
+    Panel(if (loan) "Loan amounts" else "About Analytics", close, details = true) {
         if (!loan) {
             Text("My spending shows your net share. Categories and daily highs and lows use purchase amounts.")
             Text("Daily budget includes advances paid for others. Account payments are separate. Days start at 4 AM in Manila.")

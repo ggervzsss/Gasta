@@ -39,7 +39,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
         model.launchChecked { prefs.edit { it[key] = marker } }
     }
     val yesterday = LocalDate.parse(home.today).minusDays(1).toString()
-    Panel(if (date == yesterday) "Yesterday’s summary" else "Day summary", ::acknowledge) {
+    Panel(if (date == yesterday) "Yesterday’s summary" else "Day summary", ::acknowledge, details = true) {
         Text(date.displayDate() + " · closed at 4 AM Manila")
         with(totals.budget) {
             Line("Starting budget", money(base))

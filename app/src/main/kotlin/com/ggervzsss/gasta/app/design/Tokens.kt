@@ -16,7 +16,9 @@ internal object GastaSize {
     val illustration = 40.dp
     val actionHeight = 52.dp
     val actionShape = RoundedCornerShape(17.dp)
-    val sheetShape = RoundedCornerShape(topStart = 29.dp, topEnd = 29.dp)
+    val cardRadius = 28.dp
+    val sheetRadius = 29.dp
+    val sheetShape = RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius)
 }
 
 internal object GastaMotion {

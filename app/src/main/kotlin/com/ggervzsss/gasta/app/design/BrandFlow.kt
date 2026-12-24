@@ -28,9 +28,9 @@ internal fun Modifier.wordmarkFlow(
                 else -> text?.getBoundingBox(i)?.left?.let { kotlin.math.round(it) } ?: size.width * i / 5
             }
         }
-        val ink = if (dark) listOf(Color(0xff2563eb), Color(0xff3b82f6), Color(0xff93c5fd), Color.White)
+        val ink = if (dark) listOf(Color(0xff619ffb), Color(0xff82bcff), Color(0xff93c5fd), Color.White)
             else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff38bdf8))
-        val base = if (dark) .78f else .84f
+        val base = if (dark) .93f else .84f
         val cycle = List(500) { i ->
             val wave = ((sin(2 * PI * i / 500) + 1) / 2).pow(2.4).toFloat()
             val position = wave * 3

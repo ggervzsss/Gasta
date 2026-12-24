@@ -76,6 +76,7 @@ fun HomeScreen(
     val details = LocalGastaColors.current
     Surface(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Spacer(Modifier.matchParentSize().homeSky(details.dark, list))
             LazyColumn(
                 Modifier.systemBarsPadding().displayCutoutPadding().widthIn(max = 640.dp).fillMaxSize().then(frost).imePadding()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),
@@ -91,7 +92,7 @@ fun HomeScreen(
                             BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = position.available > 0,
                                 canTransfer = position.available > 0 || hasAccount)
                         } else {
-                            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                            Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Start today’s budget", style = MaterialTheme.typography.titleLarge)
                                 if (masked) Primary("Set budget", click = onRollover)
@@ -170,7 +171,7 @@ private fun DailyBalance(
 ) {
     val position = home.position
     val action = stringResource(R.string.budget_options)
-    Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button,
             onClick = onBudget)
             .semantics { contentDescription = action }
@@ -188,7 +189,7 @@ private fun DailyBalance(
     }
     if (!masked) {
         if (position.reserved > 0) {
-            TextButton(onReserves, contentPadding = PaddingValues(horizontal = 7.dp)) {
+            TextButton(onReserves, Modifier.padding(horizontal = 14.dp), contentPadding = PaddingValues(horizontal = 7.dp)) {
                 Text(money(position.reserved) + " set aside")
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
             }
@@ -201,7 +202,7 @@ private fun DailyBalance(
                     CASH in it.effect.changes } -> "You’ve used today’s budget."
                 else -> "Add money or pay from an account."
             }
-            Text(message, Modifier.padding(start = 7.dp, bottom = 12.dp),
+            Text(message, Modifier.padding(start = 21.dp, end = 14.dp, bottom = 12.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }

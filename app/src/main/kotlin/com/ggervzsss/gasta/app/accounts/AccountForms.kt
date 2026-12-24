@@ -94,7 +94,7 @@ private fun Selector(label: String, text: String, preview: Account? = null, clic
         Text(label, style = MaterialTheme.typography.labelLarge)
         Surface(click, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
             color = LocalGastaColors.current.field, contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, LocalGastaColors.current.hairline)) {
+            border = BorderStroke(1.dp, LocalGastaColors.current.fieldEdge)) {
             Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (preview != null) AccountCard(preview, Modifier.width(50.dp))

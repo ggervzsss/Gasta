@@ -45,7 +45,7 @@ internal fun HistoryDaySummary(
 ) {
     val cash = summary.cash
     fun value(cents: Long) = if (masked) HIDDEN else money(cents)
-    Panel("Day summary", close) {
+    Panel("Day summary", close, details = true) {
         Text(caption, style = MaterialTheme.typography.titleMedium)
         Line("Daily budget", if (cash.opening == null) "Not recorded" else value(cash.startingFunds))
         Line("Carry-over", value(cash.carried))

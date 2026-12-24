@@ -133,7 +133,7 @@ fun AccountsScreen(
         creating = false
     }
     if (current != null) moneyAction?.let { AccountMovement(current, it, model, home) { moneyAction = null } }
-    if (holdings) Panel("Total holdings", { holdings = false }) {
+    if (holdings) Panel("Total holdings", { holdings = false }, details = true) {
         Line("Accounts", amount(total))
         if (archived.isNotEmpty()) Text("Includes archived account balances.")
         Line("Daily cash", amount(p.cash))

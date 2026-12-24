@@ -58,7 +58,7 @@ internal fun Summary.Trend(flow: Boolean) {
     if (bar != null) {
         val month = unit == ReportUnit.Year
         val close = { selected = -1 }
-        Panel(if (month) bar.label + " " + report.from.year else "Daily breakdown", close) {
+        Panel(if (month) bar.label + " " + report.from.year else "Daily breakdown", close, details = true) {
             val totals = bar.totals
             if (flow) {
                 CenterTotal(bar.period.range(), display(totals.inflow - totals.outflow, true), "Net cash flow")

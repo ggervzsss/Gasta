@@ -39,7 +39,7 @@ internal fun BalanceField(
         }
         Surface({ choosing = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
             color = LocalGastaColors.current.field, contentColor = MaterialTheme.colorScheme.onSurface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, LocalGastaColors.current.hairline)) {
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocalGastaColors.current.fieldEdge)) {
             Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

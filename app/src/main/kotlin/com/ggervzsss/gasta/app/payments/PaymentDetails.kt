@@ -63,7 +63,7 @@ internal fun PaymentDetails(
         }
         else -> Unit
     }
-    Panel(if (bill == null) "Loan payment" else "Bill details", close) {
+    Panel(if (bill == null) "Loan payment" else "Bill details", close, details = true) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Illustration(item.art(loan), size = 58.dp)

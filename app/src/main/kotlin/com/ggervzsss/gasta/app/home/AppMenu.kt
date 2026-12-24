@@ -127,13 +127,10 @@ internal fun BoxScope.AppMenu(
         if (dark) Brush.verticalGradient(listOf(Color(0x25020812), Color(0x82030D1E)))
         else Brush.verticalGradient(listOf(Color(0x12082448), Color(0x26102E53), Color(0x44184678)))
     }
-    val glass = remember(dark) {
-        if (dark) Brush.linearGradient(listOf(Color(0xFC233F60), Color(0xF9132C48), Color(0xFC1E3955)))
-        else Brush.linearGradient(listOf(Color(0xFDFFFFFF), Color(0xF9E4F1FF), Color(0xFDF9FCFF)))
-    }
     if (open) Box(Modifier.fillMaxSize().background(shade)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
             onClickLabel = "Close menu", onClick = dismiss))
+    val radius = 34.dp
     val pivot = TransformOrigin(.73f, 1f)
     AnimatedVisibility(
         visible = open,
@@ -145,12 +142,11 @@ internal fun BoxScope.AppMenu(
         Surface(
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().semantics { paneTitle = "App menu" },
             color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(34.dp),
-            shadowElevation = 12.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (dark) .35f else .9f)),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(radius),
+            shadowElevation = 8.dp,
         ) {
             Column(
-                Modifier.background(glass).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp),
+                Modifier.glassPanel(dark, radius, floating = true).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 shortcuts.chunked(3).forEach { group ->

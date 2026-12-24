@@ -1,8 +1,7 @@
 package com.ggervzsss.gasta.app.design
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,8 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -49,19 +46,10 @@ fun BudgetCard(
     val dark = LocalGastaColors.current.dark
     Surface(
         modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-        color = colors.surfaceContainerLowest, contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, if (dark) Color(0xFF213B58) else Color(0xFFD6E7FC)),
+        color = Color.Transparent, contentColor = colors.onSurface, shadowElevation = 5.dp,
     ) {
         Column(
-            Modifier.drawWithCache {
-                val edge = Brush.horizontalGradient(
-                    0f to Color.Transparent,
-                    .41f to if (dark) Color(0xFF409AFF) else Color(0xFF1070E0),
-                    .62f to Color(0xFF3699FA),
-                    1f to Color.Transparent,
-                )
-                onDrawBehind { drawRect(edge, size = Size(size.width, 2.5.dp.toPx())) }
-            }.padding(horizontal = 14.dp).padding(top = 10.dp, bottom = 4.dp),
+            Modifier.glassPanel(dark, GastaSize.cardRadius).padding(top = 10.dp, bottom = 4.dp),
             content = content,
         )
     }
@@ -110,8 +98,10 @@ fun BudgetActions(
     val add = stringResource(R.string.budget_add)
     val decrease = stringResource(R.string.budget_decrease)
     val transfer = stringResource(R.string.budget_transfer)
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val dark = LocalGastaColors.current.dark
+    HorizontalDivider(color = if (dark) Color(0x338FC8FB) else Color(0x33629FDB))
+    BoxWithConstraints(Modifier.fillMaxWidth()
+        .background(if (dark) Color(0x0E759DD8) else Color(0x59FFFFFF)).padding(horizontal = 14.dp)) {
         val width = maxWidth / LocalDensity.current.fontScale
         if (width < 224.dp) {
             Column {

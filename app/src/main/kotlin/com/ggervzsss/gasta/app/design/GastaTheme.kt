@@ -107,17 +107,18 @@ internal data class GastaColors(
     val debit: Color,
     val button: Color,
     val field: Color,
+    val fieldEdge: Color,
     val hairline: Color,
     val dark: Boolean,
 )
 
 private val LightDetails = GastaColors(
     Color(0xFF0A5ECB), Color(0xFF0B57B3), Color(0xFFC23B45), Color(0xFF0966D7),
-    Color(0xFFF4F8FF), Color(0xFFD9E5F3), dark = false,
+    Color(0xFFECF5FF), Color(0xFFBCD6F3), Color(0xFFD9E5F3), dark = false,
 )
 private val DarkDetails = GastaColors(
-    Color(0xFF8BC7FF), Color(0xFF8CC4FF), Color(0xFFFF929B), Color(0xFF126BD5),
-    Color(0xFF0E1E34), Color(0xFF1F3551), dark = true,
+    Color(0xFF8BC7FF), Color(0xFF9FD2FF), Color(0xFFFF929B), Color(0xFF126BD5),
+    Color(0xFF0C2037), Color(0xFF325172), Color(0xFF1F3551), dark = true,
 )
 internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }
 
@@ -163,7 +164,7 @@ private val Balanced = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(GastaSize.cardRadius),
 )
 
 @Composable

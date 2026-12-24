@@ -42,7 +42,7 @@ internal fun GastaField(
     val border = when {
         problem != null -> colors.error
         focused -> colors.primary
-        else -> theme.hairline
+        else -> theme.fieldEdge
     }
     val style = if (peso) MaterialTheme.typography.headlineMedium.copy(
         fontSize = 24.sp, lineHeight = 31.sp, color = theme.amount, fontFeatureSettings = "tnum",

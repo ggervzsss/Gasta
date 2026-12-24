@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -45,8 +46,11 @@ fun Page(
 }
 
 @Composable
-fun Panel(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    GastaSheet(title, dismiss) {
+fun Panel(
+    title: String, dismiss: () -> Unit, details: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GastaSheet(title, dismiss, details) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
@@ -57,8 +61,12 @@ fun Panel(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.(
 /** Keep the heading and dismiss action reachable while either a lazy list or a form scrolls. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun GastaSheet(
+    title: String, dismiss: () -> Unit, details: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val dark = LocalGastaColors.current.dark
     ModalBottomSheet(
         onDismissRequest = dismiss,
         sheetState = rememberBottomSheetState(
@@ -66,11 +74,16 @@ internal fun GastaSheet(title: String, dismiss: () -> Unit, content: @Composable
         ),
         shape = GastaSize.sheetShape,
         dragHandle = null,
-        containerColor = colors.surfaceContainerLowest,
+        containerColor = when {
+            details && dark -> Color(0xFF10263F)
+            details -> Color(0xFFEDF5FF)
+            dark -> Color(0xFF122339)
+            else -> colors.surfaceContainerLowest
+        },
         contentColor = colors.onSurface,
-        scrimColor = colors.scrim.copy(alpha = if (LocalGastaColors.current.dark) 0.47f else 0.32f),
+        scrimColor = colors.scrim.copy(alpha = if (dark) .41f else .27f),
     ) {
-        Box(Modifier.fillMaxWidth().imePadding()) {
+        Box(Modifier.fillMaxWidth().clipToBounds().sheetLight(dark, details).imePadding()) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

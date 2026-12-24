@@ -77,7 +77,7 @@ internal fun ExpenseDetails(
                 } else if (error != null) Text(requireNotNull(error)) else LoadingStatus("Checking shares")
             }
         }
-        ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Credit details", close) {
+        ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Credit details", close, details = true) {
             MoneyHero(if (refund == null) action.art() else R.drawable.art_refund,
                 action.label.ifBlank { "Group expense" }, refund?.cents ?: action.cents)
             Text(timeLabel(entry.at))

@@ -65,7 +65,7 @@ internal fun MemberSummary(
 ) {
     val id = selected ?: book.owner
     val payments = book.settlements.values
-    Panel(if (selected == null) "Group summary" else "Member balance", close) {
+    Panel(if (selected == null) "Group summary" else "Member balance", close, details = true) {
         MoneyHero(book.definition.icon.art, book.definition.title, book.total)
         if (id != null) {
             val net = book.balances().getValue(id)

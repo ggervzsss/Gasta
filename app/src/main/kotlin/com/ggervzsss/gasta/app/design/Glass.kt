@@ -31,8 +31,8 @@ internal fun Modifier.dockGlass(dark: Boolean): Modifier =
             val radius = CornerRadius(size.height / 2)
             val edge = if (dark) Color(0xCCEBF8FF) else Color.White
             val dim = if (dark) Color(0x396E98C7) else Color(0x4D6D92B8)
-            val tint = if (dark) Color(0x9C142A47) else Color(0x83DBEDFF)
-            val highlight = if (dark) Color(0x383F6797) else Color(0x6AFFFFFF)
+            val tint = if (dark) Color(0xCC173A5F) else Color(0xBBDCEFFF)
+            val highlight = if (dark) Color(0x426392BD) else Color(0x6AFFFFFF)
             val light = Brush.linearGradient(
                 listOf(highlight, Color.Transparent, highlight),
                 start = Offset(size.width * 0.15f, 0f), end = Offset(size.width * 0.85f, size.height),
@@ -42,10 +42,7 @@ internal fun Modifier.dockGlass(dark: Boolean): Modifier =
                 .12f to Color.Transparent, .76f to Color.Transparent,
                 .95f to dim, 1f to highlight,
             )
-            val rim = Brush.sweepGradient(
-                0f to dim, .08f to edge, .22f to dim, .44f to edge,
-                .55f to dim, .68f to edge, .88f to edge, 1f to dim,
-            )
+            val rim = glassEdge(dark)
             val stroke = Stroke(3.dp.toPx())
             val halo = Brush.horizontalGradient(
                 listOf(edge.copy(.18f), Color.Transparent, edge.copy(.08f), Color.Transparent, edge.copy(.18f)))

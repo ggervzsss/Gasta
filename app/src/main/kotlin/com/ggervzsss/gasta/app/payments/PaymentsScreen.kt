@@ -96,7 +96,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                 Choice(it.title, selected = filter == it) { filter = it; openList.requestScrollToItem(0); paidList.requestScrollToItem(0); close() }
             }
         }
-        PaymentSheet.Summary -> Panel(month.format(monthLabel), close) {
+        PaymentSheet.Summary -> Panel(month.format(monthLabel), close, details = true) {
             MoneyTotal("Left to pay", data.remaining)
             Line("Recurring bills", money(data.leftFor(PaymentKind.Monthly)))
             Line("One-time bills", money(data.leftFor(PaymentKind.Once)))

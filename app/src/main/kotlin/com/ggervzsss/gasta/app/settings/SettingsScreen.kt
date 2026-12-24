@@ -72,7 +72,7 @@ internal fun SettingsScreen(
                         Text("About Gasta")
                     }
                 }
-                if (about) Panel("About Gasta", { about = false }) {
+                if (about) Panel("About Gasta", { about = false }, details = true) {
                     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
                     Mascot(Modifier.align(Alignment.CenterHorizontally), 72.dp)
                     Line("Gasta", version.orEmpty())

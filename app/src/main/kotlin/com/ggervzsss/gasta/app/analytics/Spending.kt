@@ -72,7 +72,7 @@ private fun Summary.showDay(day: LocalDate?) {
 
 @Composable
 internal fun Summary.SpendingDetails(close: () -> Unit) {
-    Panel("My spending", close) {
+    Panel("My spending", close, details = true) {
         CenterTotal(period.range(), display(report.net), "Net spending")
         if (report.refund != 0L) {
             ReportItem("My share of purchases", report.spending, ReportLine.Gross)
@@ -103,7 +103,7 @@ internal fun CenterTotal(label: String, value: String, caption: String) {
 internal fun Summary.AveragePanel(
     basis: AverageBasis, changeBasis: (AverageBasis) -> Unit, close: () -> Unit,
 ) {
-    Panel("Daily average", close) {
+    Panel("Daily average", close, details = true) {
         val count = report.dayCount(basis)
         val caption = if (count == 0L) "No days for this average" else
             display(report.net) + " ÷ " + count + if (count == 1L) " day" else " days"
