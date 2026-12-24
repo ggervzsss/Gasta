@@ -58,6 +58,9 @@ fun Panel(
     }
 }
 
+// Sheet windows share the backdrop of the page, including a scrolled account statement.
+internal val LocalBankHeader = compositionLocalOf { false }
+
 /** Keep the heading and dismiss action reachable while either a lazy list or a form scrolls. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +72,12 @@ internal fun GastaSheet(
     val dark = LocalGastaColors.current.dark
     ModalBottomSheet(
         onDismissRequest = dismiss,
+        // Reserve the top inset on the sheet itself. Its scrim still covers the whole window.
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+        properties = ModalBottomSheetProperties(
+            isAppearanceLightStatusBars = !dark && !LocalBankHeader.current,
+            isAppearanceLightNavigationBars = !dark,
+        ),
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),

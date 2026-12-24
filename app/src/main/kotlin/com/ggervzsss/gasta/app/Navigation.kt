@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app
 
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +21,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.ggervzsss.gasta.app.accounts.AccountsScreen
 import com.ggervzsss.gasta.app.accounts.StatementScreen
+import com.ggervzsss.gasta.app.accounts.LocalAccountTransition
 import com.ggervzsss.gasta.app.analytics.ReportScreen
 import com.ggervzsss.gasta.app.budget.*
 import com.ggervzsss.gasta.app.design.*
@@ -48,7 +50,8 @@ private enum class Sheet { Budget, Menu, Log, Setup, Add, Decrease, Transfer, Re
 @Composable
 fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean, statementVisible: (Boolean) -> Unit = {}) {
     val stack = rememberNavBackStack(Home)
-    SideEffect { statementVisible(stack.last() is Statement) }
+    var bankHeader by remember { mutableStateOf(false) }
+    SideEffect { statementVisible(bankHeader) }
     var transferFrom by rememberSaveable { mutableStateOf<String?>(null) }
     var transferTo by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewed by rememberSaveable(stateSaver = historyFilterSaver) { mutableStateOf(HistoryFilter()) }
@@ -118,7 +121,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         Sheet.Receipt -> showReceiptAmounts
         else -> true
     }
-    CompositionLocalProvider(LocalFeedbackHost provides feedbackHost) {
+    CompositionLocalProvider(LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader) {
         AmountVisibility(
             masked = style.masked,
             requiresAmount = !stack.last().canBrowseMasked() || needsAmount || editor,
@@ -175,7 +178,8 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                         AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
                     }
                     entry<Statement> { page ->
-                        StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details)
+                        StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
+                            headerVisible = { bankHeader = it })
                     }
                     entry<History> {
                         Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -214,16 +218,21 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                     }
                 }
                 val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-                NavDisplay(
-                    backStack = stack,
-                    modifier = Modifier.fillMaxSize(),
-                    onBack = back,
-                    transitionSpec = { pageSlide(forward, GastaMotion.PageOpen) },
-                    popTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack) },
-                    // Follow Android's gesture progress directly, including reversal on cancellation.
-                    predictivePopTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack, predictive = true) },
-                    entryProvider = pages,
-                )
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalAccountTransition provides this) {
+                        NavDisplay(
+                            backStack = stack,
+                            sharedTransitionScope = this,
+                            modifier = Modifier.fillMaxSize(),
+                            onBack = back,
+                            transitionSpec = { pageSlide(forward, GastaMotion.PageOpen) },
+                            popTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack) },
+                            // Follow Android's gesture progress directly, including reversal on cancellation.
+                            predictivePopTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack, predictive = true) },
+                            entryProvider = pages,
+                        )
+                    }
+                }
                 val editing = editor && (stack.last() == Home || stack.last() == History)
                 FeedbackWindow(if (editing) Modifier.align(Alignment.TopCenter).statusBarsPadding()
                     else Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))

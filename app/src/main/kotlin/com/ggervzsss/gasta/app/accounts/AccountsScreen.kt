@@ -92,7 +92,7 @@ fun AccountsScreen(
                     }
                     items(active, key = { it }) { id ->
                         val account = p.accounts.getValue(id)
-                        Box(gutter) { AccountRow(account, account.kind.display, amount(account.balance)) { view(id) } }
+                        Box(gutter) { AccountRow(account, account.kind.display, amount(account.balance), id) { view(id) } }
                     }
                 } else item {
                     val account = p.accounts.getValue(current)
@@ -122,7 +122,7 @@ fun AccountsScreen(
                     }
                     if (current == null || showArchived) items(archived, key = { it }) { id ->
                         val account = p.accounts.getValue(id)
-                        Box(gutter) { AccountRow(account, "Archived", amount(account.balance)) { view(id) } }
+                        Box(gutter) { AccountRow(account, "Archived", amount(account.balance), id) { view(id) } }
                     }
                 }
             }

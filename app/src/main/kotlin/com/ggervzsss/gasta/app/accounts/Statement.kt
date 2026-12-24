@@ -22,7 +22,10 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> Unit, transfer: () -> Unit, details: (String) -> Unit) {
+fun StatementScreen(
+    id: String, home: Dashboard, model: GastaModel, back: () -> Unit, transfer: () -> Unit,
+    details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {},
+) {
     val account = home.position.accounts[id]
     if (account == null) {
         Page("Accounts", back) { Text("This account is no longer available.") }
@@ -39,6 +42,11 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     val gradient = Brush.horizontalGradient(listOf(ink.base, ink.glow))
     var filter by rememberSaveable(id) { mutableIntStateOf(0) }
     val state = rememberLazyListState()
+    val atHeader by remember(state) { derivedStateOf { state.firstVisibleItemIndex == 0 } }
+    if (atHeader) DisposableEffect(Unit) {
+        headerVisible(true)
+        onDispose { headerVisible(false) }
+    }
     var pages by rememberSaveable(id) { mutableIntStateOf(1) }
     var loadedRevision by remember(id) { mutableLongStateOf(-1L) }
     var lines by remember(home.cursor.generation, id) { mutableStateOf<List<StatementLine>>(emptyList()) }
@@ -70,7 +78,8 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
     Surface(Modifier.fillMaxSize(), color = tint, contentColor = scheme.onSurface) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             // Keep the same horizontal color stops under the icons as on the header below.
-            Spacer(Modifier.fillMaxWidth().background(gradient).windowInsetsTopHeight(WindowInsets.statusBars))
+            val bar = if (atHeader) Modifier.background(gradient) else Modifier
+            Spacer(bar.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
             LazyColumn(Modifier.fillMaxSize().background(tint), state) {
                 item {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -88,7 +97,7 @@ fun StatementScreen(id: String, home: Dashboard, model: GastaModel, back: () -> 
                                         style = MaterialTheme.typography.labelLarge)
                                     Text(money(account.balance), style = MaterialTheme.typography.headlineMedium)
                                 }
-                                AccountCard(account, Modifier.width(100.dp))
+                                AccountCard(account, Modifier.accountMotion(id, statement = true).width(100.dp))
                             }
                             if (!account.archived) {
                                 HorizontalDivider(color = Color.White.copy(alpha = .25f))

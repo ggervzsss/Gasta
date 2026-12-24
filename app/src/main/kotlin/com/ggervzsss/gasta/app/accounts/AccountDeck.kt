@@ -46,7 +46,8 @@ internal fun AccountDeck(
         modifier = Modifier.fillMaxWidth(), userScrollEnabled = size > 1) { index ->
         val id = ids[index % size]
         val account = accounts.getValue(id)
-        AccountCard(account, Modifier.fillMaxWidth().clickable(role = Role.Button) {
+        val card = Modifier.accountMotion(id.takeIf { index == pager.currentPage })
+        AccountCard(account, card.fillMaxWidth().clickable(role = Role.Button) {
             if (index == pager.currentPage) open(id)
             else scope.launch { pager.animateScrollToPage(index) }
         }.semantics {

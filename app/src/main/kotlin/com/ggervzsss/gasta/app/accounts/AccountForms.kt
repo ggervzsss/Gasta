@@ -106,12 +106,12 @@ private fun Selector(label: String, text: String, preview: Account? = null, clic
 }
 
 @Composable
-internal fun AccountRow(account: Account, hint: String, balance: String?, click: () -> Unit) {
+internal fun AccountRow(account: Account, hint: String, balance: String?, id: String? = null, click: () -> Unit) {
     Surface(click, Modifier.fillMaxWidth(), color = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(Modifier.heightIn(min = 73.dp).padding(vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AccountCard(account, Modifier.width(53.dp))
+            AccountCard(account, Modifier.accountMotion(id).width(53.dp))
             val stack = balance != null && (balance.length > 12 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f)
             Column(Modifier.weight(1f)) {
                 Text(account.name, style = MaterialTheme.typography.titleMedium)
