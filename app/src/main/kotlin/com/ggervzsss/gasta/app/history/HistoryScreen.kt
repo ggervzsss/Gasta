@@ -26,7 +26,7 @@ private enum class HistorySheet { Calendar, Filters, Add, Summary, Missed, Adjus
 
 @Composable
 internal fun HistoryScreen(
-    home: Dashboard, model: GastaModel, masked: Boolean, back: () -> Unit,
+    home: Dashboard, model: GastaModel, back: () -> Unit,
     details: (String) -> Unit, initialDay: String?, onEntry: (String) -> Unit, review: HistoryFilter? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(initialDay ?: home.today) }
@@ -59,8 +59,8 @@ internal fun HistoryScreen(
     }
     LedgerRead(selected, rev) { entries = model.store.all(Period(selected, selected)) }
     val summary = remember(entries, selected) { entries?.let { historyMoney(selected, it) } }
-    val visible = remember(entries, filter, masked) {
-        entries.orEmpty().filter { filter.matches(it, home.position, "", masked) }
+    val visible = remember(entries, filter) {
+        entries.orEmpty().filter { filter.matches(it, home.position, "") }
     }
     val canStart = summary != null && summary.cash.opening == null && day <= today
     val openingLabel = if (day == today) "Start budget" else "Record missed budget"
@@ -74,11 +74,11 @@ internal fun HistoryScreen(
                 IconButton({ sheet = HistorySheet.Calendar }) {
                     Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
                 }
-                if (!masked) IconButton(add) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
+                IconButton(add) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
             }
         }
         if (search) {
-            HistorySearch(home, model, masked, across, query, limit, searchState,
+            HistorySearch(home, model, across, query, limit, searchState,
                 update = { query = it; limit = 60; searchState.requestScrollToItem(0) },
                 filter = { sheet = HistorySheet.Filters }, next = { limit += 60 }, select = ::choose, details = details)
         } else {
@@ -86,7 +86,7 @@ internal fun HistoryScreen(
                 item {
                     Week(day, today, week, { sheet = HistorySheet.Calendar }, ::choose)
                     if (summary != null && !entries.isNullOrEmpty()) {
-                        DayTotals(summary, masked) { sheet = HistorySheet.Summary }
+                        DayTotals(summary) { sheet = HistorySheet.Summary }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(day.caption(today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -103,16 +103,15 @@ internal fun HistoryScreen(
                         StatusMessage(R.drawable.art_receipt, if (empty) "No entries this day" else "No matching entries",
                             when {
                                 !empty -> "Try a different filter."
-                                masked -> "Select a different day to view its activity."
                                 canStart && day < today -> "You can still record a missed expense or budget."
                                 else -> "Add an expense to begin tracking this day."
                             }) {
-                            if (empty && !masked) Primary("Add entry", click = add)
+                            if (empty) Primary("Add entry", click = add)
                         }
                     }
                 }
                 items(visible, key = { it.entry.id }) { row ->
-                    ActivityRow(row, home.position, masked, filter.account) { details(row.entry.id) }
+                    ActivityRow(row, home.position, filter.account) { details(row.entry.id) }
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
                 }
             }
@@ -125,39 +124,39 @@ internal fun HistoryScreen(
             else { filter = it; dayState.requestScrollToItem(0) }
             close()
         }
-        HistorySheet.Add -> if (!masked) Panel("Add entry", close) {
+        HistorySheet.Add -> Panel("Add entry", close) {
             Text(day.caption(today))
             Choice("Add expense", "Record a purchase from this day") { close(); onEntry(selected) }
             if (canStart) Choice(openingLabel, "Set this day’s opening amount") { sheet = HistorySheet.Missed }
             if (summary?.cash?.opening != null) Choice("Adjust budget") { sheet = HistorySheet.Adjustment }
         }
-        HistorySheet.Summary -> if (summary != null) HistoryDaySummary(day.caption(today), summary, masked, openingLabel, close) {
+        HistorySheet.Summary -> if (summary != null) HistoryDaySummary(day.caption(today), summary, openingLabel, close) {
             sheet = if (summary.cash.opening == null) HistorySheet.Missed else HistorySheet.Adjustment
         }
-        HistorySheet.Missed -> if (!masked) {
+        HistorySheet.Missed -> {
             if (day == today) SetupPanel(model, home, model.busy.collectAsStateWithLifecycle().value, close)
             else PastBudgetPanel(home, model, selected, close)
         }
-        HistorySheet.Adjustment -> if (!masked) HistoryAdjustment(home, model, selected, close)
+        HistorySheet.Adjustment -> HistoryAdjustment(home, model, selected, close)
         null -> Unit
     }
 }
 
 @Composable
 private fun HistorySearch(
-    home: Dashboard, model: GastaModel, masked: Boolean, selection: HistoryFilter, query: String, limit: Int,
+    home: Dashboard, model: GastaModel, selection: HistoryFilter, query: String, limit: Int,
     state: LazyListState, update: (String) -> Unit, filter: () -> Unit, next: () -> Unit,
     select: (LocalDate) -> Unit, details: (String) -> Unit,
 ) {
-    var result by remember(selection, query, masked, home.cursor.generation) { mutableStateOf(SearchPage()) }
+    var result by remember(selection, query, home.cursor.generation) { mutableStateOf(SearchPage()) }
     var loadedRevision by remember { mutableLongStateOf(-1L) }
-    var loading by remember(selection, query, limit, masked, home.cursor.revision) { mutableStateOf(true) }
-    LedgerRead(home.cursor.revision, query, selection, limit, masked) {
+    var loading by remember(selection, query, limit, home.cursor.revision) { mutableStateOf(true) }
+    LedgerRead(home.cursor.revision, query, selection, limit) {
         if (query.isNotEmpty() && result.rows.isEmpty()) delay(175)
         val previous = if (loadedRevision == home.cursor.revision) result else SearchPage()
         val position = home.position
         result = model.store.activityPage(selection.period(home.today), previous, limit) { row ->
-            selection.matches(row, position, query, masked)
+            selection.matches(row, position, query)
         }
         loadedRevision = home.cursor.revision
         loading = false
@@ -183,7 +182,7 @@ private fun HistorySearch(
             val day = LocalDate.parse(date)
             item("heading-$date") { TextButton({ select(day) }) { Text(day.caption(LocalDate.parse(home.today))) } }
             items(rows, key = { it.entry.id }) { item ->
-                ActivityRow(item, home.position, masked, selection.account) { details(item.entry.id) }
+                ActivityRow(item, home.position, selection.account) { details(item.entry.id) }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
         }

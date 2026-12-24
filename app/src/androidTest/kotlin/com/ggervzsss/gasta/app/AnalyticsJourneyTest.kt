@@ -20,7 +20,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
             var selected by remember { mutableStateOf<String?>(null) }
             Surface {
                 ReportScreen(h, model, {}) { selected = it; receipt = it }
-                selected?.let { ReceiptPanel(model, h, it, false, busy, { selected = null }, {}) }
+                selected?.let { ReceiptPanel(model, h, it, busy, { selected = null }) }
             }
         }
     }
@@ -69,11 +69,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
             icon("Back")
             node(hasText("Write-offs")).assertIsDisplayed()
         }
-        icon("Hide amounts")
-        ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
-        tap("Principal paid")
-        node(hasText("Amounts hidden"))
-        icon("Close")
+        ui.onNodeWithContentDescription("Hide amounts").assertDoesNotExist()
     }
 
     @Test fun refundOnlyYearAndPriorDecemberRetainTheirOwnAveragesAndEntries() {

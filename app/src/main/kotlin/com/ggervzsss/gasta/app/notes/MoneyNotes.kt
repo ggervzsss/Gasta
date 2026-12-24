@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -22,7 +21,6 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var archived by rememberSaveable { mutableStateOf(false) }
-    var masked by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val notes = home.position.sheets
     val note = notes[selected]
@@ -48,7 +46,7 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
         }
     }
     if (note != null) {
-        NoteDetails(note, home.position.catalog, busy, masked, exit, { editing = true },
+        NoteDetails(note, home.position.catalog, busy, exit, { editing = true },
             pin = { persist(note.copy(pinned = !note.pinned)) {} },
             archive = { persist(note.copy(archived = !note.archived)) { selected = null } },
             delete = {
@@ -63,10 +61,6 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
         }
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             Top(if (archived) "Archived notes" else "Money Notes", exit) {
-                IconButton({ masked = !masked }) {
-                    Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                        if (masked) "Show note amounts" else "Hide note amounts")
-                }
                 if (!archived) IconButton({ editing = true }) { Icon(painterResource(R.drawable.ic_plus), "New note") }
             }
             LazyColumn(state = if (archived) archiveList else activeList, contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -86,7 +80,7 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
                             style = MaterialTheme.typography.titleMedium)
                     }
                     items(rows, key = { it.key }) { (id, item) ->
-                        NoteRow(item, home.position.catalog, masked) { selected = id }
+                        NoteRow(item, home.position.catalog) { selected = id }
                         HorizontalDivider(color = LocalGastaColors.current.hairline)
                     }
                 }
@@ -102,7 +96,7 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
 }
 
 @Composable
-private fun NoteRow(note: OpenSheet, catalog: Catalog, masked: Boolean, select: () -> Unit) {
+private fun NoteRow(note: OpenSheet, catalog: Catalog, select: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val n = note.portions.size
     Surface(select, Modifier.fillMaxWidth(), color = colors.surface) {
@@ -115,7 +109,7 @@ private fun NoteRow(note: OpenSheet, catalog: Catalog, masked: Boolean, select: 
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             Column(Modifier.widthIn(max = 124.dp), horizontalAlignment = Alignment.End) {
-                Text(if (masked) HIDDEN else money(note.cents), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+                Text(money(note.cents), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
                 note.date?.calendarDay()?.let { Text(it.format(shortDate), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             }
         }

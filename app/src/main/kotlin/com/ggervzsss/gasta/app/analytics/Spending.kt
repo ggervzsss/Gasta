@@ -18,7 +18,6 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
     val r = report
     val comparison = Period(previous.from.toString(), previous.through.toString())
     val trend = when {
-        masked -> ""
         previous.net <= 0 -> "Compare with previous period"
         previous.net == r.net -> "Same as previous period"
         else -> percentage(kotlin.math.abs(r.net - previous.net), previous.net) +
@@ -49,8 +48,8 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Illustration(art, size = 35.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Line(if (masked) name else name + "  " + percentage(amount, r.spending), display(amount))
-                if (!masked) AmountProgress(amount, r.spending)
+                Line(name + "  " + percentage(amount, r.spending), display(amount))
+                AmountProgress(amount, r.spending)
             }
         }
     }

@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
@@ -38,7 +37,6 @@ fun AccountsScreen(
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val current = selected?.takeIf { it in active } ?: active.firstOrNull()
     var simple by rememberSaveable { mutableStateOf(false) }
-    var masked by rememberSaveable { mutableStateOf(false) }
     var arranging by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var moneyAction by rememberSaveable { mutableStateOf<AccountAction?>(null) }
@@ -47,7 +45,6 @@ fun AccountsScreen(
     val colors = MaterialTheme.colorScheme
     val gutter = Modifier.padding(horizontal = GastaSize.gutter)
     val total = remember(p.accounts) { p.accounts.values.map { it.balance }.total() }
-    fun amount(cents: Long) = if (masked) HIDDEN else money(cents)
     Surface(Modifier.fillMaxSize(), color = colors.surface, contentColor = colors.onSurface) {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Box(gutter) {
@@ -66,13 +63,9 @@ fun AccountsScreen(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center) {
                         TextButton({ holdings = true }) { Text("Total in accounts", color = colors.onSurfaceVariant) }
-                        if (!simple) Text(amount(total), style = MaterialTheme.typography.titleMedium)
-                        IconButton({ masked = !masked }) {
-                            Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                                if (masked) "Show balances" else "Hide balances", Modifier.size(18.dp), tint = colors.primary)
-                        }
+                        if (!simple) Text(money(total), style = MaterialTheme.typography.titleMedium)
                     }
-                    if (simple) Text(amount(total), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                    if (simple) Text(money(total), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
                     Spacer(Modifier.height(10.dp))
                 }
@@ -92,7 +85,7 @@ fun AccountsScreen(
                     }
                     items(active, key = { it }) { id ->
                         val account = p.accounts.getValue(id)
-                        Box(gutter) { AccountRow(account, account.kind.display, amount(account.balance), id) { view(id) } }
+                        Box(gutter) { AccountRow(account, account.kind.display, money(account.balance), id) { view(id) } }
                     }
                 } else item {
                     val account = p.accounts.getValue(current)
@@ -101,7 +94,7 @@ fun AccountsScreen(
                         Column(gutter.clickable { view(current) }.padding(vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(account.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-                            Text(amount(account.balance), textAlign = TextAlign.Center,
+                            Text(money(account.balance), textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
                         }
                         AccountActions({ moneyAction = it }, { transfer(current) })
@@ -110,7 +103,7 @@ fun AccountsScreen(
                                 Text("Recent activity", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                 TextButton({ view(current) }) { Text("View all") }
                             }
-                            RecentStatement(current, home, model, masked, details)
+                            RecentStatement(current, home, model, details)
                         }
                     }
                 }
@@ -122,7 +115,7 @@ fun AccountsScreen(
                     }
                     if (current == null || showArchived) items(archived, key = { it }) { id ->
                         val account = p.accounts.getValue(id)
-                        Box(gutter) { AccountRow(account, "Archived", amount(account.balance), id) { view(id) } }
+                        Box(gutter) { AccountRow(account, "Archived", money(account.balance), id) { view(id) } }
                     }
                 }
             }
@@ -134,11 +127,11 @@ fun AccountsScreen(
     }
     if (current != null) moneyAction?.let { AccountMovement(current, it, model, home) { moneyAction = null } }
     if (holdings) Panel("Total holdings", { holdings = false }, details = true) {
-        Line("Accounts", amount(total))
+        Line("Accounts", money(total))
         if (archived.isNotEmpty()) Text("Includes archived account balances.")
-        Line("Daily cash", amount(p.cash))
-        Line("Carry-over", amount(p.pending.values.total()))
-        Line("Total holdings", amount(p.holdings))
+        Line("Daily cash", money(p.cash))
+        Line("Carry-over", money(p.pending.values.total()))
+        Line("Total holdings", money(p.holdings))
     }
     if (arranging) Panel("Reorder accounts", { arranging = false }) {
         var ids by rememberSaveable(home.cursor.revision) { mutableStateOf<List<String>>(ordered) }

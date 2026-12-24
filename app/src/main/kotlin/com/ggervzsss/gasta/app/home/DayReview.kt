@@ -59,7 +59,7 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
         if (purchases.isNotEmpty()) {
             Text("Latest activity", style = MaterialTheme.typography.titleMedium)
             purchases.forEach { row ->
-                com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position, false) {
+                com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position) {
                     acknowledge()
                     history()
                 }

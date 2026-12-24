@@ -38,7 +38,7 @@ internal fun AccountActions(action: (AccountAction) -> Unit, transfer: () -> Uni
 }
 
 @Composable
-internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, masked: Boolean, details: (String) -> Unit) {
+internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, details: (String) -> Unit) {
     var rows by remember(id, home.cursor.revision) { mutableStateOf<List<Posted>?>(null) }
     LedgerRead(id, home.cursor.revision, home.today) {
         rows = model.store.read(Period("0001-01-01", home.today, id), 4)
@@ -46,7 +46,7 @@ internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, mas
     val data = rows
     if (data == null) LoadingStatus("Loading activity")
     else data.forEach { row ->
-        ActivityRow(row, home.position, masked, account = id) { details(row.entry.id) }
+        ActivityRow(row, home.position, account = id) { details(row.entry.id) }
         HorizontalDivider(color = LocalGastaColors.current.hairline)
     }
 }

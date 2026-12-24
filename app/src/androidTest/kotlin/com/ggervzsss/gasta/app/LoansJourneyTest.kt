@@ -18,7 +18,7 @@ class LoansJourneyTest : LedgerScreenFixture() {
             var receipt by remember { mutableStateOf<String?>(null) }
             Surface {
                 LoansScreen(h, model, busy, {}, { receipt = it })
-                receipt?.let { ReceiptPanel(model, h, it, false, busy, { receipt = null }, {}) }
+                receipt?.let { ReceiptPanel(model, h, it, busy, { receipt = null }) }
             }
         }
     }

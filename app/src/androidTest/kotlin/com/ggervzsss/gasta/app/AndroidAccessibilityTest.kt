@@ -35,7 +35,7 @@ class AndroidAccessibilityTest {
             var menu by remember { mutableStateOf(false) }
             GastaTheme(false, false) {
                 HomeScreen(home, masked, { masked = !masked }, onSettings = {}, budgetForm = {}, onAccounts = {},
-                    onRollover = {}, onAdd = {}, onDecrease = {}, onTransfer = {},
+                    onAdd = {}, onDecrease = {}, onTransfer = {},
                     onHistory = {}, onReceipt = {}, onBudget = {}, onEntry = {},
                     onMenu = { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
             }
@@ -100,15 +100,15 @@ class AndroidAccessibilityTest {
         for (label in listOf("Settings", "Accounts", "Manual Expense", "App Menu", "Budget Options")) {
             await(label, true)
         }
-        click("Hide amounts")
-        await("Show amounts")
+        click("Hide budget amounts")
+        await("Show budget amounts")
         val masked = nodes()
         assertTrue(masked.isNotEmpty())
         assertFalse(masked.any { node -> node.labels.any { "₱" in it || "123.45" in it } })
         click("App Menu")
         for (label in listOf("History", "Analytics", "Loans", "Payments", "Groups", "Money Notes")) await(label)
         click("Close App Menu")
-        click("Show amounts")
+        click("Show budget amounts")
         await("₱123.45")
     }
 }

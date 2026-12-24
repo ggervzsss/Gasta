@@ -26,7 +26,7 @@ class ReclassifyTest : LedgerScreenFixture() {
             var filter by remember { mutableStateOf<HistoryFilter?>(null) }
             Surface {
                 if (filter == null) Reclassify(model, h, catalog.category("food")!!, busy, {}, {}, { filter = it })
-                else HistoryScreen(h, model, false, {}, {}, null, {}, filter)
+                else HistoryScreen(h, model, {}, {}, null, {}, filter)
             }
         }
         val before = runBlocking { store.home() }

@@ -96,7 +96,7 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
             Choice("Quiet hours", if (form.quietStart == form.quietEnd) "Off" else form.quietStart + " – " + form.quietEnd) {
                 quiet = true
             }
-            ToggleRow("Show details", form.details, "Names and amounts stay private when Hide amounts is on.") {
+            ToggleRow("Show details", form.details, "Include names and amounts in reminder notifications.") {
                 form = form.copy(details = it)
             }
             if (!form.anyEnabled()) Text("Choose at least one reminder.", color = MaterialTheme.colorScheme.error)

@@ -11,7 +11,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -80,14 +79,14 @@ internal fun ReportRow(label: String, value: String, open: () -> Unit) {
     Rule()
 }
 
-internal enum class ReportPanel { Period, Spending, Average, Loans, About, Reveal }
+internal enum class ReportPanel { Period, Spending, Average, Loans, About }
 
 internal data class Summary(
     val report: Report, val previous: Report, val period: Period, val unit: ReportUnit,
-    val masked: Boolean, val open: (Selection) -> Unit, val panel: (ReportPanel) -> Unit,
+    val open: (Selection) -> Unit, val panel: (ReportPanel) -> Unit,
     val zoom: (ReportUnit, String) -> Unit,
 ) {
-    fun display(cents: Long, signed: Boolean = false) = if (masked) HIDDEN else
+    fun display(cents: Long, signed: Boolean = false) =
         (if (signed && cents > 0L) "+" else "") + money(cents)
     fun show(title: String, line: ReportLine, range: Period = period) = open(Selection(title, range, line))
     @Composable fun ReportItem(title: String, amount: Long, line: ReportLine, signed: Boolean = false) {

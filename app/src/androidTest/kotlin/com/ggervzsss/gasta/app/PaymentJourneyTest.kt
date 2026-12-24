@@ -24,7 +24,7 @@ class PaymentJourneyTest : LedgerScreenFixture() {
             Surface {
                 if (loans) LoansScreen(h, model, busy, { loans = false }, ::open)
                 else BillsScreen(h, model, busy, { loans = true }, ::open)
-                selected?.let { ReceiptPanel(model, h, it, false, busy, { selected = null }, {}) }
+                selected?.let { ReceiptPanel(model, h, it, busy, { selected = null }) }
             }
         }
     }

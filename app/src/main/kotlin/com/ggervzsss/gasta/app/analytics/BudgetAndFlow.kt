@@ -12,15 +12,13 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 internal fun Summary.Budget() {
     val b = report.budget
-    ReportHero("Paid from daily budget", display(b.used), if (masked) "" else
+    ReportHero("Paid from daily budget", display(b.used),
         (if (b.available > 0) percentage(b.used, b.available) + " of " else "") + display(b.available) + " available") {
         show("Paid from budget", ReportLine.Used)
     }
-    if (!masked) {
-        AmountProgress(b.used, b.available)
-        Box(Modifier.padding(vertical = 10.dp)) {
-            Line("Used · " + money(b.used), "Left · " + money(b.unused))
-        }
+    AmountProgress(b.used, b.available)
+    Box(Modifier.padding(vertical = 10.dp)) {
+        Line("Used · " + money(b.used), "Left · " + money(b.unused))
     }
     PairOfStats("Average base budget", b.averageBase?.let { display(it) } ?: "—", "Budget days", b.days.toString(),
         { show("Base budget", ReportLine.Base) }, { show("Budget days", ReportLine.Base) })

@@ -21,7 +21,7 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         show(purchase, Repay(first.id, 2000, account = CASH), dark = theme == "dark") { h, busy ->
             val id = h.recent.first { it.entry.action is Purchase }.entry.id
             var visible by remember { mutableStateOf(true) }
-            if (visible) ReceiptPanel(model, h, id, false, busy, { visible = false }, {})
+            if (visible) ReceiptPanel(model, h, id, busy, { visible = false })
             else Primary("Reopen purchase") { visible = true }
         }
         node(hasText("Linked activity"))
@@ -35,7 +35,7 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
     @Test fun replaceTheSplitWithoutChangingReceiptIdentity() {
         show(Purchase(10000, mapOf(CASH to 6000, wallet.id to 4000)), dark = theme == "dark") { h, busy ->
             val id = h.recent.first { it.entry.action is Purchase }.entry.id
-            ReceiptPanel(model, h, id, false, busy, {}, {})
+            ReceiptPanel(model, h, id, busy, {})
         }
         val id = runBlocking { store.home() }.recent.first { it.entry.action is Purchase }.entry.id
         tap("Edit expense")
@@ -55,7 +55,7 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         val hold = entry(Hold("Lunch", 5000))
         val original = entry(Purchase(2000, reserve = hold.id, reservedCents = 2000))
         show(dark = theme == "dark", earlier = listOf(entry(Start(50000)), hold, original), openBudget = false) { h, busy ->
-            ReceiptPanel(model, h, original.id, false, busy, {}, {})
+            ReceiptPanel(model, h, original.id, busy, {})
         }
         tap("Edit expense")
         field("Amount (₱)", "65")

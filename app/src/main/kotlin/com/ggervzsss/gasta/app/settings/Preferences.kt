@@ -18,7 +18,7 @@ enum class Feedback(val label: String) {
 }
 
 data class Appearance(
-    val mode: String = "System", val systemFont: Boolean = false, val masked: Boolean = false,
+    val mode: String = "System", val systemFont: Boolean = false, val budgetMasked: Boolean = false,
     val haptic: Boolean = true, val darkStart: String = "18:00", val darkEnd: String = "06:00",
     val textSize: TextSize = TextSize.Default, val swipe: Boolean = false,
     val feedback: Set<Feedback> = Feedback.entries.toSet() - Feedback.Keypad,
@@ -53,7 +53,7 @@ internal fun Command.feedback(): Feedback? {
 
 internal object DisplayPreferences {
     private val font = booleanPreferencesKey("systemFont")
-    private val mask = booleanPreferencesKey("mask")
+    internal val budgetMask = booleanPreferencesKey("budgetMask")
     private val mode = stringPreferencesKey("appearance")
     private val haptic = booleanPreferencesKey("haptic")
     private val darkStart = stringPreferencesKey("darkStart")
@@ -63,14 +63,13 @@ internal object DisplayPreferences {
     private val feedback = stringSetPreferencesKey("feedbackActions")
 
     fun read(p: Preferences) = Appearance(
-        p[mode] ?: "System", p[font] ?: false, p[mask] ?: false, p[haptic] ?: true,
+        p[mode] ?: "System", p[font] ?: false, p[budgetMask] ?: false, p[haptic] ?: true,
         p[darkStart] ?: "18:00", p[darkEnd] ?: "06:00",
         TextSize.entries.find { it.name == p[size] } ?: TextSize.Default, p[swipe] ?: false,
         p[feedback]?.let { saved -> Feedback.entries.filter { it.name in saved }.toSet() } ?: Appearance().feedback,
     )
 
     fun write(p: MutablePreferences, value: Appearance) {
-        p[mask] = value.masked
         p[font] = value.systemFont
         p[mode] = value.mode
         p[haptic] = value.haptic

@@ -94,7 +94,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val home = ledger.home()
         val delivered = prefs[delivery].orEmpty()
         val prefix = "${home.cursor.generation}:${now.toLocalDate()}:"
-        val redact = !alerts.details || prefs[booleanPreferencesKey("mask")] != false
         val item = planNotice(alerts,home,instant,now,delivered,prefs[last],prefs[activity]) { day ->
             ledger.report(com.ggervzsss.gasta.ledger.Period(day.minusDays(6).toString(), day.toString())).spending
         } ?: return
@@ -103,7 +102,6 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val latest = app.preferences.data.first()
         if (current.cursor != home.cursor || current.today != home.today || !manager.areNotificationsEnabled() ||
             latest[alertKey] != prefs[alertKey] || latest[activity] != prefs[activity] ||
-            latest[booleanPreferencesKey("mask")] != prefs[booleanPreferencesKey("mask")] ||
             key in latest[delivery].orEmpty()) return
         val channel = NotificationChannel("reminders", "Local reminders", NotificationManager.IMPORTANCE_DEFAULT)
         manager.createNotificationChannel(channel)
@@ -117,14 +115,13 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val notification = Notification.Builder(app, channel.id)
             .setSmallIcon(R.drawable.ic_wallet)
             .setContentTitle("Gasta")
-            .setContentText(if (redact) item.title else item.message)
+            .setContentText(if (alerts.details) item.message else item.title)
             .setContentIntent(destination)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(true).setAutoCancel(true).build()
         manager.notify(key,0,notification)
         val sent = app.preferences.data.first()
-        if (app.ledger.get().home().cursor != home.cursor || sent[alertKey] != prefs[alertKey] ||
-            sent[booleanPreferencesKey("mask")] != prefs[booleanPreferencesKey("mask")]) {
+        if (app.ledger.get().home().cursor != home.cursor || sent[alertKey] != prefs[alertKey]) {
             manager.cancel(key,0)
             return
         }

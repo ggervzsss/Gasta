@@ -48,7 +48,6 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     BackHandler(parents.isNotEmpty(), onBack = up)
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var masked by rememberSaveable { mutableStateOf(false) }
     var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
     val date = day?.let { minOf(LocalDate.parse(it), today) } ?: today
     val period = unit.period(date, today)
@@ -58,25 +57,13 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         data = model.store.report(period) to model.store.report(previous)
     }
     val close = { panel = null }
-    var requested by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
-    var pending by remember { mutableStateOf<Selection?>(null) }
     fun drill(item: Selection) {
         close()
-        if (masked) pending = item else open(item)
+        open(item)
     }
-    fun show(target: ReportPanel) {
-        if (masked && (target == ReportPanel.Spending || target == ReportPanel.Average)) {
-            requested = target
-            panel = ReportPanel.Reveal
-        }
-        else panel = target
-    }
+    fun show(target: ReportPanel) { panel = target }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Analytics", up) {
-            IconButton({ masked = !masked }) {
-                Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                    if (masked) "Show amounts" else "Hide amounts")
-            }
             IconButton({ show(ReportPanel.About) }) {
                 Icon(painterResource(R.drawable.ic_info), "About Analytics")
             }
@@ -86,7 +73,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
-            val summary = Summary(reports.first, reports.second, period, unit, masked, ::drill, ::show) { next, target ->
+            val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
                 parents = parents + (unit.name + "/" + day.orEmpty())
                 day = target
                 unit = next
@@ -102,7 +89,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 }
             }
             when (panel) {
-                null, ReportPanel.Reveal -> Unit
+                null -> Unit
                 ReportPanel.Period -> PeriodChooser(unit, date, today, close) { selected, target ->
                     parents = emptyList()
                     unit = selected
@@ -112,18 +99,6 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 ReportPanel.Spending -> summary.SpendingDetails(close)
                 ReportPanel.Average -> summary.AveragePanel(basis, { basis = it }, close)
                 ReportPanel.Loans, ReportPanel.About -> ExplainReport(panel == ReportPanel.Loans, close)
-            }
-        }
-    }
-    if (pending != null || panel == ReportPanel.Reveal) {
-        Panel("Amounts hidden", { pending = null; requested = null; close() }) {
-            Text("Show amounts in Analytics to view the breakdown.")
-            Primary("Show amounts") {
-                masked = false
-                panel = requested
-                requested = null
-                pending?.let(open)
-                pending = null
             }
         }
     }

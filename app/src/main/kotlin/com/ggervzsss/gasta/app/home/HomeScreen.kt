@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.home
 
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,7 +46,6 @@ fun HomeScreen(
     onSettings: () -> Unit,
     budgetForm: @Composable () -> Unit,
     onAccounts: () -> Unit,
-    onRollover: () -> Unit,
     onAdd: () -> Unit,
     onDecrease: () -> Unit,
     onTransfer: () -> Unit,
@@ -68,7 +66,7 @@ fun HomeScreen(
     val gesture = remember { MenuGesture() }
     val list = rememberLazyListState()
     // The dock stays on screen when the list recycles the header.
-    val motion = rememberHomeMotion(unobscured && !flightInProgress, masked)
+    val motion = rememberHomeMotion(unobscured && !flightInProgress)
     val frost = if (!flightInProgress && list.canScrollForward)
         Modifier.frostUnderDock(MaterialTheme.colorScheme.surface) else Modifier
     val position = home.position
@@ -95,8 +93,7 @@ fun HomeScreen(
                             Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Start today’s budget", style = MaterialTheme.typography.titleLarge)
-                                if (masked) Primary("Set budget", click = onRollover)
-                                else budgetForm()
+                                budgetForm()
                             }
                         }
                     }
@@ -131,7 +128,7 @@ fun HomeScreen(
                 }
                 itemsIndexed(home.recent, key = { _, row -> "tx-" + row.entry.id }) { i, row ->
                     if (i > 0) HorizontalDivider(Modifier.padding(start = 51.dp, end = 4.dp), color = details.hairline)
-                    Box(Modifier.arrival(Anchor.Activity)) { ActivityRow(row, position, masked) { onReceipt(row.entry.id) } }
+                    Box(Modifier.arrival(Anchor.Activity)) { ActivityRow(row, position) { onReceipt(row.entry.id) } }
                 }
             }
             AppMenu(menuOpen, gesture, onDismissMenu, onDestination)
@@ -164,6 +161,8 @@ internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
     }
 }
 
+private const val HIDDEN = "••••"
+
 @Composable
 private fun DailyBalance(
     home: Dashboard, masked: Boolean, onMask: () -> Unit, onBudget: () -> Unit,
@@ -184,27 +183,26 @@ private fun DailyBalance(
         }
         IconButton(onClick = onMask, modifier = Modifier.align(Alignment.TopEnd)) {
             Icon(painterResource(if (masked) R.drawable.ic_eye_off else R.drawable.ic_eye),
-                if (masked) "Show amounts" else "Hide amounts", Modifier.size(21.dp), tint = LocalGastaColors.current.amount)
+                if (masked) "Show budget amounts" else "Hide budget amounts", Modifier.size(21.dp), tint = LocalGastaColors.current.amount)
         }
     }
-    if (!masked) {
-        if (position.reserved > 0) {
-            TextButton(onReserves, Modifier.padding(horizontal = 14.dp), contentPadding = PaddingValues(horizontal = 7.dp)) {
-                Text(money(position.reserved) + " set aside")
-                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
-            }
-        } else if (position.cash == 0L) {
-            val zeroOpening = home.recent.firstOrNull { it.entry.action is Start }
-                ?.let { it.effect.changes[CASH] == null }
-            val message = when {
-                home.recent.size == 1 && zeroOpening == true -> "You started at ₱0. Add money anytime."
-                home.recent.any { it.entry.action is Purchase &&
-                    CASH in it.effect.changes } -> "You’ve used today’s budget."
-                else -> "Add money or pay from an account."
-            }
-            Text(message, Modifier.padding(start = 21.dp, end = 14.dp, bottom = 12.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    if (position.reserved > 0) {
+        TextButton(onReserves, Modifier.padding(horizontal = 14.dp), contentPadding = PaddingValues(horizontal = 7.dp)) {
+            Text((if (masked) HIDDEN else money(position.reserved)) + " set aside")
+            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp))
         }
+    } else if (position.cash == 0L) {
+        val zeroOpening = home.recent.firstOrNull { it.entry.action is Start }
+            ?.let { it.effect.changes[CASH] == null }
+        val message = when {
+            home.recent.size == 1 && zeroOpening == true ->
+                "You started at ${if (masked) HIDDEN else "₱0"}. Add money anytime."
+            home.recent.any { it.entry.action is Purchase &&
+                CASH in it.effect.changes } -> "You’ve used today’s budget."
+            else -> "Add money or pay from an account."
+        }
+        Text(message, Modifier.padding(start = 21.dp, end = 14.dp, bottom = 12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

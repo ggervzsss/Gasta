@@ -117,7 +117,7 @@ class RenderingCostTest {
                                     passes.incrementAndGet()
                                     if (!flying) ready.countDown()
                                 }
-                                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
                             }
                         }
                     }

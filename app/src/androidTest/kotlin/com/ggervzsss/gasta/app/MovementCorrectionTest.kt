@@ -16,7 +16,7 @@ class MovementCorrectionTest : LedgerScreenFixture() {
     @Test fun editTransferWithoutExposingJournal() {
         show(Move(mapOf(CASH to 2000L), wallet.id), dark = theme == "dark") { h, busy ->
             val id = h.recent.single { it.entry.action is Move }.entry.id
-            key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
+            key(h.cursor.revision) { ReceiptPanel(model, h, id, busy, {}) }
         }
         tap("Edit transfer")
         field("From Daily cash (₱)", "24")
@@ -44,7 +44,7 @@ class MovementCorrectionTest : LedgerScreenFixture() {
         val opening = Entry(Start(6000), clock.instant().minusSeconds(86400).toEpochMilli(), clock.zone.id)
         show(Claim(opening.day, wallet.id, 6000), earlier = listOf(opening), dark = theme == "dark") { h, busy ->
             val id = h.recent.single { it.entry.action is Claim }.entry.id
-            key(h.cursor.revision) { ReceiptPanel(model, h, id, false, busy, {}, {}) }
+            key(h.cursor.revision) { ReceiptPanel(model, h, id, busy, {}) }
         }
         tap("Correct carry-over")
         tap("Daily cash")

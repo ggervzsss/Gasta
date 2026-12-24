@@ -33,6 +33,7 @@ class TransactionLogTest {
         val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
         await(hasText("Set budget"))
         await(hasContentDescription("Settings")).performClick()
+        ui.onNodeWithText("Hide amounts").assertDoesNotExist()
         tap("Appearance")
         tap(if (theme == "dark") "Dark" else "Light")
         await(hasContentDescription("Back")).performClick()
@@ -73,10 +74,15 @@ class TransactionLogTest {
         tap("Open History")
         await(hasText("History")).assertIsDisplayed()
         await(hasContentDescription("Back")).performClick()
-        await(hasContentDescription("Hide amounts")).performClick()
+        await(hasContentDescription("Hide budget amounts")).performClick()
         tap("Today")
         await(hasText("Transaction log"))
-        ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
+        tap("Expenses")
+        await(hasText("−₱120.00")).assertIsDisplayed()
+        tap("Lunch")
+        await(hasText("Paid from")).assertIsDisplayed()
+        await(hasText("Edit expense")).assertExists()
+        ui.onNodeWithText("Amounts hidden").assertDoesNotExist()
         assertEquals(before.cursor, runBlocking { store.home().cursor })
     }
 }

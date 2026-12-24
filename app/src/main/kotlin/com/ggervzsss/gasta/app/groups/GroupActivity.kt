@@ -57,7 +57,7 @@ internal fun ExpenseDetails(
     val cancel = { sheet = ExpenseSheet.Details }
     when (sheet) {
         ExpenseSheet.Edit -> ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done)
-        ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link), false, busy, cancel, {})
+        ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link), busy, cancel)
         ExpenseSheet.Remove -> {
             val cmd = remember(entry, home.cursor.revision) {
                 home.command(remove = listOf(entry.id), reason = if (refund == null) "Remove group expense" else "Remove group credit")

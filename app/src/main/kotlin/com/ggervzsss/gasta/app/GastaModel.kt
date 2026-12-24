@@ -54,8 +54,8 @@ class GastaModel @Inject constructor(
     fun draftFailure() { error.value = "Unable to recover or store drafts. Check available storage." }
 
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
-        .catch { error.value = "Could not read display preferences. Amounts are hidden."
-            emit(Appearance(masked = true)) }
+        .catch { error.value = "Could not read display preferences. Budget card amounts are hidden."
+            emit(Appearance(budgetMasked = true)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val snapshot = MutableStateFlow<Dashboard?>(null)
     val home = snapshot.asStateFlow()
@@ -83,8 +83,11 @@ class GastaModel @Inject constructor(
         }
     }
 
+    fun toggleBudgetAmounts() = launchChecked {
+        prefs.edit { it[DisplayPreferences.budgetMask] = it[DisplayPreferences.budgetMask] != true }
+    }
+
     fun preferences(value: Appearance) = launchChecked {
-        if (value.masked) context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
         prefs.edit { DisplayPreferences.write(it, value) }
     }
 

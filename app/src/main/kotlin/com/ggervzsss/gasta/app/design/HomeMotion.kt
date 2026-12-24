@@ -68,18 +68,13 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
 }
 
 @Composable
-internal fun rememberHomeMotion(visible: Boolean, masked: Boolean): HomeMotion? {
+internal fun rememberHomeMotion(visible: Boolean): HomeMotion? {
     val motion = remember { HomeMotion() }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     // A dialog takes window focus while its underlying activity remains visible.
     val enabled = visible && lifecycle == Lifecycle.State.RESUMED &&
         scale > 0 && !powerSaver()
-    var previousMask by remember { mutableStateOf(masked) }
-    LaunchedEffect(masked) {
-        if (masked != previousMask && enabled) motion.react(BirdAction.LookDown)
-        previousMask = masked
-    }
     LaunchedEffect(enabled, scale) {
         if (!enabled) return@LaunchedEffect
         var last = withInfiniteAnimationFrameNanos { it }

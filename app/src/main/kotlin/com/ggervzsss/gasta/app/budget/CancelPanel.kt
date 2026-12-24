@@ -45,7 +45,7 @@ fun CancelPanel(
         }
     }
     inspecting?.let {
-        ReceiptPanel(model, home, it, false, busy, { inspecting = null }, {})
+        ReceiptPanel(model, home, it, busy, { inspecting = null })
         return
     }
     val ready = review
@@ -70,7 +70,7 @@ fun CancelPanel(
             val linked = plan.blockers + plan.independent.filter { it.entry.id == short?.receiptId }
             if (linked.isNotEmpty()) {
                 Text("Blocking activity", style = MaterialTheme.typography.titleMedium)
-                linked.forEach { row -> ActivityRow(row, pos, false) { inspecting = row.entry.id } }
+                linked.forEach { row -> ActivityRow(row, pos) { inspecting = row.entry.id } }
             }
             if (short != null && pos.accounts[short.accountId]?.archived == false && plan.affected.any { row ->
                     val move = row.entry.action as? Move
@@ -88,11 +88,11 @@ fun CancelPanel(
             style = MaterialTheme.typography.bodyMedium)
         if (blocked) Primary("Keep budget open", click = dismiss)
         Text("Affected activity · " + plan.affected.size, style = MaterialTheme.typography.titleMedium)
-        plan.affected.forEach { row -> ActivityRow(row, pos, false) { inspecting = row.entry.id } }
+        plan.affected.forEach { row -> ActivityRow(row, pos) { inspecting = row.entry.id } }
         if (plan.independent.isNotEmpty()) {
             TextButton({ unaffected = !unaffected }) { Text("Unaffected activity · " + plan.independent.size) }
             if (unaffected) plan.independent.forEach { row ->
-                ActivityRow(row, pos, false) { inspecting = row.entry.id }
+                ActivityRow(row, pos) { inspecting = row.entry.id }
             }
         }
         ready.preview?.let { preview ->

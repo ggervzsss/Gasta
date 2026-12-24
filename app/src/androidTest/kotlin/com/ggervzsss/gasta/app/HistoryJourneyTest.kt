@@ -15,7 +15,7 @@ class HistoryJourneyTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
     private val yesterday = "2026-12-31"
 
-    private fun display(masked: Boolean = false) {
+    private fun display() {
         val then = clock.instant().minusSeconds(86400)
         val old = listOf(Entry(Start(10000), then.minusSeconds(18000).toEpochMilli(), clock.zone.id),
             Entry(Purchase(2000), then.toEpochMilli(), clock.zone.id, note = "Fare home"))
@@ -23,8 +23,8 @@ class HistoryJourneyTest : LedgerScreenFixture() {
             Move(mapOf(CASH to 2000L), wallet.id), dark = theme == "dark", earlier = old) { h, busy ->
             var selected by remember { mutableStateOf<String?>(null) }
             Surface {
-                HistoryScreen(h, model, masked, {}, { selected = it }, null, {})
-                selected?.let { ReceiptPanel(model, h, it, masked, busy, { selected = null }, {}) }
+                HistoryScreen(h, model, {}, { selected = it }, null, {})
+                selected?.let { ReceiptPanel(model, h, it, busy, { selected = null }) }
             }
         }
     }
@@ -98,20 +98,17 @@ class HistoryJourneyTest : LedgerScreenFixture() {
         assertEquals(2000L, runBlocking { store.report(Period(yesterday, yesterday)).spending })
     }
 
-    @Test fun excludeAmountSearchAndSensitiveControlsWhenHidden() {
-        display(true)
-        node(hasText("Budget left"))
-        ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
-        ui.onNodeWithContentDescription("Add entry").assertDoesNotExist()
+    @Test fun findAmountsAndKeepEntryControlsAvailable() {
+        display()
+        node(hasContentDescription("Add entry")).assertIsDisplayed()
         icon("Search all dates")
         node(hasSetTextAction()).performTextReplacement("85.00")
-        node(hasText("No matching entries."))
-        ui.onAllNodesWithText("₱", substring = true).assertCountEquals(0)
+        node(hasText("−₱85.00")).assertIsDisplayed()
     }
 
     @Test fun openTodayFromAnAccountOnlyDayWithoutBackdatingTheBudget() {
         show(External(wallet.id, 500, FlowKind.Deposit), dark = theme == "dark", openBudget = false) { h, _ ->
-            Surface { HistoryScreen(h, model, false, {}, {}, null, {}) }
+            Surface { HistoryScreen(h, model, {}, {}, null, {}) }
         }
         click("Budget left")
         tap("Start budget")

@@ -68,7 +68,7 @@ internal fun LoanDetail(
                 Text("Activity", Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.titleMedium)
             }
             items(activity, key = { it.entry.id }) { row ->
-                ActivityRow(row, home.position, false) { receipt(row.entry.id) }
+                ActivityRow(row, home.position) { receipt(row.entry.id) }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
         }

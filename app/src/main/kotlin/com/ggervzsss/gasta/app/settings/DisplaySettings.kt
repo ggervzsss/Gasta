@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import java.time.LocalTime
 
 private enum class DisplaySheet(val title: String) {
@@ -57,7 +56,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
         DividerLine()
         Choice(DisplaySheet.Size.title, style.textSize.name, leading = { PreferenceIcon(R.drawable.ic_settings) }) { sheet = DisplaySheet.Size }
         SettingsHeading("Preview")
-        PreviewRow(style.masked)
+        PreviewRow()
     }
     when (val current = sheet ?: return) {
         DisplaySheet.Schedule -> Panel(current.title, close) {
@@ -84,7 +83,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
             }
         }
         DisplaySheet.Font, DisplaySheet.Size -> Panel(current.title, close) {
-            PreviewRow(style.masked)
+            PreviewRow()
             if (current == DisplaySheet.Font) {
                 Choice("Plus Jakarta Sans", selected = !style.systemFont) { update(style.copy(systemFont = false)) }
                 Choice("Device font", selected = style.systemFont) { update(style.copy(systemFont = true)) }
@@ -97,7 +96,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
 }
 
 @Composable
-private fun PreviewRow(masked: Boolean) {
+private fun PreviewRow() {
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Illustration(R.drawable.art_food)
@@ -105,7 +104,7 @@ private fun PreviewRow(masked: Boolean) {
             Text("Lunch", style = MaterialTheme.typography.titleMedium)
             Text("Food · Today, 12:30 PM", style = MaterialTheme.typography.bodySmall)
         }
-        Text(if (masked) HIDDEN else "−₱120.00", color = LocalGastaColors.current.debit, style = MaterialTheme.typography.titleMedium)
+        Text("−₱120.00", color = LocalGastaColors.current.debit, style = MaterialTheme.typography.titleMedium)
     }
 }
 

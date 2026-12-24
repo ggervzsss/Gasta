@@ -47,7 +47,7 @@ internal data class HistoryFilter(
         category?.let { position.catalog.category(it)?.name ?: "Previous category" },
     ).joinToString(" · ")
 
-    fun matches(row: Posted, p: Position, query: String, masked: Boolean): Boolean {
+    fun matches(row: Posted, p: Position, query: String): Boolean {
         if (receiptIds.isNotEmpty() && row.entry.id !in receiptIds) return false
         val action = row.entry.action
         val kind = EntryKind.of(action)
@@ -66,13 +66,13 @@ internal data class HistoryFilter(
                 is Purchase -> {
                     add(action.categorySnapshot?.name ?: p.catalog.category(action.category)?.name ?: "General")
                     (action.advanced + action.borrowed + action.contributions).forEach { add(it.person) }
-                    if (!masked) add(action.cents.decimal())
+                    add(action.cents.decimal())
                 }
                 is Repay -> p.debts[action.loan]?.person?.let { add(it) }
                 is CloseDebt -> p.debts[action.loan]?.person?.let { add(it) }
                 else -> Unit
             }
-            if (!masked) row.activityAmount()?.let { add(it.cents.decimal()); add(it.text()) }
+            row.activityAmount()?.let { add(it.cents.decimal()); add(it.text()) }
         }
         return terms.any { it.contains(query.trim(), ignoreCase = true) }
     }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.AmountVisibility
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.ActivityCalendar
@@ -42,14 +41,13 @@ private enum class LogSection(val label: String) {
 
 @Composable
 internal fun TransactionLog(
-    model: GastaModel, home: Dashboard, masked: Boolean, busy: Boolean,
+    model: GastaModel, home: Dashboard, busy: Boolean,
     dismiss: () -> Unit, history: (String) -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(home.today) }
     var filter by rememberSaveable { mutableStateOf(LogSection.All) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var reveal by rememberSaveable { mutableStateOf(false) }
     var rows by remember(day, home.cursor.revision) { mutableStateOf<List<Posted>?>(null) }
     val list = key(day, filter) { rememberLazyListState() }
     LedgerRead(day, home.cursor.revision) {
@@ -58,12 +56,7 @@ internal fun TransactionLog(
     val visible = remember(rows, filter) { rows?.filter(filter::includes) }
     val id = selected
     if (id != null) {
-        val close = { selected = null; reveal = false }
-        AmountVisibility(masked, reveal, { reveal = false }, {
-            model.appearance.value?.let { model.preferences(it.copy(masked = false)) }
-        }) {
-            ReceiptPanel(model, home, id, masked && !reveal, busy, close) { reveal = true }
-        }
+        ReceiptPanel(model, home, id, busy) { selected = null }
         return
     }
     if (choosing) {
@@ -83,7 +76,7 @@ internal fun TransactionLog(
                 "Choose a different date or activity type.")
             else -> LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = list) {
                 items(visible, key = { it.entry.id }) { row ->
-                    ActivityRow(row, home.position, masked) { selected = row.entry.id }
+                    ActivityRow(row, home.position) { selected = row.entry.id }
                     HorizontalDivider(Modifier.padding(start = 50.dp), color = LocalGastaColors.current.hairline)
                 }
             }

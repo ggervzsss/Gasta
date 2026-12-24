@@ -1,6 +1,11 @@
 package com.ggervzsss.gasta.app
 
 import androidx.datastore.preferences.core.*
+import com.ggervzsss.gasta.app.reminders.Alerts
+import com.ggervzsss.gasta.app.reminders.alertKey
+import com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
 import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.TextSize
@@ -11,16 +16,32 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PreferenceTest {
+    @Test fun keepEffectiveReminderPrivacyWhenOnlyTheCardCanBeHidden() = runBlocking {
+        for (legacy in listOf(null, true, false)) for (details in listOf(false, true)) {
+            val alerts = Alerts(enabled = true, loans = true, details = details)
+            val old = mutablePreferencesOf(alertKey to Json.encodeToString(alerts))
+            if (legacy != null) old[booleanPreferencesKey("mask")] = legacy
+            assertTrue(BudgetVisibilityMigration.shouldMigrate(old))
+            val saved = BudgetVisibilityMigration.migrate(old).toMutablePreferences()
+            assertFalse(BudgetVisibilityMigration.shouldMigrate(saved))
+            assertEquals(legacy == true, DisplayPreferences.read(saved).budgetMasked)
+            saved[DisplayPreferences.budgetMask] = legacy != true
+            assertEquals(alerts.copy(details = details && legacy == false),
+                Json.decodeFromString<Alerts>(requireNotNull(saved[alertKey])))
+        }
+    }
+
     @Test fun readOldKeysAndKeepNewHapticSettingsAcrossRestart() {
         val saved = mutablePreferencesOf(booleanPreferencesKey("mask") to true, booleanPreferencesKey("haptic") to false)
-        val before = DisplayPreferences.read(saved)
-        assertTrue(before.masked)
+        val migrated = runBlocking { BudgetVisibilityMigration.migrate(saved) }.toMutablePreferences()
+        val before = DisplayPreferences.read(migrated)
+        assertTrue(before.budgetMasked)
         assertFalse(before.allows(Feedback.Payment))
         assertEquals(TextSize.Default, before.textSize)
         val updated = before.copy(haptic = true, textSize = TextSize.Large, swipe = true,
             feedback = setOf(Feedback.Payment, Feedback.HoldMenu))
-        DisplayPreferences.write(saved, updated)
-        assertEquals(updated, DisplayPreferences.read(saved))
+        DisplayPreferences.write(migrated, updated)
+        assertEquals(updated, DisplayPreferences.read(migrated))
         assertFalse(updated.allows(Feedback.Keypad))
         assertTrue(updated.allows(Feedback.Payment))
         assertFalse(updated.darkAt(LocalTime.parse("06:00")))

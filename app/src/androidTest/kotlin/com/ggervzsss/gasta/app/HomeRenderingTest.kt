@@ -65,9 +65,12 @@ class HomeRenderingTest {
             return Dashboard(book.cursor, day, book.active().reversed())
         }
         var home by mutableStateOf(snapshot(Start(0)))
+        var masked by mutableStateOf(false)
+        var opened = false
         ui.setContent {
             GastaTheme(false, false) {
-                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                HomeScreen(home, masked, { masked = !masked }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                    onReserves = { opened = true })
             }
         }
         ui.onNodeWithText("You started at ₱0.", substring = true).assertIsDisplayed()
@@ -79,6 +82,10 @@ class HomeRenderingTest {
         ui.onNodeWithText("₱50.00 set aside").assertIsDisplayed()
         ui.onNodeWithText("You’ve used today’s budget.").assertDoesNotExist()
         ui.onRoot().captureFixture("all-reserved-light")
+        ui.onNodeWithContentDescription("Hide budget amounts").performClick()
+        ui.onNodeWithText("₱50.00 set aside").assertDoesNotExist()
+        ui.onNodeWithText("•••• set aside").performClick()
+        ui.runOnIdle { check(opened) }
     }
 
     @Test fun homeAndMenuInBothThemes() {
@@ -91,7 +98,7 @@ class HomeRenderingTest {
             var masked by remember { mutableStateOf(false) }
             GastaTheme(dark, false) {
                 HomeScreen(if (populated) active else empty, masked, onMask = { masked = !masked },
-                    onSettings = {}, budgetForm = { BudgetForm(empty, false, {}) }, onAccounts = {}, onRollover = {}, onAdd = {},
+                    onSettings = {}, budgetForm = { BudgetForm(empty, false, {}) }, onAccounts = {}, onAdd = {},
                     onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                     onEntry = {}, onMenu = { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
             }
@@ -107,10 +114,11 @@ class HomeRenderingTest {
             ui.onNodeWithText("Money Notes").assertIsDisplayed()
             ui.onRoot().captureFixture("menu-$mode")
             ui.onNodeWithContentDescription("Close App Menu").performClick()
-            ui.onNodeWithContentDescription("Hide amounts").performClick()
-            ui.onAllNodesWithText("₱", substring = true, useUnmergedTree = true).assertCountEquals(0)
+            ui.onNodeWithContentDescription("Hide budget amounts").performClick()
+            ui.onNodeWithText("₱165.00", useUnmergedTree = true).assertDoesNotExist()
+            ui.onNodeWithText("−₱85.00").assertIsDisplayed()
             ui.onRoot().captureFixture("hidden-$mode")
-            ui.onNodeWithContentDescription("Show amounts").performClick()
+            ui.onNodeWithContentDescription("Show budget amounts").performClick()
         }
     }
 
@@ -124,7 +132,7 @@ class HomeRenderingTest {
         ui.setContent {
             key(dark) {
                 GastaTheme(dark, false) {
-                    HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { entries++ }, {},
+                    HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { entries++ }, {},
                         unobscured = visible)
                 }
             }
@@ -174,7 +182,7 @@ class HomeRenderingTest {
         ui.mainClock.autoAdvance = false
         ui.setContent {
             GastaTheme(false, false) {
-                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
         ui.mainClock.advanceTimeBy(96)
@@ -249,7 +257,7 @@ class HomeRenderingTest {
         ui.mainClock.autoAdvance = false
         ui.setContent {
             GastaTheme(false, false) {
-                HomeScreen(home, false, {}, {}, {}, {}, {}, { sheet = true }, {}, {}, {}, {}, {}, {},
+                HomeScreen(home, false, {}, {}, {}, {}, { sheet = true }, {}, {}, {}, {}, {}, {},
                     { menu = true }, menuOpen = menu, onDismissMenu = { menu = false })
                 if (sheet) Panel("Test sheet", { sheet = false }) { androidx.compose.material3.Text("Visible header") }
             }
@@ -302,7 +310,7 @@ class HomeRenderingTest {
                 GastaTheme(dark, false) {
                     FirstFlight(cold = true, interrupted = false) {
                         HomeScreen(if (populated) active else empty, false, onMask = {},
-                            onSettings = {}, budgetForm = { BudgetForm(empty, false, {}) }, onAccounts = {}, onRollover = {}, onAdd = {},
+                            onSettings = {}, budgetForm = { BudgetForm(empty, false, {}) }, onAccounts = {}, onAdd = {},
                             onDecrease = {}, onTransfer = {}, onHistory = {}, onReceipt = {}, onBudget = {},
                             onEntry = {}, onMenu = {})
                     }

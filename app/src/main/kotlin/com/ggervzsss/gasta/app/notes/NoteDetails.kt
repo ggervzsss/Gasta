@@ -14,7 +14,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 
 internal fun OpenSheet.displayName() = title.ifBlank { "Money note" }
@@ -32,11 +31,10 @@ internal fun OpenSheet.art() = when (category?.lowercase()) {
 
 @Composable
 internal fun NoteDetails(
-    note: OpenSheet, catalog: Catalog, busy: Boolean, masked: Boolean, back: () -> Unit,
+    note: OpenSheet, catalog: Catalog, busy: Boolean, back: () -> Unit,
     edit: () -> Unit, pin: () -> Unit, archive: () -> Unit, delete: () -> Unit,
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
-    fun amount(n: Long) = if (masked) HIDDEN else money(n)
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Note", back) {
@@ -56,7 +54,7 @@ internal fun NoteDetails(
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Illustration(note.art(), size = 68.dp)
                     Text(note.displayName(), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                    Text(amount(note.cents), style = MaterialTheme.typography.headlineLarge,
+                    Text(money(note.cents), style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)
                     Text(note.categoryLabel(catalog) + note.date?.calendarDay()?.let { " · Target ${it.format(fullDate)}" }.orEmpty(),
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -66,19 +64,18 @@ internal fun NoteDetails(
             if (note.portions.isNotEmpty()) {
                 item { Text("Breakdown", style = MaterialTheme.typography.titleMedium) }
                 items(note.portions) { part ->
-                    ContributionRow(part, amount(part.cents))
+                    ContributionRow(part, money(part.cents))
                 }
                 item {
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
-                    Line("My part", amount(note.mine))
-                    Line("Others", amount(note.cents - note.mine))
+                    Line("My part", money(note.mine))
+                    Line("Others", money(note.cents - note.mine))
                 }
             }
             item { Text(noteHint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             item { TextButton({ deleting = true }) { Text("Delete note", color = colors.error) } }
         }
-        if (!masked) Primary("Edit note", !busy, edit)
-        else Text("Show note amounts in Money Notes to edit this note.")
+        Primary("Edit note", !busy, edit)
         Spacer(Modifier.height(12.dp))
     }
     if (deleting) Panel("Delete this note?", { deleting = false }) {

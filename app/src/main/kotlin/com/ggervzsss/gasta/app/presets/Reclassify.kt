@@ -74,7 +74,7 @@ internal fun Reclassify(
                     Text(if (stale) "Review again" else "Keep editing")
                 }
             }
-            receipt?.let { ReceiptPanel(model, home, it, false, busy, { receipt = null }, {}) }
+            receipt?.let { ReceiptPanel(model, home, it, busy, { receipt = null }) }
         }
         else -> Panel("Reclassify expenses", dismiss) {
             Text("Review past purchases in ${category.name} before changing their category.")

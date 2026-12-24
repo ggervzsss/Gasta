@@ -46,7 +46,7 @@ class PaymentLinkTest : LedgerScreenFixture() {
                         model.submit(home.command(add = listOf(payment))) { pick = false; visible = payment.id }
                     }
                 } else if (visible == null) Text("Saved")
-                visible?.let { id -> ReceiptPanel(model, home, id, false, busy, { visible = null }, {}) }
+                visible?.let { id -> ReceiptPanel(model, home, id, busy, { visible = null }) }
             }
         }
         node(hasText("No matching movement", substring = true))
@@ -84,7 +84,7 @@ class PaymentLinkTest : LedgerScreenFixture() {
             entry(Start(50000)), group, expense, payment,
         )) { h, busy ->
             if (payment.id in h.position.groups.getValue(group.id).settlements)
-                ReceiptPanel(model, h, payment.id, false, busy, {}, {})
+                ReceiptPanel(model, h, payment.id, busy, {})
         }
         tap("Undo settlement")
         node(hasText("₱0.00 → −₱50.00"))

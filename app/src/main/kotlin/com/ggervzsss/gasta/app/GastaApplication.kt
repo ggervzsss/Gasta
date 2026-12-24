@@ -21,7 +21,10 @@ class GastaApplication : Application() {
     @javax.inject.Inject lateinit var backups: javax.inject.Provider<LedgerBackups>
 }
 
-val Context.preferences by preferencesDataStore(name = "appearance")
+val Context.preferences by preferencesDataStore(
+    name = "appearance",
+    produceMigrations = { listOf(com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration) },
+)
 
 @Module
 @InstallIn(SingletonComponent::class)

@@ -61,10 +61,6 @@ internal fun SettingsScreen(
                     ActionRow(R.drawable.art_setting_haptics, "Haptic feedback",
                         if (style.haptic) "On · Customize vibrations" else "Off") { page = PreferencePage.Vibration }
                     SettingsHeading("Your data")
-                    ToggleRow("Hide amounts", style.masked, "In Gasta and notifications", R.drawable.art_setting_privacy) {
-                        update(style.copy(masked = it))
-                    }
-                    DividerLine()
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)
                     TextButton({ about = true }, Modifier.fillMaxWidth()) {
@@ -98,12 +94,11 @@ internal fun SettingsHeading(label: String) {
 
 @Composable
 internal fun ToggleRow(
-    label: String, checked: Boolean, detail: String = "", art: Int? = null,
+    label: String, checked: Boolean, detail: String = "",
     leading: @Composable (() -> Unit)? = null, onChange: (Boolean) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (art != null) Illustration(art)
         leading?.invoke()
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.titleMedium)

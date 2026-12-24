@@ -39,7 +39,7 @@ class AccessibleHomeTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,2f)) {
                 GastaTheme(true,false) {
                     HomeScreen(home,masked,onMask = { masked = !masked }, onSettings = {},
-                        budgetForm = {},onAccounts = {},onRollover = {},onAdd = {},onDecrease = {},
+                        budgetForm = {},onAccounts = {},onAdd = {},onDecrease = {},
                         onTransfer = {},onHistory = {},onReceipt = {},onBudget = {},
                         onEntry = { manual++ },onMenu = { menu = true }, modifier = Modifier.widthIn(max = 320.dp),
                         menuOpen = menu, onDismissMenu = { menu = false })
@@ -61,9 +61,9 @@ class AccessibleHomeTest {
         ui.onNodeWithText("History").assertIsDisplayed()
         ui.onNodeWithContentDescription("Close App Menu").performClick()
         ui.onNodeWithText("History").assertDoesNotExist()
-        ui.onNodeWithContentDescription("Hide amounts").performClick()
+        ui.onNodeWithContentDescription("Hide budget amounts").performClick()
         ui.onNodeWithText(money(total),useUnmergedTree = true).assertDoesNotExist()
-        ui.onNodeWithContentDescription("Show amounts").performClick()
+        ui.onNodeWithContentDescription("Show budget amounts").performClick()
         ui.onNodeWithText(money(total), useUnmergedTree = true).assertIsDisplayed()
         ui.onNodeWithContentDescription("Manual Expense").performClick()
         ui.runOnIdle { assertEquals(1,manual) }

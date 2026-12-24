@@ -17,25 +17,25 @@ import java.time.format.DateTimeFormatter
 private enum class ReceiptMode { Details, Movement, Expense }
 
 @Composable
-fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
-    dismiss: () -> Unit, reveal: () -> Unit,
-) = ReceiptContent(model, home, id, masked, busy, dismiss, reveal, emptySet())
+fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
+    dismiss: () -> Unit,
+) = ReceiptContent(model, home, id, busy, dismiss, emptySet())
 
 @Composable
-private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, masked: Boolean, busy: Boolean,
-    dismiss: () -> Unit, reveal: () -> Unit, ancestors: Set<String>,
+private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
+    dismiss: () -> Unit, ancestors: Set<String>,
 ) {
     var inspect by rememberSaveable(id) { mutableStateOf<String?>(null) }
     inspect?.let { next ->
-        key(next) { ReceiptContent(model, home, next, masked, busy, { inspect = null }, reveal, ancestors + id) }
+        key(next) { ReceiptContent(model, home, next, busy, { inspect = null }, ancestors + id) }
         return
     }
     val p = home.position
     var mode by rememberSaveable(id) { mutableStateOf(ReceiptMode.Details) }
-    var data by remember(home.cursor.revision, id, masked) { mutableStateOf<ReceiptDetails?>(null) }
-    var missing by remember(home.cursor.revision, id, masked) { mutableStateOf(false) }
-    LedgerRead(home.cursor.revision, id, masked) {
-        data = model.store.receiptDetails(id, p, masked)
+    var data by remember(home.cursor.revision, id) { mutableStateOf<ReceiptDetails?>(null) }
+    var missing by remember(home.cursor.revision, id) { mutableStateOf(false) }
+    LedgerRead(home.cursor.revision, id) {
+        data = model.store.receiptDetails(id, p)
         missing = data == null
     }
     val details = data
@@ -73,19 +73,14 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
         ReceiptMode.Expense -> "Edit expense"
         ReceiptMode.Movement -> a.movementEdit ?: "Edit movement"
     }
-    val close = { if (mode == ReceiptMode.Details || masked) dismiss() else mode = ReceiptMode.Details }
+    val close = { if (mode == ReceiptMode.Details) dismiss() else mode = ReceiptMode.Details }
     val editorState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    if (masked || (preview == null && reconciliation == null)) Panel(panelTitle, close, details = mode == ReceiptMode.Details) {
+    if (preview == null && reconciliation == null) Panel(panelTitle, close, details = mode == ReceiptMode.Details) {
         editorState.SaveableStateProvider(id) {
-            if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone, masked)
+            if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone)
             else Text(zone + " · " + entry.zone)
             if (entry.localTime.take(10) != entry.day)
                 Line("Budget day", entry.day.displayDate())
-            if (masked) {
-                Text("Amounts hidden")
-                Primary("View amounts and actions", click = reveal)
-                return@SaveableStateProvider
-            }
             when (mode) {
                 ReceiptMode.Movement -> MovementEditor(model, home, entry, busy, ::review)
                 ReceiptMode.Expense -> if (purchase != null) {
@@ -156,7 +151,6 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, maske
             }
         }
     }
-    if (masked) return
     preview?.let { (command, outcome) ->
         ReceiptReview(home, entry, title, zone, command, outcome, busy, { preview = null }) {
             model.submit(command, dismiss)

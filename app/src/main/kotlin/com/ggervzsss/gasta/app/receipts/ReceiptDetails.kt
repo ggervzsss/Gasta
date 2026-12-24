@@ -20,9 +20,8 @@ internal data class ReceiptDetails(
     val loans: Map<String, LoanHistory> = emptyMap(),
 )
 
-internal suspend fun LedgerStore.receiptDetails(id: String, position: Position, masked: Boolean): ReceiptDetails? {
+internal suspend fun LedgerStore.receiptDetails(id: String, position: Position): ReceiptDetails? {
     val item = detail(id) ?: return null
-    if (masked) return ReceiptDetails(item)
     val debts = position.debts.filterValues { it.origin == id }.keys
     val related = relatedActivity(debts + id).filterNot { it.entry.id == id }
         .filter { it.entry.action is Repay || it.entry.action is Refund || it.entry.action is CloseDebt || it.entry.action is Settlement }
@@ -41,17 +40,17 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position, 
 }
 
 @Composable
-internal fun ReceiptHeader(item: Posted, p: Position, zone: String, masked: Boolean) {
+internal fun ReceiptHeader(item: Posted, p: Position, zone: String) {
     val amount = item.activityAmount()
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Illustration(item.activityArt(p), size = 54.dp)
         Text(item.title(p), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        if (amount != null) Text(if (masked) HIDDEN else amount.text(),
+        if (amount != null) Text(amount.text(),
             style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center,
             color = when {
-                masked || !amount.signed -> colors.onSurface
+                !amount.signed -> colors.onSurface
                 amount.cents < 0 -> LocalGastaColors.current.debit
                 else -> colors.primary
             })

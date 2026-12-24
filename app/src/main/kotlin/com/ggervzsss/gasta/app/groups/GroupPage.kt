@@ -113,7 +113,7 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
             if (row != null) ExpenseDetails(row, book, home, model, busy, close, ::finish)
             else Panel("Group activity", close) { Text(if (rows == null) "Loading…" else "Entry no longer available.") }
         }
-        GroupSheet.Settlement -> ReceiptPanel(model, home, target, false, busy, close, {})
+        GroupSheet.Settlement -> ReceiptPanel(model, home, target, busy, close)
         null -> Unit
     }
 }

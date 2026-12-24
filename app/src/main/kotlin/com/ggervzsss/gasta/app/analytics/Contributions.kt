@@ -99,7 +99,7 @@ internal fun Contributions(
                 StatusMessage(R.drawable.art_receipt, "No matching entries", "Try another period.")
             }
             items(loaded, key = { it.entry.id }) { row ->
-                ActivityRow(row, home.position, false, account = period.account) { details(row.entry.id) }
+                ActivityRow(row, home.position, account = period.account) { details(row.entry.id) }
                 val portion = selection.portion(row)
                 if (portion != null && selection.line !in setOf(ReportLine.Movements, ReportLine.Source)) {
                     val caption = when (selection.line) {

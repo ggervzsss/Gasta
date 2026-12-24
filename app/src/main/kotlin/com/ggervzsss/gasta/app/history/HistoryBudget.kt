@@ -16,14 +16,12 @@ import com.ggervzsss.gasta.app.budget.ChangedBalances
 import com.ggervzsss.gasta.app.budget.ClosedDayPanel
 import com.ggervzsss.gasta.app.budget.MovementTime
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.activity.HIDDEN
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
 @Composable
-internal fun DayTotals(summary: HistoryMoney, masked: Boolean, open: () -> Unit) {
+internal fun DayTotals(summary: HistoryMoney, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    fun value(cents: Long) = if (masked) HIDDEN else money(cents)
     Surface(open, Modifier.fillMaxWidth(), color = colors.surface, contentColor = colors.onSurface) {
         Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             @Composable fun pair(label: String, amount: String) {
@@ -32,8 +30,8 @@ internal fun DayTotals(summary: HistoryMoney, masked: Boolean, open: () -> Unit)
                     Text(amount, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                 }
             }
-            pair("My spending", value(summary.spent))
-            pair("Budget left", if (summary.cash.opening != null) value(summary.cash.closingCash) else "—")
+            pair("My spending", money(summary.spent))
+            pair("Budget left", if (summary.cash.opening != null) money(summary.cash.closingCash) else "—")
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(18.dp), tint = colors.primary)
         }
     }
@@ -41,25 +39,24 @@ internal fun DayTotals(summary: HistoryMoney, masked: Boolean, open: () -> Unit)
 
 @Composable
 internal fun HistoryDaySummary(
-    caption: String, summary: HistoryMoney, masked: Boolean, openingLabel: String, close: () -> Unit, adjust: () -> Unit,
+    caption: String, summary: HistoryMoney, openingLabel: String, close: () -> Unit, adjust: () -> Unit,
 ) {
     val cash = summary.cash
-    fun value(cents: Long) = if (masked) HIDDEN else money(cents)
     Panel("Day summary", close, details = true) {
         Text(caption, style = MaterialTheme.typography.titleMedium)
-        Line("Daily budget", if (cash.opening == null) "Not recorded" else value(cash.startingFunds))
-        Line("Carry-over", value(cash.carried))
-        Line("Budget adjustments", value(summary.adjustments))
-        if (summary.moved != 0L) Line("Transfers", value(summary.moved))
-        Line("Paid from budget", value(-cash.expenses))
-        if (summary.refunded != 0L) Line("Budget credits", value(summary.refunded))
-        if (summary.other != 0L) Line("Other cash changes", value(summary.other))
+        Line("Daily budget", if (cash.opening == null) "Not recorded" else money(cash.startingFunds))
+        Line("Carry-over", money(cash.carried))
+        Line("Budget adjustments", money(summary.adjustments))
+        if (summary.moved != 0L) Line("Transfers", money(summary.moved))
+        Line("Paid from budget", money(-cash.expenses))
+        if (summary.refunded != 0L) Line("Budget credits", money(summary.refunded))
+        if (summary.other != 0L) Line("Other cash changes", money(summary.other))
         HorizontalDivider(color = LocalGastaColors.current.hairline)
-        Line("Budget left", if (cash.opening == null) "—" else value(cash.closingCash))
-        Line("My spending", value(summary.spent))
+        Line("Budget left", if (cash.opening == null) "—" else money(cash.closingCash))
+        Line("My spending", money(summary.spent))
         Text("Includes your share across all accounts and the daily budget. Transfers and budget changes are excluded.",
             style = MaterialTheme.typography.bodySmall)
-        if (!masked) Primary(if (cash.opening == null) openingLabel else "Adjust budget", click = adjust)
+        Primary(if (cash.opening == null) openingLabel else "Adjust budget", click = adjust)
     }
 }
 

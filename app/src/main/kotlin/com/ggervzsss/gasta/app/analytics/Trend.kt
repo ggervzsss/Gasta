@@ -40,7 +40,7 @@ private fun Report.samples(unit: ReportUnit): List<Interval> {
 
 @Composable
 internal fun Summary.Trend(flow: Boolean) {
-    if (masked || unit == ReportUnit.Day) return
+    if (unit == ReportUnit.Day) return
     val bars = remember(report, unit) { report.samples(unit) }
     if (bars.isEmpty()) return
     val peak = bars.maxOf { if (flow) maxOf(it.totals.inflow, it.totals.outflow) else abs(it.totals.net) }

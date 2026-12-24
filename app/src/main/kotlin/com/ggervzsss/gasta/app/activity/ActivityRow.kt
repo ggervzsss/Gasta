@@ -48,8 +48,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-internal const val HIDDEN = "••••"
-
 private fun Position.names(sources: Map<String, Long>): String =
     sources.keys.joinToString(" + ") { label(it) }
 
@@ -172,13 +170,13 @@ internal fun Posted.activityArt(position: Position) = when (val action = entry.a
 
 @Composable
 fun ActivityRow(
-    row: Posted, position: Position, masked: Boolean, account: String? = null, onClick: () -> Unit,
+    row: Posted, position: Position, account: String? = null, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = row.activityTitle(position, account)
     val caption = remember(row, position) { row.caption(position) }
-    val amount = if (masked) null else row.activityAmount(account)
-    val amountText = if (masked) HIDDEN else amount?.text()
+    val amount = row.activityAmount(account)
+    val amountText = amount?.text()
     val palette = LocalGastaColors.current
     val icon = row.activityArt(position)
     Row(

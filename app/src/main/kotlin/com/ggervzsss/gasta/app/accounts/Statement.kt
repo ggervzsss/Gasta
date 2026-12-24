@@ -124,7 +124,7 @@ fun StatementScreen(
                 items(shown, key = { it.posted.entry.id }) { line ->
                     Column(gutter) {
                         MaterialTheme(colorScheme = scheme.copy(primary = accent)) {
-                            ActivityRow(line.posted, home.position, false, account = id) { details(line.posted.entry.id) }
+                            ActivityRow(line.posted, home.position, account = id) { details(line.posted.entry.id) }
                         }
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {

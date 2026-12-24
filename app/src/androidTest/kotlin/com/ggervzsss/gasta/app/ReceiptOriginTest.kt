@@ -56,7 +56,7 @@ class ReceiptOriginTest {
                     assertEquals(expected, all.rows.first().entry)
                     assertEquals(all.rows.size, all.rows.distinctBy { it.entry.id }.size)
                     val result = store.activityPage(filter.period(today), SearchPage(), 60) {
-                        filter.matches(it, h.position, "internet", false)
+                        filter.matches(it, h.position, "internet")
                     }
                     assertEquals(expected, result.rows.single().entry)
                     assertEquals(all.rows.mapNotNull(report::portion).total(),
