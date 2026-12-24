@@ -28,6 +28,19 @@ internal class BirdRoutine(private val random: Random = Random.Default) {
         return action
     }
 
+    private val walks = mutableListOf<WalkKind>()
+    private var lastWalk: WalkKind? = null
+
+    fun nextWalk(): BirdWalk {
+        if (walks.isEmpty()) WalkKind.entries.forEach { kind -> repeat(kind.weight) { walks += kind } }
+        // Reserve alternating slots if one kind would otherwise fill the end of the bag.
+        val forced = walks.firstOrNull { kind -> walks.count { it == kind } * 2 > walks.size }
+        val kind = forced ?: walks.filter { it != lastWalk }.random(random)
+        walks.remove(kind)
+        lastWalk = kind
+        return BirdWalk(kind, random.nextInt(10, 15))
+    }
+
     fun tempo() = .88f + random.nextFloat() * .24f
 
     fun pauseAfter(action: BirdAction): Int = when {

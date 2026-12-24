@@ -31,18 +31,7 @@ class BirdPoseTest {
         assertTrue(BirdAction.Greet.pose(365f).wing > .95f)
     }
 
-    @Test fun walkPlantsEachFootAndFlightTakesOffThenLands() {
-        for (step in 0..27) {
-            val side = if (step % 2 == 0) 1 else -1
-            fun stanceX(p: BirdPose) = p.travel * 162 - side * p.stride * 3
-            val start = 160f + step * 180
-            val planted = stanceX(BirdAction.Walk.pose(start))
-            for (t in 1..179) {
-                val p = BirdAction.Walk.pose(start + t)
-                assertTrue(p.step * side > 0)
-                assertEquals(planted, stanceX(p), .001f)
-            }
-        }
+    @Test fun flightTakesOffTurnsAndLands() {
         val apex = BirdAction.Fly.pose(1875f)
         assertEquals(1f, apex.travel, .001f)
         assertTrue(apex.lift >= 50 && apex.spread == 1f)
@@ -51,21 +40,6 @@ class BirdPoseTest {
         val approach = BirdAction.Fly.pose(3225f)
         assertTrue(approach.brake == 1f && approach.reverse == 1f && approach.lift > 0f)
         assertTrue(BirdAction.Fly.pose(3675f).crouch > .5f)
-    }
-
-    @Test fun returnTripFacesHomeAndWalksWithPlantedFeet() {
-        for (step in 0..27) {
-            val side = if (step % 2 == 0) 1 else -1
-            val start = 5660f + step * 155
-            fun stanceX(p: BirdPose) = p.travel * 162 - side * p.stride * 3
-            val planted = stanceX(BirdAction.Walk.pose(start))
-            for (t in 1..154) {
-                val p = BirdAction.Walk.pose(start + t)
-                assertEquals(0f, p.lift, 0f)
-                assertTrue(p.step * side > 0 && p.reverse == 1f && p.turn <= 0f)
-                assertEquals(planted, stanceX(p), .001f)
-            }
-        }
         for (t in 1920..3450) {
             val p = BirdAction.Fly.pose(t.toFloat())
             assertTrue(p.reverse == 1f && p.turn < 0f)

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?, lane: Dp) {
     val bird = remember { PerchedBird() }
+    val props = remember { lazy { WalkArtwork() } }
     val dark = LocalGastaColors.current.dark
     val greet = if (motion == null) Modifier else Modifier
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
@@ -30,8 +31,22 @@ internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?, lane: Dp) {
     Canvas(modifier.size(48.dp).graphicsLayer {
         translationX = lane.toPx() * (motion?.bird?.travel ?: 0f)
     }.then(greet)) {
+        val pose = motion?.bird ?: still
+        val width = lane.value * 250f / 48
+        val left = -width * pose.travel
+        val room = pose.effects?.shelter ?: 0f
+        val zoom = 1f - .22f * room
+        // The 69 dp header leaves 10.5 dp above and below the 48 dp target.
         scale(size.width / 250, size.height / 250, Offset.Zero) {
-            with(bird) { draw(motion?.bird ?: still, dark, lane.value / (27f * 6f)) }
+            clipRect(left, -54f, left + width + 250, 304f) {
+                translate(0f, 35 * room) {
+                    scale(zoom, zoom, Offset(120f, 227f)) {
+                        val distance = width / zoom
+                        pose.effects?.let { with(props.value) { draw(pose, it, distance, dark) } }
+                        with(bird) { draw(pose, dark, distance / 54f) }
+                    }
+                }
+            }
         }
     }
 }
@@ -59,10 +74,10 @@ internal fun DockBird(label: String, motion: HomeMotion?) {
 private val still = BirdPose()
 private val ink = Color(0xff082552)
 private val ice = Color(0xff9cdeff)
-private fun shape(data: String) = PathParser().parsePathString(data).toPath()
-private fun light(x: Float, y: Float, radius: Float, vararg colors: Long) =
+internal fun shape(data: String) = PathParser().parsePathString(data).toPath()
+internal fun light(x: Float, y: Float, radius: Float, vararg colors: Long) =
     Brush.radialGradient(colors.map { Color(it) }, Offset(x, y), radius)
-private fun line(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+internal fun line(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 /** A single sculpted head in a 200-unit square. Project the mask, eyes and bill at
  * increasing depths, narrowing the far eye as the face turns around the skull. */
@@ -139,7 +154,7 @@ private class PerchedBird {
     private val tick = line(8f)
     private val edge = line(3.5f)
 
-    fun DrawScope.draw(p: BirdPose, dark: Boolean, lane: Float) {
+    fun DrawScope.draw(p: BirdPose, dark: Boolean, halfStride: Float) {
         val outline = if (dark) ice else Color(0xff0646a3)
         val height = p.lift / 60
         scale(1f - .3f * height, .16f, Offset(121f, 229f)) {
@@ -150,7 +165,7 @@ private class PerchedBird {
                 for (side in -1..1 step 2) {
                     // Counter half a stride so the supporting foot stays planted.
                     val fold = height * (1 - p.brake)
-                    val x = 123f + side * (24f + p.stride * lane * 15.625f - 8 * fold) - 10 * p.brake
+                    val x = 123f + side * (24f + p.stride * halfStride - 8 * fold) - 10 * p.brake
                     val y = 227f - 16 * maxOf(0f, p.step * side) - 20 * fold
                     val ankle = Offset(x, y)
                     val hip = Offset(123f + 18 * side, 196f)
@@ -161,13 +176,13 @@ private class PerchedBird {
                     }
                 }
                 scale(1f + .04f * p.crouch, 1f - .09f * p.crouch, Offset(120f, 216f)) {
-                    drawBody(p, outline, dark, lane)
+                    translate(0f, -p.bob) { drawBody(p, outline, dark) }
                 }
             }
         }
     }
 
-    private fun DrawScope.drawBody(p: BirdPose, outline: Color, dark: Boolean, lane: Float) {
+    private fun DrawScope.drawBody(p: BirdPose, outline: Color, dark: Boolean) {
         // Move the shoulder across the chest as the bird turns through a frontal
         // pose. Keep the head and wing volumetric and the white check legible.
         val facing = 1f - 2f * p.reverse
@@ -196,8 +211,8 @@ private class PerchedBird {
             drawOval(belly, Offset(60f, 111f), Size(120f, 104f))
             drawOval(outline, Offset(60f, 111f), Size(120f, 104f), style = edge)
             drawOval(ink.copy(.15f), Offset(78f, 119f), Size(100f, 48f))
-            translate(48f - 20 * p.reverse + 6 * p.turn - 28 * p.tuck + 31.25f * lane * p.neck,
-                8f + p.down * 5 + 24 * p.tuck) {
+            translate(48f - 20 * p.reverse + 6 * p.turn - 28 * p.tuck + p.neck,
+                8f + p.down * 5 + 24 * p.tuck + p.nod) {
                 rotate(p.tilt, Offset(82f, 130f)) {
                     scale(.83f, .81f, Offset.Zero) { with(head) { draw(p, front = false, rim = dark) } }
                 }

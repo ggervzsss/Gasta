@@ -25,6 +25,8 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
 
     private var time = 0.0
     private var action: BirdAction? = BirdAction.Flow
+    private var walk: BirdWalk? = null
+    val walking get() = walk != null
     private var start = 0.0
     private var tempo = 1f
     private var reaction: BirdAction? = null
@@ -40,17 +42,19 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
         phaseMillis = (time % 2500).toInt()
         if (action == null && time >= start && reaction == null) {
             action = routine.next()
+            if (action == BirdAction.Walk) walk = routine.nextWalk()
             start = time
             tempo = if (action == BirdAction.Flow) 1f else routine.tempo()
         }
         val current = action
         if (current == null && reaction == null) return
         val elapsed = (time - start).toFloat() * tempo
-        if (current != null && elapsed >= current.millis) {
+        if (current != null && elapsed >= (walk?.millis ?: current.millis)) {
             start = time + routine.pauseAfter(current)
             action = null
+            walk = null
         }
-        val pose = action?.pose(elapsed)
+        val pose = walk?.pose(elapsed) ?: action?.pose(elapsed)
         val responseTime = (time - responded).toFloat()
         if (responseTime >= (reaction?.millis ?: 0)) reaction = null
         val response = reaction?.pose(responseTime)
@@ -59,7 +63,9 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
             pose == null -> response ?: BirdPose()
             response == null -> pose
             else -> pose.copy(
-                wing = maxOf(pose.wing, response.wing * (1 - pose.spread)), blink = maxOf(pose.blink, response.blink),
+                wing = if ((pose.effects?.raised ?: 0f) > 0f) pose.wing else
+                    maxOf(pose.wing, response.wing * (1 - pose.spread)),
+                blink = maxOf(pose.blink, response.blink),
                 chirp = maxOf(pose.chirp, response.chirp), down = maxOf(pose.down, response.down),
                 tilt = pose.tilt + response.tilt * .55f, breath = maxOf(pose.breath, response.breath),
             )
@@ -81,7 +87,7 @@ internal fun rememberHomeMotion(visible: Boolean): HomeMotion? {
         // Use elapsed display time, including missed frames. Never enqueue catch-up draws.
         while (true) {
             val now = withInfiniteAnimationFrameNanos { it }
-            if (now - last < 30_000_000L) continue
+            if (now - last < (if (motion.walking) 14_000_000L else 30_000_000L)) continue
             motion.advance((now - last) / 1_000_000.0 / scale.coerceAtLeast(1f))
             last = now
         }
