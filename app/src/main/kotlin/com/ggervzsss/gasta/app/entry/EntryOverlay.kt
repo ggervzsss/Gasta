@@ -67,7 +67,9 @@ fun EntryOverlay(
     val catalog = position.catalog
     fun change(value: ManualDraft) {
         val current = drafts.state.value ?: return
-        if (accepting && current.working?.id == draft.id) drafts.update(current.copy(working = value))
+        if (!accepting || current.working?.id != draft.id) return
+        // Start the balance check on the first edit, after the previous save has refreshed Home.
+        drafts.update(current.copy(working = if (draft.dirty) value else value.reviewBalances(position)))
     }
     val close = { dialog = null }
     val exit = { if (accepting) onClose() }
@@ -82,7 +84,7 @@ fun EntryOverlay(
     }
     val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) { draft.review(home) }
     val source = draft.plan.sourceLabel(position, purchase)
-    var quickTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    var quickTime by rememberSaveable(state.quickOperation) { mutableStateOf<Long?>(null) }
     val time = timeLabel(if (quick) quickTime else draft.at)
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
@@ -96,7 +98,13 @@ fun EntryOverlay(
     }
     val paymentOptions = prior?.let { position.copy(cashDay = it,cash = 0,reserves = emptyMap()) } ?: position
     fun save(cmd: Command) {
-        model.submit(cmd) { drafts.update(state.copy(working = null, quick = false, quickOperation = null)) }
+        model.submit(cmd) {
+            preview = null
+            val current = drafts.state.value ?: return@submit
+            if (current.working?.id != draft.id) return@submit
+            val next = if (history) null else ManualDraft(home.today, startedAt = model.clock.millis())
+            drafts.update(current.copy(working = next, quickOperation = if (history) null else current.quickOperation))
+        }
     }
     fun review(cmd: Command) {
         model.launchChecked { preview = cmd to model.store.preview(cmd) }

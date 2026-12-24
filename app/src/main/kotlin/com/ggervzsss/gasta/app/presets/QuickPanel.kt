@@ -58,13 +58,22 @@ fun QuickPanel(
     }
     val validTime = at?.let { budgetDay(java.time.Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
     fun inspect(item: QuickItem) { inspecting = item.key }
+    // A fast commit can finish between the two taps of a single double tap.
+    val doubleTap = androidx.compose.ui.platform.LocalViewConfiguration.current.doubleTapTimeoutMillis
+    var lastPurchase by remember { mutableStateOf<Pair<String, Long>?>(null) }
     fun choose(item: QuickItem) {
         if (busy) return
         val p = item.preset
         if (editFirst || p == null || position.cashDay == null || !validTime) return inspect(item)
         val quote = position.quote(p.id, p.cents, p.category)
         if (quote.confirm || quote.after < 0) inspect(item)
-        else onBuy(QuickExpense(item.name, p, quote, at))
+        else {
+            val now = android.os.SystemClock.uptimeMillis()
+            val last = lastPurchase
+            if (last != null && last.first == p.id && now - last.second < doubleTap) return
+            lastPurchase = p.id to now
+            onBuy(QuickExpense(item.name, p, quote, at))
+        }
     }
     val state = rememberLazyListState()
     LaunchedEffect(query) { state.scrollToItem(0) }

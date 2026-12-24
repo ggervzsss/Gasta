@@ -85,8 +85,7 @@ class ReserveJourneyTest {
         await(hasText("Undo")).performClick()
         await(hasText("₱80.00"))
         assertEquals(before.position, runBlocking { store.home().position })
-        icon("Manual Expense")
-        tap("Quick Add")
+        await(hasText("Quick Add")).assertIsSelected()
         tap("Mobile load")
         await(hasContentDescription("Amount this time"))
         await(hasSetTextAction()).performTextReplacement("20")
@@ -95,6 +94,7 @@ class ReserveJourneyTest {
         capture("custom-spend")
         tap("Record ₱20.00")
         await(hasText("Expense saved"))
+        await(hasText("Quick Add")).assertIsSelected()
         val after = runBlocking { store.home() }
         assertEquals(8000L, after.position.available)
         assertEquals(6500L, after.position.reserved)

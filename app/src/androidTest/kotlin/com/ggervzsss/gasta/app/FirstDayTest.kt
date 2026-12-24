@@ -74,6 +74,8 @@ class FirstDayTest {
         tap("3")
         tap("5")
         tap("Save expense · ₱85.00")
+        visible("Available · ₱315.00")
+        action("Close expense entry")
         visible("₱315.00")
         tap("Expense")
         tap("Edit expense")

@@ -104,7 +104,10 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         val operation = draftState?.quickOperation ?: newId()
         model.recordQuickExpense(home, expense, operation, ::details) {
             if (stack.last() is Presets || stack.last() is SetAside) back()
-            if (editor) drafts.close()
+            val current = drafts.state.value
+            if (editor && current?.quickOperation == operation) {
+                drafts.update(current.copy(quickOperation = newId()))
+            }
         }
     }
 
