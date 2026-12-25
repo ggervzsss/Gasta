@@ -172,15 +172,6 @@ fun Primary(label: String, enabled: Boolean = true, click: () -> Unit) {
     }
 }
 
-@Composable
-fun BalancePicker(position: Position, selected: String?, change: (String) -> Unit, includeCash: Boolean = true, except: String? = null) {
-    if (includeCash && position.cashDay != null && except != CASH)
-        Choice("Daily cash", money(position.available) + " available", selected == CASH) { change(CASH) }
-    position.accounts.filter { !it.value.archived && it.key != except }.forEach { (id, a) ->
-        Choice(a.name, money(a.balance), selected == id) { change(id) }
-    }
-}
-
 internal val stringMapSaver = androidx.compose.runtime.saveable.mapSaver<androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>>(
     save = { it.toMap() },
     restore = { saved -> mutableStateMapOf<String, String>().apply { saved.forEach { (key, value) -> put(key, value as String) } } },

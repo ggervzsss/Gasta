@@ -5,6 +5,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.accounts.AccountChoice
+import com.ggervzsss.gasta.app.accounts.AccountPreview
+import com.ggervzsss.gasta.app.accounts.SourceAmount
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.settings.ToggleRow
 import com.ggervzsss.gasta.ledger.*
@@ -60,7 +63,9 @@ fun PlanPanel(
         if (accounts.isNotEmpty()) {
             val current = accounts[selected]
             Choice("Account", current?.name ?: "Choose an account", current != null,
-                leading = { Illustration(R.drawable.art_deposit) }) { choosing = !choosing; adding = false }
+                leading = {
+                    if (current == null) Illustration(R.drawable.art_deposit) else AccountPreview(current)
+                }) { choosing = !choosing; adding = false }
             if (choosing) AccountChoices(accounts, selected, historical, ::changeSource)
         }
         if (cents <= 0) {
@@ -75,9 +80,9 @@ fun PlanPanel(
             val fields = if (compact) plan.portions.keys.toList() else (sources + plan.portions.keys).distinct()
             fields.filterNot { it == plan.primary }.forEach { id ->
                 key(id) {
-                    Input(pos.label(id), plan.portions[id].orEmpty(), {
+                    SourceAmount(accounts[id], pos.label(id), plan.portions[id].orEmpty()) {
                         plan = plan.copy(portions = if (!compact && it.isBlank()) plan.portions - id else plan.portions + (id to it))
-                    }, true)
+                    }
                     if (compact) TextButton({ plan = plan.copy(portions = plan.portions - id) }) { Text("Remove source") }
                 }
             }
@@ -166,7 +171,7 @@ private fun AccountChoices(accounts: Map<String, Account>, selected: String?, hi
             AccountType.Cash -> "Cash wallets"
         }, style = MaterialTheme.typography.labelMedium)
         group.forEach { (id, account) ->
-            Choice(account.name, if (historical) "" else money(account.balance), id == selected) { choose(id) }
+            AccountChoice(account, if (historical) "" else money(account.balance), id == selected) { choose(id) }
         }
     }
 }

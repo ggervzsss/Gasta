@@ -5,6 +5,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.budget.MovementTime
+import com.ggervzsss.gasta.app.accounts.AccountChoice
+import com.ggervzsss.gasta.app.accounts.SourceAmount
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
@@ -66,7 +68,9 @@ internal fun MovementEditor(
             fun select(id: String) { destination = id; choosing = false }
             if (action !is External) Choice("Daily cash", selected = destination == CASH) { select(CASH) }
             p.accounts.forEach { (id, account) ->
-                if (!account.archived || id == destination) Choice(account.name, selected = id == destination) { select(id) }
+                if (!account.archived || id == destination) {
+                    AccountChoice(account, selected = id == destination) { select(id) }
+                }
             }
         }
     }
@@ -74,7 +78,7 @@ internal fun MovementEditor(
         Text("Payment sources", style = MaterialTheme.typography.titleMedium)
         val ids = listOf(CASH) + p.accounts.keys
         ids.filter { it != destination && (it in original || p.accounts[it]?.archived != true) }.forEach { id ->
-            Input("From ${p.label(id)} (₱)", amounts[id].orEmpty(), { amounts[id] = it }, true)
+            SourceAmount(p.accounts[id], "From ${p.label(id)} (₱)", amounts[id].orEmpty()) { amounts[id] = it }
         }
     }
     val sources = amounts.filter { it.key != destination && it.value.isNotBlank() }

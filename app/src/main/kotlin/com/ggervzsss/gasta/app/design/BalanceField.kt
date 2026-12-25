@@ -9,6 +9,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.accounts.AccountChoice
+import com.ggervzsss.gasta.app.accounts.AccountPreview
 import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Position
 import com.ggervzsss.gasta.ledger.money
@@ -26,10 +28,11 @@ internal fun BalanceField(
     create: (() -> Unit)? = null,
 ) {
     var choosing by remember { mutableStateOf(false) }
+    val account = position.accounts[selected]?.takeUnless { it.archived }
     val summary = when {
         selected == null -> nullOption ?: "Choose an account"
         selected == CASH && includeCash && position.cashDay != null -> "Daily cash · ${money(position.available)}"
-        position.accounts[selected]?.archived == false -> position.label(selected) + " · " + money(position.balance(selected))
+        account != null -> account.name + " · " + money(account.balance)
         else -> "Account unavailable"
     }
     Column(Modifier.fillMaxWidth()) {
@@ -40,8 +43,12 @@ internal fun BalanceField(
         Surface({ choosing = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
             color = LocalGastaColors.current.field, contentColor = MaterialTheme.colorScheme.onSurface,
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalGastaColors.current.fieldEdge)) {
-            Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
+                if (account != null) {
+                    AccountPreview(account)
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon).rotate(90f))
             }
@@ -52,5 +59,14 @@ internal fun BalanceField(
         if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
         BalancePicker(position, selected, { select(it) }, includeCash, except)
         if (create != null) TextButton({ choosing = false; create() }) { Text("New account") }
+    }
+}
+
+@Composable
+fun BalancePicker(position: Position, selected: String?, change: (String) -> Unit, includeCash: Boolean = true, except: String? = null) {
+    if (includeCash && position.cashDay != null && except != CASH)
+        Choice("Daily cash", money(position.available) + " available", selected == CASH) { change(CASH) }
+    position.accounts.filter { !it.value.archived && it.key != except }.forEach { (id, a) ->
+        AccountChoice(a, money(a.balance), selected == id) { change(id) }
     }
 }

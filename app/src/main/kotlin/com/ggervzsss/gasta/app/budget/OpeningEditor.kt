@@ -5,6 +5,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.accounts.SourceAmount
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
@@ -37,9 +38,10 @@ fun OpeningEditor(
         Text("Correct the amounts actually received on ${opening.day}. Record later changes with Add, Decrease or Transfer.")
         Line("Original funding",money(listOf(original.fresh,original.sources.values.total()).total()))
         Input("New cash (₱)",fresh,{ fresh = it },true)
-        home.position.accounts.forEach { (id,account) ->
-            if (!account.archived || id in original.sources)
-                Input("From ${account.name} (₱)",amounts[id].orEmpty(),{ amounts[id] = it },true)
+        home.position.accounts.forEach { (id, account) ->
+            if (!account.archived || id in original.sources) {
+                SourceAmount(account, "From ${account.name} (₱)", amounts[id].orEmpty()) { amounts[id] = it }
+            }
         }
         Input("Note",note,{ note = it })
         val cash = if (fresh.isBlank()) 0L else fresh.cents()

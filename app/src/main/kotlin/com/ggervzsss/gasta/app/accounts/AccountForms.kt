@@ -97,7 +97,7 @@ private fun Selector(label: String, text: String, preview: Account? = null, clic
             border = BorderStroke(1.dp, LocalGastaColors.current.fieldEdge)) {
             Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (preview != null) AccountCard(preview, Modifier.width(50.dp))
+                if (preview != null) AccountPreview(preview)
                 Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon).rotate(90f))
             }

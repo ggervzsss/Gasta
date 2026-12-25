@@ -10,6 +10,7 @@ import com.ggervzsss.gasta.app.Funds
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.accounts.CreateAccountPanel
+import com.ggervzsss.gasta.app.accounts.SourceAmount
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.presets.Hint
 import com.ggervzsss.gasta.ledger.*
@@ -113,7 +114,9 @@ internal fun TransferPanel(
         }
         if (split) {
             accounts.filterKeys { it != dest }.forEach { (id, account) ->
-                Input(account.name + " · " + money(account.balance), portions[id].orEmpty(), { portions[id] = it }, true)
+                SourceAmount(account, account.name + " · " + money(account.balance), portions[id].orEmpty()) {
+                    portions[id] = it
+                }
             }
         } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true)
         if (starts && pending > 0) Line("Carried into today", money(pending))

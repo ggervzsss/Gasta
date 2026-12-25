@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.accounts.display
+import com.ggervzsss.gasta.app.accounts.AccountChoice
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.ledger.*
@@ -57,7 +58,7 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
             Choice("All sources", selected = value.account == null) { pick(null) }
             Choice("Daily cash", selected = value.account == CASH) { pick(CASH) }
             p.accounts.forEach { (id, a) ->
-                Choice(a.name, if (a.archived) "Archived" else a.kind.display, selected = value.account == id) { pick(id) }
+                AccountChoice(a, if (a.archived) "Archived" else a.kind.display, selected = value.account == id) { pick(id) }
             }
         }
         "Category" -> CategoryPicker(p.catalog, emptyList(), value.category, { value = value.copy(category = it); dismiss() }, dismiss)

@@ -33,6 +33,7 @@ internal fun GastaField(
     peso: Boolean = decimal && "₱" in label,
     problem: String? = null,
     multiline: Boolean = false,
+    labelIcon: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -48,7 +49,10 @@ internal fun GastaField(
         fontSize = 24.sp, lineHeight = 31.sp, color = theme.amount, fontFeatureSettings = "tnum",
     ) else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = colors.onSurface)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            labelIcon?.invoke()
+            Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+        }
         BasicTextField(
             value = value,
             onValueChange = change,
