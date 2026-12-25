@@ -22,6 +22,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.ggervzsss.gasta.app.accounts.AccountsScreen
 import com.ggervzsss.gasta.app.accounts.StatementScreen
 import com.ggervzsss.gasta.app.accounts.LocalAccountTransition
+import com.ggervzsss.gasta.app.accounts.AccountTransition
+import com.ggervzsss.gasta.app.accounts.statementTransitions
 import com.ggervzsss.gasta.app.analytics.ReportScreen
 import com.ggervzsss.gasta.app.budget.*
 import com.ggervzsss.gasta.app.design.*
@@ -157,7 +159,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 entry<Accounts> {
                     AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
                 }
-                entry<Statement> { page ->
+                entry<Statement>(metadata = statementTransitions) { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
                         headerVisible = { bankHeader = it })
                 }
@@ -199,7 +201,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
             }
             val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
             SharedTransitionLayout(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalAccountTransition provides this) {
+                CompositionLocalProvider(LocalAccountTransition provides remember(this) { AccountTransition(this) }) {
                     NavDisplay(
                         backStack = stack,
                         sharedTransitionScope = this,

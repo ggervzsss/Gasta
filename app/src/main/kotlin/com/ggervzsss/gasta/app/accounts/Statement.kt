@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.accounts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +41,11 @@ fun StatementScreen(
     val gradient = Brush.horizontalGradient(listOf(ink.base, ink.glow))
     var filter by rememberSaveable(id) { mutableIntStateOf(0) }
     val state = rememberLazyListState()
-    val atHeader by remember(state) { derivedStateOf { state.firstVisibleItemIndex == 0 } }
+    val motion = statementMotion(id)
+    val atHeader by remember(state, motion) { derivedStateOf { state.firstVisibleItemIndex == 0 && motion.bankBar } }
+    // Drop the temporary row layers once the list is ready to scroll.
+    val settled by remember(motion) { derivedStateOf { motion.settled } }
+    val activity = if (settled) Modifier else motion.activity
     if (atHeader) DisposableEffect(Unit) {
         headerVisible(true)
         onDispose { headerVisible(false) }
@@ -75,31 +78,32 @@ fun StatementScreen(
         }
     }
     val gutter = Modifier.padding(horizontal = GastaSize.gutter)
-    Surface(Modifier.fillMaxSize(), color = tint, contentColor = scheme.onSurface) {
+    Surface(Modifier.fillMaxSize().then(motion.background(state, tint, gradient)),
+        color = Color.Transparent, contentColor = scheme.onSurface) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-            // Keep the same horizontal color stops under the icons as on the header below.
-            val bar = if (atHeader) Modifier.background(gradient) else Modifier
-            Spacer(bar.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
-            LazyColumn(Modifier.fillMaxSize().background(tint), state) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            LazyColumn(Modifier.fillMaxSize(), state) {
                 item {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
-                        Column(Modifier.fillMaxWidth().background(gradient).then(gutter)) {
-                            Top(account.name, back) {
-                                IconButton({ settings = true }) {
-                                    Icon(painterResource(R.drawable.ic_more), "Account settings")
+                        Column(Modifier.fillMaxWidth().then(gutter)) {
+                            Box(motion.title) {
+                                Top(account.name, back) {
+                                    IconButton({ settings = true }) {
+                                        Icon(painterResource(R.drawable.ic_more), "Account settings")
+                                    }
                                 }
                             }
                             Row(Modifier.fillMaxWidth().padding(vertical = 22.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Column(Modifier.weight(1f)) {
+                                Column(Modifier.weight(1f).then(motion.balance)) {
                                     Text(if (account.archived) "Archived balance" else "Account balance",
                                         style = MaterialTheme.typography.labelLarge)
                                     Text(money(account.balance), style = MaterialTheme.typography.headlineMedium)
                                 }
                                 AccountCard(account, Modifier.accountMotion(id, statement = true).width(100.dp))
                             }
-                            if (!account.archived) {
+                            if (!account.archived) Column(motion.actions) {
                                 HorizontalDivider(color = Color.White.copy(alpha = .25f))
                                 MaterialTheme(colorScheme = scheme.copy(primary = Color.White)) {
                                     AccountActions({ movement = it }, transfer)
@@ -110,7 +114,7 @@ fun StatementScreen(
                     }
                 }
                 item {
-                    Box(Modifier.background(gradient)) {
+                    Box(activity) {
                         Surface(Modifier.fillMaxWidth(), shape = GastaSize.sheetShape, color = tint) {
                             Column(gutter.padding(vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("All activity", style = MaterialTheme.typography.titleLarge)
@@ -122,7 +126,7 @@ fun StatementScreen(
                     }
                 }
                 items(shown, key = { it.posted.entry.id }) { line ->
-                    Column(gutter) {
+                    Column(activity.then(gutter)) {
                         MaterialTheme(colorScheme = scheme.copy(primary = accent)) {
                             ActivityRow(line.posted, home.position, account = id) { details(line.posted.entry.id) }
                         }
@@ -135,12 +139,14 @@ fun StatementScreen(
                     }
                 }
                 item {
-                    if (loading) LoadingStatus("Loading statement", gutter)
-                    else {
-                        if (shown.isEmpty()) Text(if (more) "No matches in these entries." else "No matching activity.", gutter)
-                        if (more) TextButton({ pages++ }, gutter) { Text("Earlier activity") }
+                    Column(activity) {
+                        if (loading) LoadingStatus("Loading statement", gutter)
+                        else {
+                            if (shown.isEmpty()) Text(if (more) "No matches in these entries." else "No matching activity.", gutter)
+                            if (more) TextButton({ pages++ }, gutter) { Text("Earlier activity") }
+                        }
+                        Spacer(Modifier.height(20.dp))
                     }
-                    Spacer(Modifier.height(20.dp))
                 }
             }
         }
