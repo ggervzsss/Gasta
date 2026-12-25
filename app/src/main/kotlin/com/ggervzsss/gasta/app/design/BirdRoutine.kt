@@ -11,7 +11,7 @@ internal class BirdRoutine(private val random: Random = Random.Default) {
 
     init { remember(BirdAction.Flow) }
 
-    private fun remember(action: BirdAction) {
+    fun remember(action: BirdAction) {
         recent.addLast(action)
         if (recent.size > 3) recent.removeFirst()
     }
@@ -39,6 +39,16 @@ internal class BirdRoutine(private val random: Random = Random.Default) {
         walks.remove(kind)
         lastWalk = kind
         return BirdWalk(kind, random.nextInt(10, 15))
+    }
+
+    private var lastRequested: WalkKind? = null
+
+    // A tap always brings rain on the way home. Shower and FindCoin share
+    // the same outward gesture, so offer that choice just once.
+    fun requestedWalk(): BirdWalk {
+        val kind = WalkKind.entries.filter { it != WalkKind.Shower && it != lastRequested }.random(random)
+        lastRequested = kind
+        return BirdWalk(kind, random.nextInt(10, 15), shower = true)
     }
 
     fun tempo() = .88f + random.nextFloat() * .24f

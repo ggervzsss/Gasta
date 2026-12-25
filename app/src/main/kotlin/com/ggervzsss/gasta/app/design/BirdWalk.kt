@@ -25,9 +25,10 @@ internal data class WalkEffects(
 )
 
 /** Resolve the route once per outing. All times follow the same pausable Home clock. */
-internal class BirdWalk(val kind: WalkKind, val stop: Int = 11) {
-    private val shower = kind == WalkKind.Shower
-    private val coin = shower || kind == WalkKind.FindCoin
+internal class BirdWalk(
+    val kind: WalkKind, val stop: Int = 11, private val shower: Boolean = kind == WalkKind.Shower,
+) {
+    private val coin = kind == WalkKind.Shower || kind == WalkKind.FindCoin
     val stopAt = 480 + 140 + stop * 120
     val pivot = 3570 + kind.pause
     val returning = pivot + 550

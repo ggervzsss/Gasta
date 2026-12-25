@@ -32,6 +32,34 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
     private var reaction: BirdAction? = null
     private var responded = 0.0
 
+    private var pending: BirdAction? = null
+    private var settling: BirdPose? = null
+
+    fun requestTrip(trip: BirdAction) {
+        require(trip.travel)
+        // Finish an outing or hop on its feet. Keep only the latest request.
+        if (action?.travel == true || action == BirdAction.Hop) {
+            pending = trip
+            return
+        }
+        pending = null
+        settling = action?.pose((time - start).toFloat() * tempo)
+        begin(trip, requested = true)
+        if (settling != null) start += 150.0
+    }
+
+    private fun begin(next: BirdAction, requested: Boolean) {
+        if (requested) routine.remember(next)
+        action = next
+        walk = when {
+            next != BirdAction.Walk -> null
+            requested -> routine.requestedWalk()
+            else -> routine.nextWalk()
+        }
+        start = time
+        tempo = if (next == BirdAction.Flow) 1f else routine.tempo()
+    }
+
     fun react(to: BirdAction) {
         reaction = to
         responded = time
@@ -41,20 +69,20 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
         time += millis
         phaseMillis = (time % 2500).toInt()
         if (action == null && time >= start && reaction == null) {
-            action = routine.next()
-            if (action == BirdAction.Walk) walk = routine.nextWalk()
-            start = time
-            tempo = if (action == BirdAction.Flow) 1f else routine.tempo()
+            val trip = pending
+            pending = null
+            begin(trip ?: routine.next(), requested = trip != null)
         }
         val current = action
         if (current == null && reaction == null) return
         val elapsed = (time - start).toFloat() * tempo
         if (current != null && elapsed >= (walk?.millis ?: current.millis)) {
-            start = time + routine.pauseAfter(current)
+            start = time + if (pending == null) routine.pauseAfter(current) else 180
             action = null
             walk = null
         }
-        val pose = walk?.pose(elapsed) ?: action?.pose(elapsed)
+        if (time >= start || action == null) settling = null
+        val pose = settling?.settle((time - start).toFloat()) ?: walk?.pose(elapsed) ?: action?.pose(elapsed)
         val responseTime = (time - responded).toFloat()
         if (responseTime >= (reaction?.millis ?: 0)) reaction = null
         val response = reaction?.pose(responseTime)
@@ -71,6 +99,14 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
             )
         }
     }
+}
+
+// Ease out of a glance, stretch or doze before the first step or takeoff.
+private fun BirdPose.settle(elapsed: Float): BirdPose {
+    val weight = 1f - elapsed.ease(-150, 0)
+    return BirdPose(gaze * weight, down * weight, turn * weight, tilt * weight,
+        blink * weight, breath * weight, wing * weight, tail * weight,
+        chirp * weight, tuck * weight, crouch = crouch * weight, spread = spread * weight)
 }
 
 @Composable

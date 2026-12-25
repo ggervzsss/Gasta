@@ -47,6 +47,8 @@ class AccessibleHomeTest {
             }
         }
         ui.onNodeWithContentDescription("Greet Gasta mascot").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Walk Gasta mascot with umbrella").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Fly Gasta mascot").assertDoesNotExist()
         ui.onNodeWithText("Gasta").assertIsDisplayed()
         ui.onNodeWithContentDescription("Settings").assertIsDisplayed().assertHasClickAction()
         val layouts = mutableListOf<TextLayoutResult>()

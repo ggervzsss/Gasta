@@ -2,7 +2,9 @@ package com.ggervzsss.gasta.app.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -145,20 +147,43 @@ fun HomeScreen(
 @Composable
 internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
     val colors = LocalGastaColors.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 69.dp).padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        val layout = remember { mutableStateOf<TextLayoutResult?>(null) }
-        Text("Gasta", Modifier.arrival(Anchor.Logo).wordmarkFlow(colors.dark, motion) { layout.value }
-            .semantics { heading() }, onTextLayout = { layout.value = it },
-            color = colors.brand, maxLines = 1,
-            style = MaterialTheme.typography.headlineMedium, fontSize = 29.sp, letterSpacing = (-1.15).sp)
-        Spacer(Modifier.width(3.dp))
-        BoxWithConstraints(Modifier.weight(1f)) {
-            HeaderBird(Modifier.arrival(Anchor.Mascot), motion, (maxWidth - 52.dp).coerceIn(0.dp, 216.dp))
-        }
-        IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
-            Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 3.dp)) {
+        // Reserve one touch target each for the greeting, walk, flight and Settings.
+        val logoWidth = (maxWidth - GastaSize.touch * 4 - 3.dp).coerceAtLeast(48.dp)
+        Row(Modifier.fillMaxWidth().heightIn(min = 69.dp), verticalAlignment = Alignment.CenterVertically) {
+            val layout = remember { mutableStateOf<TextLayoutResult?>(null) }
+            Text("Gasta", Modifier.widthIn(max = logoWidth).arrival(Anchor.Logo)
+                .wordmarkFlow(colors.dark, motion) { layout.value }.semantics { heading() },
+                onTextLayout = { layout.value = it }, color = colors.brand, maxLines = 1,
+                style = MaterialTheme.typography.headlineMedium, letterSpacing = (-1.15).sp,
+                autoSize = TextAutoSize.StepBased(12.sp, 29.sp, 1.sp))
+            Spacer(Modifier.width(3.dp))
+            BoxWithConstraints(Modifier.weight(1f).height(69.dp), contentAlignment = Alignment.CenterStart) {
+                val flightWidth = (maxWidth / 3).coerceAtLeast(GastaSize.touch)
+                // Draw the moving greeting target last so it wins hit testing anywhere on the route.
+                if (motion != null) Row(Modifier.fillMaxSize()) {
+                    TripTarget(Modifier.weight(1f), "Walk Gasta mascot with umbrella") {
+                        motion.requestTrip(BirdAction.Walk)
+                    }
+                    TripTarget(Modifier.width(flightWidth), "Fly Gasta mascot") {
+                        motion.requestTrip(BirdAction.Fly)
+                    }
+                }
+                HeaderBird(Modifier.arrival(Anchor.Mascot), motion, (maxWidth - 52.dp).coerceIn(0.dp, 216.dp))
+            }
+            IconButton(onClick = onSettings, modifier = Modifier.arrival(Anchor.Settings)) {
+                Icon(painterResource(R.drawable.ic_settings), "Settings", Modifier.size(GastaSize.toolbarIcon))
+            }
         }
     }
+}
+
+@Composable
+private fun TripTarget(modifier: Modifier, label: String, onTap: () -> Unit) {
+    Box(modifier.fillMaxHeight()
+        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+            role = Role.Button, onClick = onTap)
+        .semantics { contentDescription = label })
 }
 
 private const val HIDDEN = "••••"
