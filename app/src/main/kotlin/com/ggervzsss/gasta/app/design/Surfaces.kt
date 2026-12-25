@@ -92,7 +92,7 @@ internal fun GastaSheet(
         contentColor = colors.onSurface,
         scrimColor = colors.scrim.copy(alpha = if (dark) .41f else .27f),
     ) {
-        Box(Modifier.fillMaxWidth().clipToBounds().sheetLight(dark, details).imePadding()) {
+        Box(Modifier.fillMaxWidth().trackSheet().clipToBounds().sheetLight(dark, details).imePadding()) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

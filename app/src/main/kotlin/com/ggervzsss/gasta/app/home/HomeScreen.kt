@@ -41,7 +41,7 @@ import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.money
 
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     home: Dashboard,
     masked: Boolean,
     onMask: () -> Unit,
@@ -61,14 +61,12 @@ fun HomeScreen(
     onLog: () -> Unit = onHistory,
     onReserves: () -> Unit = onBudget,
     menuOpen: Boolean = false,
-    unobscured: Boolean = true,
+    motion: HomeMotion? = rememberHomeMotion(enabled = !flightInProgress),
     onDismissMenu: () -> Unit = {},
     onDestination: (NavKey) -> Unit = {},
 ) {
     val gesture = remember { MenuGesture() }
     val list = rememberLazyListState()
-    // The dock stays on screen when the list recycles the header.
-    val motion = rememberHomeMotion(unobscured && !flightInProgress)
     val frost = if (!flightInProgress && list.canScrollForward)
         Modifier.frostUnderDock(MaterialTheme.colorScheme.surface) else Modifier
     val position = home.position
@@ -147,7 +145,7 @@ fun HomeScreen(
 @Composable
 internal fun HomeHeader(onSettings: () -> Unit, motion: HomeMotion?) {
     val colors = LocalGastaColors.current
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 3.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 3.dp).trackHeader(motion?.header)) {
         // Reserve one touch target each for the greeting, walk, flight and Settings.
         val logoWidth = (maxWidth - GastaSize.touch * 4 - 3.dp).coerceAtLeast(48.dp)
         Row(Modifier.fillMaxWidth().heightIn(min = 69.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -14,6 +14,7 @@ import com.ggervzsss.gasta.app.design.BirdRoutine
 import com.ggervzsss.gasta.app.design.GastaSize
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.design.HomeMotion
+import com.ggervzsss.gasta.app.design.rememberHomeMotion
 import com.ggervzsss.gasta.app.design.Panel
 import com.ggervzsss.gasta.app.home.HomeHeader
 import com.ggervzsss.gasta.app.home.HomeScreen
@@ -133,7 +134,7 @@ class HomeRenderingTest {
             key(dark) {
                 GastaTheme(dark, false) {
                     HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { entries++ }, {},
-                        unobscured = visible)
+                        motion = rememberHomeMotion(enabled = visible))
                 }
             }
         }

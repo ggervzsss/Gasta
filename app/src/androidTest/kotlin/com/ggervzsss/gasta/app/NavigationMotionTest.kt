@@ -31,6 +31,42 @@ class NavigationMotionTest {
         ui.onRoot().captureFixture(step)
     }
 
+    @Test fun walkKeepsMovingAcrossExpenseEntryAndSettings() {
+        val clock = ui.mainClock
+        clock.autoAdvance = false
+        try {
+            val bird = ui.onNodeWithContentDescription("Greet Gasta mascot")
+            ui.waitUntil(20_000) {
+                clock.advanceTimeBy(96)
+                ui.onAllNodesWithContentDescription("Greet Gasta mascot").fetchSemanticsNodes().size == 1
+            }
+            fun position() = bird.fetchSemanticsNode().boundsInRoot.left
+            val perch = position()
+            icon("Walk Gasta mascot with umbrella")
+            frame("walk-before-fab", 960)
+            val before = position()
+            check(before > perch)
+            icon("Manual Expense")
+            frame("walk-entry", 720)
+            icon("Close expense entry")
+            frame("walk-after-fab", 304)
+            val after = position()
+            check(after > before + 10f)
+            icon("Settings")
+            frame("walk-settings", 1504)
+            icon("Back")
+            frame("walk-after-settings", 304)
+            check(position() >= after - 1f)
+            icon("Manual Expense")
+            clock.advanceTimeBy(16_000)
+            icon("Close expense entry")
+            frame("walk-completed", 320)
+            check(kotlin.math.abs(position() - perch) < 1f)
+        } finally {
+            clock.autoAdvance = true
+        }
+    }
+
     @Test fun historyUpSystemBackAndPredictiveCancellation() {
         val store = (ui.activity.application as GastaApplication).ledger.get()
         find(hasText("Set budget"))

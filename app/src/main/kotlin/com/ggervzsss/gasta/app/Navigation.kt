@@ -114,9 +114,12 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
         }
     }
 
+    // Home leaves composition on page changes. Its current trip belongs to this stack.
+    val motion = rememberHomeMotion(visible = !editor && stack.last() == Home, enabled = !flying)
     val entryFeedback = interactionFeedback(Feedback.Entry)
     val closeEntry = { entryFeedback(); drafts.close() }
-    CompositionLocalProvider(LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader) {
+    CompositionLocalProvider(LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader,
+        LocalHeaderVisibility provides motion?.header) {
         Box(Modifier.fillMaxSize()) {
             val pages = entryProvider<NavKey> {
                 entry<Home> {
@@ -142,7 +145,7 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                             onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
                             onDismissMenu = dismiss,
                             onDestination = ::open,
-                            unobscured = !editor && stack.last() == Home,
+                            motion = motion,
                             entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                         )
                     }

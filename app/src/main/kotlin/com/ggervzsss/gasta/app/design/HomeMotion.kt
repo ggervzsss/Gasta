@@ -12,9 +12,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import kotlinx.coroutines.flow.first
 
 @Stable
 internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
+    val header = HeaderVisibility()
     var phaseMillis by mutableIntStateOf(0)
         private set
     private val sweep get() = phaseMillis / 2500f
@@ -65,10 +67,14 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
         responded = time
     }
 
-    internal fun advance(millis: Double) {
+    val active get() = action != null || reaction != null
+
+    internal fun advance(millis: Double, allowNew: Boolean = true) {
         time += millis
         phaseMillis = (time % 2500).toInt()
-        if (action == null && time >= start && reaction == null) {
+        // A queued tap must not launch a second outing behind another screen.
+        if (!allowNew) pending = null
+        if (allowNew && !active && time >= start) {
             val trip = pending
             pending = null
             begin(trip ?: routine.next(), requested = trip != null)
@@ -110,25 +116,32 @@ private fun BirdPose.settle(elapsed: Float): BirdPose {
 }
 
 @Composable
-internal fun rememberHomeMotion(visible: Boolean): HomeMotion? {
+internal fun rememberHomeMotion(visible: Boolean = true, enabled: Boolean = true): HomeMotion? {
     val motion = remember { HomeMotion() }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     // A dialog takes window focus while its underlying activity remains visible.
-    val enabled = visible && lifecycle == Lifecycle.State.RESUMED &&
+    val running = enabled && lifecycle == Lifecycle.State.RESUMED &&
         scale > 0 && !powerSaver()
-    LaunchedEffect(enabled, scale) {
-        if (!enabled) return@LaunchedEffect
+    val homeVisible by rememberUpdatedState(visible)
+    LaunchedEffect(running, scale) {
+        if (!running) return@LaunchedEffect
         var last = withInfiniteAnimationFrameNanos { it }
         // Use elapsed display time, including missed frames. Never enqueue catch-up draws.
         while (true) {
+            if (!homeVisible && !motion.active) {
+                // No frame callbacks while covered and at rest. Resume with a normal idle gap.
+                snapshotFlow { homeVisible }.first { it }
+                last = withInfiniteAnimationFrameNanos { it }
+            }
             val now = withInfiniteAnimationFrameNanos { it }
             if (now - last < (if (motion.walking) 14_000_000L else 30_000_000L)) continue
-            motion.advance((now - last) / 1_000_000.0 / scale.coerceAtLeast(1f))
+            motion.advance((now - last) / 1_000_000.0 / scale.coerceAtLeast(1f),
+                allowNew = homeVisible && motion.header.visible)
             last = now
         }
     }
-    return if (enabled) motion else null
+    return if (running) motion else null
 }
 
 @Composable
