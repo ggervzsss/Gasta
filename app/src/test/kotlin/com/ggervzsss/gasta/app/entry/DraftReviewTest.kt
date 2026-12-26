@@ -12,6 +12,17 @@ class DraftReviewTest {
     private val zone = ZoneId.of("Asia/Manila")
     private val now = Instant.parse("2026-12-31T20:00:00Z").toEpochMilli()
 
+    @Test fun archivedDraftNeedsAnExplicitChoiceEvenForAPreviousDay() {
+        val day = "2027-01-01"
+        val position = Position(cashDay = day, cash = 1000, catalog = Catalog().setArchived("food", true))
+        val home = Dashboard(Cursor("test", position = position), day, emptyList())
+        val draft = ManualDraft(day, "5", category = "food")
+        assertFalse(draft.review(home).canSubmit)
+        assertFalse(draft.copy(at = now - 60000).review(home).canSubmit)
+        assertTrue(draft.copy(category = null).review(home).canSubmit)
+        assertTrue(draft.copy(category = "transport").review(home).canSubmit)
+    }
+
     @Test fun draftReviewDistinguishesCashShortfallsFromHistoricalPayments() {
         val day = "2027-01-01"
         val cash = Position(cashDay = day, cash = 500)

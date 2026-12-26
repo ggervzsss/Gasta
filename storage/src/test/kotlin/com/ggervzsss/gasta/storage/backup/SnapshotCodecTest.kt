@@ -2,6 +2,9 @@ package com.ggervzsss.gasta.storage.backup
 
 import com.ggervzsss.gasta.ledger.AccountType
 import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.Catalog
+import com.ggervzsss.gasta.ledger.Category
+import com.ggervzsss.gasta.ledger.ChangeCatalog
 import com.ggervzsss.gasta.ledger.Claim
 import com.ggervzsss.gasta.ledger.Command
 import com.ggervzsss.gasta.ledger.Cursor
@@ -11,6 +14,7 @@ import com.ggervzsss.gasta.ledger.Institution
 import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.OpenAccount
 import com.ggervzsss.gasta.ledger.OpenSheet
+import com.ggervzsss.gasta.ledger.Preset
 import com.ggervzsss.gasta.ledger.Purchase
 import com.ggervzsss.gasta.ledger.PersonAmount
 import com.ggervzsss.gasta.ledger.Record
@@ -68,6 +72,29 @@ class SnapshotCodecTest {
         } catch (_: IOException) {
             // No partial journal may escape.
         }
+    }
+
+    @Test fun archiveRetainsOldEncodingPinsAndReceiptsAcrossPortableRestore() = runBlocking {
+        val old = """{"id":"food","name":"Food","icon":"food"}"""
+        val food = codec.decodeFromString<Category>(old)
+        assertFalse(food.archived)
+        assertEquals(old, codec.encodeToString(food))
+        val catalog = Catalog(presets = listOf(Preset("meal", "Meal", 500, food.id)),
+            pins = List(12) { if (it == 3) "meal" else null })
+        fun entry(action: com.ggervzsss.gasta.ledger.Action) = Entry(action, first.toEpochMilli(), "UTC")
+        append(entry(ChangeCatalog(catalog)), entry(Start(1000)))
+        append(entry(Purchase(500, category = food.id, categorySnapshot = food)))
+        val before = source.cursor.position
+        val archived = catalog.setArchived(food.id, true)
+        append(entry(ChangeCatalog(archived)))
+        val file = PortableBackup.portable(encode())
+        val restored = SnapshotCodec.stage(PortableBackup.open(file, null), next).journal
+        assertEquals(source.active(), restored.active())
+        assertEquals(source.cursor, restored.cursor)
+        assertEquals(before.copy(catalog = archived), restored.cursor.position)
+        assertTrue(restored.cursor.position.catalog.isArchived(food.id))
+        assertEquals(catalog, restored.cursor.position.catalog.setArchived(food.id, false))
+        assertTrue(runCatching { archived.copy(categories = archived.categories + Category("other", " FOOD ")).validate() }.isFailure)
     }
 
     @Test fun portableBackupKeepsTreatsAlongsideOlderReceipts() = runBlocking {
