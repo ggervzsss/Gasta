@@ -22,14 +22,14 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
             a.contributions.forEach { Line("Contributed by " + it.person,money(it.cents)) }
         }
         is Repay -> {
-            Line("Principal",money(a.principal))
-            Line("Interest",money(a.interest))
+            Line("Applied to debt",money(a.principal))
+            if (a.interest > 0) Line("Extra interest",money(a.interest))
         }
         is Move -> a.sources.forEach { (id,value) -> Line(position.label(id) + " → " + position.label(a.destination),money(value)) }
         is Claim -> Line("From " + a.fromDay,money(a.cents))
         is External -> Line(position.label(a.account),money(a.cents))
         is Refund -> Line("Received",money(a.cents))
-        is Loan -> Line("Principal",money(a.cents))
+        is Loan -> com.ggervzsss.gasta.app.loans.LoanBreakdown(a, position)
         is Start -> {
             Line("New cash",money(a.fresh))
             a.sources.forEach { (key,amount) -> Line(position.label(key),money(amount)) }

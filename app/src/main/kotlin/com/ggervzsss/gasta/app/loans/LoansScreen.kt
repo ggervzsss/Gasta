@@ -129,10 +129,13 @@ private fun LoanRow(group: List<LoanHistory>, name: String?, today: LocalDate, s
     Surface(select, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.heightIn(min = 70.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Illustration(purposeArt(purpose))
+            Illustration(if (group.size > 1) R.drawable.art_menu_groups else first.art)
             Column(Modifier.weight(1f)) {
                 Text(first.debt.person, style = MaterialTheme.typography.titleSmall)
+                val types = group.map { it.subtitle }.distinct()
+                val label = types.singleOrNull() ?: "Mixed types"
                 Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.widthIn(max = 136.dp), horizontalAlignment = Alignment.End) {
                 Text(money(amount), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)

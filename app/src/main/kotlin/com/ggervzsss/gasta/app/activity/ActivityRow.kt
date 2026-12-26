@@ -30,6 +30,10 @@ import com.ggervzsss.gasta.ledger.External
 import com.ggervzsss.gasta.ledger.FlowKind
 import com.ggervzsss.gasta.ledger.Hold
 import com.ggervzsss.gasta.ledger.InterestCredit
+import com.ggervzsss.gasta.ledger.kind
+import com.ggervzsss.gasta.ledger.LoanType
+import com.ggervzsss.gasta.app.loans.art
+import com.ggervzsss.gasta.app.loans.label
 import com.ggervzsss.gasta.ledger.Loan
 import com.ggervzsss.gasta.ledger.Move
 import com.ggervzsss.gasta.ledger.OpenAccount
@@ -82,9 +86,10 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
     }
     is Loan -> {
         val person = position.debts[entry.id]?.person ?: action.person
-        if (action.direction == Direction.IOwe) "Borrowed from $person" else "Lent to $person"
+        if (action.kind == LoanType.Purchase) "Financed purchase"
+        else if (action.direction == Direction.IOwe) "Borrowed from $person" else "Lent to $person"
     }
-    is Repay -> if (effect.principalReceived > 0L) "Repayment received" else "Loan repayment"
+    is Repay -> if (action.offsets.isNotEmpty()) "Debt offset" else if (effect.principalReceived > 0L) "Repayment received" else "Loan repayment"
     is CloseDebt -> if (action.gift) "Forgiven as a gift" else "Written off as a loss"
     is Refund -> "Credit to ${position.label(action.destination)}"
     is Settlement -> "Group settlement"
@@ -116,8 +121,9 @@ internal fun Posted.activityCaption(position: Position, title: String): String? 
         }
         is Release -> position.reserves[action.reserve]?.purpose
         is Refill -> position.reserves[action.reserve]?.purpose
-        is Loan -> if (action.account == null) "Record only" else null
+        is Loan -> action.kind.label
         is Repay -> when {
+            action.offsets.isNotEmpty() -> "No money moved"
             action.link != null -> "Linked"
             action.account == null -> "Record only"
             else -> null
@@ -185,7 +191,9 @@ internal fun Posted.activityArt(position: Position) = when (val action = entry.a
             FlowKind.Interest -> R.drawable.art_interest
             else -> R.drawable.art_withdraw
         }
-        is Repay, is Move, is Loan, is Settlement -> R.drawable.art_transfer
+        is Loan -> action.kind.art
+        is Repay -> if (action.offsets.isNotEmpty()) R.drawable.art_offset else R.drawable.art_receipt
+        is Move, is Settlement -> R.drawable.art_transfer
         else -> R.drawable.art_wallet
     }
 

@@ -32,6 +32,7 @@ internal fun LoanDetail(
     val debt = item.debt
     val incoming = debt.direction == Direction.OwedToMe
     val multiple = scope.size > 1
+    var tab by rememberSaveable(item.id, multiple) { mutableIntStateOf(0) }
     val due = scope.outstanding()
     val total = scope.map { it.debt.principal }.total()
     val next = scope.mapNotNull { it.next }.minByOrNull { it.due.date }
@@ -49,34 +50,57 @@ internal fun LoanDetail(
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
-                LoanHero(scope.groupCaption(groupName), due, total, incoming)
+                LoanHero(scope, scope.groupCaption(groupName), due, total, incoming)
+                if (!multiple) UnderlinedTabs(listOf("Overview", "Installments", "Activity"), tab) { tab = it }
                 if (multiple) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Individual loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         TextButton({ panel = LoanSheet.Group }) { Text("Manage") }
                     }
-                } else if (due > 0) {
+                } else if (due > 0 && tab == 0) {
                     val timing = next?.due?.date?.dueLabel(today) ?: "No due date"
                     val note = next?.let { money(it.due.remaining) + " · ${it.number} of ${it.count}" } ?: "Set a date or installments"
-                    Choice("Repayment schedule", "$timing · $note") { panel = LoanSheet.Schedule }
+                    ActionRow(R.drawable.art_receipt, "Repayment schedule", "$timing · $note") {
+                        panel = LoanSheet.Schedule
+                    }
                 }
-                if (matches) Choice("Create loan group", "Group open loans for the same person.") {
+                if (tab == 0 && matches) Choice("Create loan group", "Group open loans for the same person.") {
                     panel = LoanSheet.Group
                 }
-                if (canMove && debt.bundle == null) Choice("Add to group", "Choose an existing loan group.") {
+                if (tab == 0 && canMove && debt.bundle == null) Choice("Add to group", "Choose an existing loan group.") {
                     panel = LoanSheet.Move
                 }
             }
             if (multiple) items(scope, key = { "loan/" + it.id }) { loan ->
                 LoanMember(loan, today) { individual(loan.id) }
             }
-            item {
-                HorizontalDivider(color = LocalGastaColors.current.hairline)
-                Text("Activity", Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.titleMedium)
+            if (!multiple && tab == 0) item {
+                LoanOverview(scope.first(), home.position) { panel = LoanSheet.Edit }
             }
-            items(activity, key = { it.entry.id }) { row ->
-                ActivityRow(row, home.position) { receipt(row.entry.id) }
-                HorizontalDivider(color = LocalGastaColors.current.hairline)
+            if (!multiple && tab == 1) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val rows = scope.first().schedule
+                        Text(if (rows.isEmpty()) "No schedule" else "${rows.count { it.paid }} of ${rows.size} paid",
+                            Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (due > 0L) TextButton({ panel = LoanSheet.Schedule }) {
+                            Text(if (rows.isEmpty()) "Set dates" else "Edit plan")
+                        }
+                    }
+                }
+                items(scope.first().schedule, key = { "due/" + it.number }) { row ->
+                    DueRow(scope.first(), row, receipt)
+                }
+            }
+            if (multiple || tab == 2) {
+                if (multiple) item {
+                    HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    Text("Activity", Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.titleMedium)
+                }
+                items(activity, key = { it.entry.id }) { row ->
+                    ActivityRow(row, home.position) { receipt(row.entry.id) }
+                    HorizontalDivider(color = LocalGastaColors.current.hairline)
+                }
             }
         }
         if (due > 0) {
@@ -125,25 +149,6 @@ internal fun LoanDetail(
 }
 
 @Composable
-private fun LoanHero(purpose: String, due: Long, total: Long, incoming: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val repaid = total - due
-    Column(Modifier.fillMaxWidth().padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Illustration(purposeArt(purpose), size = 58.dp)
-        Text(if (due == 0L) "Settled" else if (incoming) "Owed to me" else "I owe",
-            style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-        Text(money(due), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)
-        Text(purpose, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        AmountProgress(repaid, total)
-        Text("${money(repaid)} settled of ${money(total)}", style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
 private fun LoanMember(loan: LoanHistory, today: LocalDate, open: () -> Unit) {
     val debt = loan.debt
     val timing = if (debt.due == 0L) "Settled" else loan.next?.due?.date?.dueLabel(today) ?: "No due date"
@@ -154,6 +159,7 @@ private fun LoanMember(loan: LoanHistory, today: LocalDate, open: () -> Unit) {
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Illustration(loan.art, size = 38.dp)
                 Text(loan.loanLabel(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon),
                     tint = MaterialTheme.colorScheme.primary)
@@ -161,7 +167,7 @@ private fun LoanMember(loan: LoanHistory, today: LocalDate, open: () -> Unit) {
             Text("${money(debt.due)} left of ${money(debt.principal)}", style = MaterialTheme.typography.bodyMedium,
                 color = LocalGastaColors.current.amount)
             AmountProgress(debt.principal - debt.due, debt.principal)
-            Text("${loan.origin.entry.day.displayDate()} · $timing", style = MaterialTheme.typography.bodySmall,
+            Text("${loan.subtitle} · ${loan.origin.entry.day.displayDate()} · $timing", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

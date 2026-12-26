@@ -38,7 +38,7 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position):
     } else null
     val source = ((action as? Refund)?.receipt ?: action.paymentLink)?.let { detail(it) }
     val loans = if (action is Repay) {
-        val ids = action.portions().keys
+        val ids = action.portions().keys + action.offsets.keys
         loanHistory(position.copy(debts = position.debts.filterKeys { it in ids }))
     } else emptyMap()
     return ReceiptDetails(item, related, available, source, loans, labels)

@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.receipts.MovementPicker
@@ -52,7 +54,15 @@ internal fun Repayment(
             Primary("Review balance", click = close)
             return@Panel
         }
-        Line(first.debt.person, money(due) + " left")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Illustration(first.art)
+            Column {
+                Text(first.debt.person, style = MaterialTheme.typography.titleMedium)
+                val row = scope.singleOrNull()?.next
+                Text(if (row == null) money(due) + " left"
+                    else "Installment ${row.number} · Due ${row.due.date.format(fullDate)}")
+            }
+        }
         GastaField(if (incoming) "Amount received (₱)" else "Amount paid (₱)", amount,
             { amount = it; link = null }, decimal = true,
             problem = if (principal > limit) "Only ${money(limit)} is outstanding." else null)
@@ -67,6 +77,13 @@ internal fun Repayment(
             Input("Interest (₱)", value, { interest = it; link = null }, true)
             if (valid) Line("Total payment", money(requireNotNull(total)))
         }
+        val split = if (valid && !incoming) home.position.allocation(parts.ifEmpty {
+            mapOf(first.id to principal)
+        }) else null
+        if (split != null && (split.spending > 0 || fee != 0L)) {
+            SettlementLines(home.position, split, fee ?: 0L)
+            HorizontalDivider()
+        }
         OptionStrip(listOf("Balance", "Link existing", "Record only"), method.ordinal) {
             method = Method.entries[it]
             link = null
@@ -76,7 +93,7 @@ internal fun Repayment(
                 { account = it }, includeCash = true)
             Method.Link -> if (valid)
                 MovementPicker(home, model, if (incoming) total else -total, link) { link = it }
-            Method.Outside -> Text("Only the outstanding loan changes. No account movement will be created.")
+            Method.Outside -> Text("Paid outside Gasta. No account movement will be created.")
         }
         if (method != Method.Link) PaymentTime("Payment date and time", time, model.clock) { time = it }
         if (parts.isNotEmpty()) {
@@ -85,6 +102,8 @@ internal fun Repayment(
         }
         if (installment && valid) Line("Left on this installment", money(limit - principal))
         if (valid) MoneyTotal("Remaining after payment", due - principal)
+        if (split != null) Text("${money(split.spending + (fee ?: 0L))} counts toward spending.",
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
         Primary(if (incoming) "Save repayment" else "Save payment", valid && ready && !busy) {
             val action = Repay(first.id, principal, requireNotNull(fee), account.takeIf { method == Method.Balance },
                 link.takeIf { method == Method.Link }, parts)
@@ -100,3 +119,16 @@ internal fun Repayment(
 }
 
 internal fun LoanHistory.loanLabel() = description.ifBlank { "Loan #${origin.sequence}" }
+
+@Composable
+internal fun SettlementLines(position: Position, split: LoanAllocation, extra: Long = 0) {
+    val cash = split.principal - split.purchases.values.total()
+    if (cash > 0 || split.purchases.isEmpty()) Line("Principal", money(cash))
+    split.purchases.forEach { (key, amount) ->
+        val label = position.catalog.category(key)?.name ?: "General"
+        Line("$label spending", money(amount))
+    }
+    val interest = split.charges - split.fees + extra
+    if (interest > 0L) Line("Interest", money(interest))
+    if (split.fees > 0L) Line("Fees", money(split.fees))
+}

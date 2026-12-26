@@ -24,12 +24,14 @@ internal fun PaymentLink(
     val p = home.position
     val detached = when (action) {
         is Repay -> {
-            for ((id, applied) in action.portions()) {
+            val offset = action.offsets.isNotEmpty()
+            if (offset) Text("Both balances are linked. Undo restores both.")
+            for ((id, applied) in action.portions() + action.offsets) {
                 val loan = details.loans[id] ?: continue
                 val debt = loan.debt
                 Text(debt.person, style = MaterialTheme.typography.titleMedium)
                 Choice("Loan receipt", loan.description.ifBlank { money(debt.principal) }) { inspect(debt.origin) }
-                if (action.components.isNotEmpty()) Line("Applied here", money(applied))
+                if (offset || action.components.isNotEmpty()) Line("Applied here", money(applied))
                 for (part in loan.schedule) {
                     val allocation = part.allocations.find { it.receipt == entry.id } ?: continue
                     Line("Due " + part.due.date.toString().displayDate(), money(allocation.amount))
@@ -37,9 +39,18 @@ internal fun PaymentLink(
                 }
                 Line("Loan balance now", money(debt.due))
             }
-            Line("Principal", money(action.principal))
-            if (action.interest != 0L) Line("Interest", money(action.interest))
-            if (action.account == null && action.link == null) Text("Record only · no tracked money moved.")
+            val effect = details.item.effect
+            if (effect.principalReceived > 0L && !offset) {
+                Line("Principal", money(action.principal))
+                if (effect.income > 0L) Line("Interest", money(effect.income))
+            } else {
+                com.ggervzsss.gasta.app.loans.SettlementLines(p, LoanAllocation(
+                    effect.principalPaid, effect.spending - effect.financed.values.total(),
+                    effect.financed, effect.financingFees))
+                Line("Personal spending", money(effect.spending))
+            }
+            if (offset) Line("Money in / out", money(0))
+            else if (action.account == null && action.link == null) Text("Record only · no tracked money moved.")
             action.copy(link = null)
         }
         is Settlement -> {
@@ -67,6 +78,8 @@ internal fun PaymentReview(action: Action, home: Dashboard, outcome: Commit, rem
     val after = outcome.cursor.position
     val account = if (action is Repay) action.account else (action as Settlement).account
     val explanation = when {
+        action is Repay && action.offsets.isNotEmpty() ->
+            "Restore both balances together. The original expense and account movements stay unchanged."
         !removing -> "The payment stays recorded. The original transaction stays in its account and becomes available to link again."
         action.paymentLink != null -> "Undo the payment only. The original transaction stays in its account."
         account != null -> "Undo the payment and reverse the movement it created in ${before.label(account)}."

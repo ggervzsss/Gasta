@@ -105,7 +105,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                         is Repay, is Settlement -> PaymentLink(entry, details, home, busy, { next ->
                             if (next in ancestors) dismiss() else inspect = next
                         }, ::review)
-                        is Loan -> Line("Principal",money(a.cents))
+                        is Loan -> com.ggervzsss.gasta.app.loans.LoanBreakdown(a, p)
                         is CloseDebt -> Line(if (a.gift) "Gift" else "Loss",money(a.cents))
                         is Hold -> Line("Set aside",money(a.cents))
                         is Refill -> Line("Added to reserve",money(a.cents))
@@ -135,7 +135,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                     if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
                         val removal = when (a) {
                             is Purchase -> if (a.billCycle == null) "Delete expense" else "Undo payment"
-                            is Repay -> "Undo repayment"
+                            is Repay -> if (a.offsets.isEmpty()) "Undo repayment" else "Undo offset"
                             is Settlement -> "Undo settlement"
                             else -> "Remove entry"
                         }
