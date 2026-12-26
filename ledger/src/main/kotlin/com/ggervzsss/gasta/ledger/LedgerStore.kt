@@ -40,6 +40,8 @@ interface LedgerStore {
     /** A lost save response is success only when the entire persisted request matches. */
     suspend fun confirmed(command: Command): Boolean
     suspend fun report(period: Period): Report
+    suspend fun people(period: Period): List<PeopleEvent>
+    suspend fun recentPeople(): List<String>
 }
 
 /** Keep administrative entries and bank-only adjustments in History and statements.

@@ -12,6 +12,7 @@ import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.OpenAccount
 import com.ggervzsss.gasta.ledger.OpenSheet
 import com.ggervzsss.gasta.ledger.Purchase
+import com.ggervzsss.gasta.ledger.PersonAmount
 import com.ggervzsss.gasta.ledger.Record
 import com.ggervzsss.gasta.ledger.Release
 import com.ggervzsss.gasta.ledger.Start
@@ -67,6 +68,17 @@ class SnapshotCodecTest {
         } catch (_: IOException) {
             // No partial journal may escape.
         }
+    }
+
+    @Test fun portableBackupKeepsTreatsAlongsideOlderReceipts() = runBlocking {
+        val wallet = Entry(OpenAccount("Wallet", 20000), first.toEpochMilli(), "UTC")
+        val buy = Purchase(4000, mapOf(wallet.id to 4000L))
+        append(wallet, Entry(buy, first.toEpochMilli(), "UTC"))
+        append(Entry(buy.copy(treated = listOf(PersonAmount("Sam", 2000))), first.toEpochMilli(), "UTC"))
+        val file = PortableBackup.portable(encode())
+        val restored = SnapshotCodec.stage(PortableBackup.open(file, null), next).journal
+        assertEquals(source.active(), restored.active())
+        assertEquals(source.cursor, restored.cursor)
     }
 
     @Test fun largePositionAndLargeCommandRoundTripWithoutASecondCopyOfNotes() = runBlocking {

@@ -93,6 +93,8 @@ data class Purchase(
     val billCycle: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val categorySnapshot: Category? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val treated: List<PersonAmount> = emptyList(),
 ) : Action {
     val personal get() = Math.subtractExact(Math.addExact(sources.values.total(), borrowed.map { it.cents }.total()), advanced.map { it.cents }.total())
 }

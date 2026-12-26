@@ -163,7 +163,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
         if (a.billCycle != null) payBill(a)
         require(a.categorySnapshot == null || (a.categorySnapshot.id == a.category && a.categorySnapshot.name.isNotBlank()))
         require(a.cents > 0) { "Enter an expense amount." }
-        val people = a.borrowed + a.contributions + a.advanced
+        val people = a.borrowed + a.contributions + a.advanced + a.treated
         require(people.all { it.person.isNotBlank() && it.cents > 0 && it.id.isNotBlank() })
         require(people.map { it.id }.distinct().size == people.size)
         val cash = a.sources[CASH] ?: 0
@@ -185,6 +185,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             "Payment sources must add up to the receipt."
         }
         require(a.advanced.map { it.cents }.total() <= tracked) { "Only money you paid can be advanced." }
+        require(a.treated.map { it.cents }.total() <= a.personal) { "Treats cannot exceed your spending." }
         a.borrowed.forEach { debt(it.id, it.person, it.cents, Direction.IOwe) }
         a.advanced.forEach { debt(it.id, it.person, it.cents, Direction.OwedToMe) }
         return Effect(spending = a.personal)

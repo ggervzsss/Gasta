@@ -92,15 +92,32 @@ class RoomLedger internal constructor(
         current().generation == command.generation && dao.intent(command.id)?.record()?.command == command
     }
 
+    override suspend fun recentPeople() = withContext(Dispatchers.IO) {
+        dao.sharedPurchases().flatMap {
+            val a = it.decode().entry.action as Purchase
+            a.treated + a.advanced + a.contributions + a.borrowed
+        }.map { it.person.trim() }.distinctBy(::personKey).take(20)
+    }
+
+    override suspend fun people(period: Period) = db.withReadTransaction {
+        val people = PeopleReportBuilder()
+        scan(period, people::add)
+        people.build()
+    }
+
     override suspend fun report(period: Period) = db.withReadTransaction {
         val totals = ReportBuilder(LocalDate.parse(period.from), LocalDate.parse(period.through))
+        scan(period, totals::add)
+        totals.build()
+    }
+
+    private suspend fun scan(period: Period, add: (Posted) -> Unit) {
         var offset = 0
         do {
             val batch = read(period, 256, offset)
-            batch.forEach { totals.add(it) }
+            batch.forEach(add)
             offset += batch.size
         } while (batch.size == 256)
-        totals.build()
     }
 
     override suspend fun preview(command: Command) = db.withReadTransaction {
