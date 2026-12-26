@@ -41,9 +41,9 @@ class ActivityRowTest {
         }
         fun bounds(label: String, unmerged: Boolean = false) =
             ui.onNodeWithText(label, useUnmergedTree = unmerged).fetchSemanticsNode().boundsInRoot
-        assertEquals(bounds("Food").height, bounds("Transport").height, 0f)
-        assertEquals(bounds("General").height, bounds("Transport").height, 0f)
-        assertTrue(bounds("Transport", true).bottom <= bounds(longNote, true).top)
+        assertEquals(bounds("Food").height, bounds("Transportation").height, 0f)
+        assertEquals(bounds("General").height, bounds("Transportation").height, 0f)
+        assertTrue(bounds("Transportation", true).bottom <= bounds(longNote, true).top)
         val layouts = mutableListOf<TextLayoutResult>()
         ui.onNodeWithText(longNote, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }

@@ -127,7 +127,7 @@ internal class SampleLedger(val today: LocalDate, val zone: ZoneId, val now: Lon
             Preset("mobile", "Prepaid data", 9900, "bills", "Weekly load", "phone"),
             Preset("art", "Sketch paper", 8250, "craft", "Supplies", "education"),
         )
-        val catalog = Catalog(Catalog().categories + Category("craft", "Arts and crafts", "education"),
+        val catalog = Catalog(StarterCatalog.Original.categories + Category("craft", "Arts and crafts", "education"),
             presets, List(12) { presets.take(9).getOrNull(it)?.id })
         add(361, 7, ChangeCatalog(catalog))
         val balances = listOf(1250042L, 524000L, 875000L, 284000L, 132525L, 420000L, 235500L,

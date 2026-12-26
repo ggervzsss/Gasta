@@ -30,9 +30,9 @@ class ReclassifyTest : LedgerScreenFixture() {
             }
         }
         val before = runBlocking { store.home() }
-        tap("Coffee")
+        tap("Coffee & Drinks")
         tap("Preview changes")
-        node(hasText("2 receipts · Food → Coffee"))
+        node(hasText("2 receipts · Food → Coffee & Drinks"))
         capture("review")
         node(hasText("Keep editing")).assertIsDisplayed().performClick()
         assertEquals(before.cursor, runBlocking { store.home().cursor })

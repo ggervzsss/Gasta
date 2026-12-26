@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -36,6 +37,11 @@ class UpgradeTest {
         visible("₱420.00")
         val before = runBlocking {
             val h = store.home()
+            // The seeded ledger may come from either side of the defaults change.
+            InstrumentationRegistry.getArguments().getString("expectedStarter")?.let {
+                assertEquals(it, h.cursor.starter.name)
+                assertEquals(StarterCatalog.valueOf(it).categories, h.position.catalog.categories)
+            }
             assertEquals(142000, h.position.holdings)
             assertEquals(42000, h.position.available)
             val wallet = h.position.accounts.entries.single()

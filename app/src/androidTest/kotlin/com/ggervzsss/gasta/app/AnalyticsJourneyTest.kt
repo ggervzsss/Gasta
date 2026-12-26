@@ -78,7 +78,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
             return Entry(action, time.toInstant().toEpochMilli(), clock.zone.id)
         }
         val bank = dated(1, OpenAccount("Bank", 3000000, AccountType.Bank))
-        val categories = listOf("food", "transport", "groceries", "bills", "health", "coffee")
+        val categories = listOf("food", "transport", "shopping", "subscriptions", "health", "coffee")
         val history = buildList {
             add(bank)
             for (m in 1..12) {
@@ -102,7 +102,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         node(hasText("+₱102,000.00")).assertIsDisplayed()
         node(hasText("−₱111,000.00")).assertIsDisplayed()
         node(hasText("−₱9,000.00")).assertIsDisplayed()
-        node(hasText("Bills"))
+        node(hasText("Subscriptions"))
         ui.onNodeWithText("Food").assertDoesNotExist()
         capture("year-summary")
         chart.performTouchInput { click(Offset(width * 3.5f / 12f, center.y)) }

@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
+import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -45,6 +46,19 @@ class FirstDayTest {
     @Test fun openingTransferReserveCorrectionAndRestart() {
         assertEquals(expectedTestTarget(), ui.activity.packageName)
         visible("Start today’s budget")
+        val store = (ui.activity.application as GastaApplication).ledger.get()
+        val catalog = runBlocking { store.home().position.catalog }
+        assertEquals(13, catalog.categories.size)
+        assertEquals(emptyList<String>(), catalog.presets.map { it.id })
+        assertEquals(List<String?>(12) { null }, catalog.pins)
+        action("Settings")
+        visible("13 active")
+        tap("Categories")
+        visible("Archived (0)")
+        visible("Transportation")
+        captureFixtureWindow("starter-categories")
+        action("Back")
+        action("Back")
         action("Accounts")
         action("New account")
         field(0, "Wallet")

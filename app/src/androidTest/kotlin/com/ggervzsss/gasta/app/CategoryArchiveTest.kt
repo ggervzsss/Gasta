@@ -73,7 +73,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
         }
         node(hasText("Paused.", substring = true))
         tap("Food")
-        tap("Coffee")
+        tap("Coffee & Drinks")
         val changed = save("Save preset").catalog
         assertTrue(changed.isArchived("food"))
         assertEquals("coffee", changed.presets.first().category)
