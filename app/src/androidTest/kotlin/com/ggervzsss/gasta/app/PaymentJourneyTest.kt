@@ -71,6 +71,7 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         node(hasText("Partly paid"))
         icon("Back")
         click("Alex Santos")
+        click("Activity")
         click("Loan repayment")
         node(hasText("Left on installment"))
         assertEquals(first, receipt)
