@@ -19,10 +19,7 @@ internal fun GroupHero(book: GroupBook, net: Map<String, Long>, shares: Map<Stri
     Surface(show, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
-                book.members.take(6).forEach { PersonInitial(it.name, it.owner) }
-                if (book.members.size > 6) Text("+${book.members.size - 6}", Modifier.padding(start = 10.dp))
-            }
+            Illustration(book.definition.icon.art, size = 76.dp)
             Text(when {
                 owner == null -> "Group total"
                 amount < 0 -> "You owe"
@@ -70,7 +67,7 @@ internal fun MemberSummary(
         if (id != null) {
             val net = book.balances().getValue(id)
             Text(book.name(id), style = MaterialTheme.typography.titleMedium)
-            Line("Paid for expenses", money(book.purchases.values.filter { it.payer == id }.map { it.cents }.total()))
+            Line("Paid for expenses", money(book.purchases.values.mapNotNull { it.paidBy[id] }.total()))
             Line("Share", money(book.share().getValue(id)))
             Line("Settlements sent", money(payments.filter { it.from == id }.map { it.cents }.total()))
             Line("Settlements received", money(payments.filter { it.to == id }.map { it.cents }.total()))

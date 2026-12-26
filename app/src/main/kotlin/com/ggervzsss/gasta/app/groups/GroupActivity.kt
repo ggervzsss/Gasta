@@ -29,7 +29,7 @@ internal fun LazyListScope.groupActivity(
             val e = row.entry
             when (val a = e.action) {
                 is GroupBuy -> ActionRow(a.art(), a.label.ifBlank { e.note.ifBlank { "Group expense" } },
-                    book.name(a.payer) + " paid · " + (a.parts.size.takeIf { it > 0 } ?: book.members.size) + " people",
+                    a.paidBy.keys.joinToString(" & ") { book.name(it) } + " paid · " + (a.parts.size.takeIf { it > 0 } ?: book.members.size) + " people",
                     money(a.cents)) { inspect(row) }
                 is Settlement -> ActionRow(R.drawable.art_transfer, book.name(a.from) + " → " + book.name(a.to),
                     if (a.link != null) "Linked transaction" else if (a.account == null) "Group only" else "Settlement",
@@ -54,13 +54,21 @@ internal fun ExpenseDetails(
     val refund = entry.action as? GroupRefund
     val id = refund?.receipt ?: entry.id
     val action = book.purchases[id] ?: return
+    var receipt by remember(action.receipt, home.cursor.revision) { mutableStateOf<Entry?>(null) }
+    if (refund == null && action.receipt != null) {
+        LedgerRead(action.receipt, home.cursor.revision) { receipt = model.store.detail(requireNotNull(action.receipt))?.entry }
+        if (receipt == null) return Panel("Expense details", close) { LoadingStatus("Reading personal payment") }
+    }
     val cancel = { sheet = ExpenseSheet.Details }
     when (sheet) {
-        ExpenseSheet.Edit -> ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done)
-        ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link), busy, cancel)
+        ExpenseSheet.Edit -> ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done, receipt)
+        ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link ?: action.receipt), busy, cancel)
         ExpenseSheet.Remove -> {
-            val cmd = remember(entry, home.cursor.revision) {
-                home.command(remove = listOf(entry.id), reason = if (refund == null) "Remove group expense" else "Remove group credit")
+            val paid = action.myPayment(book)
+            var keep by rememberSaveable { mutableStateOf(paid > 0) }
+            val cmd = remember(entry, home.cursor.revision, keep) {
+                if (refund == null) home.removeGroupExpense(entry, receipt, keep)
+                else home.command(remove = listOf(entry.id), reason = "Remove group credit")
             }
             var result by remember(cmd) { mutableStateOf<GroupBook?>(null) }
             var error by remember(cmd) { mutableStateOf<String?>(null) }
@@ -69,10 +77,20 @@ internal fun ExpenseDetails(
                 catch (e: IllegalArgumentException) { error = e.message ?: "Review later group activity." }
             }
             Panel(if (refund == null) "Remove expense?" else "Remove credit?", cancel) {
+                if (receipt != null) {
+                    if (paid > 0 && !action.linked) OptionStrip(listOf("Keep payment", "Reverse payment"), if (keep) 0 else 1) {
+                        keep = it == 0
+                    }
+                    Text(when {
+                        keep -> "Keep the original payment. Personal spending becomes " + money(paid) + "."
+                        paid == 0L -> "Remove your share from spending. No money moves."
+                        else -> "Return " + money(paid) + " to the original balances and remove your share from spending."
+                    })
+                }
                 val after = result
                 if (after != null) {
                     GroupImpact(book, after)
-                    Text("Personal transactions stay unchanged.")
+                    if (receipt == null) Text("Personal transactions stay unchanged.")
                     Primary("Confirm removal", !busy) { model.submit(cmd, done) }
                 } else if (error != null) Text(requireNotNull(error)) else LoadingStatus("Checking shares")
             }
@@ -83,7 +101,11 @@ internal fun ExpenseDetails(
             Text(timeLabel(entry.at))
             if (entry.note.isNotBlank()) Text(entry.note)
             if (refund == null) {
-                Line("Paid by", book.name(action.payer))
+                Text("Paid by", style = MaterialTheme.typography.titleMedium)
+                action.paidBy.forEach { (member, cents) -> Line(book.name(member), money(cents)) }
+                if (receipt != null) Choice("View transaction", "My spending " + money(action.myShare(book))) {
+                    sheet = ExpenseSheet.Personal
+                } else Text("Group only")
                 Line("Split", if (action.exact) "Exact amounts" else "Equally")
             } else {
                 Line("Received by", book.name(refund.receiver))

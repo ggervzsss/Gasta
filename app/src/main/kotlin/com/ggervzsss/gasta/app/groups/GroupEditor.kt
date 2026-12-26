@@ -42,7 +42,7 @@ internal fun GroupEditor(
     val required = remember(book) {
         buildSet {
             addAll(legacy)
-            book?.purchases?.values?.forEach { add(it.payer); addAll(it.parts.keys) }
+            book?.purchases?.values?.forEach { addAll(it.paidBy.keys); addAll(it.parts.keys) }
             book?.settlements?.values?.forEach { add(it.from); add(it.to) }
             book?.refunds?.values?.forEach { add(it.receiver) }
         }

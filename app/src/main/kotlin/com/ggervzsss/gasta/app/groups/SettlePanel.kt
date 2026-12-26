@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.shared.BalancePreview
 import com.ggervzsss.gasta.app.receipts.MovementPicker
 import com.ggervzsss.gasta.ledger.*
 
@@ -39,6 +40,8 @@ internal fun SettlePanel(
         if (method == 0) Text("Group only. Your budget and accounts stay the same.")
         if (method != 2) PaymentTime("Date and time", at, model.clock) { at = it }
         Input("Note (optional)", note, { note = it })
+        if (method == 1 && account != null && cents > 0) BalancePreview(home.position, mapOf(requireNotNull(account) to cents), receiving)
+        if (method != 0) Line(if (receiving) "Income" else "Additional spending", money(0L))
         if (cents > pair.cents) Text("Up to ${money(pair.cents)} is due.", color = MaterialTheme.colorScheme.error)
         else MoneyTotal("Remaining on this payment", pair.cents - cents)
         val valid = cents in 1..pair.cents && (method != 1 || account != null) && (method != 2 || link != null)

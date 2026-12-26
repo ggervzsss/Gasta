@@ -6,6 +6,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import com.ggervzsss.gasta.app.shared.LinkPicker
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
@@ -15,7 +17,7 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 
-private enum class GroupSheet { Options, Edit, Expense, Summary, Member, Settle, Inspect, Settlement }
+private enum class GroupSheet { Options, Edit, Link, Review, Expense, Summary, Member, Settle, Inspect, Settlement }
 
 @Composable
 internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit) {
@@ -50,16 +52,41 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
         activity.requestScrollToItem(0)
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
-        Top(group.title, back) {
+        androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
+        Top(group.title, { if (tab != 0) tab = 0 else back() }) {
             IconButton({ sheet = GroupSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Group options") }
         }
         LazyColumn(Modifier.weight(1f), state = if (tab == 0) activity else balances,
             contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
                 GroupHero(book, net, shares) { sheet = GroupSheet.Summary }
-                UnderlinedTabs(listOf("Activity", "Balances"), tab) { tab = it }
             }
             if (tab == 0) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton({ tab = 1 }) { Text("Balances") }
+                        Spacer(Modifier.weight(1f))
+                        if (suggestions.isNotEmpty() && !group.archived) TextButton({ settle(null) }) { Text("Settle up") }
+                    }
+                }
+                items(suggestions) { pair ->
+                    val who = if (pair.from == book.owner) pair.to else pair.from
+                    val label = when (book.owner) {
+                        pair.from -> "You owe " + book.name(pair.to)
+                        pair.to -> book.name(pair.from) + " owes you"
+                        else -> book.pairLabel(pair)
+                    }
+                    if (group.archived) Line(label, money(pair.cents))
+                    else Choice(label, money(pair.cents), leading = { PersonInitial(book.name(who)) }) { settle(pair) }
+                }
+                if (suggestions.isEmpty()) item { Text("Everyone is settled.") }
+                item {
+                    HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Section("Activity") }
+                        if (!group.archived && book.owner != null) TextButton({ sheet = GroupSheet.Link }) { Text("Link existing") }
+                    }
+                }
                 val events = rows
                 if (events == null) item { LoadingStatus("Reading group activity") }
                 else if (events.isEmpty()) item {
@@ -67,6 +94,7 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
                 }
                 else groupActivity(book, events, home.today, ::inspect)
             } else {
+                item { TextButton({ tab = 0 }) { Text("Back to activity") } }
                 item { Section("Who pays whom") }
                 if (suggestions.isEmpty()) item { Text("Everyone is settled.") }
                 items(suggestions) { pair ->
@@ -82,14 +110,22 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
                 }
             }
         }
-        if (!group.archived) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton({ settle(null) }, Modifier.weight(1f).heightIn(min = GastaSize.actionHeight),
-                enabled = suggestions.isNotEmpty(), shape = GastaSize.actionShape) { Text("Settle up") }
-            Box(Modifier.weight(1.45f)) { Primary("+ Add expense") { sheet = GroupSheet.Expense } }
+        if (!group.archived) Box(Modifier.padding(bottom = 12.dp)) {
+            Primary("+ Add expense") { sheet = GroupSheet.Expense }
         } else Primary("Restore group", !busy) { model.changeGroup(home, id, group.copy(archived = false), back) }
     }
     when (sheet) {
+        GroupSheet.Link -> LinkPicker(home, model, close) {
+            target = it.entry.id
+            sheet = GroupSheet.Review
+        }
+        GroupSheet.Review -> {
+            var source by remember(target) { mutableStateOf<Entry?>(null) }
+            LedgerRead(target) { source = requireNotNull(model.store.detail(target)).entry }
+            source?.let { ExpenseEditor(id, book, null, home, model, busy, { sheet = GroupSheet.Link }, ::finish, it) }
+        }
         GroupSheet.Options -> Panel("Group options", close) {
+            Choice("Members and balances") { tab = 1; close() }
             Choice("Group summary") { sheet = GroupSheet.Summary }
             Choice("Edit group") { sheet = GroupSheet.Edit }
             Choice(if (group.archived) "Restore group" else "Archive group") {
