@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.history.monthTitle
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
@@ -50,6 +51,14 @@ internal fun Summary.CashFlow(position: Position) {
     Trend(true)
     PairOfStats("Money in", display(r.inflow), "Money out", display(-r.outflow),
         { show("Money in", ReportLine.In) }, { show("Money out", ReportLine.Out) })
+    if (unit == ReportUnit.Year) {
+        r.monthly.minByOrNull { it.value.cashFlow }?.takeIf { it.value.cashFlow < 0 }?.let { (month, totals) ->
+            val first = month.atDay(1)
+            ReportRow("Lowest month · " + first.format(monthTitle), display(totals.cashFlow)) {
+                zoom(ReportUnit.Month, first.toString())
+            }
+        }
+    }
     Heading("Sources", "All movements") { show("All movements", ReportLine.Movements) }
     r.sources.forEach { (id, source) ->
         val name = if (id == CASH) "Daily budget" else position.label(id)
@@ -78,13 +87,8 @@ internal fun Summary.CashFlow(position: Position) {
 }
 
 @Composable
-internal fun ExplainReport(loan: Boolean, close: () -> Unit) {
-    Panel(if (loan) "Loan amounts" else "About Analytics", close, details = true) {
-        if (!loan) {
-            Text("My spending shows your net share. Categories and daily highs and lows use purchase amounts.")
-            Text("Daily budget includes advances paid for others. Account payments are separate. Days start at 4 AM in Manila.")
-            Text("Cash flow counts actual money in and out once. Transfers between balances and opening balances are excluded.")
-        }
+internal fun LoanExplanation(close: () -> Unit) {
+    Panel("Loan amounts", close, details = true) {
         Text("Principal reduces what you owe or what someone owes you. It includes linked and record-only repayments.")
         Text("Financed purchases count as you pay. Interest and fees paid are spending. Interest received is income. Recording an existing payment won’t move money twice.")
         Text("Forgiven loans count as gifts when you choose that option. Write-offs are losses and stay out of spending.")

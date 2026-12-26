@@ -30,6 +30,10 @@ fun ReportScreen(home: Dashboard, model: GastaModel, back: () -> Unit, details: 
     }
 }
 
+internal enum class ReportTab(val label: String) {
+    Summary("Summary"), Spending("Spending"), Budget("Budget"), CashFlow("Cash flow")
+}
+
 @Composable
 private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, open: (Selection) -> Unit) {
     val today = LocalDate.parse(home.today)
@@ -47,7 +51,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     }
     BackHandler(parents.isNotEmpty(), onBack = up)
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(ReportTab.Summary) }
     var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
     val date = day?.let { minOf(LocalDate.parse(it), today) } ?: today
     val period = unit.period(date, today)
@@ -62,14 +66,21 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         open(item)
     }
     fun show(target: ReportPanel) { panel = target }
+    fun selectPeriod(selected: ReportUnit, target: LocalDate) {
+        parents = emptyList()
+        unit = selected
+        day = target.takeUnless { it == today }?.toString()
+        close()
+    }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Analytics", up) {
             IconButton({ show(ReportPanel.About) }) {
-                Icon(painterResource(R.drawable.ic_info), "About Analytics")
+                Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
             }
         }
-        UnderlinedTabs(listOf("Spending", "Budget", "Cash flow"), tab) { tab = it }
-        PeriodBar(unit, date, today, { show(ReportPanel.Period) }) { day = it.toString() }
+        UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
+        PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() },
+            if (tab == ReportTab.Summary) ::selectPeriod else null)
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
@@ -82,23 +93,20 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
-                        0 -> summary.Spending(home.position.catalog, basis)
-                        1 -> summary.Budget()
-                        else -> summary.CashFlow(home.position)
+                        ReportTab.Summary -> summary.Overview(home.position.catalog) { tab = it }
+                        ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
+                        ReportTab.Budget -> summary.Budget()
+                        ReportTab.CashFlow -> summary.CashFlow(home.position)
                     }
                 }
             }
             when (panel) {
                 null -> Unit
-                ReportPanel.Period -> PeriodChooser(unit, date, today, close) { selected, target ->
-                    parents = emptyList()
-                    unit = selected
-                    day = target.takeUnless { it == today }?.toString()
-                    close()
-                }
+                ReportPanel.Period -> PeriodChooser(unit, date, today, close, ::selectPeriod)
                 ReportPanel.Spending -> summary.SpendingDetails(close)
                 ReportPanel.Average -> summary.AveragePanel(basis, { basis = it }, close)
-                ReportPanel.Loans, ReportPanel.About -> ExplainReport(panel == ReportPanel.Loans, close)
+                ReportPanel.Loans -> LoanExplanation(close)
+                ReportPanel.About -> summary.Glossary(close)
             }
         }
     }

@@ -37,7 +37,10 @@ internal fun ReportUnit.label(date: LocalDate, today: LocalDate) = when (this) {
 }
 
 @Composable
-internal fun PeriodBar(unit: ReportUnit, date: LocalDate, today: LocalDate, choose: () -> Unit, move: (LocalDate) -> Unit) {
+internal fun PeriodBar(
+    unit: ReportUnit, date: LocalDate, today: LocalDate, choose: () -> Unit, move: (LocalDate) -> Unit,
+    switch: ((ReportUnit, LocalDate) -> Unit)?,
+) {
     val current = unit.first(date) == unit.first(today)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClick = choose),
@@ -46,8 +49,17 @@ internal fun PeriodBar(unit: ReportUnit, date: LocalDate, today: LocalDate, choo
             Icon(painterResource(R.drawable.ic_chevron), "Choose period", Modifier.size(18.dp).rotate(90f),
                 tint = MaterialTheme.colorScheme.primary)
         }
-        if (!current) TextButton({ move(today) }) { Text("Current") }
-        Arrows(unit.move(date, -1).year > 0, !current) { move(unit.move(date, it)) }
+        if (switch != null && (unit == ReportUnit.Month || unit == ReportUnit.Year)) {
+            Box(Modifier.fillMaxWidth(.45f).padding(vertical = 4.dp)) {
+                OptionStrip(listOf("Month", "Year"), if (unit == ReportUnit.Year) 1 else 0) {
+                    val next = if (it == 0) ReportUnit.Month else ReportUnit.Year
+                    if (next != unit) switch(next, date)
+                }
+            }
+        } else {
+            if (!current) TextButton({ move(today) }) { Text("Current") }
+            Arrows(unit.move(date, -1).year > 0, !current) { move(unit.move(date, it)) }
+        }
     }
 }
 

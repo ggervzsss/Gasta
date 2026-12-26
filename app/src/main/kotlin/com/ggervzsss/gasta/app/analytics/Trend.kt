@@ -39,7 +39,7 @@ private fun Report.samples(unit: ReportUnit): List<Interval> {
 }
 
 @Composable
-internal fun Summary.Trend(flow: Boolean) {
+internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
     if (unit == ReportUnit.Day) return
     val bars = remember(report, unit) { report.samples(unit) }
     if (bars.isEmpty()) return
@@ -53,7 +53,10 @@ internal fun Summary.Trend(flow: Boolean) {
     val debit = LocalGastaColors.current.debit
     val blue = MaterialTheme.colorScheme.primary
     var selected by rememberSaveable { mutableIntStateOf(-1) }
-    fun choose(index: Int) { selected = index }
+    fun choose(index: Int) {
+        if (compact && unit == ReportUnit.Year) zoom(ReportUnit.Month, bars[index].period.from)
+        else selected = index
+    }
     val bar = bars.getOrNull(selected)
     if (bar != null) {
         val month = unit == ReportUnit.Year
@@ -80,15 +83,15 @@ internal fun Summary.Trend(flow: Boolean) {
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(Modifier.height(120.dp).widthIn(max = 88.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        if (!compact) Column(Modifier.height(120.dp).widthIn(max = 88.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(money(peak).removeSuffix(".00"), style = MaterialTheme.typography.labelSmall)
             Text(if (negative) money(-peak).removeSuffix(".00") else "0", style = MaterialTheme.typography.labelSmall)
         }
         Column(Modifier.weight(1f)) {
-            Canvas(Modifier.fillMaxWidth().height(120.dp).semantics {
+            Canvas(Modifier.fillMaxWidth().height(if (compact) 78.dp else 120.dp).semantics {
                 contentDescription = heading
                 onClick("View exact amounts") { list = true; true }
-            }.pointerInput(bars.size) {
+            }.pointerInput(bars, unit, compact) {
                 detectTapGestures { pos -> choose((pos.x * bars.size / size.width).toInt().coerceIn(bars.indices)) }
             }) {
                 val step = size.width / bars.size
@@ -102,7 +105,12 @@ internal fun Summary.Trend(flow: Boolean) {
                         if (cents == 0L) return
                         // Ratios are used only for pixels. Labels and details use exact ledger values.
                         val h = (baseline * (abs(cents).toDouble() / peak).toFloat()).coerceAtLeast(2.dp.toPx())
-                        drawRoundRect(if (red) debit else blue, Offset(x, if (cents < 0) baseline else baseline - h),
+                        val tint = when {
+                            red -> debit
+                            compact && cents < peak -> blue.copy(alpha = .48f)
+                            else -> blue
+                        }
+                        drawRoundRect(tint, Offset(x, if (cents < 0) baseline else baseline - h),
                             Size(width, h), CornerRadius(3.dp.toPx()))
                     }
                     if (flow) {
@@ -111,11 +119,21 @@ internal fun Summary.Trend(flow: Boolean) {
                     } else paint(bar.totals.net, center - width / 2f, bar.totals.net < 0)
                 }
             }
-            val count = if (unit == ReportUnit.Year) bars.size else minOf(bars.size, 7)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (count == 1) Arrangement.Center else Arrangement.SpaceBetween) {
-                repeat(count) { i ->
-                    val tick = bars[i * bars.lastIndex / (count - 1).coerceAtLeast(1)].tick
-                    Text(tick, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val yearly = unit == ReportUnit.Year
+            val stride = when {
+                yearly && !compact -> 1
+                yearly && bars.size > 6 -> 2
+                else -> (bars.size + 6) / 7
+            }
+            Row(Modifier.fillMaxWidth()) {
+                bars.forEachIndexed { index, interval ->
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        if ((bars.lastIndex - index) % stride == 0) {
+                            val tick = if (compact && yearly) interval.label.take(3) else interval.tick
+                            Text(tick, Modifier.wrapContentWidth(unbounded = true), style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
         }
@@ -130,5 +148,5 @@ internal fun Summary.Trend(flow: Boolean) {
             Choice(bar.label, values) { list = false; choose(i) }
         }
     }
-    TextButton({ list = true }, Modifier.fillMaxWidth()) { Text("View exact amounts") }
+    if (!compact) TextButton({ list = true }, Modifier.fillMaxWidth()) { Text("View exact amounts") }
 }

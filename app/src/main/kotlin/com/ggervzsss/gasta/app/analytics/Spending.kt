@@ -32,8 +32,25 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
             { panel(ReportPanel.Average) }, { showDay(high) })
     }
     Heading("Categories", "All entries") { show("My spending", ReportLine.Net) }
+    Categories(catalog)
+    Heading("Spending details")
+    ReportRow("How it adds up", display(r.net)) { panel(ReportPanel.Spending) }
+    if (unit != ReportUnit.Day) {
+        r.lowestDay?.let { low ->
+            ReportRow("Lowest tracked day · " + low.format(shortDate), display(r.daily.getValue(low).spending)) {
+                showDay(low)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Summary.Categories(catalog: Catalog, compact: Boolean = false) {
+    val r = report
     if (r.categories.isEmpty()) Text("No personal spending in this period.", style = MaterialTheme.typography.bodyMedium)
-    r.categories.entries.sortedByDescending { it.value }.forEach { (key, amount) ->
+    val ranked = remember(r.categories) { r.categories.entries.sortedByDescending { it.value } }
+    val visible = if (compact) ranked.take(5) else ranked
+    visible.forEach { (key, amount) ->
         val category = (key as? SpendingCategory.Custom)?.let { catalog.category(it.id) }
         val (name, line, art) = when (key) {
             SpendingCategory.Fees -> Triple("Financing fees", ReportLine.FinancingFees, R.drawable.art_receipt)
@@ -43,23 +60,17 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
             is SpendingCategory.Custom -> Triple(category?.name ?: "Previous category", ReportLine.Gross,
                 catalogArt[category?.icon] ?: R.drawable.art_tag)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clickable {
+        Row(Modifier.fillMaxWidth().heightIn(min = if (compact) 52.dp else 62.dp).clickable {
             open(Selection(name, period, line, (key as? SpendingCategory.Custom)?.id))
-        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        }.padding(vertical = if (compact) 6.dp else 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Illustration(art, size = 35.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Line(name + "  " + percentage(amount, r.spending), display(amount))
+                if (compact) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f).padding(end = 6.dp), style = MaterialTheme.typography.titleSmall)
+                    Text(display(amount), style = MaterialTheme.typography.titleSmall)
+                } else Line(name + "  " + percentage(amount, r.spending), display(amount))
                 AmountProgress(amount, r.spending)
-            }
-        }
-    }
-    Heading("Spending details")
-    ReportRow("How it adds up", display(r.net)) { panel(ReportPanel.Spending) }
-    if (unit != ReportUnit.Day) {
-        r.lowestDay?.let { low ->
-            ReportRow("Lowest tracked day · " + low.format(shortDate), display(r.daily.getValue(low).spending)) {
-                showDay(low)
             }
         }
     }

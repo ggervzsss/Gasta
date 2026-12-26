@@ -79,7 +79,7 @@ class ExploreJourneyTest {
         find(hasText("Recent activity"))
         capture("accounts")
         icon("Back")
-        listOf("History" to "My spending", "Analytics" to "Categories", "Payments" to "Left to pay",
+        listOf("History" to "My spending", "Analytics" to "Where my money went", "Payments" to "Left to pay",
             "Loans" to "Open loans", "Groups" to "Active groups", "Money Notes" to "Pinned").forEach { (title, marker) ->
             icon("App Menu")
             tap(title)
