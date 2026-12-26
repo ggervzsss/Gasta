@@ -80,6 +80,7 @@ fun ManualPanel(
     val colors = MaterialTheme.colorScheme
     var navigation by rememberSaveable { mutableStateOf(false) }
     var caret by rememberSaveable { mutableIntStateOf(expression.length) }
+    LaunchedEffect(expression) { if (!navigation) caret = expression.length }
     val current = AmountEditor(expression, caret.coerceIn(0, expression.length))
     fun press(key: Char) {
         val edited = current.press(key)
@@ -136,7 +137,7 @@ fun ManualPanel(
                         modifier = Modifier.padding(top = 2.dp, bottom = 6.dp + extra / 8),
                     )
                     EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
-                    EntryField("Pay from", source, R.drawable.ic_wallet, onSource)
+                    EntryField("Payment", source, R.drawable.ic_wallet, onSource)
                     EntryField("Add note", note, R.drawable.ic_edit, onNote)
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,

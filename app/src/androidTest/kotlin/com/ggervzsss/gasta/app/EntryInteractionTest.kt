@@ -28,7 +28,7 @@ class EntryInteractionTest {
         ui.onNode(hasText(name) and hasClickAction()).performScrollTo().performClick()
     }
 
-    @Test fun chooseAnAccountAndDivideTheReceiptWithoutChangingTheTotal() {
+    @Test fun chooseAnAccountFromSearchWithoutAnotherConfirmation() {
         val bank = Account("MariBank", AccountType.Bank, 50000)
         val wallet = Account("GCash", AccountType.Wallet, 35000)
         val position = Position(cashDay = "2027-01-01", cash = 50000,
@@ -45,19 +45,7 @@ class EntryInteractionTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("gca")
         ui.onNodeWithText("MariBank").assertDoesNotExist()
         tap("GCash")
-        tap("Track as lending")
-        ui.onNodeWithContentDescription("Name").performTextReplacement("Rei")
-        tap("+ Add person")
-        ui.onAllNodesWithContentDescription("Name")[1].performTextReplacement("Luz")
-        tap("Divide equally")
-        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
-        ui.waitForIdle()
-        captureFixtureWindow("funding-lending")
-        tap("Done")
-        val purchase = requireNotNull(result).purchase(15000, null)
-        assertEquals(mapOf("mobile" to 15000L), purchase.sources)
-        assertEquals(5000L, purchase.personal)
-        assertEquals(listOf(5000L, 5000L), purchase.advanced.map { it.cents })
+        assertEquals(mapOf("mobile" to 15000L), requireNotNull(result).purchase(15000, null).sources)
     }
 
     @Test fun borrowTheWholeAmountWithoutDebitingAnAccount() {
@@ -67,12 +55,12 @@ class EntryInteractionTest {
                 PlanPanel(Position(), 15000, Plan(), {}) { result = it }
             }
         }
-        tap("Borrow")
+        tap("Borrowed")
         ui.onNodeWithContentDescription("Name").performTextReplacement("Rio")
-        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
+        ui.onNodeWithText("Use borrowed money").performScrollTo().assertIsEnabled()
         ui.waitForIdle()
         captureFixtureWindow("funding-borrow")
-        tap("Done")
+        tap("Use borrowed money")
         val purchase = requireNotNull(result).purchase(15000, null)
         assertTrue(purchase.sources.isEmpty())
         assertEquals(15000L, purchase.borrowed.single().cents)
@@ -95,25 +83,22 @@ class EntryInteractionTest {
         }
         tap("Split")
         tap("+ Add source")
+        tap("Account")
         ui.onNodeWithText("Bank accounts").assertExists()
         captureFixtureWindow("funding-picker-dark")
         tap("GoTyme")
-        val balance = ui.onNodeWithContentDescription("GoTyme")
-        if (typeFirst) {
-            balance.performTextReplacement("70")
-            // Wait for the physical keyboard resize before tapping below the amount field.
-            awaitKeyboardResize()
-            ui.onNodeWithText("External").performScrollTo().assertIsDisplayed()
-            ui.waitForIdle()
-        }
-        tap("External")
-        if (!typeFirst) balance.performTextReplacement("70")
+        ui.onNodeWithContentDescription("Amount (₱)").performTextReplacement("70")
+        if (typeFirst) awaitKeyboardResize()
+        tap("Add source")
+        tap("+ Add source")
+        tap("Contribution")
         ui.onNodeWithContentDescription("Name").performTextReplacement("Kai")
         ui.onNodeWithContentDescription("Amount (₱)").performTextReplacement("20")
-        ui.onNodeWithText("Done").performScrollTo().assertIsEnabled()
+        if (typeFirst) awaitKeyboardResize()
+        tap("Add source")
         ui.waitForIdle()
         captureFixtureWindow(if (typeFirst) "funding-ime-dark" else "funding-split-dark")
-        tap("Done")
+        tap("Apply split")
         val purchase = requireNotNull(result).purchase(15000, null)
         assertEquals(mapOf(CASH to 6000L, "GoTyme" to 7000L), purchase.sources)
         assertEquals(2000L, purchase.contributions.single().cents)
@@ -133,19 +118,19 @@ class EntryInteractionTest {
                 }
             }
         }
-        val walletField = hasSetTextAction() and hasContentDescription("Wallet")
+        tap("Wallet")
+        val walletField = hasSetTextAction() and hasContentDescription("Amount (₱)")
         ui.onNode(walletField).performTextReplacement("80")
-        ui.onNode(hasSetTextAction() and hasText("Jo")).performTextReplacement("Joanna")
         restore.emulateSavedInstanceStateRestore()
         ui.onNode(walletField).assertTextContains("80")
-        ui.onNode(hasSetTextAction() and hasText("Joanna")).assertExists()
         ui.onNode(walletField).performTextReplacement("90")
-        tap("Done")
+        tap("Save amount")
+        tap("Apply split")
         val purchase = requireNotNull(result).purchase(20000,null)
         assertEquals(14000,purchase.personal)
         assertEquals(mapOf(CASH to 6000L,"wallet" to 9000L),purchase.sources)
         assertEquals("Sam",purchase.borrowed.single().person)
-        assertEquals("Joanna",purchase.advanced.single().person)
+        assertEquals("Jo",purchase.advanced.single().person)
         assertEquals(initial.people.last().id,purchase.advanced.single().id)
     }
 

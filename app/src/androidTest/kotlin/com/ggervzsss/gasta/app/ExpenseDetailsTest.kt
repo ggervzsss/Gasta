@@ -39,9 +39,11 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         }
         val id = runBlocking { store.home() }.recent.first { it.entry.action is Purchase }.entry.id
         tap("Edit expense")
-        tap("Pay from")
-        field("Wallet", "65")
-        tap("Done")
+        tap("Payment")
+        tap("Wallet")
+        field("Amount (₱)", "65")
+        tap("Save amount")
+        tap("Apply split")
         tap("Review changes")
         val end = save("Confirm")
         assertEquals(46500L, end.available)

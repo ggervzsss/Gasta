@@ -8,6 +8,7 @@ import com.ggervzsss.gasta.app.entry.Part
 import com.ggervzsss.gasta.app.entry.Plan
 import com.ggervzsss.gasta.app.entry.PlanPanel
 import com.ggervzsss.gasta.app.entry.Role
+import com.ggervzsss.gasta.app.entry.sourceLabel
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
@@ -44,8 +45,8 @@ internal fun PurchaseEditor(
     Choice("Category", p.catalog.category(category)?.name ?: "General") { choosing = true }
     if (choosing) CategoryPicker(p.catalog, emptyList(), category, { category = it; choosing = false }, { choosing = false })
     val cents = amount.cents() ?: 0
-    Choice("Pay from", plan.primary?.let { p.label(it) } ?: "Other") { changeSource = true }
-    if (changeSource) PlanPanel(p.copy(cashDay = changed.day), cents, plan, { changeSource = false }, historical = true) { plan = it; changeSource = false }
+    Choice("Payment", plan.sourceLabel(p, null)) { changeSource = true }
+    if (changeSource) PlanPanel(p.copy(cashDay = changed.day), cents, plan, { changeSource = false }, historical = true, store = model.store) { plan = it; changeSource = false }
     val direct = routine && changed.day == home.today && runCatching {
         plan.purchase(cents, category).isSimpleExpense()
     }.getOrDefault(false)

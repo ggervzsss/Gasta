@@ -48,7 +48,7 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
     val hint = when {
         oldDay -> "Review budget day · " + day
         prior != null -> "Review earlier budget · $prior"
-        problem?.key == CASH && !home.active -> "Choose an account in Pay from"
+        problem?.key == CASH && !home.active -> "Choose an account in Payment"
         problem != null -> {
             val balance = if (problem.key == CASH) position.available else position.accounts[problem.key]?.takeUnless { it.archived }?.balance
             if (balance == null) "Choose another source"
@@ -56,8 +56,8 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
         }
         cents != null && cents > 0 && purchase == null -> "Review payment amounts"
         purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
-        purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My share · " + money(purchase.personal)
-        primary == CASH && !home.active -> "Choose an account in Pay from"
+        purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My spending · " + money(purchase.personal)
+        primary == CASH && !home.active -> "Choose an account in Payment"
         primary !in position.accounts && primary != CASH -> "Choose another source"
         else -> {
             val after = position.balance(primary) - (purchase?.sources?.get(primary) ?: 0L)

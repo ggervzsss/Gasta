@@ -79,7 +79,7 @@ internal fun BillPayment(
     var split by rememberSaveable { mutableStateOf(false) }
     val expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
     val payment = remember(plan, amount, bill) { runCatching { plan.purchase(amount, bill.category) }.getOrNull() }
-    if (split) PlanPanel(home.position, amount, plan, { split = false }) { plan = it; split = false }
+    if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store) { plan = it; split = false }
     else Panel("Record payment", close) {
         Line(bill.name, "Due " + LocalDate.parse(bill.due).format(fullDate))
         MoneyTotal("Bill amount", amount)

@@ -186,8 +186,8 @@ fun EntryOverlay(
             Input("Note", value, { value = it })
             Primary("Done") { change(draft.copy(note = value)); close() }
         }
-        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null) {
-            change(draft.copy(plan = it).reviewBalances(position))
+        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null, store = model.store) {
+            change(draft.withPayment(it).reviewBalances(position))
             close()
         }
         Dialog.Time -> TimePanel((if (quick) quickTime else draft.at ?: draft.startedAt.takeIf { oldDay })

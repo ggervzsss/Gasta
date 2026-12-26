@@ -7,154 +7,125 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.accounts.AccountChoice
 import com.ggervzsss.gasta.app.accounts.AccountPreview
-import com.ggervzsss.gasta.app.accounts.SourceAmount
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.settings.ToggleRow
 import com.ggervzsss.gasta.ledger.*
 
-internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String = when {
-    purchase?.sources?.isEmpty() == true && people.singleOrNull()?.role == Role.Borrow -> "Borrow"
-    portions.isNotEmpty() || people.any { it.role != Role.Advance } -> "Split payment"
-    primary == CASH -> "Daily budget"
-    primary != null -> position.label(primary)
-    else -> "Choose an account"
+private enum class Step { Payment, Sources, Accounts, Amount, Person }
+
+@Composable
+internal fun recentNames(store: LedgerStore?, plan: Plan): List<String> {
+    var names by remember(store) { mutableStateOf(emptyList<String>()) }
+    if (store != null) LedgerRead(store) { names = store.recentPeople() }
+    return (plan.people.map { it.name } + names).distinctBy(::personKey)
 }
 
 @Composable
 fun PlanPanel(
     pos: Position, cents: Long, initial: Plan, dismiss: () -> Unit,
-    historical: Boolean = false, apply: (Plan) -> Unit,
+    historical: Boolean = false, store: LedgerStore? = null, apply: (Plan) -> Unit,
 ) {
-    var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initial) }
-    val fullLoan = plan.people.singleOrNull()?.let { it.role == Role.Borrow && it.amount.cents() == cents } == true
-    var split by rememberSaveable {
-        mutableStateOf(initial.portions.isNotEmpty() || (!fullLoan && initial.people.any { it.role != Role.Advance }))
-    }
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var includeMe by rememberSaveable { mutableStateOf(true) }
+    val active = pos.cashDay != null
     val accounts = remember(pos.accounts, historical) { pos.accounts.filterValues { historical || !it.archived } }
-    val lending = plan.people.filter { it.role == Role.Advance }
-    fun changeSource(id: String) {
-        plan = plan.copy(primary = id, portions = plan.portions - id,
-            people = if (!split && fullLoan) emptyList() else plan.people)
-        choosing = false
+    val total = cents.coerceAtLeast(0L)
+    var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initial.forSplit(total, active)) }
+    val fullLoan = initial.funders.singleOrNull()?.takeIf {
+        it.role == Role.Borrow && (initial.borrowAll || it.amount.cents() == total && initial.portions.isEmpty())
     }
-    Panel("Pay from", dismiss) {
-        if (historical) Text("Gasta checks balances at the original purchase time before posting.")
-        if (cents > 0) {
-            OptionStrip(listOf("Single", "Split"), if (split) 1 else 0) { index ->
-                split = index == 1
-                choosing = false
-                adding = false
-            }
+    var split by rememberSaveable {
+        mutableStateOf(initial.portions.isNotEmpty() || fullLoan == null && initial.funders.isNotEmpty())
+    }
+    var step by rememberSaveable { mutableStateOf(Step.Payment) }
+    var balance by rememberSaveable { mutableStateOf<String?>(null) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var role by rememberSaveable { mutableStateOf(Role.Borrow) }
+    val used = plan.portions.keys + listOfNotNull(plan.primary)
+    val available = if (split) accounts.filterKeys { it !in used } else accounts
+    val selected = initial.primary.takeIf { fullLoan == null && initial.portions.isEmpty() && initial.funders.isEmpty() }
+    fun single(id: String) = apply(Plan(id, people = initial.recipients))
+    fun update(next: Plan) {
+        plan = next
+        step = Step.Payment
+    }
+    fun amount(id: String) {
+        balance = id
+        step = Step.Amount
+    }
+    fun person(type: Role, id: String?) {
+        role = type
+        editing = id
+        step = Step.Person
+    }
+    val up = { step = Step.Payment }
+    val before = {
+        step = if (split && editing == null) Step.Sources else Step.Payment
+    }
+    when (step) {
+        Step.Accounts -> Panel("Choose account", { step = if (split) Step.Sources else Step.Payment }) {
+            AccountChoices(available, selected, historical) { if (split) amount(it) else single(it) }
         }
-        // Never silently drop entered shares when switching modes.
-        val mixed = !split && (plan.portions.isNotEmpty() || (!fullLoan && plan.people.any { it.role != Role.Advance }))
-        if (mixed) {
-            Text("This payment has several sources. Keep the split or clear its amounts and participants.")
-            TextButton({ plan = Plan(plan.primary) }) { Text("Clear split") }
-            Primary("Keep split") { split = true }
-            return@Panel
-        }
-        val selected = plan.primary.takeUnless { !split && fullLoan }
-        if (pos.cashDay != null) Choice("Daily budget", if (historical) pos.cashDay.orEmpty() else money(pos.available),
-            selected == CASH, leading = { Illustration(R.drawable.art_wallet) }) { changeSource(CASH) }
-        if (accounts.isNotEmpty()) {
-            val current = accounts[selected]
-            Choice("Account", current?.name ?: "Choose an account", current != null,
-                leading = {
-                    if (current == null) Illustration(R.drawable.art_deposit) else AccountPreview(current)
-                }) { choosing = !choosing; adding = false }
-            if (choosing) AccountChoices(accounts, selected, historical, ::changeSource)
-        }
-        if (cents <= 0) {
-            Text("Enter an amount to split, borrow or track lending.")
-            Primary("Done") { apply(plan) }
-            return@Panel
-        }
-        if (split) {
-            Text("The selected balance pays the remainder.", style = MaterialTheme.typography.bodyMedium)
-            val sources = listOfNotNull(CASH.takeIf { pos.cashDay != null }) + accounts.keys
-            val compact = sources.size > 3
-            val fields = if (compact) plan.portions.keys.toList() else (sources + plan.portions.keys).distinct()
-            fields.filterNot { it == plan.primary }.forEach { id ->
-                key(id) {
-                    SourceAmount(accounts[id], pos.label(id), plan.portions[id].orEmpty()) {
-                        plan = plan.copy(portions = if (!compact && it.isBlank()) plan.portions - id else plan.portions + (id to it))
-                    }
-                    if (compact) TextButton({ plan = plan.copy(portions = plan.portions - id) }) { Text("Remove source") }
-                }
-            }
-            if (compact && sources.any { it != plan.primary && it !in plan.portions }) {
-                TextButton({ adding = !adding; choosing = false }) {
-                    Text(if (adding) "Cancel selection" else "+ Add source")
-                }
-                if (adding) {
-                    fun add(id: String) {
-                        plan = plan.copy(portions = plan.portions + (id to ""))
-                        adding = false
-                    }
-                    if (CASH in sources && plan.primary != CASH && CASH !in plan.portions) {
-                        Choice("Daily budget") { add(CASH) }
-                    }
-                    AccountChoices(accounts.filterKeys { it != plan.primary && it !in plan.portions }, null,
-                        historical, ::add)
+        Step.Amount -> {
+            val id = requireNotNull(balance)
+            val base = plan.removeSource(id, null)
+            val existing = id in used
+            val remaining = total - (base.fixedTotal() ?: total)
+            Panel(if (id == CASH) "Daily budget" else pos.label(id), {
+                step = if (existing) Step.Payment else if (id == CASH) Step.Sources else Step.Accounts
+            }) {
+                SourceEditor(plan.portions[id], remaining, total, id == plan.primary, base.primary == null,
+                    if (existing) ({ update(base) }) else null) { value, auto ->
+                    update(plan.setBalance(id, value, auto))
                 }
             }
         }
-        if (split || lending.isEmpty()) {
-            if (split || !fullLoan) Choice("Borrow", "I owe someone") {
-                plan = plan.copy(people = plan.people + Part(Role.Borrow, amount = if (split) "" else cents.decimal()))
-            } else Text("Borrowed money does not reduce your daily budget.")
-            if (split) Choice("External", "Someone contributed without repayment") {
-                plan = plan.copy(people = plan.people + Part(Role.Contribution))
+        Step.Person -> {
+            val original = if (split) plan.funders.find { it.id == editing } else fullLoan
+            val base = plan.removeSource(null, editing)
+            Panel(role.label, before) {
+                FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
+                    recentNames(store, plan), base.funders, { update(base) }) { part ->
+                    if (split) update(base.copy(people = base.people + part))
+                    else apply(Plan(null, people = initial.recipients + part, borrowAll = true))
+                }
             }
         }
-        if (split || !fullLoan) {
-            ToggleRow("Track as lending", lending.isNotEmpty()) { on ->
-                plan = plan.copy(people = if (on) plan.people + Part(Role.Advance)
-                    else plan.people.filterNot { it.role == Role.Advance })
+        Step.Payment, Step.Sources -> {
+            val adding = step == Step.Sources
+            key(adding) {
+                Panel(if (adding) "Add source" else "Payment", if (adding) up else dismiss) {
+                    if (!adding) {
+                        OptionStrip(listOf("One source", "Split"), if (split) 1 else 0) { split = it == 1 }
+                        if (historical) Text("Balances are checked at the original purchase time.")
+                    }
+                    if (split && !adding) {
+                        SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
+                            { person(it.role, it.id) }, apply)
+                    } else {
+                        if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullLoan == null))
+                            Text("Choosing one source replaces the split. Paid for someone stays unchanged.")
+                        if (active && (!adding || CASH !in used)) {
+                            Choice("Daily budget", if (historical) pos.cashDay.orEmpty() else money(pos.available) + " available",
+                                !adding && selected == CASH, leading = { Illustration(R.drawable.art_wallet) }) {
+                                if (adding) amount(CASH) else single(CASH)
+                            }
+                        }
+                        if (available.isNotEmpty()) {
+                            val current = if (adding) null else available[selected]
+                            Choice("Account", current?.name ?: "Bank, e-wallet or cash wallet", current != null,
+                                leading = { if (current != null) AccountPreview(current) else Illustration(R.drawable.art_deposit) }) {
+                                step = Step.Accounts
+                            }
+                        }
+                        Choice("Borrowed", if (!adding && fullLoan != null) fullLoan.name else "I’ll pay someone back",
+                            !adding && fullLoan != null, leading = { Illustration(R.drawable.art_menu_loans) }) {
+                            person(Role.Borrow, null)
+                        }
+                        if (adding) Choice("Contribution", "Someone paid their part",
+                            leading = { Illustration(R.drawable.art_menu_groups) }) { person(Role.Contribution, null) }
+                    }
+                }
             }
         }
-        plan.people.forEach { p ->
-            key(p.id) {
-                fun update(part: Part) { plan = plan.copy(people = plan.people.map { if (it.id == p.id) part else it }) }
-                Text(p.role.label, style = MaterialTheme.typography.titleMedium)
-                Input("Name", p.name, { update(p.copy(name = it)) })
-                if (!split && fullLoan) Line("Borrowed", money(cents))
-                else Input("Amount (₱)", p.amount, { update(p.copy(amount = it)) }, true)
-                TextButton({ plan = plan.copy(people = plan.people - p) }) { Text("Remove person") }
-            }
-        }
-        if (lending.isNotEmpty()) {
-            TextButton({ plan = plan.copy(people = plan.people + Part(Role.Advance)) }) { Text("+ Add person") }
-            val ownPayment = runCatching {
-                plan.copy(people = plan.people - lending.toSet()).purchase(cents, null).sources.values.total()
-            }.getOrNull()
-            val count = lending.size + if (includeMe) 1 else 0
-            ToggleRow("Include my share", includeMe) { includeMe = it }
-            TextButton(enabled = ownPayment != null && ownPayment >= count, onClick = {
-                val amounts = splitEqually(requireNotNull(ownPayment), count)
-                val shares = lending.mapIndexed { i, part -> part.id to amounts[i].decimal() }.toMap()
-                plan = plan.copy(people = plan.people.map { part ->
-                    shares[part.id]?.let { part.copy(amount = it) } ?: part
-                })
-            }) { Text("Divide equally") }
-        }
-        val result = runCatching { plan.purchase(cents, null) }
-        result.getOrNull()?.let { purchase ->
-            purchase.sources.forEach { (id, amount) -> Line(pos.label(id), money(amount)) }
-            if (plan.people.isNotEmpty()) {
-                Line("My share", money(purchase.personal))
-                Line("I pay", money(purchase.sources.values.total()))
-            }
-        } ?: Text(result.exceptionOrNull()?.message ?: "Check amounts", color = MaterialTheme.colorScheme.error)
-        val missing = result.getOrNull()?.sources?.keys?.any {
-            if (it == CASH) pos.cashDay == null else it !in accounts
-        } == true
-        if (missing) Text("Choose an available balance for the remainder.", color = MaterialTheme.colorScheme.error)
-        Primary("Done", result.isSuccess && !missing) { apply(plan) }
     }
 }
 

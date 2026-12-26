@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-enum class Role(val label: String) { Borrow("I borrowed"), Advance("Someone owes me"), Contribution("Someone contributed") }
+enum class Role(val label: String) { Borrow("Borrowed"), Advance("Lent"), Contribution("Contribution"), Treat("Treat") }
 
 @Serializable
 data class Part(val role: Role, val name: String = "", val amount: String = "", val id: String = newId())
@@ -31,12 +31,15 @@ data class Plan(
     val primary: String? = CASH,
     val portions: Map<String,String> = emptyMap(),
     val people: List<Part> = emptyList(),
+    val borrowAll: Boolean = false,
 ) {
     fun purchase(cents: Long, category: String?): Purchase {
+        require(cents > 0) { "Enter an expense amount." }
         val sources = portions.mapValues { parsePesos(it.value) }.toMutableMap()
         val parts = people.map {
             require(it.name.isNotBlank()) { "Enter each participant’s name." }
-            it.role to PersonAmount(it.name.trim(), parsePesos(it.amount), it.id)
+            val value = if (borrowAll && it.role == Role.Borrow) cents else parsePesos(it.amount)
+            it.role to PersonAmount(it.name.trim(), value, it.id)
         }
         require(parts.all { it.second.cents > 0 } && sources.values.all { it > 0 }) { "Enter positive shares." }
         fun shares(role: Role) = parts.filter { it.first == role }.map { it.second }
@@ -52,7 +55,9 @@ data class Plan(
             sources[key] = rest
         }
         require(advanced.map { it.cents }.total() <= sources.values.total()) { "Advances can only use your own payment." }
-        return Purchase(cents, sources, borrowed, contributed, advanced, category)
+        val buy = Purchase(cents, sources, borrowed, contributed, advanced, category, treated = shares(Role.Treat))
+        require(buy.treated.map { it.cents }.total() <= buy.personal) { "Review the amount paid for others." }
+        return buy
     }
 }
 
