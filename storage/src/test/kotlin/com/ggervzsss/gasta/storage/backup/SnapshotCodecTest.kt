@@ -278,4 +278,41 @@ class SnapshotCodecTest {
         assertEquals(3800L, restored.cursor.position.cash)
         assertEquals(1000L, restored.active().sumOf { it.effect.spending })
     }
+
+    @Test fun v2AndV3RestoreNotesAndSinglePayerGroupsWithoutChargingThem() = runBlocking {
+        for ((version, starter) in listOf(2 to StarterCatalog.Original, 3 to StarterCatalog.Everyday)) {
+            source = Journal(newId(), starter)
+            fun entry(a: com.ggervzsss.gasta.ledger.Action) = Entry(a, first.toEpochMilli(), "UTC")
+            val group = entry(Group("Weekend", listOf(Member("You", true, "me"), Member("Sam", id = "sam"))))
+            append(entry(Start(50000)), entry(OpenSheet("Trip", amount = 90000)), group,
+                entry(GroupBuy(group.id, "me", 30000)), entry(Purchase(1000)))
+
+            // Older headers carry a cursor digest but no starter frame.
+            val bytes = ByteArrayOutputStream()
+            DataOutputStream(DeflaterOutputStream(bytes)).use { out ->
+                fun frame(text: String) {
+                    val data = text.encodeToByteArray()
+                    out.writeInt(data.size)
+                    out.write(data)
+                }
+                out.writeInt(version)
+                out.writeLong(next.toEpochMilli())
+                out.writeLong(source.cursor.revision)
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                out.write(digest.digest(codec.encodeToString(source.cursor).encodeToByteArray()))
+                frame(codec.encodeToString(source.cursor.generation))
+                source.history().forEach { record ->
+                    val text = codec.encodeToString(record)
+                    for (field in listOf("groupShare", "noteCredit", "payments", "linked"))
+                        assertFalse(text.contains("\"" + field + "\":"))
+                    frame(text)
+                }
+            }
+            val restored = SnapshotCodec.stage(bytes.toByteArray(), next).journal
+            assertEquals(source.cursor, restored.cursor)
+            assertEquals(49000L, restored.cursor.position.cash)
+            assertEquals(1000L, restored.active().sumOf { it.effect.spending })
+            assertEquals(15000L, restored.cursor.position.groups.getValue(group.id).balances()["me"])
+        }
+    }
 }
