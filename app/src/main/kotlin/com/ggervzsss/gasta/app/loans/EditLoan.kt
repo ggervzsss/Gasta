@@ -20,6 +20,8 @@ internal fun EditLoan(
     val loan = entry.action as? Loan
     val direct = !group && loan != null
     val revision by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
+    val originalTitle = home.position.loanGroupNames[debt.bundle].orEmpty()
+    var title by rememberSaveable { mutableStateOf(originalTitle) }
     var person by rememberSaveable { mutableStateOf(debt.person) }
     var purpose by rememberSaveable { mutableStateOf(item.description) }
     var raw by rememberSaveable { mutableStateOf(debt.principal.decimal()) }
@@ -29,7 +31,8 @@ internal fun EditLoan(
     val name = person.trim().takeIf { !member && it != debt.person }
     val note = purpose.trim().takeIf { !group && it != item.description }
     val moneyChanged = direct && (amount != debt.principal || account != loan.account)
-    val changed = name != null || note != null || moneyChanged || time != entry.at
+    val renameGroup = group && title.trim() != originalTitle
+    val changed = renameGroup || name != null || note != null || moneyChanged || time != entry.at
     val problem = if (amount <= 0) "Enter a positive amount." else item.principalProblem(amount)
     Panel(if (group) "Edit group" else "Edit loan", close) {
         if (home.cursor.revision != revision) {
@@ -39,7 +42,8 @@ internal fun EditLoan(
         if (member) Text("To change the name for all loans, use Edit group.")
         else GastaField(if (borrowed) "Borrowed from" else "Lent to", person, { person = it })
         if (group) {
-            Text("This name applies to all ${scope.size} loans. Open a loan to edit its own details.")
+            Text("Changing the person updates all ${scope.size} loans.")
+            GastaField("Group name (optional)", title, { title = it })
             MoneyTotal("Outstanding", scope.map { it.debt.due }.total())
         } else {
             GastaField("What was it for? (optional)", purpose, { purpose = it })
@@ -60,8 +64,11 @@ internal fun EditLoan(
         }
         Primary("Save changes", !busy && changed && person.isNotBlank() && problem == null) {
             val label = note.takeUnless { direct }
-            val additions = if (name != null || label != null)
-                listOf(model.entry(LabelLoans(scope.map { it.id }, name, label))) else emptyList()
+            val ids = scope.map { it.id }
+            val additions = buildList {
+                if (name != null || label != null) add(model.entry(LabelLoans(ids, name, label)))
+                if (renameGroup) add(model.entry(home.position.loanGroupChange(debt.bundle, ids, title)))
+            }
             val edits = if (direct) item.correctedEntries(amount, account, time, note ?: entry.note) else emptyList()
             model.submit(home.command(add = additions, replace = edits, reason = "Edit loan details"), close)
         }

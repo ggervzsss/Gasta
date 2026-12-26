@@ -50,16 +50,17 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             history.values.filter { it.debt.bundle == loan.debt.bundle } else listOf(loan)
         key(loan.id, component) {
             LoanDetail(scope, history.values, home, model, busy, today, exit, details, { component = it },
-                { selected = null; component = null })
+                { selected = it; component = null })
         }
         return
     }
     val query = if (settled) settledSearch else search
-    val shown = remember(history, kind, query, settled, byDate) {
+    val names = home.position.loanGroupNames
+    val shown = remember(history, kind, query, settled, byDate, names) {
         val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
         groups.filter { group ->
             (settled || group.first().debt.direction == kind) && settled == group.all { it.debt.due == 0L } &&
-                group.any { ("${it.debt.person} ${it.description}").contains(query.trim(), true) }
+                group.any { ("${it.debt.person} ${it.description} ${names[it.debt.bundle].orEmpty()}").contains(query.trim(), true) }
         }.let { matches ->
             if (settled) matches.sortedByDescending { group ->
                 group.maxOf { it.activity.lastOrNull()?.entry?.at ?: it.origin.entry.at }
@@ -94,7 +95,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                 }
             }
             items(shown, key = { it.first().id }) { group ->
-                LoanRow(group, today, settled) { selected = group.first().id }
+                LoanRow(group, names[group.first().debt.bundle], today, settled) { selected = group.first().id }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
             if (!settled) item {
@@ -112,10 +113,10 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
 private fun List<LoanHistory>.nextDate() = mapNotNull { it.next?.due?.date }.minOrNull()
 
 @Composable
-private fun LoanRow(group: List<LoanHistory>, today: LocalDate, settled: Boolean, select: () -> Unit) {
+private fun LoanRow(group: List<LoanHistory>, name: String?, today: LocalDate, settled: Boolean, select: () -> Unit) {
     val first = group.first()
     val date = group.nextDate()
-    val purpose = if (group.size > 1) "${group.size} loans" else first.loanLabel()
+    val purpose = group.groupCaption(name)
     val amount = group.map { if (settled) it.debt.principal else it.debt.due }.total()
     val caption = if (settled) {
         (if (first.debt.direction == Direction.IOwe) "Borrowed" else "Lent") + " · " + purpose

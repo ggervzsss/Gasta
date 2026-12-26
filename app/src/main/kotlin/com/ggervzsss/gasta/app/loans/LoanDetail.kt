@@ -19,12 +19,12 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
-private enum class LoanSheet { Options, Payment, Schedule, Group, Separate, Edit, Gift, Loss }
+private enum class LoanSheet { Options, Payment, Schedule, Group, Separate, Remove, Move, Edit, Gift, Loss }
 
 @Composable
 internal fun LoanDetail(
     scope: List<LoanHistory>, all: Collection<LoanHistory>, home: Dashboard, model: GastaModel, busy: Boolean,
-    today: LocalDate, back: () -> Unit, receipt: (String) -> Unit, individual: (String) -> Unit, list: () -> Unit,
+    today: LocalDate, back: () -> Unit, receipt: (String) -> Unit, individual: (String) -> Unit, showGroup: (String?) -> Unit,
 ) {
     var panel by rememberSaveable { mutableStateOf<LoanSheet?>(null) }
     val close = { panel = null }
@@ -32,11 +32,13 @@ internal fun LoanDetail(
     val debt = item.debt
     val incoming = debt.direction == Direction.OwedToMe
     val multiple = scope.size > 1
-    val due = scope.map { it.debt.due }.total()
+    val due = scope.outstanding()
     val total = scope.map { it.debt.principal }.total()
     val next = scope.mapNotNull { it.next }.minByOrNull { it.due.date }
-    val matches = !multiple && debt.bundle == null && due > 0 &&
-        all.any { it.compatibleWith(item) }
+    val matches = !multiple && debt.bundle == null && due > 0 && all.any { it.availableFor(item) }
+    val canMove = !multiple && due > 0 && all.any { it.isDestinationFor(item) }
+    val groupName = home.position.loanGroupNames[debt.bundle]
+    val saved: (String?) -> Unit = { close(); showGroup(it) }
     val activity = remember(scope) {
         scope.flatMap { loan -> loan.activity.filterNot { it.entry.action is LoanDates } + loan.origin }
             .distinctBy { it.entry.id }.sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
@@ -47,19 +49,22 @@ internal fun LoanDetail(
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
-                LoanHero(if (multiple) "${scope.size} loans" else item.loanLabel(), due, total, incoming)
+                LoanHero(scope.groupCaption(groupName), due, total, incoming)
                 if (multiple) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Individual loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton({ panel = LoanSheet.Group }) { Text("Add to group") }
+                        TextButton({ panel = LoanSheet.Group }) { Text("Manage") }
                     }
                 } else if (due > 0) {
                     val timing = next?.due?.date?.dueLabel(today) ?: "No due date"
                     val note = next?.let { money(it.due.remaining) + " · ${it.number} of ${it.count}" } ?: "Set a date or installments"
                     Choice("Repayment schedule", "$timing · $note") { panel = LoanSheet.Schedule }
                 }
-                if (matches) Choice("Combine loans?", "Another loan has this name. Check the person first.") {
+                if (matches) Choice("Create loan group", "Group open loans for the same person.") {
                     panel = LoanSheet.Group
+                }
+                if (canMove && debt.bundle == null) Choice("Add to group", "Choose an existing loan group.") {
+                    panel = LoanSheet.Move
                 }
             }
             if (multiple) items(scope, key = { "loan/" + it.id }) { loan ->
@@ -85,8 +90,10 @@ internal fun LoanDetail(
         LoanSheet.Options -> Panel("Loan options", close) {
             if (!multiple) Choice("Original receipt", item.origin.entry.day.displayDate()) { close(); receipt(debt.origin) }
             Choice(if (multiple) "Edit group" else "Edit loan") { panel = LoanSheet.Edit }
-            if (multiple || matches) Choice(if (multiple) "Add to group" else "Combine loans") { panel = LoanSheet.Group }
-            if (multiple) Choice("Separate loans") { panel = LoanSheet.Separate }
+            if (multiple || matches) Choice(if (multiple) "Manage loans" else "Create loan group") { panel = LoanSheet.Group }
+            if (multiple) Choice("Ungroup all") { panel = LoanSheet.Separate }
+            if (canMove) Choice(if (debt.bundle == null) "Add to group" else "Move to another group") { panel = LoanSheet.Move }
+            if (!multiple && debt.bundle != null) Choice("Remove from group") { panel = LoanSheet.Remove }
             if (!multiple && due > 0) {
                 Choice("Repayment schedule") { panel = LoanSheet.Schedule }
                 if (incoming) {
@@ -98,8 +105,9 @@ internal fun LoanDetail(
         }
         LoanSheet.Schedule -> ScheduleForm(item, home, model, busy, close)
         LoanSheet.Edit -> EditLoan(scope, home, model, busy, close)
-        LoanSheet.Group, LoanSheet.Separate -> GroupLoans(scope, all, panel == LoanSheet.Separate,
-            home, model, busy, close, if (panel == LoanSheet.Group && multiple) close else list)
+        LoanSheet.Group -> GroupLoans(scope, all, home, model, busy, close, saved)
+        LoanSheet.Separate, LoanSheet.Remove, LoanSheet.Move -> LoanMembership(item, all,
+            panel == LoanSheet.Move, panel == LoanSheet.Separate, home, model, busy, close, saved)
         LoanSheet.Gift, LoanSheet.Loss -> {
             val gift = panel == LoanSheet.Gift
             Panel(if (gift) "Forgive as a gift?" else "Write off as a loss?", close) {

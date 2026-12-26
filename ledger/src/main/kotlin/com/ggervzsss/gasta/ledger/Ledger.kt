@@ -36,6 +36,7 @@ fun Action.references(): List<String> = when (this) {
     is Purchase -> listOfNotNull(reserve, billCycle?.substringBeforeLast(':'))
     is Refund -> listOf(receipt)
     is BundleLoans -> loans
+    is SetLoanGroup -> (previous + loans).distinct()
     is LabelLoans -> loans
     is LoanDates -> listOf(loan)
     is Repay -> listOfNotNull(loan, link) + components.keys
@@ -156,6 +157,7 @@ private fun protectLinkedHistory(
             }
             is LoanDates -> checkDebt(action.loan)
             is BundleLoans -> action.loans.forEach(::checkDebt)
+            is SetLoanGroup -> action.references().forEach(::checkDebt)
             is LabelLoans -> action.loans.forEach(::checkDebt)
             is CloseDebt -> {
                 require(original is CloseDebt && original.loan == action.loan)

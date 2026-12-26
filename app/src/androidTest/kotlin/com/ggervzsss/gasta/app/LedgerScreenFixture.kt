@@ -66,12 +66,16 @@ abstract class LedgerScreenFixture {
         }
         return ui.onNode(matcher)
     }
-    protected fun tap(label: String) = node(hasText(label) and hasClickAction()).performScrollTo().performClick()
+    protected fun tap(label: String, fixed: Boolean = false) {
+        val button = node(hasText(label) and hasClickAction())
+        if (fixed) button.assertIsDisplayed() else button.performScrollTo()
+        button.performClick()
+    }
     protected fun field(label: String, value: String) =
         node(hasSetTextAction() and (hasContentDescription(label) or hasText(label))).performScrollTo().performTextReplacement(value)
-    protected fun save(label: String): Position {
+    protected fun save(label: String, fixed: Boolean = false): Position {
         val before = requireNotNull(model.home.value).cursor.revision
-        tap(label)
+        tap(label, fixed)
         ui.waitUntil(30000) {
             assertNull(model.errorMessage.value)
             !model.busy.value && model.home.value?.cursor?.revision == before + 1

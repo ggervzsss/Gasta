@@ -44,6 +44,12 @@ internal fun Command.savedMessage(): String = when {
         is Release -> "Money released"
         is Repay, is Settlement -> "Payment recorded"
         is Loan -> "Loan recorded"
+        is SetLoanGroup -> when {
+            add.size > 1 -> "Loan moved"
+            action.group == null -> "Loan group created"
+            action.loans.size < 2 -> "Loans ungrouped"
+            else -> "Loan group updated"
+        }
         is GroupBuy -> "Group expense saved"
         else -> "Changes saved"
     }

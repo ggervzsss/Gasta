@@ -83,28 +83,3 @@ internal fun Posting.plan(a: LoanDates): Effect {
     position = position.copy(debts = position.debts + (a.loan to loan.copy(plan = a.plan)))
     return Effect()
 }
-
-internal fun Posting.bundle(a: BundleLoans): Effect {
-    require(a.loans.size >= 2 && a.loans.distinct().size == a.loans.size)
-    val parts = a.loans.associateWith { requireNotNull(position.debts[it]) { "Review the selected loans." } }
-    val first = parts.values.first()
-    require(parts.values.all { it.person.trim().equals(first.person.trim(),true) && it.direction == first.direction }) {
-        "Choose the same person and direction."
-    }
-    val existing = parts.entries.firstOrNull { it.value.bundle != null }
-    val members = existing?.let { position.loanComponents(it.key) }.orEmpty()
-    if (a.separate) {
-        require(members.keys == parts.keys)
-    } else {
-        // Include settled members too. Prior payments still refer to the original bundle.
-        require(parts.keys.containsAll(members.keys) && parts.size > members.size &&
-            parts.all { (id, debt) -> id in members || (debt.bundle == null && debt.due > 0) }) {
-            "Keep the whole group and add only separate open loans."
-        }
-        parts.values.map { it.due }.total()
-        parts.values.map { it.principal }.total()
-    }
-    val bundle = if (a.separate) null else existing?.value?.bundle ?: entry.id
-    position = position.copy(debts = position.debts + parts.mapValues { it.value.copy(bundle = bundle) })
-    return Effect()
-}

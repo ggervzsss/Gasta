@@ -21,7 +21,7 @@ fun Dashboard.cancellation(rows: List<Posted>): BudgetCancellation {
     }.toSet()
     val blocking = daily.filter { row ->
         row.entry.id in linkedBills || when (val a = row.entry.action) {
-            is Repay, is CloseDebt, is BundleLoans, is LabelLoans, is LoanDates ->
+            is Repay, is CloseDebt, is BundleLoans, is SetLoanGroup, is LabelLoans, is LoanDates ->
                 a.references().any { it in newDebts || it in ids }
             is Refund -> a.receipt in ids
             is Settlement -> a.link in ids

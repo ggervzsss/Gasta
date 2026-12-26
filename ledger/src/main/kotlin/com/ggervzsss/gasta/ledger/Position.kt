@@ -46,6 +46,9 @@ data class Position(
     val bills: Map<String, Bill> = emptyMap(),
     val groups: Map<String, GroupBook> = emptyMap(),
     val sheets: Map<String, OpenSheet> = emptyMap(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val loanGroupNames: Map<String, String> = emptyMap(),
 ) {
     val reserved get() = reserves.values.map { it.cents }.total()
     val available get() = Math.subtractExact(cash, reserved)
