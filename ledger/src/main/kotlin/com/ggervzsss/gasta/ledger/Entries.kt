@@ -62,8 +62,12 @@ data class Move(val sources: Map<String, Long>, val destination: String) : Actio
 
 enum class FlowKind { Deposit, Withdrawal, OutsideTransfer, Increase, Decrease, Interest }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("external")
-data class External(val account: String, val cents: Long, val kind: FlowKind) : Action
+data class External(val account: String, val cents: Long, val kind: FlowKind,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val contributor: String? = null,
+) : Action
 
 @Serializable @SerialName("hold")
 data class Hold(val purpose: String, val cents: Long, val preset: String? = null) : Action
@@ -95,8 +99,13 @@ data class Purchase(
     val categorySnapshot: Category? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val treated: List<PersonAmount> = emptyList(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val noteCredit: Long = 0,
 ) : Action {
-    val personal get() = Math.subtractExact(Math.addExact(sources.values.total(), borrowed.map { it.cents }.total()), advanced.map { it.cents }.total())
+    val personal get() = Math.subtractExact(
+        Math.addExact(sources.values.total(), borrowed.map { it.cents }.total()),
+        Math.addExact(advanced.map { it.cents }.total(), noteCredit),
+    )
 }
 
 enum class Direction { OwedToMe, IOwe }

@@ -50,7 +50,7 @@ fun Action.inDailyLog(): Boolean = when (this) {
     is Start, is Claim, is Hold, is Release, is Refill, is Purchase, is Move,
     is Loan, is Repay, is CloseDebt, is Refund -> true
     is Settlement -> account != null
-    is External -> kind == FlowKind.OutsideTransfer || kind == FlowKind.Increase || kind == FlowKind.Decrease
+    is External -> contributor != null || kind == FlowKind.OutsideTransfer || kind == FlowKind.Increase || kind == FlowKind.Decrease
     else -> false
 }
 

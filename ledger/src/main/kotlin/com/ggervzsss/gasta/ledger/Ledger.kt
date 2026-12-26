@@ -36,6 +36,7 @@ interface JournalView : Links {
 fun Action.references(): List<String> = when (this) {
     is ChangeBill -> listOfNotNull(id)
     is Settlement -> listOfNotNull(group, link)
+    is NoteItem -> listOfNotNull(sheet, receipt)
     is GroupBuy -> listOf(group)
     is GroupRefund -> listOfNotNull(group, receipt, link)
     is Release -> listOf(reserve)
@@ -123,6 +124,14 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     }
     if (lastStart != null) require(position.pending.keys.none { it < lastStart }) {
         "Carry the full remaining balance into the next budget."
+    }
+    for (entry in additions + command.replace) {
+        val purchase = entry.action as? Purchase ?: continue
+        if (purchase.noteCredit != 0L && (before[entry.id]?.entry?.action as? Purchase)?.noteCredit != purchase.noteCredit) {
+            require(timeline.dependents(entry.id).any { it.entry.action is NoteItem }) {
+                "Apply contributions from the original note."
+            }
+        }
     }
     if (rebuild) protectLinkedHistory(cursor.position, position, before, timeline.entries)
     val next = cursor.copy(

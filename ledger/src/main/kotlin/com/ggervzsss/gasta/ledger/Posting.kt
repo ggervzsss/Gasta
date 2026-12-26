@@ -29,6 +29,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             is SetInterest -> setInterest(a)
             is InterestCredit -> creditInterest(a)
             is ChangeBill -> bill(a)
+            is NoteItem -> postNoteItem(a)
             is OpenSheet, is Group, is GroupBuy, is GroupRefund, is Settlement -> shared(a)
             is ChangeCatalog -> {
                 a.catalog.validate()
@@ -82,8 +83,10 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
                 require(a.cents > 0)
                 require((a.account == CASH) == (a.kind == FlowKind.Increase || a.kind == FlowKind.Decrease))
                 val incoming = a.kind in listOf(FlowKind.Deposit, FlowKind.Interest, FlowKind.Increase)
+                if (a.contributor != null) require(a.contributor.isNotBlank() &&
+                    a.kind in setOf(FlowKind.Deposit, FlowKind.Increase))
                 change(a.account, if (incoming) a.cents else -a.cents)
-                Effect(income = if (a.kind == FlowKind.Interest || a.kind == FlowKind.Increase) a.cents else 0)
+                Effect(income = if (a.contributor == null && (a.kind == FlowKind.Interest || a.kind == FlowKind.Increase)) a.cents else 0)
             }
             is Hold -> {
                 require(a.cents > 0 && a.purpose.isNotBlank())
@@ -181,6 +184,9 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             }
         }
         val tracked = debit(a.sources)
+        require(a.noteCredit == 0L || a.noteCredit in 1..tracked && a.plainPayment) {
+            "Only apply received contributions to an ordinary payment."
+        }
         require((listOf(tracked) + (a.borrowed + a.contributions).map { it.cents }).total() == a.cents) {
             "Payment sources must add up to the receipt."
         }

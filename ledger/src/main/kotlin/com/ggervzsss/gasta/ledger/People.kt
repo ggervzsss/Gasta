@@ -33,6 +33,9 @@ class PeopleReportBuilder {
     fun add(row: Posted) {
         val entry = row.entry
         when (val action = entry.action) {
+            is External -> action.contributor?.let {
+                events.add(PeopleEvent(entry.id, entry.day, null, it, ShareKind.Contribution, action.cents))
+            }
             is Repay -> {
                 action.portions().forEach(::reduce)
                 action.offsets.forEach(::reduce)

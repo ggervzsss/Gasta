@@ -54,7 +54,8 @@ val paymentKinds = setOf(FlowKind.Deposit, FlowKind.Withdrawal, FlowKind.Outside
 
 internal fun Links.requirePayment(id: String, amount: Long) {
     val original = find(id)
-    require((original?.entry?.action as? External)?.kind in paymentKinds &&
+    require((original?.entry?.action as? External)?.contributor == null &&
+        (original?.entry?.action as? External)?.kind in paymentKinds &&
         original?.effect?.changes?.values?.singleOrNull() == amount) {
         "Choose an earlier matching payment in the correct direction."
     }
