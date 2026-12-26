@@ -4,15 +4,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.presets.CategoryPicker
 
 @Composable
 internal fun OffsetSheet(
@@ -87,7 +85,7 @@ internal fun OffsetSheet(
                 Input("Offset amount (₱)", raw ?: limit.decimal(), { raw = it }, true)
                 if (!valid) Text("Enter up to ${money(limit)}.", color = MaterialTheme.colorScheme.error)
                 else {
-                    Line("Loan remaining", money(target!!.debt.due - amount))
+                    Line("Loan remaining", money(target.debt.due - amount))
                     Line("Still to collect", money(available - amount))
                 }
             }

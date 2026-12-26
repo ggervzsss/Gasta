@@ -71,7 +71,11 @@ internal fun Repayment(
             TextButton({
                 interest = if (interest == null) "" else null
                 link = null
-            }, Modifier.weight(1f)) { Text(if (interest == null) "+ Add interest" else "Remove interest") }
+            }, Modifier.weight(1f)) { Text(when {
+                interest != null -> "Remove interest"
+                components.values.any { it.chargesLeft > 0 } -> "+ Extra interest"
+                else -> "+ Add interest"
+            }) }
         }
         interest?.let { value ->
             Input("Interest (₱)", value, { interest = it; link = null }, true)

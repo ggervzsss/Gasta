@@ -6,13 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.presets.CategoryPicker
 
 @Composable
 internal fun ScheduleForm(
@@ -71,7 +67,7 @@ internal fun ScheduleForm(
     }
     Panel("Repayment schedule", close) {
         Line("Still outstanding", money(debt.due))
-        OptionStrip(listOf("Once", "Installments"), if (installments) 1 else 0) { installments = it == 1 }
+        OptionStrip(listOf("Once", "Multiple payments"), if (installments) 1 else 0) { installments = it == 1 }
         CalendarField(if (installments) "First due date · YYYY-MM-DD" else "Due date · YYYY-MM-DD", first, { first = it })
         if (installments) {
             Input("Payments", count, { count = it }, true)

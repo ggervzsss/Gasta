@@ -1,18 +1,12 @@
 package com.ggervzsss.gasta.app.loans
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
-
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.presets.CategoryPicker
 
 internal fun Position.offsetTargets(share: PersonAmount) = debts.filterValues {
     it.direction == Direction.IOwe && it.due > 0 && it.person.trim().equals(share.person.trim(), true)

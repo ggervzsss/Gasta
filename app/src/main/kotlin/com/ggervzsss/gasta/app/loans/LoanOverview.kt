@@ -4,19 +4,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import com.ggervzsss.gasta.app.GastaModel
-import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.ledger.*
-
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.presets.CategoryPicker
-
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.text.font.FontWeight
+import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.ledger.*
 
 internal val LoanHistory.type get() = (origin.entry.action as? Loan)?.kind
 internal val LoanHistory.art get() = type?.art ?: purposeArt(loanLabel())
@@ -29,6 +26,7 @@ internal fun LoanHero(scope: List<LoanHistory>, purpose: String, due: Long, tota
     val first = scope.first()
     val plan = first.debt.plan
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        .clip(MaterialTheme.shapes.extraLarge)
         .glassPanel(LocalGastaColors.current.dark, GastaSize.cardRadius).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -37,7 +35,9 @@ internal fun LoanHero(scope: List<LoanHistory>, purpose: String, due: Long, tota
                     style = MaterialTheme.typography.labelLarge)
                 Text(money(due), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
                     color = LocalGastaColors.current.amount)
-                Text(purpose, style = MaterialTheme.typography.titleSmall)
+                if (scope.size > 1 || first.description.isNotBlank()) {
+                    Text(purpose, style = MaterialTheme.typography.titleSmall)
+                }
                 if (scope.size == 1) {
                     val timing = if (plan == null || plan.count <= 1) "" else
                         " · ${plan.count} " + if (plan.weekly) "weeks" else "months"
@@ -105,7 +105,12 @@ internal fun LoanOverview(item: LoanHistory, position: Position, edit: () -> Uni
             Text("Loan breakdown", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(edit) { Text("Edit") }
         }
-        LoanBreakdown(loan, position)
+        if (loan.kind == LoanType.Record) {
+            Line("Recorded", item.origin.entry.day.displayDate())
+            Line("Due date", item.next?.due?.date?.format(fullDate) ?: "None")
+            Text("No opening deposit or withdrawal. Principal stays outside spending.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else LoanBreakdown(loan, position)
         val charges = item.debt.chargesPaid
         if (charges > 0L) Line("Interest & fees paid", money(charges))
         if (loan.kind == LoanType.Purchase) Line("Purchase spending so far",
