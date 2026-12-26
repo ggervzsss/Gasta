@@ -12,7 +12,7 @@ internal fun IntentRow.record() = codec.decodeFromString<Record>(payload)
 
 /** Reference data stays in the journal for corrections and recovery, outside the cash timeline. */
 internal fun Posted.inActivity(): Boolean = when (val a = entry.action) {
-    is LoanDates, is BundleLoans, is SetInterest, is OpenSheet, is Group, is GroupBuy, is GroupRefund, is ChangeBill, is ChangeCatalog, is UpdateAccount -> false
+    is LoanDates, is BundleLoans, is LabelLoans, is SetInterest, is OpenSheet, is Group, is GroupBuy, is GroupRefund, is ChangeBill, is ChangeCatalog, is UpdateAccount -> false
     is Settlement -> a.account != null
     else -> true
 }

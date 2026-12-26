@@ -18,12 +18,17 @@ internal data class ReceiptDetails(
     val available: AvailableChange? = null,
     val source: Posted? = null,
     val loans: Map<String, LoanHistory> = emptyMap(),
+    val loanLabels: List<String> = emptyList(),
 )
 
 internal suspend fun LedgerStore.receiptDetails(id: String, position: Position): ReceiptDetails? {
     val item = detail(id) ?: return null
     val debts = position.debts.filterValues { it.origin == id }.keys
-    val related = relatedActivity(debts + id).filterNot { it.entry.id == id }
+    val links = relatedActivity(debts + id).filterNot { it.entry.id == id }
+    val labels = links.filter { row ->
+        (row.entry.action as? LabelLoans)?.loans?.all { it in debts } == true
+    }.map { it.entry.id }.distinct()
+    val related = links
         .filter { it.entry.action is Repay || it.entry.action is Refund || it.entry.action is CloseDebt || it.entry.action is Settlement }
         .distinctBy { it.entry.id }.sortedByDescending { it.entry.at }
     val action = item.entry.action
@@ -36,7 +41,7 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position):
         val ids = action.portions().keys
         loanHistory(position.copy(debts = position.debts.filterKeys { it in ids }))
     } else emptyMap()
-    return ReceiptDetails(item, related, available, source, loans)
+    return ReceiptDetails(item, related, available, source, loans, labels)
 }
 
 @Composable

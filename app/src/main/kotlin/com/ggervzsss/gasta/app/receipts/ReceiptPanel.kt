@@ -140,7 +140,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                             else -> "Remove entry"
                         }
                         TextButton({
-                            val command = home.command(remove = listOf(id), reason = removal)
+                            val command = home.command(remove = listOf(id) + details.loanLabels, reason = removal)
                             if (routine) model.deleteExpense(home, entry, command, dismiss)
                             else review(command)
                         }, Modifier.fillMaxWidth(), enabled = !busy) {

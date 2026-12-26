@@ -36,6 +36,7 @@ fun Action.references(): List<String> = when (this) {
     is Purchase -> listOfNotNull(reserve, billCycle?.substringBeforeLast(':'))
     is Refund -> listOf(receipt)
     is BundleLoans -> loans
+    is LabelLoans -> loans
     is LoanDates -> listOf(loan)
     is Repay -> listOfNotNull(loan, link) + components.keys
     is CloseDebt -> listOf(loan)
@@ -139,7 +140,8 @@ private fun protectLinkedHistory(
     fun checkDebt(id: String) {
         val a = previous.debts[id]
         val b = current.debts[id]
-        require(a != null && b != null && a.origin == b.origin && a.person == b.person && a.direction == b.direction) {
+        require(a != null && b != null && a.origin == b.origin && a.direction == b.direction &&
+            (a.originalPerson ?: a.person) == (b.originalPerson ?: b.person)) {
             "Review the linked repayment before changing this person or debt direction."
         }
     }
@@ -154,6 +156,7 @@ private fun protectLinkedHistory(
             }
             is LoanDates -> checkDebt(action.loan)
             is BundleLoans -> action.loans.forEach(::checkDebt)
+            is LabelLoans -> action.loans.forEach(::checkDebt)
             is CloseDebt -> {
                 require(original is CloseDebt && original.loan == action.loan)
                 checkDebt(action.loan)

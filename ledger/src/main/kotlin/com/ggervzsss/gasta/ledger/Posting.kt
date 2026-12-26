@@ -23,6 +23,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
     fun apply(): Step {
         val effect = when (val a = entry.action) {
             is BundleLoans -> bundle(a)
+            is LabelLoans -> labelLoans(a)
             is LoanDates -> plan(a)
             is SetInterest -> setInterest(a)
             is InterestCredit -> creditInterest(a)

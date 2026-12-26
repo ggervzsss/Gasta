@@ -80,7 +80,10 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
         FlowKind.Decrease -> "Decreased budget"
         FlowKind.Interest -> "Interest · ${position.label(action.account)}"
     }
-    is Loan -> if (action.direction == Direction.IOwe) "Borrowed from ${action.person}" else "Lent to ${action.person}"
+    is Loan -> {
+        val person = position.debts[entry.id]?.person ?: action.person
+        if (action.direction == Direction.IOwe) "Borrowed from $person" else "Lent to $person"
+    }
     is Repay -> if (effect.principalReceived > 0L) "Repayment received" else "Loan repayment"
     is CloseDebt -> if (action.gift) "Forgiven as a gift" else "Written off as a loss"
     is Refund -> "Credit to ${position.label(action.destination)}"

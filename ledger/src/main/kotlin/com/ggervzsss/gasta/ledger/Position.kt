@@ -27,6 +27,10 @@ data class Debt(
     val plan: Installments? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val bundle: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val originalPerson: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val purpose: String? = null,
 )
 
 /** Compact running position. A new budget must settle every earlier unassigned centavo. */

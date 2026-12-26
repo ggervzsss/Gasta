@@ -24,7 +24,7 @@ data class LoanHistory(
     val schedule: List<ScheduledPayment>,
 ) {
     val next get() = schedule.firstOrNull { !it.paid }
-    val description get() = origin.entry.note
+    val description get() = debt.purpose ?: origin.entry.note
 }
 
 fun Repay.portions(): Map<String, Long> = components.ifEmpty { mapOf(loan to principal) }
