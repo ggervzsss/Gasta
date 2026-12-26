@@ -48,59 +48,65 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
         step = RecipientStep.Name
     }
     when (step) {
-        RecipientStep.Name -> Panel(if (parts.isEmpty()) "Paid for someone" else "Choose person", back) {
+        RecipientStep.Name -> {
             var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
-            val names = recentNames(store, plan)
-            val others = parts.filterNot { it == current }
-            val duplicate = others.any { personKey(it.name) == personKey(name) }
-            NameInput(name, names.filter { n -> others.none { personKey(it.name) == personKey(n) } }) { name = it }
-            if (duplicate) Text("This person is already included.", color = MaterialTheme.colorScheme.error)
-            val count = others.size + 1
-            val pool = when {
-                keepMine -> limit - limit / (count + 1)
-                parts.size > 1 -> sum
-                else -> limit
-            }
-            val newPart = remember { Part(parts.lastOrNull()?.role ?: Role.Treat) }.copy(name = name.trim())
-            val next = if (current != null) parts.map { if (it == current) it.copy(name = name.trim()) else it }
-                else (parts + newPart).divide(pool, fixed)
-            if (next == null) Text("Divide equally or adjust fixed amounts before adding someone.")
-            Primary("Continue", name.isNotBlank() && !duplicate && next != null) {
-                change(requireNotNull(next), fixed)
+            Panel(if (parts.isEmpty()) "Paid for someone" else "Choose person", back) {
+                val names = recentNames(store, plan)
+                val others = parts.filterNot { it == current }
+                val duplicate = others.any { personKey(it.name) == personKey(name) }
+                NameInput(name, names.filter { n -> others.none { personKey(it.name) == personKey(n) } }) { name = it }
+                if (duplicate) Text("This person is already included.", color = MaterialTheme.colorScheme.error)
+                val count = others.size + 1
+                val pool = when {
+                    keepMine -> limit - limit / (count + 1)
+                    parts.size > 1 -> sum
+                    else -> limit
+                }
+                val newPart = remember { Part(parts.lastOrNull()?.role ?: Role.Treat) }.copy(name = name.trim())
+                val next = if (current != null) parts.map { if (it == current) it.copy(name = name.trim()) else it }
+                    else (parts + newPart).divide(pool, fixed)
+                if (next == null) Text("Divide equally or adjust fixed amounts before adding someone.")
+                Primary("Continue", name.isNotBlank() && !duplicate && next != null) {
+                    change(requireNotNull(next), fixed)
+                }
             }
         }
-        RecipientStep.Amount -> Panel("Amount for others", back) {
+        RecipientStep.Amount -> {
             var text by rememberSaveable { mutableStateOf(sum.decimal()) }
-            Input("Amount (₱)", text, { text = it }, true)
-            val value = text.cents() ?: 0L
-            val equal = limit - limit / (parts.size + 1)
-            Choice("Full amount", money(limit)) { text = limit.decimal() }
-            Choice("Keep one equal share for myself", money(limit - equal)) { text = equal.decimal() }
-            val next = parts.divide(value, fixed)
-            if (value > limit) Text("Only " + money(limit) + " is available after contributions.")
-            else if (next == null) Text("Leave at least one centavo per person or divide equally again.")
-            Primary("Use amount", value in 1..limit && next != null) {
-                keepMine = value == equal
-                change(requireNotNull(next), fixed)
+            Panel("Amount for others", back) {
+                Input("Amount (₱)", text, { text = it }, true)
+                val value = text.cents() ?: 0L
+                val equal = limit - limit / (parts.size + 1)
+                Choice("Full amount", money(limit)) { text = limit.decimal() }
+                Choice("Keep one equal share for myself", money(limit - equal)) { text = equal.decimal() }
+                val next = parts.divide(value, fixed)
+                if (value > limit) Text("Only " + money(limit) + " is available after contributions.")
+                else if (next == null) Text("Leave at least one centavo per person or divide equally again.")
+                Primary("Use amount", value in 1..limit && next != null) {
+                    keepMine = value == equal
+                    change(requireNotNull(next), fixed)
+                }
             }
         }
-        RecipientStep.Edit -> if (current != null) Panel(current.name, back) {
+        RecipientStep.Edit -> if (current != null) {
             var text by rememberSaveable { mutableStateOf(current.amount) }
             var role by rememberSaveable { mutableStateOf(current.role) }
-            Input("Amount (₱)", text, { text = it }, true)
-            Treatment(role) { role = it }
-            val value = text.cents() ?: 0L
-            val changed = value != current.amount.cents()
-            val locks = if (changed) (fixed + current.id).distinct() else fixed
-            val edited = parts.map { if (it == current) it.copy(amount = value.decimal(), role = role) else it }
-            val next = if (changed && value in 1..sum) runCatching { edited.divide(sum, locks) }.getOrNull() else edited
-            if (next == null) Text("Leave room for the other shares or divide equally again.")
-            Primary("Save share", next != null && value in 1..sum) { change(requireNotNull(next), locks) }
-            TextButton({
-                val rest = parts - current
-                val pool = if (keepMine) limit - limit / (rest.size + 1) else sum
-                change(rest.divide(pool, fixed) ?: rest, fixed - current.id)
-            }) { Text("Remove person") }
+            Panel(current.name, back) {
+                Input("Amount (₱)", text, { text = it }, true)
+                Treatment(role) { role = it }
+                val value = text.cents() ?: 0L
+                val changed = value != current.amount.cents()
+                val locks = if (changed) (fixed + current.id).distinct() else fixed
+                val edited = parts.map { if (it == current) it.copy(amount = value.decimal(), role = role) else it }
+                val next = if (changed && value in 1..sum) runCatching { edited.divide(sum, locks) }.getOrNull() else edited
+                if (next == null) Text("Leave room for the other shares or divide equally again.")
+                Primary("Save share", next != null && value in 1..sum) { change(requireNotNull(next), locks) }
+                TextButton({
+                    val rest = parts - current
+                    val pool = if (keepMine) limit - limit / (rest.size + 1) else sum
+                    change(rest.divide(pool, fixed) ?: rest, fixed - current.id)
+                }) { Text("Remove person") }
+            }
         }
         RecipientStep.Review -> Panel("Paid for someone", close) {
             if (parts.size == 1) {

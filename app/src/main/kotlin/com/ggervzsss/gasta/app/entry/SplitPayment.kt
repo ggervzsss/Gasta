@@ -101,38 +101,42 @@ private fun AmountInput(text: String, total: Long, remaining: Long, change: (Str
 
 @Composable
 internal fun SourceEditor(
-    original: String?, remaining: Long, total: Long, auto: Boolean, canCover: Boolean,
+    title: String, back: () -> Unit, original: String?, remaining: Long, total: Long, auto: Boolean, canCover: Boolean,
     remove: (() -> Unit)?, save: (Long, Boolean) -> Unit,
 ) {
     var amount by rememberSaveable { mutableStateOf(original ?: if (auto) remaining.coerceAtLeast(0).decimal() else "") }
-    val value = amount.cents() ?: 0L
-    AmountInput(amount, total, remaining) { amount = it }
-    if (canCover && total > 0 && remaining > 0) {
-        Choice("Cover the remainder", money(remaining), auto) { save(remaining, true) }
+    Panel(title, back) {
+        val value = amount.cents() ?: 0L
+        AmountInput(amount, total, remaining) { amount = it }
+        if (canCover && total > 0 && remaining > 0) {
+            Choice("Cover the remainder", money(remaining), auto) { save(remaining, true) }
+        }
+        Primary(if (remove != null) "Save amount" else "Add source", value > 0 && (total == 0L || value <= total)) {
+            save(value, false)
+        }
+        if (remove != null) TextButton(remove) { Text("Remove source") }
     }
-    Primary(if (remove != null) "Save amount" else "Add source", value > 0 && (total == 0L || value <= total)) {
-        save(value, false)
-    }
-    if (remove != null) TextButton(remove) { Text("Remove source") }
 }
 
 @Composable
 internal fun FundingPerson(
-    role: Role, original: Part?, split: Boolean, total: Long, remaining: Long, names: List<String>,
+    role: Role, back: () -> Unit, original: Part?, split: Boolean, total: Long, remaining: Long, names: List<String>,
     others: List<Part>, remove: () -> Unit, save: (Part) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(original?.amount.orEmpty()) }
-    Text(if (role == Role.Borrow) "You’ll owe this amount." else "They paid directly. No repayment is due.")
-    NameInput(name, names) { name = it }
-    if (split) AmountInput(amount, total, remaining) { amount = it }
-    else Line("Borrowed", if (total > 0) money(total) else "Full expense")
-    val duplicate = split && others.any { it.role == role && personKey(it.name) == personKey(name) }
-    val value = amount.cents() ?: 0L
-    if (duplicate) Text("Edit the existing source for this person.", color = MaterialTheme.colorScheme.error)
-    Primary(if (!split) "Use borrowed money" else if (original == null) "Add source" else "Save source",
-        !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
-        save((original ?: Part(role)).copy(name = name.trim(), amount = if (split) amount else total.decimal()))
+    Panel(role.label, back) {
+        Text(if (role == Role.Borrow) "You’ll owe this amount." else "They paid directly. No repayment is due.")
+        NameInput(name, names) { name = it }
+        if (split) AmountInput(amount, total, remaining) { amount = it }
+        else Line("Borrowed", if (total > 0) money(total) else "Full expense")
+        val duplicate = split && others.any { it.role == role && personKey(it.name) == personKey(name) }
+        val value = amount.cents() ?: 0L
+        if (duplicate) Text("Edit the existing source for this person.", color = MaterialTheme.colorScheme.error)
+        Primary(if (!split) "Use borrowed money" else if (original == null) "Add source" else "Save source",
+            !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
+            save((original ?: Part(role)).copy(name = name.trim(), amount = if (split) amount else total.decimal()))
+        }
+        if (split && original != null) TextButton(remove) { Text("Remove source") }
     }
-    if (split && original != null) TextButton(remove) { Text("Remove source") }
 }

@@ -69,24 +69,20 @@ fun PlanPanel(
             val base = plan.removeSource(id, null)
             val existing = id in used
             val remaining = total - (base.fixedTotal() ?: total)
-            Panel(if (id == CASH) "Daily budget" else pos.label(id), {
-                step = if (existing) Step.Payment else if (id == CASH) Step.Sources else Step.Accounts
-            }) {
-                SourceEditor(plan.portions[id], remaining, total, id == plan.primary, base.primary == null,
-                    if (existing) ({ update(base) }) else null) { value, auto ->
-                    update(plan.setBalance(id, value, auto))
-                }
+            val previous = if (existing) Step.Payment else if (id == CASH) Step.Sources else Step.Accounts
+            SourceEditor(if (id == CASH) "Daily budget" else pos.label(id), { step = previous },
+                plan.portions[id], remaining, total, id == plan.primary, base.primary == null,
+                if (existing) ({ update(base) }) else null) { value, auto ->
+                update(plan.setBalance(id, value, auto))
             }
         }
         Step.Person -> {
             val original = if (split) plan.funders.find { it.id == editing } else fullLoan
             val base = plan.removeSource(null, editing)
-            Panel(role.label, before) {
-                FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
-                    recentNames(store, plan), base.funders, { update(base) }) { part ->
-                    if (split) update(base.copy(people = base.people + part))
-                    else apply(Plan(null, people = initial.recipients + part, borrowAll = true))
-                }
+            FundingPerson(role, before, original, split, total, total - (base.fixedTotal() ?: total),
+                recentNames(store, plan), base.funders, { update(base) }) { part ->
+                if (split) update(base.copy(people = base.people + part))
+                else apply(Plan(null, people = initial.recipients + part, borrowAll = true))
             }
         }
         Step.Payment, Step.Sources -> {
