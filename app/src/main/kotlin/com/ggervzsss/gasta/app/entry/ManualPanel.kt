@@ -82,10 +82,18 @@ fun ManualPanel(
     val colors = MaterialTheme.colorScheme
     var navigation by rememberSaveable { mutableStateOf(false) }
     var caret by rememberSaveable { mutableIntStateOf(expression.length) }
-    LaunchedEffect(expression) { if (!navigation) caret = expression.length }
+    var typed by rememberSaveable { mutableStateOf(expression) }
+    // A source-built total can arrive without a keypad press.
+    LaunchedEffect(expression) {
+        if (typed != expression) {
+            caret = expression.length
+            typed = expression
+        }
+    }
     val current = AmountEditor(expression, caret.coerceIn(0, expression.length))
     fun press(key: Char) {
         val edited = current.press(key)
+        typed = edited.text
         caret = edited.offset
         if (edited.text != expression) onExpression(edited.text)
     }

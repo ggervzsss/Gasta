@@ -56,9 +56,13 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             NameInput(name, names.filter { n -> others.none { personKey(it.name) == personKey(n) } }) { name = it }
             if (duplicate) Text("This person is already included.", color = MaterialTheme.colorScheme.error)
             val count = others.size + 1
-            val pool = if (keepMine) limit - limit / (count + 1) else limit
-            val newPart = Part(parts.lastOrNull()?.role ?: Role.Treat, name.trim())
-            val next = if (current != null) listOf(current.copy(name = name.trim()))
+            val pool = when {
+                keepMine -> limit - limit / (count + 1)
+                parts.size > 1 -> sum
+                else -> limit
+            }
+            val newPart = remember { Part(parts.lastOrNull()?.role ?: Role.Treat) }.copy(name = name.trim())
+            val next = if (current != null) parts.map { if (it == current) it.copy(name = name.trim()) else it }
                 else (parts + newPart).divide(pool, fixed)
             if (next == null) Text("Divide equally or adjust fixed amounts before adding someone.")
             Primary("Continue", name.isNotBlank() && !duplicate && next != null) {
@@ -73,7 +77,8 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             Choice("Full amount", money(limit)) { text = limit.decimal() }
             Choice("Keep one equal share for myself", money(limit - equal)) { text = equal.decimal() }
             val next = parts.divide(value, fixed)
-            if (next == null) Text("Leave at least one centavo per person or divide equally again.")
+            if (value > limit) Text("Only " + money(limit) + " is available after contributions.")
+            else if (next == null) Text("Leave at least one centavo per person or divide equally again.")
             Primary("Use amount", value in 1..limit && next != null) {
                 keepMine = value == equal
                 change(requireNotNull(next), fixed)
@@ -101,7 +106,10 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             if (parts.size == 1) {
                 val part = parts.single()
                 Choice(part.name, leading = { PersonInitial(part.name) }) { choose(part) }
-                SingleShare(part, limit) { change(listOf(it)) }
+                SingleShare(part, limit) {
+                    if (it.amount != part.amount) keepMine = it.amount.cents() == limit / 2
+                    change(listOf(it))
+                }
             } else {
                 AllocationRow("Amount for others", "Out of " + money(limit), sum,
                     { Illustration(R.drawable.art_menu_groups) }) { step = RecipientStep.Amount }

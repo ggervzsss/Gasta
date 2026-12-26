@@ -36,7 +36,7 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
     val position = home.position
     val cents = runCatching { calculate(expression).cents }.getOrNull()
     val purchase = cents?.takeIf { it > 0 }?.let { runCatching { plan.purchase(it, category) }.getOrNull() }
-    val primary = plan.primary ?: CASH
+    val primary = purchase?.sources?.keys?.singleOrNull() ?: plan.primary ?: CASH
     val prior = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }
     val oldDay = day != home.today
     val problem = if (prior != null) null else purchase?.sources?.entries?.firstOrNull { (id, cents) ->
@@ -59,6 +59,7 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
             else "Review payment amounts"
         purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
         purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My spending · " + money(purchase.personal)
+        plan.borrowAll -> "Borrowed · " + plan.funders.firstOrNull()?.name.orEmpty()
         primary == CASH && !home.active -> "Choose an account in Payment"
         primary !in position.accounts && primary != CASH -> "Choose another source"
         else -> {
