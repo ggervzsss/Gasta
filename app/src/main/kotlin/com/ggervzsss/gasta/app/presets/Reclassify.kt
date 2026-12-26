@@ -88,7 +88,7 @@ internal fun Reclassify(
             if (!valid) Text("Choose a valid range ending today or earlier.", color = MaterialTheme.colorScheme.error)
             SettingsHeading("New category")
             Choice("General", selected = to == null) { to = null }
-            home.position.catalog.categories.filter { it.id != category.id }.forEach { c ->
+            home.position.catalog.categories.filter { it.id != category.id && !it.archived }.forEach { c ->
                 Choice(c.name, selected = to == c.id) { to = c.id }
             }
             if (message.isNotBlank()) Text(message)

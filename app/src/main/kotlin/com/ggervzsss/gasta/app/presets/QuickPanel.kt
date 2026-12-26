@@ -51,7 +51,7 @@ fun QuickPanel(
         val reserves = saved.filter { it.name.contains(query.trim(), true) || it.preset?.id in search }
         val rest = if (query.isBlank()) catalog.pins.mapNotNull { id -> catalog.presets.find { it.id == id } }
             else catalog.presets.filter { it.id in search }
-        val items = rest.filter { it.id !in hiddenPins }.map {
+        val items = rest.filter { it.id !in hiddenPins && !catalog.isArchived(it.category) }.map {
             QuickItem(it, null, catalog.pins.indexOf(it.id).takeIf { slot -> slot >= 0 })
         }
         reserves to items

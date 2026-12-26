@@ -88,7 +88,7 @@ internal fun PinGrid(
                             color = if (preset != null) ink else colors.onSurfaceVariant,
                         )
                         if (preset != null) {
-                            Text(money(preset.cents), style = MaterialTheme.typography.bodySmall,
+                            Text(if (catalog.isArchived(preset.category)) "Paused" else money(preset.cents), style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center, color = ink)
                         }
                     }
@@ -109,6 +109,7 @@ internal fun PresetRow(
     val colors = MaterialTheme.colorScheme
     val pin = catalog.pins.indexOf(item.id)
     val description = listOfNotNull(
+        if (catalog.isArchived(item.category)) "Paused" else null,
         catalog.category(item.category)?.name,
         item.note.takeIf { it.isNotBlank() },
         if (pin >= 0) "Pin ${pin + 1}" else null,

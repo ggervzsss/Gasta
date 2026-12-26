@@ -45,7 +45,9 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
             else -> position.accounts[id]?.let { it.archived || cents > it.balance } != false
         }
     }
+    val archived = position.catalog.isArchived(category)
     val hint = when {
+        archived -> "Category archived · Change or clear it"
         oldDay -> "Review budget day · " + day
         prior != null -> "Review earlier budget · $prior"
         problem?.key == CASH && !home.active -> "Choose an account in Payment"
@@ -68,5 +70,5 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
             else (if (purchase == null) "Available · " else "After · ") + money(after)
         }
     }
-    return DraftReview(cents, purchase, prior, hint, purchase != null && (problem == null || oldDay))
+    return DraftReview(cents, purchase, prior, hint, !archived && purchase != null && (problem == null || oldDay))
 }

@@ -61,6 +61,6 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
                 AccountChoice(a, if (a.archived) "Archived" else a.kind.display, selected = value.account == id) { pick(id) }
             }
         }
-        "Category" -> CategoryPicker(p.catalog, emptyList(), value.category, { value = value.copy(category = it); dismiss() }, dismiss)
+        "Category" -> CategoryPicker(p.catalog, emptyList(), value.category, { value = value.copy(category = it); dismiss() }, dismiss, includeArchived = true)
     }
 }

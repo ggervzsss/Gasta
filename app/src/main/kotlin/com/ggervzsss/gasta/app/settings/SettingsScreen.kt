@@ -47,7 +47,7 @@ internal fun SettingsScreen(
                 LedgerRead(Unit) { verified = context.preferences.data.first().latestVerification() }
                 Page("Settings", back, gap = 6.dp) {
                     SettingsHeading("Organize")
-                    ActionRow(R.drawable.art_setting_categories, "Categories", "${catalog.categories.size} categories", onClick = categories)
+                    ActionRow(R.drawable.art_setting_categories, "Categories", "${catalog.categories.count { !it.archived }} active", onClick = categories)
                     DividerLine()
                     ActionRow(R.drawable.art_setting_presets, "Quick Add presets",
                         "${catalog.pins.count { it != null }} of ${catalog.pins.size} pinned", onClick = presets)

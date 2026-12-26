@@ -20,7 +20,9 @@ internal fun BillEditor(
     var amount by rememberSaveable { mutableStateOf(bill?.cents?.decimal().orEmpty()) }
     var day by rememberSaveable { mutableStateOf(bill?.due ?: initial.toString()) }
     var repeat by rememberSaveable { mutableStateOf(bill?.monthly ?: true) }
-    var category by rememberSaveable { mutableStateOf(if (bill == null) "bills" else bill.category) }
+    var category by rememberSaveable {
+        mutableStateOf(if (bill == null) home.position.catalog.category("bills")?.takeUnless { it.archived }?.id else bill.category)
+    }
     var note by rememberSaveable { mutableStateOf(bill?.note.orEmpty()) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val due = day.calendarDay()

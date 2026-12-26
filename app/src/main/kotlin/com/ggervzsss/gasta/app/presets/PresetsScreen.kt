@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.settings.DividerLine
 import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
@@ -32,10 +31,11 @@ internal fun PresetsScreen(
     model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null, categories: Boolean = false,
     history: (com.ggervzsss.gasta.app.history.HistoryFilter) -> Unit, start: () -> Unit,
 ) {
+    if (categories) return CategoryLibrary(home, model, busy, onBack, onSave, history)
     val catalog = position.catalog
     val startInGrid = initialSlot != null && catalog.presets.isNotEmpty()
     val pulse = interactionFeedback(Feedback.Reorder)
-    var tab by rememberSaveable { mutableStateOf(if (categories) "Categories" else if (catalog.presets.isNotEmpty()) "Pinned" else "Library") }
+    var tab by rememberSaveable { mutableStateOf(if (catalog.presets.isNotEmpty()) "Pinned" else "Library") }
     var query by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf(initialPreset ?: if (initialSlot != null && !startInGrid) "" else null) }
     var inspect by rememberSaveable { mutableStateOf<String?>(null) }
@@ -61,34 +61,21 @@ internal fun PresetsScreen(
                         if (initialPreset != null || initialSlot != null) onBack() else editing = null
                     }
                 }
-                if (tab == "Categories")
-                    CategoryEditor(catalog, catalog.category(editing), { editing = null }, busy, model, home, save, history)
-                else PresetEditor(position, catalog.presets.find { it.id == editing }, {
+                PresetEditor(position, catalog.presets.find { it.id == editing }, {
                     if (initialPreset != null || initialSlot != null) onBack() else editing = null
                 }, busy, chosen, save)
             }
-            Top(if (categories) "Categories" else "Quick Add presets", back) {
+            Top("Quick Add presets", back) {
                 IconButton({ leave { editing = "" } }) {
-                    Icon(painterResource(R.drawable.ic_plus), if (categories) "New category" else "Create preset")
+                    Icon(painterResource(R.drawable.ic_plus), "Create preset")
                 }
             }
-            if (!categories) {
-                OptionStrip(listOf("Pinned", "Library"), if (tab == "Pinned") 0 else 1) { index ->
-                    leave { tab = if (index == 0) "Pinned" else "Library"; query = ""; chosen = null }
-                }
+            OptionStrip(listOf("Pinned", "Library"), if (tab == "Pinned") 0 else 1) { index ->
+                leave { tab = if (index == 0) "Pinned" else "Library"; query = ""; chosen = null }
             }
-            if (tab != "Pinned") SearchField(query, if (categories) "Search categories" else "Search presets") { query = it }
+            if (tab != "Pinned") SearchField(query, "Search presets") { query = it }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 when (tab) {
-                    "Categories" -> items(catalog.categories.filter { it.name.contains(query, true) }, key = { it.id }) { c ->
-                        val count = catalog.presets.count { it.category == c.id }
-                        ActionRow(catalogIcon(c.icon), c.name, value = when (count) {
-                            0 -> null
-                            1 -> "1 preset"
-                            else -> "$count presets"
-                        }) { editing = c.id }
-                        DividerLine()
-                    }
                     "Pinned" -> {
                         item { Line("Quick Add", "${pins.count { it != null }} of ${pins.size} pinned") }
                         item { Hint(if (chosen == null) "Choose any position to move or pin a preset." else "Tap a destination to move or swap. Tap again to cancel.") }
@@ -114,7 +101,7 @@ internal fun PresetsScreen(
                                     chosen = null
                                 }
                             }
-                            items(catalog.presets.filterNot { it.id in pins }) { p ->
+                            items(catalog.presets.filterNot { it.id in pins || catalog.isArchived(it.category) }) { p ->
                                 PresetRow(p, catalog, onClick = {
                                     pulse()
                                     pins = pins.toMutableList().apply { this[slot] = p.id }
@@ -174,6 +161,7 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
             if (cents != null) Text("${money(it.cents)} stays protected · ${it.cents / cents} uses and ${money(it.cents % cents)} remaining")
         }
         Choice("Category", catalog.category(category)?.name ?: "Optional") { select = true }
+        if (catalog.isArchived(category)) Hint("Paused. Change or clear this category, or restore it in Settings.")
         Input("Expense note", note, { note = it })
         SymbolPicker(icon) { icon = it }
         Choice("Quick Add position", if (pin >= 0) "Position ${pin + 1}" else "Unpinned") { choosingPin = true }

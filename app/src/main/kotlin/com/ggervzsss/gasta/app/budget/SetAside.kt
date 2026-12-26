@@ -62,8 +62,9 @@ internal fun SetAsideScreen(
             choosing = false
             creating = true
         }
-        if (pos.catalog.presets.isNotEmpty()) Text("Quick Add presets", style = MaterialTheme.typography.titleMedium)
-        pos.catalog.presets.forEach { p ->
+        val options = pos.catalog.presets.filterNot { pos.catalog.isArchived(it.category) }
+        if (options.isNotEmpty()) Text("Quick Add presets", style = MaterialTheme.typography.titleMedium)
+        options.forEach { p ->
             val current = items.find { it.preset?.id == p.id }
             ActionRow(catalogIcon(p.icon), p.name, current?.let { money(it.reserve.cents) + " set aside" }.orEmpty(),
                 money(p.cents)) {
@@ -73,7 +74,7 @@ internal fun SetAsideScreen(
             }
         }
     }
-    val linked = pos.catalog.presets.find { it.id == preset }
+    val linked = pos.catalog.presets.find { it.id == preset && !pos.catalog.isArchived(it.category) }
     when {
         (creating && preset != null && linked == null) || (selected != null && existing == null) ->
             Panel("Money changed", close) {

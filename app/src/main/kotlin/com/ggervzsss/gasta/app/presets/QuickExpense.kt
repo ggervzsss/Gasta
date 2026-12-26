@@ -35,6 +35,9 @@ internal fun GastaModel.recordQuickExpense(
             "Choose a time within the active budget day. Use History for an earlier day."
         }
         require(preset == null || preset in p.catalog.presets) { "This preset changed. Check the latest price." }
+        require(purchase.reserve != null || !p.catalog.isArchived(preset?.category)) {
+            "This preset is paused. Change or restore its category."
+        }
         val current = purchase.reserve?.let { p.reserveQuote(it, purchase.cents) }
             ?: p.quote(requireNotNull(preset).id, purchase.cents, preset.category)
         require(quote == current && current.after >= 0 && (!current.confirm || expense.confirmed)) {
@@ -104,6 +107,10 @@ internal fun QuickDetails(
         if (reserve != null) {
             Line("Set aside", money(reserve.reserve.cents) + " held")
             if (preset != null) Hint(usesLabel(requireNotNull(reserve.uses), requireNotNull(reserve.extra)))
+        }
+        if (reserve == null && position.catalog.isArchived(preset?.category)) {
+            Hint("This preset is paused. Edit the preset to change its category or restore the category in Settings.")
+            return@Panel
         }
         PriceField("Amount this time", raw) { raw = it }
         if (reserve != null && preset == null) {

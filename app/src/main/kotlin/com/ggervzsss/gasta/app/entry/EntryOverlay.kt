@@ -112,7 +112,7 @@ fun EntryOverlay(
         model.launchChecked { preview = cmd to model.store.preview(cmd) }
     }
     fun submit(offsets: List<Repay>? = null) {
-        if (!accepting || purchase == null || drafts.state.value?.working?.id != draft.id) return
+        if (!accepting || !canSubmit || purchase == null || drafts.state.value?.working?.id != draft.id) return
         if (draft.day != home.today) { dialog = Dialog.NewDay; return }
         if (changedBalances.isNotEmpty() && prior == null) { dialog = Dialog.Balance; return }
         if (offsets == null && purchase.advanced.any { position.offsetTargets(it).isNotEmpty() }) {
@@ -180,7 +180,7 @@ fun EntryOverlay(
             close()
             submit(it)
         }
-        Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category }.distinct().take(3),
+        Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category },
             draft.category, { change(draft.copy(category = it)); close() }, close)
         Dialog.Note -> Panel("Expense note", close) {
             var value by rememberSaveable { mutableStateOf(draft.note) }
