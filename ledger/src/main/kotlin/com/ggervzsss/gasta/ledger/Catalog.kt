@@ -24,14 +24,35 @@ data class Preset(
     val icon: String = "receipt",
 )
 
+// Each list is part of journal replay. Add a new version when defaults change.
 @Serializable
-data class Catalog(
-    val categories: List<Category> = listOf(
+enum class StarterCatalog(val categories: List<Category>) {
+    Original(listOf(
         Category("food", "Food", "food"), Category("transport", "Transport", "transport"),
         Category("groceries", "Groceries", "shopping"), Category("bills", "Bills", "receipt"),
         Category("health", "Health", "health"), Category("shopping", "Shopping", "shopping"),
         Category("coffee", "Coffee", "coffee"), Category("education", "Education", "education"),
-    ),
+    )),
+    Everyday(listOf(
+        Category("transport", "Transportation", "transport"),
+        Category("fuel", "Fuel", "bike"),
+        Category("food", "Food", "food"),
+        Category("coffee", "Coffee & Drinks", "coffee"),
+        Category("date", "Date", "tickets"),
+        Category("mobile", "Mobile & Data", "phone"),
+        Category("subscriptions", "Subscriptions", "receipt"),
+        Category("health", "Health", "health"),
+        Category("personal-care", "Personal Care", "water"),
+        Category("shopping", "Shopping & Repairs", "shopping"),
+        Category("entertainment", "Entertainment", "music"),
+        Category("gifts", "Gifts & Support", "gift"),
+        Category("fees", "Transaction Fees", "transfer"),
+    )),
+}
+
+@Serializable
+data class Catalog(
+    val categories: List<Category> = StarterCatalog.Everyday.categories,
     val presets: List<Preset> = emptyList(),
     val pins: List<String?> = List(12) { null },
 ) {

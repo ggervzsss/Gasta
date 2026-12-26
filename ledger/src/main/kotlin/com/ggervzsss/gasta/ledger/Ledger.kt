@@ -11,8 +11,15 @@ data class Cursor(
     val sequence: Long = 0,
     val latestAt: Long = Long.MIN_VALUE,
     val lastStart: String? = null,
-    val position: Position = Position(),
-)
+    val position: Position,
+    // Earlier Room headers and backups omit this field. Preserve their exact encoding.
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val starter: StarterCatalog = StarterCatalog.Original,
+) {
+    constructor(generation: String, starter: StarterCatalog = StarterCatalog.Everyday) :
+        this(generation, position = Position(catalog = Catalog(starter.categories)), starter = starter)
+}
 
 data class Commit(val cursor: Cursor, val changed: List<Posted>, val removed: List<String>)
 
@@ -102,7 +109,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
         ordered += sequence to it
     }
     ordered.sortWith(compareBy({ it.second.at }, { it.first }))
-    val start = if (rebuild) Cursor(cursor.generation) else cursor
+    val start = if (rebuild) Cursor(cursor.generation, cursor.starter) else cursor
     var position = start.position
     var lastStart = start.lastStart
     var latestAt = start.latestAt
@@ -118,7 +125,10 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
         "Carry the full remaining balance into the next budget."
     }
     if (rebuild) protectLinkedHistory(cursor.position, position, before, timeline.entries)
-    val next = Cursor(cursor.generation, Math.incrementExact(cursor.revision), sequence, latestAt, lastStart, position)
+    val next = cursor.copy(
+        revision = Math.incrementExact(cursor.revision), sequence = sequence, latestAt = latestAt,
+        lastStart = lastStart, position = position,
+    )
     return Commit(next, timeline.entries.values.filter { it != before[it.entry.id] }, command.remove)
 }
 

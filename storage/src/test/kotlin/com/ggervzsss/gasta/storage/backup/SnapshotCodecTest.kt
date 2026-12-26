@@ -20,6 +20,7 @@ import com.ggervzsss.gasta.ledger.PersonAmount
 import com.ggervzsss.gasta.ledger.Record
 import com.ggervzsss.gasta.ledger.Release
 import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.StarterCatalog
 import com.ggervzsss.gasta.ledger.budgetDay
 import com.ggervzsss.gasta.ledger.calculate
 import com.ggervzsss.gasta.ledger.institution
@@ -43,7 +44,7 @@ import org.junit.Test
 class SnapshotCodecTest {
     private val first = Instant.parse("2026-12-31T20:05:00Z")
     private val next = Instant.parse("2027-01-01T20:00:00Z")
-    private val source = Journal(newId())
+    private var source = Journal(newId())
 
     private fun append(
         vararg entries: Entry,
@@ -71,6 +72,28 @@ class SnapshotCodecTest {
             throw AssertionError("Invalid snapshot was accepted.")
         } catch (_: IOException) {
             // No partial journal may escape.
+        }
+    }
+
+    @Test fun backupKeepsImplicitCategoriesBeforeAndAfterTheFirstPurchase() = runBlocking {
+        for (starter in StarterCatalog.entries) {
+            source = Journal(newId(), starter)
+            suspend fun checkRestore() {
+                val payload = encode()
+                val restored = SnapshotCodec.stage(payload, next).journal
+                assertEquals(source.cursor, restored.cursor)
+                assertEquals(source.active(), restored.active())
+                val encoded = codec.encodeToString(source.cursor)
+                assertEquals(starter != StarterCatalog.Original, encoded.contains("\"starter\""))
+                assertEquals(source.cursor, codec.decodeFromString<Cursor>(encoded))
+            }
+            checkRestore()
+            append(Entry(Start(500), first.toEpochMilli(), "UTC"))
+            val buy = Entry(Purchase(100, category = "transport"), first.toEpochMilli(), "UTC")
+            append(buy)
+            append(replace = listOf(buy.copy(note = "Fare")))
+            checkRestore()
+            assertEquals(starter.categories, source.cursor.position.catalog.categories)
         }
     }
 
@@ -201,6 +224,7 @@ class SnapshotCodecTest {
     }
 
     @Test fun framingRejectsMissingIdsUnknownVersionsAndLengthAbuse() = runBlocking {
+        source = Journal(newId(), StarterCatalog.Original)
         fun build(version: Int = 1, frame: String? = null, length: Int = Int.MAX_VALUE): ByteArray {
             val compressed = ByteArrayOutputStream()
             DataOutputStream(DeflaterOutputStream(compressed)).use { out ->
@@ -224,7 +248,7 @@ class SnapshotCodecTest {
         reject(build(frame = stripped))
         reject(build(frame = json.replace("\"fresh\":1000", "\"fresh\":123,\"fresh\":1000")))
         assertEquals(source.cursor, SnapshotCodec.stage(build(frame = json), next).journal.cursor)
-        reject(build(version = 3, frame = json))
+        reject(build(version = 4, frame = json))
         reject(build(length = Int.MAX_VALUE))
         reject(build(length = -1))
         val valid = encode()

@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.storage.backup
 import com.ggervzsss.gasta.ledger.Cursor
 import com.ggervzsss.gasta.ledger.Journal
 import com.ggervzsss.gasta.ledger.Record
+import com.ggervzsss.gasta.ledger.StarterCatalog
 import com.ggervzsss.gasta.storage.IntentRow
 import com.ggervzsss.gasta.storage.MAX_RECORD_BYTES
 import com.ggervzsss.gasta.storage.codec
@@ -26,9 +27,9 @@ import kotlinx.serialization.json.encodeToStream
 
 internal class StagedSnapshot(val exportedAt: Long, val journal: Journal)
 
-/** V1 framed the entire position. V2 streams its checksum and keeps only the journal. */
+/** V1 framed the entire position. V2 and V3 replay different starter categories. */
 internal object SnapshotCodec {
-    private const val VERSION = 2
+    private const val VERSION = 3
     private const val MAX_RECORDS = 100_000L
     private const val MAX_EXPANDED = 64 * 1024 * 1024
 
@@ -51,7 +52,10 @@ internal object SnapshotCodec {
         checkCapacity(expected.revision in 0..MAX_RECORDS)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(DeflaterOutputStream(bytes)).use { out ->
-            out.writeInt(VERSION)
+            out.writeInt(when (expected.starter) {
+                StarterCatalog.Original -> 2
+                StarterCatalog.Everyday -> 3
+            })
             out.writeLong(exportedAt)
             fun writeFrame(json: String) {
                 val data = json.encodeToByteArray(throwOnInvalidSequence = true)
@@ -102,7 +106,8 @@ internal object SnapshotCodec {
                 val expected = if (legacy == null) ByteArray(32).also(input::readFully) else null
                 val generation = legacy?.generation ?: frames.read<String>()
                 require(generation.isNotBlank())
-                val journal = Journal(generation)
+                val starter = if (version == 3) StarterCatalog.Everyday else StarterCatalog.Original
+                val journal = Journal(generation, starter)
                 repeat(revision.toInt()) {
                     currentCoroutineContext().ensureActive()
                     val record = frames.read<Record>()

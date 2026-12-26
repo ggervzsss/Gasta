@@ -18,7 +18,7 @@ data class ChangeBill(
     val due: String,
     val cents: Long? = null,
     val monthly: Boolean = false,
-    val category: String? = "bills",
+    val category: String? = null,
     val note: String = "",
     val archived: Boolean = false,
     val id: String? = null,

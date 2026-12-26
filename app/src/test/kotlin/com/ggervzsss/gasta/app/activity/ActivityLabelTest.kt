@@ -22,6 +22,7 @@ class ActivityLabelTest {
     }
 
     @Test fun olderReceiptsUseTheCatalogOrGeneralAndAvoidRepeatingTheHeading() {
+        val position = Position(catalog = Catalog(StarterCatalog.Original.categories))
         val fare = posted(Purchase(500, category = "transport"), " Transport ")
         assertEquals("Transport", fare.activityTitle(position, null))
         assertEquals("Daily cash", fare.activityCaption(position, "Transport"))
