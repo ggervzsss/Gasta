@@ -10,7 +10,7 @@ sealed interface CategoryReview {
 suspend fun LedgerStore.reviewCategory(home: Dashboard, from: String, to: String?, period: Period): CategoryReview {
     val catalog = home.position.catalog
     val target = catalog.category(to)
-    require(catalog.category(from) != null && from != to && (to == null || target != null)) {
+    require(catalog.category(from) != null && from != to && (to == null || target?.archived == false)) {
         "The categories changed. Choose them again."
     }
     require(period.account == null && period.from <= period.through && period.through <= home.today)

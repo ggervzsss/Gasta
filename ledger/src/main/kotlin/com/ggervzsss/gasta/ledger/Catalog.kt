@@ -4,7 +4,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Category(val id: String, val name: String, val icon: String = "category")
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+data class Category(
+    val id: String,
+    val name: String,
+    val icon: String = "category",
+    // Keep existing journal and backup payloads byte-compatible when active.
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val archived: Boolean = false,
+)
 
 @Serializable
 data class Preset(
@@ -28,6 +36,13 @@ data class Catalog(
     val pins: List<String?> = List(12) { null },
 ) {
     fun category(id: String?) = categories.firstOrNull { it.id == id }
+    fun isArchived(id: String?) = category(id)?.archived == true
+
+    fun setArchived(id: String, archived: Boolean): Catalog {
+        val current = requireNotNull(category(id)) { "This category no longer exists." }
+        return copy(categories = categories.map { if (it.id == id) current.copy(archived = archived) else it })
+    }
+
     fun search(query: String) = presets.filter { preset ->
         listOf(preset.name, preset.note, category(preset.category)?.name.orEmpty())
             .any { it.contains(query.trim(), ignoreCase = true) }
