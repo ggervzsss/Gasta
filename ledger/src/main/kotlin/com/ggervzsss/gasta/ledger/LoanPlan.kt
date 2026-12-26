@@ -28,6 +28,8 @@ data class Installments(
     // One-based payment numbers, independent of the date and frequency.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val locked: List<Int> = emptyList(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val charges: List<Long>? = null,
 ) {
     fun dates(remaining: Long): List<Due> {
         val start = LocalDate.parse(first)
@@ -78,8 +80,8 @@ internal fun Posting.plan(a: LoanDates): Effect {
     val loan = position.debts.getValue(a.loan)
     if (a.plan != null) {
         require(a.plan.total == loan.due) { "Review the new outstanding balance before scheduling." }
-        a.plan.dates(loan.due)
+        a.plan.withCharges(loan.chargesLeft).dates(loan.due)
     }
-    position = position.copy(debts = position.debts + (a.loan to loan.copy(plan = a.plan)))
+    position = position.copy(debts = position.debts + (a.loan to loan.copy(plan = a.plan?.withCharges(loan.chargesLeft))))
     return Effect()
 }

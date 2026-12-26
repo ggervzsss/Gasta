@@ -25,7 +25,7 @@ internal data class Selection(
     val category: String? = null,
 ) {
     fun portion(row: Posted): Long? = when {
-        category != null && (row.spendingCategory() as? SpendingCategory.Custom)?.id != category -> null
+        category != null -> row.spendingParts()[SpendingCategory.Custom(category)]
         line == ReportLine.Source -> row.effect.changes[period.account]
         else -> line.contribution(row)
     }

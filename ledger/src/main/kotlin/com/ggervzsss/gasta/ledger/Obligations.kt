@@ -1,21 +1,29 @@
 package com.ggervzsss.gasta.ledger
 
-internal fun Posting.debt(id: String, person: String, cents: Long, direction: Direction) {
+internal fun Posting.debt(id: String, person: String, cents: Long, direction: Direction, terms: LoanTerms? = null) {
     require(id !in position.debts && person.isNotBlank() && cents > 0)
-    val loan = Debt(entry.id, person, cents, direction)
+    val loan = Debt(entry.id, person, cents, direction, terms = terms)
     position = position.copy(debts = position.debts + (id to loan))
 }
 
 private fun Posting.reduce(id: String, cents: Long): Debt {
     val original = requireNotNull(position.debts[id]) { "Review the linked debt first." }
     require(cents in 1..original.due) { "Only ${money(original.due)} is outstanding." }
-    position = position.copy(debts = position.debts + (id to original.copy(due = original.due - cents)))
+    position = position.copy(debts = position.debts + (id to original.copy(
+        due = original.due - cents, chargesPaid = original.chargesPaid + original.chargesFor(cents),
+    )))
     return original
 }
 
 internal fun Posting.lend(a: Loan): Effect {
-    debt(entry.id, a.person, a.cents, a.direction)
-    a.account?.let { change(it, if (a.direction == Direction.IOwe) a.cents else -a.cents) }
+    val terms = a.terms
+    terms?.validate(a)
+    debt(entry.id, a.person, a.cents, a.direction, terms)
+    if (terms?.type == LoanType.Purchase && terms.down > 0) {
+        change(requireNotNull(a.account), -terms.down)
+        return Effect(spending = terms.down, financed = mapOf(terms.category.orEmpty() to terms.down))
+    }
+    a.account?.let { change(it, if (a.direction == Direction.IOwe) a.baseAmount else -a.baseAmount) }
     return Effect()
 }
 
@@ -23,6 +31,7 @@ internal fun Posting.repay(a: Repay): Effect {
     require(a.interest >= 0)
     val loan = requireNotNull(position.debts[a.loan]) { "Review the linked loan first." }
     val incoming = loan.direction == Direction.OwedToMe
+    val split = position.allocation(a.portions())
     if (a.components.isEmpty()) reduce(a.loan, a.principal)
     else {
         val bundle = position.loanComponents(a.loan)
@@ -37,7 +46,8 @@ internal fun Posting.repay(a: Repay): Effect {
         links.requirePayment(a.link, amount)
     } else a.account?.let { change(it, amount) }
     return if (incoming) Effect(principalReceived = a.principal, income = a.interest)
-           else Effect(principalPaid = a.principal, spending = a.interest)
+           else Effect(principalPaid = split.principal, spending = Math.addExact(split.spending, a.interest),
+               financed = split.purchases, financingFees = split.fees)
 }
 
 internal fun Posting.forgive(a: CloseDebt): Effect {

@@ -7,7 +7,7 @@ import java.time.LocalDate
 /** A receipt may contribute to several measures. Never add principal to personal spending. */
 enum class ReportLine {
     Net, Gross, General, Refunds, In, Out, Transfers, Income, PrincipalPaid, PrincipalReceived,
-    InterestPaid, InterestReceived, Gifts, Losses, Movements, Source,
+    InterestPaid, InterestReceived, FinancingFees, Gifts, Losses, Movements, Source,
     Base, Carry, Adjustment, Moved, Returned, Used, OtherCash;
 
     fun contribution(row: Posted): Long? = with(row.effect) {
@@ -16,7 +16,7 @@ enum class ReportLine {
         when (this@ReportLine) {
             Net -> if (spending > 0 || refund > 0) Math.subtractExact(spending, refund) else null
             Gross -> spending.takeIf { it > 0 }
-            General -> spending.takeIf { row.spendingCategory() == SpendingCategory.General }
+            General -> row.spendingParts()[SpendingCategory.General]
             Refunds -> refund.takeIf { it > 0 }
             In -> inflow.takeIf { it > 0 }
             Out -> outflow.takeIf { it > 0 }
@@ -24,7 +24,8 @@ enum class ReportLine {
             Income -> income.takeIf { it > 0 }
             PrincipalPaid -> principalPaid.takeIf { it > 0 }
             PrincipalReceived -> principalReceived.takeIf { it > 0 }
-            InterestPaid -> spending.takeIf { action is Repay && it > 0 }
+            InterestPaid -> row.spendingParts()[SpendingCategory.Interest]
+            FinancingFees -> financingFees.takeIf { it > 0 }
             InterestReceived -> income.takeIf { action is Repay && it > 0 }
             Gifts -> spending.takeIf { action is CloseDebt && it > 0 }
             Losses -> loss.takeIf { it > 0 }

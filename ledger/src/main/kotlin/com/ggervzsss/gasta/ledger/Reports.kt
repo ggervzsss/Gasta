@@ -11,18 +11,26 @@ enum class AverageBasis { Tracked, Calendar, Spending }
 sealed interface SpendingCategory {
     data object General : SpendingCategory
     data object Gifts : SpendingCategory
+    data object Fees : SpendingCategory
     data object Interest : SpendingCategory
     data class Custom(val id: String) : SpendingCategory
 }
 
 /** Use the same key for category totals and drill-down to the contributing entries. */
-fun Posted.spendingCategory(): SpendingCategory? {
-    if (effect.spending == 0L) return null
+fun Posted.spendingParts(): Map<SpendingCategory, Long> {
+    if (effect.spending == 0L) return emptyMap()
+    fun category(id: String?) = id?.takeIf { it.isNotEmpty() }?.let { SpendingCategory.Custom(it) }
+        ?: SpendingCategory.General
     return when (val action = entry.action) {
-        is Purchase -> action.category?.let { SpendingCategory.Custom(it) } ?: SpendingCategory.General
-        is CloseDebt -> SpendingCategory.Gifts
-        is Repay -> SpendingCategory.Interest
-        else -> SpendingCategory.General
+        is Repay, is Loan -> buildMap {
+            for ((id, amount) in effect.financed) put(category(id), amount)
+            if (effect.financingFees > 0) put(SpendingCategory.Fees, effect.financingFees)
+            val interest = effect.spending - effect.financed.values.total() - effect.financingFees
+            if (interest > 0) put(SpendingCategory.Interest, interest)
+        }
+        is Purchase -> mapOf(category(action.category) to effect.spending)
+        is CloseDebt -> mapOf(SpendingCategory.Gifts to effect.spending)
+        else -> mapOf(SpendingCategory.General to effect.spending)
     }
 }
 
@@ -172,8 +180,8 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
             totals = previous?.totals?.plus(amounts) ?: amounts,
             budgetSet = previous?.budgetSet == true || posted.entry.action is Start,
         )
-        posted.spendingCategory()?.let { key ->
-            categories[key] = Math.addExact(categories[key] ?: 0L, effect.spending)
+        posted.spendingParts().forEach { (key, value) ->
+            categories[key] = Math.addExact(categories[key] ?: 0L, value)
         }
         effect.changes.forEach { (id, change) ->
             sources[id] = (sources[id] ?: SourceTotals()).add(posted, change)

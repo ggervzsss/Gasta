@@ -31,6 +31,10 @@ data class Debt(
     val originalPerson: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val purpose: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val terms: LoanTerms? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val chargesPaid: Long = 0,
 )
 
 /** Compact running position. A new budget must settle every earlier unassigned centavo. */
@@ -65,6 +69,7 @@ data class Position(
 }
 
 /** Signed movements in tracked balances, with independently typed measures for reports. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class Effect(
     val changes: Map<String, Long> = emptyMap(),
@@ -76,6 +81,10 @@ data class Effect(
     val principalReceived: Long = 0,
     val income: Long = 0,
     val opening: Boolean = false,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val financed: Map<String, Long> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val financingFees: Long = 0,
 ) {
     val outflow get() = if (transfer > 0 || opening) 0L else changes.values.filter { it < 0 }.map(Math::negateExact).total()
     val inflow get() = if (opening) 0L else if (transfer > 0) income else changes.values.filter { it > 0 }.total()

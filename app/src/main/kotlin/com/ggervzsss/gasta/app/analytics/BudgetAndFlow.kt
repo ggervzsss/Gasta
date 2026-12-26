@@ -67,6 +67,7 @@ internal fun Summary.CashFlow(position: Position) {
     ReportItem("Principal paid", r.principalPaid, ReportLine.PrincipalPaid)
     ReportItem("Principal received", r.principalReceived, ReportLine.PrincipalReceived)
     ReportItem("Interest paid", r.categories[SpendingCategory.Interest] ?: 0, ReportLine.InterestPaid)
+    r.categories[SpendingCategory.Fees]?.let { ReportItem("Financing fees", it, ReportLine.FinancingFees) }
     ReportItem("Interest received", r.interestReceived, ReportLine.InterestReceived)
     ReportItem("Gifts", r.categories[SpendingCategory.Gifts] ?: 0, ReportLine.Gifts)
     ReportItem("Write-offs", r.loss, ReportLine.Losses)
@@ -85,7 +86,7 @@ internal fun ExplainReport(loan: Boolean, close: () -> Unit) {
             Text("Cash flow counts actual money in and out once. Transfers between balances and opening balances are excluded.")
         }
         Text("Principal reduces what you owe or what someone owes you. It includes linked and record-only repayments.")
-        Text("Interest paid is spending. Interest received is income. Recording an existing payment won’t move money twice.")
+        Text("Financed purchases count as you pay. Interest and fees paid are spending. Interest received is income. Recording an existing payment won’t move money twice.")
         Text("Forgiven loans count as gifts when you choose that option. Write-offs are losses and stay out of spending.")
         Primary("Got it", click = close)
     }

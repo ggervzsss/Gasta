@@ -36,6 +36,7 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
     r.categories.entries.sortedByDescending { it.value }.forEach { (key, amount) ->
         val category = (key as? SpendingCategory.Custom)?.let { catalog.category(it.id) }
         val (name, line, art) = when (key) {
+            SpendingCategory.Fees -> Triple("Financing fees", ReportLine.FinancingFees, R.drawable.art_receipt)
             SpendingCategory.Interest -> Triple("Interest paid", ReportLine.InterestPaid, R.drawable.art_interest)
             SpendingCategory.Gifts -> Triple("Gifts", ReportLine.Gifts, R.drawable.art_gift)
             SpendingCategory.General -> Triple("General", ReportLine.General, R.drawable.art_receipt)

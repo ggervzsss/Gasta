@@ -99,8 +99,12 @@ data class Purchase(
 
 enum class Direction { OwedToMe, IOwe }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("loan")
-data class Loan(val person: String, val cents: Long, val direction: Direction, val account: String? = null) : Action
+data class Loan(val person: String, val cents: Long, val direction: Direction, val account: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val terms: LoanTerms? = null,
+) : Action
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("repay")
