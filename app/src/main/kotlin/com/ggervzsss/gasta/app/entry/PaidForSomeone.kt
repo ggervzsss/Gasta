@@ -162,7 +162,7 @@ private fun Treatment(selected: Role, change: (Role) -> Unit) {
             Row(Modifier.fillMaxWidth().selectable(selected == role, onClick = { change(role) })
                 .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Illustration(if (treat) R.drawable.art_gift else R.drawable.art_menu_loans)
+                Illustration(if (treat) R.drawable.art_treat else R.drawable.art_menu_loans)
                 Column(Modifier.weight(1f)) {
                     Text(role.label, style = MaterialTheme.typography.titleMedium)
                     Text(if (treat) "No repayment expected" else "They’ll pay me back", style = MaterialTheme.typography.bodySmall)

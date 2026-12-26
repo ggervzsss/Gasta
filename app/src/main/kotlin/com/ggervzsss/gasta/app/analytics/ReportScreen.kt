@@ -26,16 +26,16 @@ fun ReportScreen(home: Dashboard, model: GastaModel, back: () -> Unit, details: 
         BackHandler { selection = null }
         Contributions(model, home, chosen, { selection = null }, details)
     } else holder.SaveableStateProvider("summary") {
-        ReportSummary(home, model, back) { selection = it }
+        ReportSummary(home, model, back, details) { selection = it }
     }
 }
 
 internal enum class ReportTab(val label: String) {
-    Summary("Summary"), Spending("Spending"), Budget("Budget"), CashFlow("Cash flow")
+    Summary("Summary"), Spending("Spending"), Budget("Budget"), CashFlow("Cash flow"), People("People")
 }
 
 @Composable
-private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, open: (Selection) -> Unit) {
+private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, details: (String) -> Unit, open: (Selection) -> Unit) {
     val today = LocalDate.parse(home.today)
     var day by rememberSaveable { mutableStateOf<String?>(null) }
     var unit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
@@ -73,14 +73,17 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         close()
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
-        Top("Analytics", up) {
-            IconButton({ show(ReportPanel.About) }) {
-                Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
+        var person by rememberSaveable { mutableStateOf<String?>(null) }
+        if (person == null) {
+            Top("Analytics", up) {
+                IconButton({ show(ReportPanel.About) }) {
+                    Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
+                }
             }
+            UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
+            PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() },
+                if (tab == ReportTab.Summary || tab == ReportTab.People) ::selectPeriod else null)
         }
-        UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
-        PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() },
-            if (tab == ReportTab.Summary) ::selectPeriod else null)
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
         else {
@@ -90,13 +93,16 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 unit = next
             }
             key(tab, period) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+                if (tab == ReportTab.People) {
+                    PeopleAnalytics(home, model.store, period, unit.label(date, today), person, { person = it }, details)
+                } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
                         ReportTab.Summary -> summary.Overview(home.position.catalog) { tab = it }
                         ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                         ReportTab.Budget -> summary.Budget()
                         ReportTab.CashFlow -> summary.CashFlow(home.position)
+                        ReportTab.People -> Unit
                     }
                 }
             }

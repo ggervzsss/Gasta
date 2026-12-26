@@ -79,6 +79,11 @@ internal fun Summary.Glossary(close: () -> Unit) {
                 "advances paid for others. Purchases paid directly from accounts are separate.")
             Term("Carry-over", "Unspent budget money brought forward to another day. It can be available again " +
                 "without increasing money in.")
+            Term("Treats", "What you spent on others without expecting repayment. It is already included in My spending.")
+            Term("Lent", "What you covered on shared expenses expecting repayment. Still owed shows how much " +
+                "remained on those shares at the end of this period, after payments and offsets.")
+            Term("Contributions", "What other people paid directly toward shared expenses. Their part does not " +
+                "increase your spending, income or debt.")
             Term("Gifts and write-offs", "Forgiving a debt as a gift increases spending. A write-off is a separate " +
                 "loss. Neither moves money again.")
         }

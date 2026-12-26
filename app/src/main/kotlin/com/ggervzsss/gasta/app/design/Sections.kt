@@ -2,6 +2,8 @@ package com.ggervzsss.gasta.app.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
@@ -23,23 +25,35 @@ internal fun UnderlinedTabs(
     icons: List<Int>? = null, accent: Color = MaterialTheme.colorScheme.primary, change: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.Bottom) {
-        labels.forEachIndexed { i, label ->
-            val selected = i == active
-            val color = if (selected) accent else colors.onSurfaceVariant
-            Column(Modifier.weight(1f).selectable(selected, role = Role.Tab, onClick = { change(i) }),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.heightIn(min = 48.dp).padding(vertical = 10.dp),
-                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (icons != null) Icon(painterResource(icons[i]), null, Modifier.size(GastaSize.inlineIcon), tint = color)
-                        Text(label, color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
-                    }
-                    if (amounts != null) Text(money(amounts[i]), color = if (selected) color else colors.onSurface,
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    val compact = labels.size >= 5
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scroll = compact && (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.07f ||
+            maxWidth < 310.dp)
+        val container = if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
+        Row(container.selectableGroup(), verticalAlignment = Alignment.Bottom) {
+            labels.forEachIndexed { i, label ->
+                val selected = i == active
+                val color = if (selected) accent else colors.onSurfaceVariant
+                val width = when {
+                    scroll -> Modifier.width(IntrinsicSize.Max).widthIn(min = 88.dp)
+                    compact -> Modifier.weight(label.length.coerceAtLeast(6).toFloat())
+                    else -> Modifier.weight(1f)
                 }
-                HorizontalDivider(thickness = if (selected) 3.dp else 1.dp,
-                    color = if (selected) accent else LocalGastaColors.current.hairline)
+                Column(width.selectable(selected, role = Role.Tab, onClick = { change(i) }),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.heightIn(min = 48.dp).padding(vertical = 10.dp),
+                        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (icons != null) Icon(painterResource(icons[i]), null, Modifier.size(GastaSize.inlineIcon), tint = color)
+                            Text(label, color = color, textAlign = TextAlign.Center,
+                                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge)
+                        }
+                        if (amounts != null) Text(money(amounts[i]), color = if (selected) color else colors.onSurface,
+                            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    }
+                    HorizontalDivider(thickness = if (selected) 3.dp else 1.dp,
+                        color = if (selected) accent else LocalGastaColors.current.hairline)
+                }
             }
         }
     }
