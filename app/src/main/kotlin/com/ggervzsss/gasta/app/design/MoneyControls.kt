@@ -41,6 +41,7 @@ internal fun ActionRow(
     title: String,
     detail: String = "",
     value: String? = null,
+    valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(MaterialTheme.shapes.small)
@@ -52,9 +53,9 @@ internal fun ActionRow(
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (stack) Text(value, style = MaterialTheme.typography.titleSmall)
+            if (stack) Text(value, color = valueColor, style = MaterialTheme.typography.titleSmall)
         }
-        if (!stack && value != null) Text(value, modifier = Modifier.widthIn(max = 132.dp), textAlign = TextAlign.End,
+        if (!stack && value != null) Text(value, color = valueColor, modifier = Modifier.widthIn(max = 132.dp), textAlign = TextAlign.End,
             style = MaterialTheme.typography.titleSmall)
         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon),
             tint = MaterialTheme.colorScheme.primary)

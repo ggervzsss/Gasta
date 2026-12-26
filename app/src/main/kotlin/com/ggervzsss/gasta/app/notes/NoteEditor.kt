@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
-internal const val noteHint = "Notes don’t affect your budget or account balances."
+internal const val noteHint = "Planning a note leaves balances unchanged. Add a transaction when money moves."
 private val categories = listOf("General", "Gifts", "Travel", "Home", "Shopping", "Repairs")
 
 @Composable

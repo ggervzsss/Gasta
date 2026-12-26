@@ -30,7 +30,7 @@ class NoteJourneyTest : LedgerScreenFixture() {
         assertEquals(180000L, saved.sheets.values.single().cents)
         icon("Pin note")
         node(hasContentDescription("Unpin note"))
-        click("Edit note")
+        icon("Edit note")
         field("Title (optional)", "Team gift")
         field("Note (optional)", "For Sam’s farewell")
         tap("Category")

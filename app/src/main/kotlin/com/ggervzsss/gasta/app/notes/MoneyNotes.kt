@@ -46,11 +46,11 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
         }
     }
     if (note != null) {
-        NoteDetails(note, home.position.catalog, busy, exit, { editing = true },
+        NoteDetails(requireNotNull(selected), note, home, model, busy, exit, { editing = true },
             pin = { persist(note.copy(pinned = !note.pinned)) {} },
             archive = { persist(note.copy(archived = !note.archived)) { selected = null } },
-            delete = {
-                model.submit(home.command(remove = listOf(requireNotNull(selected)), reason = "Delete money note")) { selected = null }
+            delete = { entries ->
+                model.submit(home.command(remove = entries + requireNotNull(selected), reason = "Delete money note")) { selected = null }
             })
     } else {
         val found = remember(notes, query, archived) {
