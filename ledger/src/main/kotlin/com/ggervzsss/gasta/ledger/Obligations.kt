@@ -39,6 +39,14 @@ internal fun Posting.repay(a: Repay): Effect {
         require(a.principal > 0 && a.components.values.total() == a.principal)
         for ((id, amount) in a.components) reduce(id, amount)
     }
+    if (a.offsets.isNotEmpty()) {
+        require(!incoming && a.account == null && a.link == null && a.interest == 0L)
+        require(a.offsets.values.total() == a.principal)
+        for ((id, amount) in a.offsets) {
+            val other = reduce(id, amount)
+            require(other.canOffset(loan)) { "Select opposite balances for the same person." }
+        }
+    }
     val full = Math.addExact(a.principal, a.interest)
     val amount = if (incoming) full else -full
     if (a.link != null) {
@@ -46,7 +54,8 @@ internal fun Posting.repay(a: Repay): Effect {
         links.requirePayment(a.link, amount)
     } else a.account?.let { change(it, amount) }
     return if (incoming) Effect(principalReceived = a.principal, income = a.interest)
-           else Effect(principalPaid = split.principal, spending = Math.addExact(split.spending, a.interest),
+           else Effect(principalPaid = split.principal, principalReceived = a.offsets.values.total(),
+               spending = Math.addExact(split.spending, a.interest),
                financed = split.purchases, financingFees = split.fees)
 }
 
@@ -73,4 +82,16 @@ internal fun Posting.refund(a: Refund): Effect {
     }
     change(a.destination, a.cents)
     return Effect(refund = a.mine)
+}
+
+// An offset has a single receipt. Removing it restores both sides on replay.
+fun Debt.canOffset(other: Debt) = direction != other.direction &&
+    person.trim().equals(other.person.trim(), ignoreCase = true)
+
+fun offsetPayment(targets: Map<String, Long>, credits: Map<String, Long>): Repay {
+    require(targets.isNotEmpty() && credits.isNotEmpty())
+    val amount = targets.values.total()
+    require(amount > 0 && credits.values.total() == amount)
+    return Repay(targets.keys.first(), amount, components = targets.takeIf { it.size > 1 }.orEmpty(),
+        offsets = credits)
 }

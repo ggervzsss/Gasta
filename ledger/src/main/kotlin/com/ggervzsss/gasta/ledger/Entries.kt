@@ -116,6 +116,8 @@ data class Repay(
     val link: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val components: Map<String,Long> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val offsets: Map<String, Long> = emptyMap(),
 ) : Action
 
 @Serializable @SerialName("closeDebt")

@@ -39,7 +39,7 @@ fun Action.references(): List<String> = when (this) {
     is SetLoanGroup -> (previous + loans).distinct()
     is LabelLoans -> loans
     is LoanDates -> listOf(loan)
-    is Repay -> listOfNotNull(loan, link) + components.keys
+    is Repay -> listOfNotNull(loan, link) + components.keys + offsets.keys
     is CloseDebt -> listOf(loan)
     else -> emptyList()
 }
@@ -152,6 +152,8 @@ private fun protectLinkedHistory(
             is Repay -> {
                 require(original is Repay && original.loan == action.loan)
                 require(original.components.keys == action.components.keys)
+                require(original.offsets == action.offsets) { "Undo the original offset before reallocating it." }
+                action.offsets.keys.forEach(::checkDebt)
                 action.components.keys.forEach(::checkDebt)
                 checkDebt(action.loan)
             }

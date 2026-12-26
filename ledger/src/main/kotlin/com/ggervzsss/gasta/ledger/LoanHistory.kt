@@ -41,7 +41,7 @@ private fun Debt.schedule(id: String, activity: List<Posted>): List<ScheduledPay
     var left = dates.first().planned
     for (row in activity.drop(start + 1)) {
         var amount = when (val action = row.entry.action) {
-            is Repay -> action.portions()[id]
+            is Repay -> action.portions()[id] ?: action.offsets[id]
             is Refund -> action.others[id]
             is CloseDebt -> action.cents
             else -> null
@@ -67,7 +67,7 @@ fun Position.loanHistory(rows: List<Posted>): Map<String, LoanHistory> {
     val activity = mutableMapOf<String, MutableList<Posted>>()
     for (row in rows.sortedWith(compareBy({ it.entry.at }, { it.sequence }))) {
         val ids = when (val action = row.entry.action) {
-            is Repay -> action.portions().keys
+            is Repay -> action.portions().keys + action.offsets.keys
             is LoanDates -> listOf(action.loan)
             is CloseDebt -> listOf(action.loan)
             is Refund -> action.others.keys

@@ -96,7 +96,7 @@ fun Position.allocation(parts: Map<String, Long>): LoanAllocation {
     var fees = 0L
     val total = parts.values.total()
     parts.forEach { (id, amount) ->
-        val debt = debts.getValue(id)
+        val debt = requireNotNull(debts[id])
         require(amount in 1..debt.due) { "Review the remaining balance." }
         val cost = debt.chargesFor(amount)
         charges += cost
