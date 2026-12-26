@@ -37,7 +37,7 @@ fun Action.references(): List<String> = when (this) {
     is ChangeBill -> listOfNotNull(id)
     is Settlement -> listOfNotNull(group, link)
     is NoteItem -> listOfNotNull(sheet, receipt)
-    is GroupBuy -> listOf(group)
+    is GroupBuy -> listOfNotNull(group, receipt)
     is GroupRefund -> listOfNotNull(group, receipt, link)
     is Release -> listOf(reserve)
     is Refill -> listOf(reserve)
@@ -130,6 +130,13 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
         if (purchase.noteCredit != 0L && (before[entry.id]?.entry?.action as? Purchase)?.noteCredit != purchase.noteCredit) {
             require(timeline.dependents(entry.id).any { it.entry.action is NoteItem }) {
                 "Apply contributions from the original note."
+            }
+        }
+    }
+    for ((id, row) in timeline.entries) {
+        if ((row.entry.action as? Purchase)?.groupShare != null) {
+            require(timeline.dependents(id).singleOrNull()?.entry?.action is GroupBuy) {
+                "Review the group expense and personal receipt together."
             }
         }
     }

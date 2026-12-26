@@ -21,7 +21,7 @@ val Purchase.plainPayment get() = billCycle == null && reserve == null && borrow
     advanced.isEmpty() && contributions.isEmpty() && treated.isEmpty()
 
 fun Action.linkable(incoming: Boolean) = when (this) {
-    is Purchase -> !incoming && plainPayment && noteCredit == 0L
+    is Purchase -> !incoming && groupShare == null && plainPayment && noteCredit == 0L
     is External -> incoming && kind == FlowKind.Deposit
     else -> false
 }
@@ -58,7 +58,7 @@ internal fun Posting.postNoteItem(item: NoteItem): Effect {
             "Choose an unused transaction with the same date."
         }
         val valid = when (val a = original.action) {
-            is Purchase -> !item.incoming && a.plainPayment && a.noteCredit == item.used && a.cents == item.cents
+            is Purchase -> !item.incoming && a.groupShare == null && a.plainPayment && a.noteCredit == item.used && a.cents == item.cents
             is External -> item.incoming && a.cents == item.cents &&
                 (a.kind == FlowKind.Deposit || a.kind == FlowKind.Increase && a.contributor != null) &&
                 (a.contributor == null || item.contributor == a.contributor)

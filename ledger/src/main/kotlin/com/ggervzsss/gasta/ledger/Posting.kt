@@ -184,6 +184,11 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             }
         }
         val tracked = debit(a.sources)
+        if (a.groupShare != null) {
+            require(a.plainPayment && a.noteCredit == 0L && a.groupShare >= 0)
+            require(a.cents == if (tracked > 0) tracked else a.groupShare) { "Review your group payment." }
+            return Effect(spending = a.personal)
+        }
         require(a.noteCredit == 0L || a.noteCredit in 1..tracked && a.plainPayment) {
             "Only apply received contributions to an ordinary payment."
         }

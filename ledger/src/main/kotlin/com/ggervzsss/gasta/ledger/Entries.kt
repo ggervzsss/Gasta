@@ -101,8 +101,10 @@ data class Purchase(
     val treated: List<PersonAmount> = emptyList(),
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val noteCredit: Long = 0,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val groupShare: Long? = null,
 ) : Action {
-    val personal get() = Math.subtractExact(
+    val personal get() = groupShare ?: Math.subtractExact(
         Math.addExact(sources.values.total(), borrowed.map { it.cents }.total()),
         Math.addExact(advanced.map { it.cents }.total(), noteCredit),
     )

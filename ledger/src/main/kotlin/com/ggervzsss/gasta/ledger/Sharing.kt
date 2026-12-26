@@ -22,6 +22,9 @@ data class GroupBuy(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: Map<String, Long> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val exact: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val label: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val payments: Map<String, Long> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val receipt: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val linked: Boolean = false,
 ) : Action
 
 /** With neither account nor link, settlement is confined to the group. */
@@ -55,7 +58,7 @@ data class GroupBook(
     fun balances(): Map<String, Long> {
         val net = share().mapValues { -it.value }.toMutableMap()
         fun adjust(id: String, amount: Long) { net[id] = Math.addExact(net.getValue(id), amount) }
-        purchases.values.forEach { adjust(it.payer, it.cents) }
+        purchases.values.forEach { it.paidBy.forEach(::adjust) }
         refunds.values.forEach { adjust(it.receiver, -it.cents) }
         settlements.values.forEach { adjust(it.from, it.cents); adjust(it.to, -it.cents) }
         require(net.values.total() == 0L)
@@ -101,6 +104,7 @@ internal fun Posting.shared(action: Action): Effect {
         is GroupBuy -> {
             val group = requireNotNull(position.groups[action.group]) { "This group is missing." }
             group.definition.validate(action)
+            validateReceipt(group, action)
             put(action.group, group.copy(purchases = group.purchases + (entry.id to action)))
         }
         is GroupRefund -> {
