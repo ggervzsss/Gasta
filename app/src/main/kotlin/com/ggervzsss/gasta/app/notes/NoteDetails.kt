@@ -78,9 +78,19 @@ internal fun NoteDetails(
                 }
             }
             item {
-                Line("Spent", money(totals.spent) + " of " + money(note.cents))
-                if (totals.spent > note.cents) Line("Over target", money(totals.spent - note.cents))
-                else Line("Remaining", money(note.cents - totals.spent))
+                val over = totals.spent > note.cents
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1.2f)) {
+                        Text("Spent", style = MaterialTheme.typography.bodySmall)
+                        Text(money(totals.spent) + " of " + money(note.cents),
+                            style = MaterialTheme.typography.titleMedium, color = LocalGastaColors.current.amount)
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(if (over) "Over target" else "Remaining", style = MaterialTheme.typography.bodySmall)
+                        Text(money(kotlin.math.abs(note.cents - totals.spent)), style = MaterialTheme.typography.titleMedium,
+                            color = if (over) LocalGastaColors.current.debit else colors.onSurface)
+                    }
+                }
                 LinearProgressIndicator(progress = { (totals.spent.toFloat() / note.cents).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
                 DetailField("Contributions received", money(totals.received)) { sheet = NoteSheet.Funds }
@@ -140,6 +150,14 @@ internal fun NoteDetails(
         NoteSheet.Expense, NoteSheet.Receive -> NoteTransaction(id, sheet == NoteSheet.Receive, items, home, model,
             busy, close, close)
         NoteSheet.Funds -> Panel("Contributions received", close) {
+            events.forEach { entry ->
+                val incoming = entry.action as NoteItem
+                if (incoming.incoming) ActionRow(R.drawable.art_deposit, "From " + incoming.contributor,
+                    timeLabel(incoming.occurredAt), money(incoming.cents), colors.tertiary) {
+                    target = entry.id
+                    sheet = NoteSheet.Details
+                }
+            }
             Line("Received", money(totals.received))
             Line("Note only", money(totals.received - totals.tracked))
             Line("Used for purchases", money(totals.used))

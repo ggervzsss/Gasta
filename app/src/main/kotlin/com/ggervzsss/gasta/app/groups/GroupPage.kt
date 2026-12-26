@@ -77,7 +77,21 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
                         else -> book.pairLabel(pair)
                     }
                     if (group.archived) Line(label, money(pair.cents))
-                    else Choice(label, money(pair.cents), leading = { PersonInitial(book.name(who)) }) { settle(pair) }
+                    else Surface({ settle(pair) }, color = androidx.compose.ui.graphics.Color.Transparent) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = GastaSize.touch),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PersonInitial(book.name(who))
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            Text(money(pair.cents), Modifier.widthIn(max = 134.dp), style = MaterialTheme.typography.titleSmall,
+                                color = when (book.owner) {
+                                    pair.from -> LocalGastaColors.current.debit
+                                    pair.to -> MaterialTheme.colorScheme.tertiary
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                })
+                            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(GastaSize.inlineIcon),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
                 if (suggestions.isEmpty()) item { Text("Everyone is settled.") }
                 item {

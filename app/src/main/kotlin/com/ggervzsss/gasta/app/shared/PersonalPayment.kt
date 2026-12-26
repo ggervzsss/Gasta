@@ -24,7 +24,7 @@ internal fun DetailField(label: String, value: String, account: Account? = null,
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             if (account != null) AccountPreview(account)
-            Text(value, Modifier.weight(1.3f, false), color, textAlign = TextAlign.End,
+            Text(value, Modifier.widthIn(max = 176.dp), color, textAlign = TextAlign.End,
                 style = MaterialTheme.typography.titleSmall)
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = color)
         }
