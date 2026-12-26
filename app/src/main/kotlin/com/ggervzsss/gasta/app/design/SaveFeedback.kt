@@ -24,6 +24,10 @@ internal class SaveNotice(override val message: String, val undo: (() -> Unit)? 
 }
 
 internal fun Command.savedMessage(): String = when {
+    reason == "Delete money note" -> "Note deleted"
+    reason == "Remove note activity" -> "Removed from note"
+    add.lastOrNull()?.action is NoteItem -> if (add.size == 1 && (add.last().action as NoteItem).receipt != null) "Transaction linked" else "Note updated"
+    add.lastOrNull()?.action is GroupBuy -> "Group expense saved"
     remove.isNotEmpty() -> if (reason == "Cancel budget") "Budget cancelled" else "Transaction removed"
     replace.isNotEmpty() -> "Changes saved"
     add.any { it.action is Start } -> "Budget started"

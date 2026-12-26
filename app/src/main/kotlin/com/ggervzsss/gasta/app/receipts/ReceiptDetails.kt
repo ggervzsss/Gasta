@@ -18,6 +18,7 @@ internal data class ReceiptDetails(
     val available: AvailableChange? = null,
     val source: Posted? = null,
     val loans: Map<String, LoanHistory> = emptyMap(),
+    val origin: Action? = null,
     val loanLabels: List<String> = emptyList(),
 )
 
@@ -41,7 +42,8 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position):
         val ids = action.portions().keys + action.offsets.keys
         loanHistory(position.copy(debts = position.debts.filterKeys { it in ids }))
     } else emptyMap()
-    return ReceiptDetails(item, related, available, source, loans, labels)
+    val origin = links.map { it.entry.action }.firstOrNull { it is NoteItem || it is GroupBuy }
+    return ReceiptDetails(item, related, available, source, loans, origin, labels)
 }
 
 @Composable
@@ -81,7 +83,11 @@ internal fun PurchaseDetails(purchase: Purchase, p: Position) {
             if (bill.active) Line("Next due", bill.due.displayDate())
         }
     }
-    if (split) Line("Receipt", money(purchase.cents))
+    if (purchase.groupShare != null) {
+        Line("My payment", money(purchase.sources.values.total()))
+        Line("My group share", money(purchase.personal))
+    } else if (split) Line("Receipt", money(purchase.cents))
+    if (purchase.noteCredit > 0) Line("Covered by contributions", money(purchase.noteCredit))
     purchase.sources.forEach { (id, paid) ->
         if (split) Line("Paid from " + p.label(id), money(paid))
         else Line("Paid from", p.label(id))

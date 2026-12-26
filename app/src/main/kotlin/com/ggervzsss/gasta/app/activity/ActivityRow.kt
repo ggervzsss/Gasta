@@ -76,7 +76,7 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
     is Hold -> "Set aside · ${action.purpose}"
     is Release -> if (action.cents == null) "Released remaining reserve" else "Released money"
     is Refill -> "Added to reserve"
-    is External -> when (action.kind) {
+    is External -> action.contributor?.let { "From " + it } ?: when (action.kind) {
         FlowKind.Deposit -> "Deposit to ${position.label(action.account)}"
         FlowKind.Withdrawal -> "Withdrawal from ${position.label(action.account)}"
         FlowKind.OutsideTransfer -> "Sent from ${position.label(action.account)}"

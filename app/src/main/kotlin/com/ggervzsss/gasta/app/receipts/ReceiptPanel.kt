@@ -51,7 +51,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
     val entry = item.entry
     val a = entry.action
     val purchase = a as? Purchase
-    val routine = purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
+    val routine = details.origin == null && purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
         related.isEmpty() && ancestors.isEmpty()
     val title = item.title(p)
     val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
@@ -117,11 +117,19 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                         if (key != CASH) Line(p.label(key), money(value))
                     }
                     if (entry.note.isNotBlank() && title != entry.note) Line("Note", entry.note)
-                    if (a is External && a.kind in listOf(FlowKind.Increase, FlowKind.Decrease)) {
+                    when (val origin = details.origin) {
+                        is NoteItem -> Line("Money note", p.sheets[origin.sheet]?.title?.ifBlank { "Untitled" } ?: "Money Notes")
+                        is GroupBuy -> Line("Group", p.groups[origin.group]?.definition?.title ?: "Groups")
+                        else -> Unit
+                    }
+                    if (details.origin != null) Text("Manage this link from the original note or group.")
+                    if (a is External && a.contributor != null) Line("Contribution from", a.contributor.orEmpty())
+                    else if (a is External && a.kind in listOf(FlowKind.Increase, FlowKind.Decrease)) {
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
                     }
                     val editLabel = if (purchase != null) "Edit expense" else a.movementEdit
-                    if (editLabel != null) Primary(editLabel, !busy) {
+                    if (editLabel != null && details.origin == null && (purchase?.noteCredit ?: 0L) == 0L &&
+                        (a as? External)?.contributor == null) Primary(editLabel, !busy) {
                         mode = if (purchase == null) ReceiptMode.Movement else ReceiptMode.Expense
                     }
                     if (related.isNotEmpty()) {
@@ -132,7 +140,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                             }
                         }
                     }
-                    if (a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
+                    if (details.origin == null && a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
                         val removal = when (a) {
                             is Purchase -> if (a.billCycle == null) "Delete expense" else "Undo payment"
                             is Repay -> if (a.offsets.isEmpty()) "Undo repayment" else "Undo offset"
@@ -164,7 +172,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
     }
 }
 
-internal fun Purchase.isSimpleExpense() = sources.size == 1 && borrowed.isEmpty() &&
+internal fun Purchase.isSimpleExpense() = noteCredit == 0L && groupShare == null && sources.size == 1 && borrowed.isEmpty() &&
     contributions.isEmpty() && advanced.isEmpty() && treated.isEmpty() && billCycle == null && reserve == null
 
 private fun GastaModel.deleteExpense(home: Dashboard, original: Entry, command: Command, close: () -> Unit) {
