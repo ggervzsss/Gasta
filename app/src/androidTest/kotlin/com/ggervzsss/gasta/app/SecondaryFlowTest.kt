@@ -107,8 +107,10 @@ class SecondaryFlowTest : LedgerScreenFixture() {
     @Test fun partialPrincipalWithInterestThenRecordOnly() {
         show(dark = true) { h,b -> LoansScreen(h,model,b,{},{}) }
         tap("Record a loan")
+        tap("Record only")
         field("Borrowed from","Pat")
         field("Amount (₱)","200")
+        tap("Review loan")
         assertEquals(150000L,save("Save loan").holdings)
         node(hasText("Record payment") and hasClickAction()).performClick()
         field("Amount paid (₱)","75")

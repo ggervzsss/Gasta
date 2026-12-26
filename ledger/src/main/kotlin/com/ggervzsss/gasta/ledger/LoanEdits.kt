@@ -44,18 +44,26 @@ fun LoanHistory.principalProblem(amount: Long): String? {
     }
 }
 
-fun LoanHistory.correctedEntries(amount: Long, account: String?, at: Long, purpose: String): List<Entry> {
+fun LoanHistory.correctedEntries(
+    amount: Long, account: String?, at: Long, purpose: String,
+    terms: LoanTerms? = (origin.entry.action as? Loan)?.terms,
+): List<Entry> {
     val entry = origin.entry
     val loan = entry.action as Loan
     require(principalProblem(amount) == null)
-    val revised = Entry(loan.copy(cents = amount, account = account), at, entry.zone, entry.id, purpose)
+    val revised = Entry(loan.copy(cents = amount, account = account, terms = terms), at, entry.zone, entry.id, purpose)
     return buildList {
         if (revised != entry) add(revised)
         for (row in activity) {
             val dates = row.entry.action as? LoanDates ?: continue
             // The optional due date recorded at creation must travel with the original receipt.
             val time = if (row.entry.at == entry.at && row.sequence == origin.sequence + 1) at else row.entry.at
-            val action = if (amount == loan.cents) dates else dates.copy(plan = dates.plan?.copy(total = amount))
+            // Preserve contractual dates and totals, then reprice only the changed charge column.
+            val action = when {
+                amount != loan.cents -> dates.copy(plan = dates.plan?.copy(total = amount, charges = null))
+                terms?.charges != loan.terms?.charges -> dates.copy(plan = dates.plan?.copy(charges = null))
+                else -> dates
+            }
             if (action != dates || time != row.entry.at) {
                 add(Entry(action, time, row.entry.zone, row.entry.id, row.entry.note))
             }
