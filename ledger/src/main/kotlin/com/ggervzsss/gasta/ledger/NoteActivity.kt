@@ -47,6 +47,21 @@ fun Iterable<NoteItem>.noteTotals(): NoteTotals {
     return NoteTotals(spent, received, tracked, used)
 }
 
+/** A backdated purchase must leave enough for every subsequent funded purchase,
+ * including those made before the next deposit. Group equal timestamps together. */
+fun List<NoteItem>.availableAt(at: Long): Long {
+    var balance = noteTotals().available
+    var available = balance
+    if (at == Long.MAX_VALUE) return balance
+    val later = filter { it.occurredAt > at && (it.used > 0 || it.incoming && it.receipt != null) }
+        .groupBy { it.occurredAt }
+    for (time in later.keys.sortedDescending()) {
+        balance = Math.subtractExact(balance, later.getValue(time).noteTotals().available)
+        available = minOf(available, balance)
+    }
+    return available
+}
+
 internal fun Posting.postNoteItem(item: NoteItem): Effect {
     require(item.sheet in position.sheets) { "This money note is missing." }
     require(item.cents > 0 && item.occurredAt <= entry.at && item.used in 0..item.cents)
@@ -68,8 +83,7 @@ internal fun Posting.postNoteItem(item: NoteItem): Effect {
     }
     if (item.used > 0) {
         val prior = links.dependents(item.sheet).mapNotNull { it.entry.action as? NoteItem }
-        val available = prior.filter { it.occurredAt <= item.occurredAt }.noteTotals().available
-        require(available >= item.used && prior.noteTotals().available >= item.used) {
+        require(prior.availableAt(item.occurredAt) >= item.used) {
             "Use only contributions received by this purchase date."
         }
     }

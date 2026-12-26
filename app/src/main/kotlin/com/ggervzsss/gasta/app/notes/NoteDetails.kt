@@ -168,7 +168,7 @@ internal fun NoteDetails(
                 val linked = a.receipt != null
                 if (linked) Text("Unlinking keeps the original transaction and its effect on spending.")
                 if (a.used > 0) Text("Keep this link while the purchase uses contributions.")
-                else if (a.incoming && linked && a.cents > totals.available) Text("This contribution is in use.")
+                else if (a.incoming && linked && a.cents > items.availableAt(a.occurredAt)) Text("This contribution is in use.")
                 else TextButton({ sheet = NoteSheet.Remove }, enabled = !busy) {
                     Text(if (linked) "Unlink transaction" else "Remove from note", color = colors.error)
                 }

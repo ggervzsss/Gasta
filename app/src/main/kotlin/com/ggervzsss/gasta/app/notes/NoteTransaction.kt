@@ -32,7 +32,7 @@ internal fun NoteTransaction(
     val amount = raw.cents() ?: 0L
     val payment = plan.payment(amount, category)
     val available = remember(items, at) {
-        minOf(items.noteTotals().available, items.filter { it.occurredAt <= (at ?: Long.MAX_VALUE) }.noteTotals().available)
+        items.availableAt(at ?: Long.MAX_VALUE)
     }
     val used = if (incoming || !plan.selected || credit.isEmpty()) 0L else credit.cents() ?: -1L
     val limit = minOf(amount, available)
@@ -72,7 +72,10 @@ internal fun NoteTransaction(
                 if (used !in 0L..limit) Text("Use up to " + money(limit) + " in contributions.", color = MaterialTheme.colorScheme.error)
                 else MoneyTotal(if (incoming) "Income" else "My spending", if (incoming) 0L else amount - used)
             }
-            val valid = amount > 0 && (!plan.selected || payment != null) && used in 0L..limit && (!incoming || name.isNotBlank())
+            val totals = remember(items) { items.noteTotals() }
+            val fits = amount <= Long.MAX_VALUE - (if (incoming) totals.received else totals.spent)
+            if (!fits) Text("This amount would exceed the note limit.", color = MaterialTheme.colorScheme.error)
+            val valid = fits && amount > 0 && (!plan.selected || payment != null) && used in 0L..limit && (!incoming || name.isNotBlank())
             Primary(if (!plan.selected) "Save to note" else if (incoming) "Save contribution" else "Save expense", valid && !busy) {
                 val time = at ?: model.clock.millis()
                 val person = name.trim().takeIf { incoming }

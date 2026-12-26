@@ -55,4 +55,15 @@ class NoteActivityTest {
         post(remove = listOf(link.id))
         assertNotNull(journal.find(expense.id))
     }
+
+    @Test fun backdatedSpendingProtectsPurchasesBeforeTheNextContribution() {
+        val received = contribution.action as NoteItem
+        val spent = item.action as NoteItem
+        val rows = listOf(received.copy(occurredAt = 100), spent.copy(occurredAt = 200),
+            received.copy(occurredAt = 300))
+        assertEquals(0L, rows.availableAt(150))
+        assertEquals(70000L, rows.availableAt(300))
+        assertEquals(0L, rows.availableAt(99))
+        assertEquals(70000L, rows.availableAt(Long.MAX_VALUE))
+    }
 }
