@@ -23,7 +23,7 @@ internal fun recentNames(store: LedgerStore?, plan: Plan): List<String> {
 @Composable
 fun PlanPanel(
     pos: Position, cents: Long, initial: Plan, dismiss: () -> Unit,
-    historical: Boolean = false, store: LedgerStore? = null, apply: (Plan) -> Unit,
+    historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false, apply: (Plan) -> Unit,
 ) {
     val active = pos.cashDay != null
     val accounts = remember(pos.accounts, historical) { pos.accounts.filterValues { historical || !it.archived } }
@@ -33,7 +33,7 @@ fun PlanPanel(
         it.role == Role.Borrow && (initial.borrowAll || it.amount.cents() == total && initial.portions.isEmpty())
     }
     var split by rememberSaveable {
-        mutableStateOf(initial.portions.isNotEmpty() || fullLoan == null && initial.funders.isNotEmpty())
+        mutableStateOf(balancesOnly || initial.portions.isNotEmpty() || fullLoan == null && initial.funders.isNotEmpty())
     }
     var step by rememberSaveable { mutableStateOf(Step.Payment) }
     var balance by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,11 +112,11 @@ fun PlanPanel(
                                 step = Step.Accounts
                             }
                         }
-                        Choice("Borrowed", if (!adding && fullLoan != null) fullLoan.name else "I’ll pay someone back",
+                        if (!balancesOnly) Choice("Borrowed", if (!adding && fullLoan != null) fullLoan.name else "I’ll pay someone back",
                             !adding && fullLoan != null, leading = { Illustration(R.drawable.art_menu_loans) }) {
                             person(Role.Borrow, null)
                         }
-                        if (adding) Choice("Contribution", "Someone paid their part",
+                        if (adding && !balancesOnly) Choice("Contribution", "Someone paid their part",
                             leading = { Illustration(R.drawable.art_menu_groups) }) { person(Role.Contribution, null) }
                     }
                 }
