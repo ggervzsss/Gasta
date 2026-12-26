@@ -19,7 +19,7 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
-private enum class LoanSheet { Options, Payment, Schedule, Group, Separate, Remove, Move, Edit, Gift, Loss }
+private enum class LoanSheet { Options, Offset, Payment, Schedule, Group, Separate, Remove, Move, Edit, Gift, Loss }
 
 @Composable
 internal fun LoanDetail(
@@ -36,6 +36,9 @@ internal fun LoanDetail(
     val due = scope.outstanding()
     val total = scope.map { it.debt.principal }.total()
     val next = scope.mapNotNull { it.next }.minByOrNull { it.due.date }
+    val opposite = remember(scope, all) {
+        all.filter { it.debt.due > 0 && debt.canOffset(it.debt) }
+    }
     val matches = !multiple && debt.bundle == null && due > 0 && all.any { it.availableFor(item) }
     val canMove = !multiple && due > 0 && all.any { it.isDestinationFor(item) }
     val groupName = home.position.loanGroupNames[debt.bundle]
@@ -52,6 +55,12 @@ internal fun LoanDetail(
             item {
                 LoanHero(scope, scope.groupCaption(groupName), due, total, incoming)
                 if (!multiple) UnderlinedTabs(listOf("Overview", "Installments", "Activity"), tab) { tab = it }
+                if (tab == 0 && due > 0 && opposite.isNotEmpty()) {
+                    val amount = minOf(due, opposite.outstanding())
+                    ActionRow(R.drawable.art_offset, "Offset ${money(amount)}", "You both owe each other money.") {
+                        panel = LoanSheet.Offset
+                    }
+                }
                 if (multiple) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Individual loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -109,6 +118,7 @@ internal fun LoanDetail(
         }
     }
     when (panel) {
+        LoanSheet.Offset -> OffsetSheet(scope, opposite, home, model, busy, close, receipt)
         LoanSheet.Payment -> Repayment(scope, home, model, busy,
             if (multiple) due else next?.due?.remaining ?: due, close) { close(); receipt(it) }
         LoanSheet.Options -> Panel("Loan options", close) {

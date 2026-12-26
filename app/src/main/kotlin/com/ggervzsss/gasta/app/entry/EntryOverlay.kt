@@ -20,6 +20,8 @@ import com.ggervzsss.gasta.app.budget.ChangedBalances
 import com.ggervzsss.gasta.app.budget.ClosedDayPanel
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.presets.CategoryPicker
+import com.ggervzsss.gasta.app.loans.ApplyShare
+import com.ggervzsss.gasta.app.loans.offsetTargets
 import com.ggervzsss.gasta.app.presets.QuickExpense
 import com.ggervzsss.gasta.app.presets.QuickPanel
 import com.ggervzsss.gasta.app.presets.catalogIcon
@@ -33,7 +35,7 @@ internal val planSaver = androidx.compose.runtime.saveable.Saver<Plan, String>(
     restore = { kotlinx.serialization.json.Json.decodeFromString<Plan>(it) },
 )
 
-private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay, Balance }
+private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay, Balance, Offset }
 
 @Composable
 fun EntryOverlay(
@@ -109,12 +111,16 @@ fun EntryOverlay(
     fun review(cmd: Command) {
         model.launchChecked { preview = cmd to model.store.preview(cmd) }
     }
-    fun submit() {
+    fun submit(offsets: List<Repay>? = null) {
         if (!accepting || purchase == null || drafts.state.value?.working?.id != draft.id) return
         if (draft.day != home.today) { dialog = Dialog.NewDay; return }
         if (changedBalances.isNotEmpty() && prior == null) { dialog = Dialog.Balance; return }
+        if (offsets == null && purchase.advanced.any { position.offsetTargets(it).isNotEmpty() }) {
+            dialog = Dialog.Offset
+            return
+        }
         val e = model.entry(purchase, draft.note, draft.at ?: model.clock.millis())
-        val cmd = home.command(add = listOf(e), id = draft.id)
+        val cmd = home.command(add = listOf(e) + offsets.orEmpty().map { model.entry(it, at = e.at) }, id = draft.id)
         val adjustment = home.closedChange(cmd, null)
         when {
             adjustment == null -> save(cmd)
@@ -141,7 +147,7 @@ fun EntryOverlay(
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
-                        ::submit, canSubmit, busy, Modifier.fillMaxSize(),
+                        { submit() }, canSubmit, busy, Modifier.fillMaxSize(),
                         catalog.category(draft.category)?.let { catalogIcon(it.icon) })
                 }
             }
@@ -169,6 +175,10 @@ fun EntryOverlay(
     }
     when (dialog) {
         null -> Unit
+        Dialog.Offset -> if (purchase != null) ApplyShare(purchase, home, model, busy, close) {
+            close()
+            submit(it)
+        }
         Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category }.distinct().take(3),
             draft.category, { change(draft.copy(category = it)); close() }, close)
         Dialog.Note -> Panel("Expense note", close) {

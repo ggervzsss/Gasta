@@ -59,7 +59,10 @@ data class ClosedDayChange(
 }
 
 fun Dashboard.closedChange(command: Command, original: Entry?): ClosedDayChange? {
-    val next = (command.add + command.replace).singleOrNull()
+    // Offsets paired with an expense have no independent cash effect.
+    val next = (command.add + command.replace).filterNot {
+        (it.action as? Repay)?.offsets?.isNotEmpty() == true
+    }.singleOrNull()
     val old = original?.takeIf { it.id in command.remove || it.id == next?.id }
     val prior = old?.action?.let { it.cashDelta() ?: return null } ?: 0L
     val revised = next?.action?.let { it.cashDelta() ?: return null } ?: 0L
