@@ -48,8 +48,12 @@ fun Debt.chargesFor(amount: Long): Long {
     if (chargesLeft == 0L || amount == 0L) return 0
     val schedule = plan
     if (schedule == null) {
-        // After removing a custom schedule the remaining ratio can differ.
-        return share(amount, due, chargesLeft)
+        val paid = principal - due
+        val totalCost = requireNotNull(terms).charges
+        // A removed custom schedule can leave a different ratio. Never
+        // retroactively shift its charges onto an already settled date.
+        if (chargesPaid != share(paid, principal, totalCost)) return share(amount, due, chargesLeft)
+        return share(paid + amount, principal, totalCost) - chargesPaid
     }
     val costs = requireNotNull(schedule.charges)
     var left = amount

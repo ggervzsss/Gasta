@@ -74,4 +74,11 @@ class FinancingTest {
         post(LoanDates(loan, Installments("2027-02-01", 2, 20000)))
         assertEquals(1000L, effect(post(Repay(loan, 20000))).spending)
     }
+
+    @Test fun unscheduledPartialPaymentsUseCumulativeRounding() {
+        val loan = post(Loan("Test", 100, Direction.IOwe, terms = LoanTerms(LoanType.Cash, 25)))
+        val portions = List(10) { effect(post(Repay(loan, 1))).spending }
+        assertEquals(3L, portions.total())
+        assertEquals(22L, effect(post(Repay(loan, 90))).spending)
+    }
 }

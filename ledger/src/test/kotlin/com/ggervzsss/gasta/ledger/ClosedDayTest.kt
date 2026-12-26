@@ -62,4 +62,20 @@ class ClosedDayTest {
         assertEquals(allocated,journal.find(allocated.id)!!.entry)
         assertTrue(home.position.pending.isEmpty())
     }
+
+    @Test fun closedDayReassignsOnlyThePurchaseAndKeepsItsOffset() {
+        val loan = entry(Loan("Jo", 3000, Direction.IOwe))
+        journal.post(home.command(add = listOf(loan)), now)
+        val share = PersonAmount("Jo", 2000)
+        val late = entry(Purchase(4000, advanced = listOf(share)))
+        val offset = entry(offsetPayment(mapOf(loan.id to 2000L), mapOf(share.id to 2000L)))
+        val change = requireNotNull(home.closedChange(home.command(add = listOf(late, offset)), null))
+        assertEquals(4000L, change.needed)
+        journal.post(change.correctSource(wallet.id), now)
+        assertEquals(16000L, home.position.balance(wallet.id))
+        assertEquals(1000L, home.position.debts.getValue(loan.id).due)
+        assertEquals(0L, home.position.debts.getValue(share.id).due)
+        assertEquals(2000L, journal.find(late.id)!!.effect.spending)
+        assertTrue(journal.find(offset.id)!!.effect.changes.isEmpty())
+    }
 }
