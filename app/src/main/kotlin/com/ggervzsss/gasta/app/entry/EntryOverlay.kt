@@ -35,7 +35,7 @@ internal val planSaver = androidx.compose.runtime.saveable.Saver<Plan, String>(
     restore = { kotlinx.serialization.json.Json.decodeFromString<Plan>(it) },
 )
 
-private enum class Dialog { Category, Note, Pay, Time, Drafts, NewDay, Balance, Offset }
+private enum class Dialog { Category, Note, Pay, People, Time, Drafts, NewDay, Balance, Offset }
 
 @Composable
 fun EntryOverlay(
@@ -148,7 +148,8 @@ fun EntryOverlay(
                         catalog.category(draft.category)?.name, draft.note, source,
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
                         { submit() }, canSubmit, busy, Modifier.fillMaxSize(),
-                        catalog.category(draft.category)?.let { catalogIcon(it.icon) })
+                        catalog.category(draft.category)?.let { catalogIcon(it.icon) }, draft.plan,
+                        { dialog = Dialog.People })
                 }
             }
         }
@@ -185,6 +186,10 @@ fun EntryOverlay(
             var value by rememberSaveable { mutableStateOf(draft.note) }
             Input("Note", value, { value = it })
             Primary("Done") { change(draft.copy(note = value)); close() }
+        }
+        Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close) {
+            change(draft.copy(plan = it))
+            close()
         }
         Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null, store = model.store) {
             change(draft.withPayment(it).reviewBalances(position))

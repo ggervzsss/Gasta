@@ -18,7 +18,8 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
             Line("Category",a.categoryLabel(position))
             a.sources.forEach { (key,amount) -> Line(position.label(key),money(amount)) }
             a.borrowed.forEach { Line("Borrowed from " + it.person,money(it.cents)) }
-            a.advanced.forEach { Line("Advanced to " + it.person,money(it.cents)) }
+            a.treated.forEach { Line("Treat for " + it.person, money(it.cents)) }
+            a.advanced.forEach { Line("Lent to " + it.person,money(it.cents)) }
             a.contributions.forEach { Line("Contributed by " + it.person,money(it.cents)) }
         }
         is Repay -> {

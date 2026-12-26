@@ -79,13 +79,15 @@ internal fun BillPayment(
     var split by rememberSaveable { mutableStateOf(false) }
     val expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
     val payment = remember(plan, amount, bill) { runCatching { plan.purchase(amount, bill.category) }.getOrNull() }
-    if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store) { plan = it; split = false }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    if (sharing) PaidForSomeone(plan, amount, model.store, { sharing = false }) { plan = it; sharing = false }
+    else if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store) { plan = it; split = false }
     else Panel("Record payment", close) {
         Line(bill.name, "Due " + LocalDate.parse(bill.due).format(fullDate))
         MoneyTotal("Bill amount", amount)
         TextButton(change) { Text("Change this amount") }
-        val label = payment?.sources?.keys?.joinToString(" + ") { home.position.label(it) }.orEmpty()
-        Choice("Paid from", label.ifBlank { if (payment == null) "Choose payment sources" else "Other" }) { split = true }
+        Choice("Payment", plan.sourceLabel(home.position, payment)) { split = true }
+        Choice("Paid for someone", listOfNotNull(plan.recipientLabel, plan.recipientDetail).joinToString(" · ")) { sharing = true }
         if (payment != null) {
             payment.sources.forEach { (id, cents) -> Line(home.position.label(id), money(cents)) }
             if (payment.personal != amount) Line("Your share", money(payment.personal))

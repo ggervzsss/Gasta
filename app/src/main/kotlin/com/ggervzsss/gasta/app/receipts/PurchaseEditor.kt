@@ -9,6 +9,9 @@ import com.ggervzsss.gasta.app.entry.Plan
 import com.ggervzsss.gasta.app.entry.PlanPanel
 import com.ggervzsss.gasta.app.entry.Role
 import com.ggervzsss.gasta.app.entry.sourceLabel
+import com.ggervzsss.gasta.app.entry.PaidForSomeone
+import com.ggervzsss.gasta.app.entry.recipientLabel
+import com.ggervzsss.gasta.app.entry.recipientDetail
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.ledger.*
 import java.time.ZoneId
@@ -18,6 +21,7 @@ private fun Purchase.plan(): Plan {
     return Plan(first, sources.filterKeys { it != first }.mapValues { it.value.decimal() },
         borrowed.map { Part(Role.Borrow, it.person, it.cents.decimal(), it.id) } +
         advanced.map { Part(Role.Advance, it.person, it.cents.decimal(), it.id) } +
+        treated.map { Part(Role.Treat, it.person, it.cents.decimal(), it.id) } +
         contributions.map { Part(Role.Contribution, it.person, it.cents.decimal(), it.id) })
 }
 
@@ -47,6 +51,9 @@ internal fun PurchaseEditor(
     val cents = amount.cents() ?: 0
     Choice("Payment", plan.sourceLabel(p, null)) { changeSource = true }
     if (changeSource) PlanPanel(p.copy(cashDay = changed.day), cents, plan, { changeSource = false }, historical = true, store = model.store) { plan = it; changeSource = false }
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    Choice("Paid for someone", listOfNotNull(plan.recipientLabel, plan.recipientDetail).joinToString(" · ")) { sharing = true }
+    if (sharing) PaidForSomeone(plan, cents, model.store, { sharing = false }) { plan = it; sharing = false }
     val direct = routine && changed.day == home.today && runCatching {
         plan.purchase(cents, category).isSimpleExpense()
     }.getOrDefault(false)

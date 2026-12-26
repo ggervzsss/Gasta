@@ -165,7 +165,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
 }
 
 internal fun Purchase.isSimpleExpense() = sources.size == 1 && borrowed.isEmpty() &&
-    contributions.isEmpty() && advanced.isEmpty() && billCycle == null && reserve == null
+    contributions.isEmpty() && advanced.isEmpty() && treated.isEmpty() && billCycle == null && reserve == null
 
 private fun GastaModel.deleteExpense(home: Dashboard, original: Entry, command: Command, close: () -> Unit) {
     val notice = SaveNotice("Transaction removed") {

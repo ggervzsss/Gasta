@@ -65,6 +65,8 @@ fun ManualPanel(
     busy: Boolean,
     modifier: Modifier = Modifier,
     categoryArt: Int? = null,
+    plan: Plan = Plan(),
+    onPeople: () -> Unit = {},
 ) {
     val calculation = remember(expression) {
         try {
@@ -111,9 +113,9 @@ fun ManualPanel(
         }
         // Keep the amount in its own row. Fields can grow without displacing the keypad.
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val extra = (maxHeight - 560.dp).coerceIn(0.dp, 120.dp)
+        val extra = (maxHeight - 613.dp).coerceIn(0.dp, 104.dp)
         val keyHeight = GastaSize.touch + extra / 8
-        val readout = (60.dp * fontScale).coerceAtMost(88.dp)
+        val readout = (55.dp * fontScale).coerceAtMost(88.dp)
         val footer = keyHeight * 5 + GastaSize.actionHeight + 28.dp
         val pinned = constraints.hasBoundedHeight &&
             maxHeight >= readout + footer + 110.dp * fontScale
@@ -138,6 +140,8 @@ fun ManualPanel(
                     )
                     EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
                     EntryField("Payment", source, R.drawable.ic_wallet, onSource)
+                    EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
+                        detail = plan.recipientDetail)
                     EntryField("Add note", note, R.drawable.ic_edit, onNote)
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
@@ -202,7 +206,7 @@ private fun AmountExpression(editor: AmountEditor, navigation: Boolean, modifier
 }
 
 @Composable
-private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit, art: Int? = null) {
+private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit, art: Int? = null, detail: String? = null) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
@@ -215,13 +219,18 @@ private fun EntryField(label: String, value: String, icon: Int, onClick: () -> U
             if (value.isNotBlank() && LocalDensity.current.fontScale >= 1.3f) {
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.titleSmall)
-                    Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary)
+                    Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall)
                 }
             } else {
                 Text(label, style = MaterialTheme.typography.titleSmall)
-                Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary,
-                    textAlign = TextAlign.End, modifier = Modifier.weight(1f), maxLines = 3,
-                    overflow = TextOverflow.Ellipsis)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text(value, style = MaterialTheme.typography.titleSmall,
+                        color = if (value == "Optional") colors.onSurfaceVariant else colors.primary,
+                        textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
+                }
             }
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp).rotate(90f), tint = colors.primary)
         }
