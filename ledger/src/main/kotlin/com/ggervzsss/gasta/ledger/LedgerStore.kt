@@ -24,6 +24,7 @@ interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
+    suspend fun linkCandidates(incoming: Boolean, amount: Long?, offset: Int, matches: (Posted) -> Boolean): List<Posted>
     suspend fun activityDays(from: LocalDate, through: LocalDate): Set<LocalDate>
     suspend fun claims(fromDay: String): List<Entry>
     suspend fun dependents(id: String): List<Posted>

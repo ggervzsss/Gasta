@@ -2,6 +2,10 @@ package com.ggervzsss.gasta.storage.backup
 
 import com.ggervzsss.gasta.ledger.AccountType
 import com.ggervzsss.gasta.ledger.CASH
+import com.ggervzsss.gasta.ledger.NoteItem
+import com.ggervzsss.gasta.ledger.Group
+import com.ggervzsss.gasta.ledger.GroupBuy
+import com.ggervzsss.gasta.ledger.Member
 import com.ggervzsss.gasta.ledger.Catalog
 import com.ggervzsss.gasta.ledger.Category
 import com.ggervzsss.gasta.ledger.ChangeCatalog
@@ -248,12 +252,30 @@ class SnapshotCodecTest {
         reject(build(frame = stripped))
         reject(build(frame = json.replace("\"fresh\":1000", "\"fresh\":123,\"fresh\":1000")))
         assertEquals(source.cursor, SnapshotCodec.stage(build(frame = json), next).journal.cursor)
-        reject(build(version = 4, frame = json))
+        reject(build(version = 5, frame = json))
         reject(build(length = Int.MAX_VALUE))
         reject(build(length = -1))
         val valid = encode()
         reject(valid.copyOf(valid.size - 1))
         reject(valid + 0)
         reject(valid + valid)
+    }
+
+    @Test fun restoreSharedReceiptsAndTheirEdgesExactlyOnce() = runBlocking {
+        fun entry(a: com.ggervzsss.gasta.ledger.Action) = Entry(a, first.toEpochMilli(), "UTC")
+        val note = entry(OpenSheet("Travel", amount = 5000))
+        val group = entry(Group("Trip", listOf(Member("You", true, "a"), Member("B", id = "b"))))
+        val expense = entry(Purchase(500))
+        val payment = entry(Purchase(700, groupShare = 500))
+        append(entry(Start(5000)), note, expense, entry(NoteItem(note.id, 500, receipt = expense.id,
+            occurredAt = expense.at)), group, payment, entry(GroupBuy(group.id, "a", 1000,
+            mapOf("a" to 500L, "b" to 500L), payments = mapOf("a" to 700L, "b" to 300L), receipt = payment.id)))
+        val restored = SnapshotCodec.stage(encode(), next).journal
+        assertEquals(source.active(), restored.active())
+        assertEquals(source.cursor, restored.cursor)
+        assertEquals(1, restored.dependents(expense.id).size)
+        assertEquals(1, restored.dependents(payment.id).size)
+        assertEquals(3800L, restored.cursor.position.cash)
+        assertEquals(1000L, restored.active().sumOf { it.effect.spending })
     }
 }

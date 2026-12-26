@@ -83,6 +83,7 @@ internal interface JournalDao {
         LEFT JOIN ActivityRow child ON child.id = e.entry
         WHERE m.cents = :amount AND json_extract(a.payload, '$.entry.action.type') = 'external'
         AND json_extract(a.payload, '$.entry.action.kind') IN (:kinds)
+        AND json_extract(a.payload, '$.entry.action.contributor') IS NULL
         AND (:includeLinked OR e.entry IS NULL)
         ORDER BY a.at DESC, a.seq DESC LIMIT 50 OFFSET :offset""")
     suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, kinds: List<String>): List<MovementLinkRow>
@@ -94,6 +95,14 @@ internal interface JournalDao {
         json_array_length(payload, '$.entry.action.borrowed') > 0)
         ORDER BY at DESC, seq DESC LIMIT 64""")
     suspend fun sharedPurchases(): List<ActivityRow>
+    @Query("""SELECT * FROM ActivityRow a WHERE a.visible = 1
+        AND NOT EXISTS (SELECT 1 FROM EdgeRow WHERE parent = a.id)
+        AND json_extract(a.payload, '$.entry.action.type') = :kind
+        AND (:kind != 'external' OR json_extract(a.payload, '$.entry.action.kind') = 'Deposit')
+        AND (:amount IS NULL OR json_extract(a.payload, '$.entry.action.cents') = :amount)
+        ORDER BY a.at DESC, a.seq DESC LIMIT 64 OFFSET :offset""")
+    suspend fun unlinked(kind: String, amount: Long?, offset: Int): List<ActivityRow>
+
     @Query("SELECT * FROM ActivityRow ORDER BY at, seq") suspend fun timeline(): List<ActivityRow>
     @Query("SELECT DISTINCT day FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end")
     suspend fun activityDays(start: String, end: String): List<String>

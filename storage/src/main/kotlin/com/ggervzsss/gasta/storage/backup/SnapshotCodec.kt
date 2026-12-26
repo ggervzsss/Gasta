@@ -27,9 +27,9 @@ import kotlinx.serialization.json.encodeToStream
 
 internal class StagedSnapshot(val exportedAt: Long, val journal: Journal)
 
-/** V1 framed the entire position. V2 and V3 replay different starter categories. */
+/** V1 framed the entire position. V2 and V3 imply a starter. V4 stores it explicitly. */
 internal object SnapshotCodec {
-    private const val VERSION = 3
+    private const val VERSION = 4
     private const val MAX_RECORDS = 100_000L
     private const val MAX_EXPANDED = 64 * 1024 * 1024
 
@@ -52,10 +52,7 @@ internal object SnapshotCodec {
         checkCapacity(expected.revision in 0..MAX_RECORDS)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(DeflaterOutputStream(bytes)).use { out ->
-            out.writeInt(when (expected.starter) {
-                StarterCatalog.Original -> 2
-                StarterCatalog.Everyday -> 3
-            })
+            out.writeInt(VERSION)
             out.writeLong(exportedAt)
             fun writeFrame(json: String) {
                 val data = json.encodeToByteArray(throwOnInvalidSequence = true)
@@ -67,6 +64,7 @@ internal object SnapshotCodec {
             out.writeLong(expected.revision)
             out.write(checksum(expected))
             writeFrame(codec.encodeToString(expected.generation))
+            writeFrame(codec.encodeToString(expected.starter))
             var revision = 0L
             while (revision < expected.revision) {
                 currentCoroutineContext().ensureActive()
@@ -106,7 +104,11 @@ internal object SnapshotCodec {
                 val expected = if (legacy == null) ByteArray(32).also(input::readFully) else null
                 val generation = legacy?.generation ?: frames.read<String>()
                 require(generation.isNotBlank())
-                val starter = if (version == 3) StarterCatalog.Everyday else StarterCatalog.Original
+                val starter = when (version) {
+                    4 -> frames.read<StarterCatalog>()
+                    3 -> StarterCatalog.Everyday
+                    else -> StarterCatalog.Original
+                }
                 val journal = Journal(generation, starter)
                 repeat(revision.toInt()) {
                     currentCoroutineContext().ensureActive()
