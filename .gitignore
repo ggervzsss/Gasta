@@ -29,3 +29,6 @@ signing.properties
 *.iws
 .DS_Store
 Thumbs.db
+
+# Local GastAsk feasibility experiments
+/experiments/gastask/
