@@ -69,7 +69,8 @@ internal class FeedbackHost {
 internal val LocalFeedbackHost = staticCompositionLocalOf<FeedbackHost?> { null }
 
 @Composable
-internal fun FeedbackHost.Collect(model: GastaModel) {
+internal fun FeedbackHost.Collect(model: GastaModel, onDismiss: () -> Unit = {}) {
+    val dismiss by rememberUpdatedState(onDismiss)
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(model, accessibility) {
         model.notices.collectLatest { notice ->
@@ -82,6 +83,7 @@ internal fun FeedbackHost.Collect(model: GastaModel) {
                 state.showSnackbar(notice)
             }
             if (result == SnackbarResult.ActionPerformed) notice.undo?.invoke()
+            else dismiss()
         }
     }
 }

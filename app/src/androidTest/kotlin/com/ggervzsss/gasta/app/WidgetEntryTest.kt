@@ -59,6 +59,23 @@ class WidgetEntryTest {
         }
     }
 
+    @Test fun swipingDownDismissesBothTabsWithoutRecording() {
+        requireFixtureDevice()
+        val start = runBlocking { store.home() }
+        for (link in listOf(Link.Expense, Link.Quick)) {
+            val intent = context.destination(link, null, start.cursor.generation)
+            ActivityScenario.launch<FloatingExpense>(intent).use { scenario ->
+                ui.waitUntil(20000) { ui.onAllNodesWithText("Add expense").fetchSemanticsNodes().isNotEmpty() }
+                if (link == Link.Expense) click(hasText("2"))
+                ui.onNodeWithText("Add expense").performTouchInput {
+                    swipe(center, center.copy(y = center.y + height * 14), durationMillis = 300)
+                }
+                ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+                assertEquals(start.cursor, runBlocking { store.home() }.cursor)
+            }
+        }
+    }
+
     @Test fun manualAndReviewedPresetEachPostExactlyOnce() {
         requireFixtureDevice()
         val initial = runBlocking { store.home() }
@@ -74,6 +91,7 @@ class WidgetEntryTest {
         launch(Link.Expense).use {
             click(hasText("2"))
             click(hasText("Save expense", substring = true))
+            ui.waitUntil(8000) { ui.onAllNodesWithText("Expense saved").fetchSemanticsNodes().isNotEmpty() }
             ui.waitUntil(20000) { it.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
         }
         assertEquals(before - 200, runBlocking { store.home() }.position.available)
@@ -81,6 +99,14 @@ class WidgetEntryTest {
             ui.waitUntil(20000) { ui.onAllNodesWithText("Sample coffee", substring = true).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(before - 200, runBlocking { store.home() }.position.available)
             click(hasText("Record ₱15.00"))
+            ui.waitUntil(8000) { ui.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+            ui.waitUntil(20000) { it.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+        }
+        assertEquals(before - 1700, runBlocking { store.home() }.position.available)
+        launch(Link.Quick, "preset-" + preset.id).use {
+            click(hasText("Record ₱15.00"))
+            click(hasText("Undo"))
+            ui.waitUntil(8000) { ui.onAllNodesWithText("Transaction removed").fetchSemanticsNodes().isNotEmpty() }
             ui.waitUntil(20000) { it.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
         }
         assertEquals(before - 1700, runBlocking { store.home() }.position.available)

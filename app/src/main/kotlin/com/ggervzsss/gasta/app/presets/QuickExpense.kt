@@ -52,11 +52,11 @@ internal fun GastaModel.recordQuickExpense(
 private fun GastaModel.undoQuickExpense(home: Dashboard, item: Entry, details: (String) -> Unit) {
     launchChecked {
         val current = store.home()
-        val receipt = store.detail(item.id)
+        val receipt = requireNotNull(store.detail(item.id)) { "This expense is no longer in History." }
         if (current.today == home.today && current.cursor.generation == home.cursor.generation &&
-            receipt?.entry == item && store.dependents(item.id).isEmpty()) {
+            receipt.entry == item && store.dependents(item.id).isEmpty()) {
             submit(current.command(remove = listOf(item.id), reason = "Undo Quick Add")) {}
-        } else if (receipt != null) details(item.id)
+        } else details(item.id)
     }
 }
 
