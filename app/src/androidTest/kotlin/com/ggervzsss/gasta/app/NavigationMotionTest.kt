@@ -15,7 +15,7 @@ import org.junit.Test
 
 class NavigationMotionTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 

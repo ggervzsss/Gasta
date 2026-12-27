@@ -15,7 +15,7 @@ import org.junit.Test
 /** Send the same Android activity intent as a reminder tap, without posting an alert. */
 class ReminderEntryTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()

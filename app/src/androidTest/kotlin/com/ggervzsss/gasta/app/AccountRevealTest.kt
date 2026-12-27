@@ -15,7 +15,7 @@ import org.junit.Test
 
 class AccountRevealTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
     private val reduced = InstrumentationRegistry.getArguments().getString("reduced") == "true"
     @get:Rule val ui = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(

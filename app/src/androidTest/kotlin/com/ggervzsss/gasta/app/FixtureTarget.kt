@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app
 
 import android.os.Build
+import androidx.datastore.preferences.core.edit
+import com.ggervzsss.gasta.app.guide.GuideProgress
+import kotlinx.coroutines.runBlocking
 import androidx.test.platform.app.InstrumentationRegistry
 
 private const val DEVICE_FIXTURE = "com.ggervzsss.gasta.app.verification"
@@ -24,4 +27,11 @@ internal fun requireFixtureDevice() {
 /** Compose can be idle while Android is still moving the field and button above the IME. */
 internal fun awaitKeyboardResize() {
     InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(600, 5000)
+}
+
+/** Navigation and accounting tests start after the optional welcome flow. */
+internal fun returningUserFixture() {
+    requireFixtureDevice()
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    runBlocking { context.preferences.edit { GuideProgress().save(it) } }
 }

@@ -13,7 +13,7 @@ import org.junit.Test
 
 class CancellationJourneyTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private fun await(matcher: SemanticsMatcher): SemanticsNodeInteraction {

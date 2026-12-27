@@ -14,7 +14,7 @@ import org.junit.Test
 /** Each test gets a fresh disposable installation. */
 class DailyWorkflowTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()

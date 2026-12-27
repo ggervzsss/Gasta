@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackInterruptionTest {
     companion object {
-        @JvmStatic @BeforeClass fun requireIsolatedFixture() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun requireIsolatedFixture() = returningUserFixture()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 

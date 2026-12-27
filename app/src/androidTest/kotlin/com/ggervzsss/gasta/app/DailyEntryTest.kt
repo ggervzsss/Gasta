@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 class DailyEntryTest {
     companion object {
         @JvmStatic @BeforeClass fun requireIsolatedFixture() {
-            requireFixtureDevice()
+            returningUserFixture()
         }
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()

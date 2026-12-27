@@ -13,7 +13,7 @@ import org.junit.Test
 
 class AccountWindowTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"

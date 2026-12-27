@@ -17,7 +17,7 @@ import org.junit.Test
 /** Run in a clean disposable package. Exercise the real navigation host with the export dataset. */
 class ExploreJourneyTest {
     companion object {
-        @JvmStatic @BeforeClass fun isolated() = requireFixtureDevice()
+        @JvmStatic @BeforeClass fun isolated() = returningUserFixture()
     }
     @get:Rule val ui = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(testTimeout = 4.minutes))
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
