@@ -98,4 +98,37 @@ class SpendingOutlookTest {
         assertNull(current.largestCategoryChange(report(13, 7, 4900)))
         assertNull(current.largestCategoryChange(report(13, 3, 2000)))
     }
+
+    @Test fun projectBothCalendarWindowsFromTheSameReceipts() {
+        // Monday, January 4. Sunday starts this week and Friday starts this month.
+        val result = build((1..28).map { sample(it, 2000) } + sample(0, 1000, 9))
+        assertEquals(15000L, result.weekEstimate)
+        assertEquals(63000L, result.monthEstimate)
+        val sparse = build(listOf(7, 14, 21).map { sample(it, 2000) })
+        assertNull(sparse.weekEstimate)
+        assertNull(sparse.monthEstimate)
+    }
+
+    @Test fun keepTheCategoryAndOnlyUseAnEmptyPinWhenSavingAFrequentPurchase() {
+        val repeat = requireNotNull(build((1..4).map {
+            sample(it, 2000, note = "Ride", action = Purchase(2000, category = "transport"))
+        }).repeat)
+        val original = Catalog(presets = listOf(Preset("water", "Water", 1000)),
+            pins = listOf("water") + List(11) { null })
+        val updated = original.addSuggestedPreset(repeat, "  Fare  ")
+        updated.validate()
+        val preset = updated.presets.last()
+        assertEquals(Preset(preset.id, "Fare", 2000, "transport", "Ride", "transport"), preset)
+        assertEquals(listOf("water", preset.id), updated.pins.take(2))
+        assertThrows(IllegalArgumentException::class.java) { updated.addSuggestedPreset(repeat, "Ride") }
+        assertThrows(IllegalArgumentException::class.java) {
+            original.setArchived("transport", true).addSuggestedPreset(repeat, "Ride")
+        }
+        val pinned = (1..12).map { Preset(it.toString(), "Item $it", 100) }
+        val full = Catalog(presets = pinned, pins = pinned.map { it.id })
+        val library = full.addSuggestedPreset(repeat, "Ride")
+        library.validate()
+        assertEquals(full.pins, library.pins)
+        assertEquals(13, library.presets.size)
+    }
 }

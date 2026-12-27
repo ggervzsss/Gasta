@@ -11,7 +11,7 @@ data class WeeklyChange(val recent: Long, val usual: Long, val weeks: Int) {
     val difference get() = recent - usual
 }
 
-data class RepeatedExpense(val note: String, val cents: Long, val days: Int)
+data class RepeatedExpense(val note: String, val cents: Long, val days: Int, val category: String? = null)
 
 data class SpendingOutlook(
     val today: LocalDate,
@@ -21,7 +21,12 @@ data class SpendingOutlook(
     val typical: Map<DayOfWeek, Long>,
     val weeklyChange: WeeklyChange?,
     val repeat: RepeatedExpense?,
+    private val weekSpent: Long?,
+    private val monthSpent: Long?,
 ) {
+    val weekEstimate get() = weekSpent?.let { estimate(it, ReportUnit.Week.move(today, 1).minusDays(1)) }
+    val monthEstimate get() = monthSpent?.let { estimate(it, ReportUnit.Month.move(today, 1).minusDays(1)) }
+
     /** Add only the unobserved part of today, then whole days through the selected period. */
     fun estimate(spent: Long, end: LocalDate): Long? {
         if (end < today || end > today.plusDays(31)) return null
@@ -73,9 +78,9 @@ class SpendingOutlookBuilder(private val now: Instant, private val catalog: Cata
     private fun recurring(): RepeatedExpense? {
         val item = repeats.entries.filter { (key, days) ->
             days.size >= 4 && days.any { it > today.minusWeeks(1) } &&
-                catalog.presets.none { it.cents == key.cents && it.note.ifBlank { it.name }.equals(key.note, true) }
+                !catalog.hasPreset(key.note, key.cents)
         }.maxByOrNull { it.value.size } ?: return null
-        return RepeatedExpense(item.key.note, item.key.cents, item.value.size)
+        return RepeatedExpense(item.key.note, item.key.cents, item.value.size, item.key.category)
     }
 
     private fun week(first: LocalDate): Long? {
@@ -98,6 +103,17 @@ class SpendingOutlookBuilder(private val now: Instant, private val catalog: Cata
         return WeeklyChange(recent, usual, baseline.size)
     }
 
+    // Both estimates use the same receipt snapshot even when the selected report is historical.
+    private fun spentSince(start: LocalDate): Long? {
+        var total = 0L
+        for ((date, day) in tracked) {
+            if (date < start) continue
+            if (Long.MAX_VALUE - total < day.spent) return null
+            total += day.spent
+        }
+        return total
+    }
+
     fun build(): SpendingOutlook {
         val groups = tracked.entries.filter { it.key < today }.groupBy { it.key.dayOfWeek }
             .filterValues { days -> days.size >= 3 && days.any { it.key >= today.minusWeeks(2) } }
@@ -105,7 +121,8 @@ class SpendingOutlookBuilder(private val now: Instant, private val catalog: Cata
         return SpendingOutlook(today, tracked[today]?.spent ?: 0L, same?.size ?: 0,
             same?.map { it.value.later }?.median(),
             groups.mapValues { (_, days) -> days.map { it.value.spent }.median() },
-            comparison(), recurring())
+            comparison(), recurring(),
+            spentSince(ReportUnit.Week.first(today)), spentSince(ReportUnit.Month.first(today)))
     }
 }
 
