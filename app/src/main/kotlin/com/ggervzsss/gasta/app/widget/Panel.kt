@@ -14,12 +14,21 @@ import kotlin.math.roundToInt
 internal data class Target(val bounds: RectF, val description: String, val link: Link, val id: String?)
 
 internal class Panel(
-    val context: Context, val kind: Kind, val options: WidgetOptions, width: Int, height: Int,
+    val context: Context, val kind: Kind, val options: WidgetOptions, val width: Int, val height: Int,
     systemDark: Boolean = context.resources.configuration.isNightModeActive,
 ) {
-    val w = width.toFloat()
-    val h = height.toFloat()
+    // Select the layout from the launcher slot. Only consume spare space so compact
+    // widgets keep their shortcuts, readable rows and original resize breakpoints.
     val format = kind.format(width, height)
+    private val marginX = ((width - if (width < 110) 52 else 130) / 2).coerceIn(0, 15)
+    private val marginY = ((height - when {
+        height < 100 -> 52
+        kind == Kind.Mascot -> 110
+        kind == Kind.Recent -> 145
+        else -> 128
+    }) / 2).coerceIn(0, 10)
+    val w = (width - 2 * marginX).toFloat()
+    val h = (height - 2 * marginY).toFloat()
     val dark = options.mode == "Dark" || options.mode == "Automatic" && systemDark
     private val illustrations by lazy {
         // The launcher can request a light instance while Android itself is dark.
@@ -42,9 +51,12 @@ internal class Panel(
     val inset = min(17f, w * .078f)
     val targets = mutableListOf<Target>()
     // Launcher bitmaps are subject to a binder memory budget, including on large screens.
-    private val scale = min(context.resources.displayMetrics.density, kotlin.math.sqrt(450000f / (w * h)))
-    val bitmap = createBitmap((w * scale).roundToInt(), (h * scale).roundToInt())
-    val canvas = Canvas(bitmap).apply { scale(scale, scale) }
+    private val scale = min(context.resources.displayMetrics.density, kotlin.math.sqrt(450000f / (width.toFloat() * height)))
+    val bitmap = createBitmap((width * scale).roundToInt(), (height * scale).roundToInt())
+    val canvas = Canvas(bitmap).apply {
+        scale(scale, scale)
+        translate(marginX.toFloat(), marginY.toFloat())
+    }
     val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val face = context.resources.getFont(R.font.jakarta)
     private val bold = Typeface.create(face, 760, false)
@@ -108,7 +120,8 @@ internal class Panel(
     }
 
     fun target(link: Link, id: String? = null, top: Float = 0f, bottom: Float = h, left: Float = 0f, right: Float = w) {
-        targets.add(Target(RectF(left, top, right, bottom), (spoken + link.label).distinct().joinToString(", "), link, id))
+        val bounds = RectF(left + marginX, top + marginY, right + marginX, bottom + marginY)
+        targets.add(Target(bounds, (spoken + link.label).distinct().joinToString(", "), link, id))
         spoken.clear()
     }
 

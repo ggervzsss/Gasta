@@ -78,7 +78,7 @@ internal suspend fun Context.publishWidgets() = publishing.withLock {
         val remote = try {
             panel.render(data)
             val alternate = if (saved.mode == "Automatic") {
-                Panel(this, kind, panel.options, panel.w.toInt(), panel.h.toInt(), !panel.dark).render(data)
+                Panel(this, kind, panel.options, panel.width, panel.height, !panel.dark).render(data)
             } else null
             panel.remote(id, generation, alternate)
         } catch (cancel: CancellationException) {

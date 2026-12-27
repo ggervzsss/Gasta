@@ -111,7 +111,7 @@ class WidgetSetup : ComponentActivity() {
                 val sky = if (dark) listOf(Color(0xff132d61), Color(0xff52779c))
                     else listOf(Color(0xff9dccff), Color(0xff5088ca))
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(sky), MaterialTheme.shapes.extraLarge)
-                    .padding(12.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
+                    .padding(4.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
                     if (frame?.isFailure == true) Text("Preview unavailable. Try another option.")
                     val bounds = Modifier.widthIn(max = width.dp).fillMaxWidth().aspectRatio(width.toFloat() / height)
                     if (preview == null) Spacer(bounds)

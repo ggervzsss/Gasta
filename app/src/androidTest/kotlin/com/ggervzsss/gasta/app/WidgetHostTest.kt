@@ -54,7 +54,17 @@ class WidgetHostTest {
                     val w = format.first().digitToInt() * 80
                     val h = format.last().digitToInt() * 76
                     val panel = Panel(context, kind, options, w, h, dark).render(data)
+                    assertEquals(format, kind.formats[panel.format])
                     assertTrue(panel.targets.isNotEmpty())
+                    val left = (w - panel.w) / 2
+                    val top = (h - panel.h) / 2
+                    assertTrue(left in 1f..15f && top in 1f..10f)
+                    assertEquals(0, panel.bitmap.getPixel(panel.bitmap.width / 2, 0))
+                    assertEquals(0, panel.bitmap.getPixel(0, panel.bitmap.height / 2))
+                    panel.targets.forEach {
+                        assertTrue(it.bounds.left >= left && it.bounds.right <= w - left)
+                        assertTrue(it.bounds.top >= top && it.bounds.bottom <= h - top)
+                    }
                     assertTrue(panel.bitmap.byteCount <= 2_000_000)
                     if (!options.amounts) assertFalse(panel.targets.any { "₱" in it.description })
                     val other = if (style == "Gasta") Panel(context, kind, options, w, h, !dark).render(data) else null
@@ -78,7 +88,7 @@ class WidgetHostTest {
                     }
                     val defaultSize = if (kind == Kind.Recent) kind.formats.first() else kind.formats[1]
                     if (style == "Gasta" && format == defaultSize) {
-                        // Regenerate the picker resources from synthetic data at the default size.
+                        // Inspect the installed layout, including its transparent launcher margin.
                         val file = kind.name + (if (dark) "-night" else "") + ".webp"
                         context.openFileOutput(file, 0).use {
                             assertTrue(panel.bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 94, it))
@@ -91,6 +101,20 @@ class WidgetHostTest {
             context.deleteDatabase(name)
         }
         Unit
+    }
+
+    @Test fun compactSlotsKeepTheirControls() {
+        requireFixtureDevice()
+        val options = WidgetOptions()
+        val small = Panel(context, Kind.Mascot, options, 60, 60)
+        assertEquals(52f, small.w, 0f)
+        assertEquals(52f, small.h, 0f)
+        val actions = Panel(context, Kind.Actions, options, 130, 60)
+        actions.actions()
+        assertEquals(2, actions.targets.size)
+        assertTrue(actions.targets.all { it.bounds.height() >= 48 && it.bounds.width() >= 48 })
+        val budget = Panel(context, Kind.Budget, options, 270, 130)
+        assertTrue(budget.h >= 128f)
     }
 
     @Test fun bindPublishResizeAndRemove() = runBlocking {
