@@ -3,7 +3,7 @@ package com.ggervzsss.gasta.app.reminders
 import com.ggervzsss.gasta.ledger.Position
 import java.time.LocalDate
 
-data class AlertRoute(val page: String, val id: String? = null, val generation: String? = null) {
+data class AlertRoute(val page: String, val id: String? = null, val generation: String? = null, val widget: Boolean = false) {
     /** Resolve from live records. No person, bill name or balance needs to travel in the intent. */
     internal fun resolve(position: Position, activeGeneration: String): AlertResult {
         if (generation != null && generation != activeGeneration) return AlertResult.Missing

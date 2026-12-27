@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object Home : NavKey
 @Serializable data object SetAside : NavKey
 @Serializable data object Accounts : NavKey
-@Serializable data class Statement(val id: String) : NavKey
+@Serializable data class Statement(val id: String, val operation: String? = null) : NavKey
 @Serializable data object Settings : NavKey
 @Serializable data object History : NavKey
 @Serializable data class Presets(val slot: Int? = null, val edit: String? = null, val categories: Boolean = false) : NavKey

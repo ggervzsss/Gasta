@@ -15,13 +15,14 @@ import kotlinx.coroutines.launch
 internal fun ReminderNavigation(
     model: GastaModel, home: Dashboard, notification: AlertRoute?, snacks: SnackbarHostState,
     ready: Boolean, blocked: Boolean, open: (NavKey) -> Unit, details: (String) -> Unit,
+    adjust: (Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(notification, ready, blocked, home.cursor.generation) {
         val target = notification ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
         if (blocked) {
-            val result = snacks.showSnackbar("Reminder waiting. Return Home.", "Dismiss", duration = SnackbarDuration.Short)
+            val result = snacks.showSnackbar(if (target.widget) "Shortcut waiting. Return Home." else "Reminder waiting. Return Home.", "Dismiss", duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) model.consumeRoute(target)
             return@LaunchedEffect
         }
@@ -42,6 +43,21 @@ internal fun ReminderNavigation(
                 "Bills" -> open(Bills)
                 "Loans" -> open(Loans)
                 "Reports" -> open(Reports)
+                "Accounts" -> open(Accounts)
+                "History" -> open(History)
+                "Notes" -> open(Sheets)
+                "Groups" -> open(Groups)
+                "Reserve" -> open(SetAside)
+                "Presets" -> open(Presets())
+                "Add", "Decrease" -> adjust(target.page == "Add")
+                "Transfer" -> open(Funds(target.id?.takeIf { home.position.accounts[it]?.archived == false }
+                    ?: com.ggervzsss.gasta.ledger.CASH, null))
+                "Statement", "Deposit", "Withdraw" -> {
+                    val id = target.id
+                    if (id != null && home.position.accounts[id]?.archived == false) open(Statement(id, target.page))
+                    else open(Accounts)
+                }
+                "Receipt" -> target.id?.let { details(it) }
                 else -> Unit
             }
         }

@@ -24,14 +24,14 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 fun StatementScreen(
     id: String, home: Dashboard, model: GastaModel, back: () -> Unit, transfer: () -> Unit,
-    details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {},
+    details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {}, initialAction: String? = null,
 ) {
     val account = home.position.accounts[id]
     if (account == null) {
         Page("Accounts", back) { Text("This account is no longer available.") }
         return
     }
-    var movement by rememberSaveable { mutableStateOf<AccountAction?>(null) }
+    var movement by rememberSaveable { mutableStateOf(AccountAction.entries.find { it.name == initialAction }) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val ink = remember(account) { account.ink() }
     val dark = LocalGastaColors.current.dark

@@ -103,7 +103,8 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     }
     ReminderNavigation(model, home, notification, snacks,
         ready = draftState != null && !busy, blocked = editor || sheet != null || stack.last() != Home,
-        open = ::open, details = ::details)
+        open = ::open, details = ::details,
+        adjust = { add -> if (home.active) show(if (add) Sheet.Add else Sheet.Decrease) })
 
     fun buy(expense: QuickExpense) {
         val operation = draftState?.quickOperation ?: newId()
@@ -170,7 +171,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 }
                 entry<Statement>(metadata = statementTransitions) { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
-                        headerVisible = { bankHeader = it })
+                        headerVisible = { bankHeader = it }, initialAction = page.operation)
                 }
                 entry<History> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {

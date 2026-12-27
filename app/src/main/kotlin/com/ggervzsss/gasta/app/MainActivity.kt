@@ -136,7 +136,12 @@ class MainActivity : ComponentActivity() {
 
     private fun route(intent: android.content.Intent) {
         val action = intent.action ?: return
-        if (action in listOf("gasta.Home", "gasta.Loans", "gasta.Bills", "gasta.Reports"))
+        val widget = com.ggervzsss.gasta.app.widget.Link.entries.find { action == "gasta.widget." + it.name }
+        if (widget != null) {
+            model.notifyRoute(com.ggervzsss.gasta.app.reminders.AlertRoute(
+                widget.name, intent.getStringExtra("notice"), intent.getStringExtra("generation"), widget = true,
+            ))
+        } else if (action in listOf("gasta.Home", "gasta.Loans", "gasta.Bills", "gasta.Reports"))
             model.notifyRoute(com.ggervzsss.gasta.app.reminders.AlertRoute(
                 action.substringAfter('.'), intent.getStringExtra("notice"), intent.getStringExtra("generation"),
             ))
