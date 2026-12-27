@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.settings.LocalPreferences
 import com.ggervzsss.gasta.app.budget.ChangedBalances
 import com.ggervzsss.gasta.app.budget.ClosedDayPanel
 import com.ggervzsss.gasta.app.design.*
@@ -86,6 +87,8 @@ fun EntryOverlay(
         }
     }
     val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) { draft.review(home) }
+    val suggestions = if (!quick && active != null && LocalPreferences.current.expenseSuggestions)
+        entrySuggestions(model, home, draft, cents) else ExpenseSuggestions()
     val source = draft.plan.sourceLabel(position, purchase)
     var quickTime by rememberSaveable(state.quickOperation) { mutableStateOf<Long?>(null) }
     val time = timeLabel(if (quick) quickTime else draft.at)
@@ -150,7 +153,8 @@ fun EntryOverlay(
                         { dialog = Dialog.Category }, { dialog = Dialog.Note }, { dialog = Dialog.Pay },
                         { submit() }, canSubmit, busy, Modifier.fillMaxSize(),
                         catalog.category(draft.category)?.let { catalogIcon(it.icon) }, draft.plan,
-                        { dialog = Dialog.People })
+                        { dialog = Dialog.People }, suggestions,
+                        { change(draft.copy(note = it)) }, { change(draft.copy(category = it)) })
                 }
             }
         }
@@ -183,10 +187,9 @@ fun EntryOverlay(
         }
         Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category },
             draft.category, { change(draft.copy(category = it)); close() }, close)
-        Dialog.Note -> Panel("Expense note", close) {
-            var value by rememberSaveable { mutableStateOf(draft.note) }
-            Input("Note", value, { value = it })
-            Primary("Done") { change(draft.copy(note = value)); close() }
+        Dialog.Note -> ExpenseNote(draft.note, suggestions.notes, close) {
+            change(draft.copy(note = it))
+            close()
         }
         Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close) {
             change(draft.copy(plan = it))

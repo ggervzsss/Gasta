@@ -64,6 +64,11 @@ internal fun SettingsScreen(
                     DividerLine()
                     ActionRow(R.drawable.art_setting_haptics, "Haptic feedback",
                         if (style.haptic) "On · Customize vibrations" else "Off") { page = PreferencePage.Vibration }
+                    SettingsHeading("Personalization")
+                    ToggleRow("Expense suggestions", style.expenseSuggestions,
+                        "Suggest notes and categories from past purchases on this phone.") {
+                        update(style.copy(expenseSuggestions = it))
+                    }
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)

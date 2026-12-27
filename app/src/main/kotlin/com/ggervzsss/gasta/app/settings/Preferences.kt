@@ -21,6 +21,7 @@ data class Appearance(
     val mode: String = "System", val systemFont: Boolean = false, val budgetMasked: Boolean = false,
     val haptic: Boolean = true, val darkStart: String = "18:00", val darkEnd: String = "06:00",
     val textSize: TextSize = TextSize.Default, val swipe: Boolean = false,
+    val expenseSuggestions: Boolean = true,
     val feedback: Set<Feedback> = Feedback.entries.toSet() - Feedback.Keypad,
 ) {
     fun darkAt(now: LocalTime): Boolean {
@@ -60,12 +61,14 @@ internal object DisplayPreferences {
     private val darkEnd = stringPreferencesKey("darkEnd")
     private val size = stringPreferencesKey("textSize")
     private val swipe = booleanPreferencesKey("swipeTheme")
+    private val suggestions = booleanPreferencesKey("expenseSuggestions")
     private val feedback = stringSetPreferencesKey("feedbackActions")
 
     fun read(p: Preferences) = Appearance(
         p[mode] ?: "System", p[font] ?: false, p[budgetMask] ?: false, p[haptic] ?: true,
         p[darkStart] ?: "18:00", p[darkEnd] ?: "06:00",
         TextSize.entries.find { it.name == p[size] } ?: TextSize.Default, p[swipe] ?: false,
+        p[suggestions] ?: true,
         p[feedback]?.let { saved -> Feedback.entries.filter { it.name in saved }.toSet() } ?: Appearance().feedback,
     )
 
@@ -77,6 +80,7 @@ internal object DisplayPreferences {
         p[darkEnd] = value.darkEnd
         p[size] = value.textSize.name
         p[swipe] = value.swipe
+        p[suggestions] = value.expenseSuggestions
         p[feedback] = value.feedback.map { it.name }.toSet()
     }
 }

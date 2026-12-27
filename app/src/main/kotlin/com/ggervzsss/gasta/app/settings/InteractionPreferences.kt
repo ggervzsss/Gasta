@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
-private val LocalPreferences = compositionLocalOf { Appearance() }
+internal val LocalPreferences = compositionLocalOf { Appearance() }
 
 @Composable
 internal fun ApplyPreferences(style: Appearance, content: @Composable () -> Unit) {

@@ -36,9 +36,10 @@ class PreferenceTest {
         val migrated = runBlocking { BudgetVisibilityMigration.migrate(saved) }.toMutablePreferences()
         val before = DisplayPreferences.read(migrated)
         assertTrue(before.budgetMasked)
+        assertTrue(before.expenseSuggestions)
         assertFalse(before.allows(Feedback.Payment))
         assertEquals(TextSize.Default, before.textSize)
-        val updated = before.copy(haptic = true, textSize = TextSize.Large, swipe = true,
+        val updated = before.copy(haptic = true, expenseSuggestions = false, textSize = TextSize.Large, swipe = true,
             feedback = setOf(Feedback.Payment, Feedback.HoldMenu))
         DisplayPreferences.write(migrated, updated)
         assertEquals(updated, DisplayPreferences.read(migrated))

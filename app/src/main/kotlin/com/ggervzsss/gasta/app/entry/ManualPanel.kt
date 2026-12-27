@@ -2,15 +2,12 @@ package com.ggervzsss.gasta.app.entry
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -34,18 +30,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.ledger.ExpenseSuggestions
 import com.ggervzsss.gasta.ledger.calculate
 import com.ggervzsss.gasta.ledger.money
 
@@ -67,6 +61,9 @@ fun ManualPanel(
     categoryArt: Int? = null,
     plan: Plan = Plan(),
     onPeople: () -> Unit = {},
+    suggestions: ExpenseSuggestions = ExpenseSuggestions(),
+    useNote: (String) -> Unit = {},
+    useCategory: (String) -> Unit = {},
 ) {
     val calculation = remember(expression) {
         try {
@@ -146,11 +143,18 @@ fun ManualPanel(
                         style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 2.dp, bottom = 6.dp + extra / 8),
                     )
-                    EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
+                    val suggested = suggestions.category
+                    if (category == null && suggested != null) {
+                        SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name) { useCategory(suggested.id) }
+                    } else EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
                     EntryField("Payment", source, R.drawable.ic_wallet, onSource)
                     EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
                         detail = plan.recipientDetail)
-                    EntryField("Add note", note, R.drawable.ic_edit, onNote)
+                    val best = suggestions.bestNote
+                    if (note.isEmpty() && suggestions.notes.isNotEmpty()) {
+                        SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
+                            best?.let { { useNote(it) } })
+                    } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
                     Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)
@@ -211,37 +215,4 @@ private fun AmountExpression(editor: AmountEditor, navigation: Boolean, modifier
             autoSize = if (overflow) null else TextAutoSize.StepBased(20.sp, style.fontSize, 1.sp),
         )
     }
-}
-
-@Composable
-private fun EntryField(label: String, value: String, icon: Int, onClick: () -> Unit, art: Int? = null, detail: String? = null) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { role = Role.Button },
-        onClick = onClick,
-        color = androidx.compose.ui.graphics.Color.Transparent,
-    ) {
-        Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            if (art != null) Illustration(art, size = 23.dp) else Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
-            if (value.isNotBlank() && LocalDensity.current.fontScale >= 1.3f) {
-                Column(Modifier.weight(1f)) {
-                    Text(label, style = MaterialTheme.typography.titleSmall)
-                    Text(value, style = MaterialTheme.typography.titleSmall, color = colors.primary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall)
-                }
-            } else {
-                Text(label, style = MaterialTheme.typography.titleSmall)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Text(value, style = MaterialTheme.typography.titleSmall,
-                        color = if (value == "Optional") colors.onSurfaceVariant else colors.primary,
-                        textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End)
-                }
-            }
-            Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp).rotate(90f), tint = colors.primary)
-        }
-    }
-    androidx.compose.material3.HorizontalDivider(color = LocalGastaColors.current.hairline)
 }
