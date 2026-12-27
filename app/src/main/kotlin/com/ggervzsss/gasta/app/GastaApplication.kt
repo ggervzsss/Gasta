@@ -23,7 +23,10 @@ class GastaApplication : Application() {
 
 val Context.preferences by preferencesDataStore(
     name = "appearance",
-    produceMigrations = { listOf(com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration) },
+    produceMigrations = { listOf(
+        com.ggervzsss.gasta.app.guide.GuideProgress.initialize,
+        com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration,
+    ) },
 )
 
 @Module

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.*
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ggervzsss.gasta.app.design.SaveNotice
+import com.ggervzsss.gasta.app.guide.GuideProgress
 import com.ggervzsss.gasta.app.design.savedMessage
 import com.ggervzsss.gasta.app.reminders.AlertRoute
 import com.ggervzsss.gasta.app.reminders.markVisible
@@ -52,6 +53,14 @@ class GastaModel @Inject constructor(
     val errorMessage = error.asStateFlow()
     fun dismissError() { error.value = null }
     fun draftFailure() { error.value = "Unable to recover or store drafts. Check available storage." }
+
+    internal val guides = prefs.data.map { GuideProgress.read(it) }
+        .catch { emit(GuideProgress()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    internal fun updateGuides(change: (GuideProgress) -> GuideProgress) = launchChecked {
+        prefs.edit { change(GuideProgress.read(it)).save(it) }
+    }
 
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
         .catch { error.value = "Could not read display preferences. Budget card amounts are hidden."
