@@ -18,13 +18,15 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 ## Suggestions and spending estimates
 
-Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap the **+** beside either suggestion to use it. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
+Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap the **+** beside either suggestion to use it. When you often use the two together, tap **Use note and category** to fill both fields. You can still edit them before saving. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
 
-Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to newer purchases and similar times of day. A suggestion needs examples on at least two different days, or three if the amounts are only close.
+Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to recent purchases, similar times of day, and weekday or weekend routines. A suggestion needs examples on at least two different days, or three if the amounts are only close.
 
 Open **Analytics → Summary → Spending insights** just below **Net cash flow**. See how much you might spend before refunds by the end of today, this week and this month. For example, on a Friday, Gasta looks for at least three Fridays in the past eight weeks, including one in the past two. It skips days without a budget or recorded spending. Tap **How it works** to see the figures behind the estimate.
 
-Tap a weekly or category comparison to check the amounts and view the receipts. If a recurring expense appears, tap **Create Quick Add preset** to review and save it. Gasta uses the first free position. If all 12 are taken, the preset goes into your library.
+Tap a weekly comparison to see how many spending receipts you recorded. Open a category to compare receipt counts and average amounts, or check the receipts from either period. Gasta can also flag an unusually large purchase from the last seven budget dates when it has enough earlier purchases in the same category.
+
+For a regular fare or a purchase you make on the same day each week, tap **Create Quick Add preset** to review and save it. Gasta uses the first free position. If all 12 are taken, the preset goes into your library.
 
 Open **Settings → Personalization** below **Appearance**, or tap the gear in **Spending insights**, to turn suggestions, patterns and estimates on or off separately. All three are on by default and work offline without a download.
 
