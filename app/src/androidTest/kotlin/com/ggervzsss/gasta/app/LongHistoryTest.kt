@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app
 
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ggervzsss.gasta.ledger.*
@@ -17,7 +19,15 @@ import org.junit.runner.RunWith
 /** Exercises paging and timeline replay with three years in a separate, disposable database. */
 @RunWith(AndroidJUnit4::class)
 class LongHistoryTest {
-    @Test fun v16FullJournalIncludesTransactionsOutsideTheFirstPage() = runBlocking {
+    @Test fun v16FullJournalIncludesTransactionsOutsideTheFirstPage() {
+        requireFixtureDevice()
+        // Keep the disposable process in the foreground during the multi-year replay.
+        ActivityScenario.launch(ComponentActivity::class.java).use {
+            runBlocking { checkHistory() }
+        }
+    }
+
+    private suspend fun checkHistory() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         assertEquals(expectedTestTarget(),context.packageName)
@@ -54,6 +64,15 @@ class LongHistoryTest {
                     assertEquals(4,home.recent.size)
                     assertEquals(100000000L - expected,home.position.balance(opening.id))
                 })
+                val head = store.home()
+                timed("Estimate from eight weeks", measureTimeMillis {
+                    val outlook = requireNotNull(store.spendingOutlook(clock.instant(), head.cursor))
+                    assertEquals(head.recent.sumOf { it.effect.spending }, outlook.todaySpent)
+                    assertEquals(8, outlook.matchingDays)
+                    assertEquals(0L, outlook.remainingToday)
+                    assertEquals(7, outlook.typical.size)
+                })
+                assertEquals(head.cursor, store.home().cursor)
                 val last = store.read(all,40)
                 assertEquals(40,last.size)
                 assertEquals(1,store.read(all,40,4384).size)
@@ -77,6 +96,5 @@ class LongHistoryTest {
                 assertEquals(100000001L - expected,store.home().position.balance(opening.id))
             }
         } finally { context.deleteDatabase(db) }
-        Unit
     }
 }

@@ -67,6 +67,52 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         ui.onNodeWithText("Spending patterns").assertDoesNotExist()
     }
 
+    @Test fun weeklyEstimateAndCategoryReviewUseTheRightWindows() {
+        show(Purchase(10000, category = "transport"), dark = theme == "dark", earlier = past()) { h, _ ->
+            Surface { ReportScreen(h, model, {}) {} }
+        }
+        node(hasContentDescription("Choose period")).performClick()
+        tap("Week")
+        tap("This week")
+        node(hasText("By week end")).performScrollTo().assertIsDisplayed()
+        // Five ₱30 fares and today's ₱100, plus ₱20 this evening and ₱20 on Saturday.
+        node(hasText("₱290.00")).assertExists()
+        node(hasText("Spending") and hasClickAction()).performClick()
+        node(hasText("Largest category change")).performScrollTo().assertIsDisplayed()
+        node(hasText("₱120.00 more for Transportation", substring = true)).assertExists()
+        node(hasText("Review Transportation")).performScrollTo().assertIsDisplayed()
+        captureFixtureWindow("category-change-$theme")
+        tap("Review Transportation")
+        node(hasText("My share of purchases")).assertIsDisplayed()
+        node(hasText("₱250.00")).assertIsDisplayed()
+        node(hasContentDescription("Back")).performClick()
+        node(hasText("Spending")).assertIsSelected()
+    }
+
+    @Test fun includeAllEightWeeksEvenWhenReceiptsSpanMultiplePages() {
+        val history = buildList {
+            add(bank)
+            for (ago in 56 downTo 1) repeat(10) { index ->
+                val time = clock.millis() - ago * 86400000L + (index + 1) * 1000L
+                add(Entry(Purchase(200, mapOf(bank.id to 200L)), time, "UTC"))
+            }
+        }
+        show(dark = theme == "dark", earlier = history) { h, _ ->
+            Surface { ReportScreen(h, model, {}) {} }
+        }
+        node(hasText("8 tracked Fridays", substring = true)).performScrollTo().assertIsDisplayed()
+        node(hasText("₱620.00")).assertExists()
+        runBlocking {
+            val head = store.home().cursor
+            val result = requireNotNull(store.spendingOutlook(clock.instant(), head))
+            assertEquals(8, result.matchingDays)
+            assertEquals(2000L, result.remainingToday)
+            assertEquals(7, result.typical.size)
+            assertTrue(result.typical.values.all { it == 2000L })
+            assertEquals(head, store.home().cursor)
+        }
+    }
+
     @Test fun noEstimatesForSparseRecordsAndRejectStaleCursors() {
         show(dark = theme == "dark") { h, _ -> Surface { ReportScreen(h, model, {}) {} } }
         node(hasText("No personal spending in this period."))
