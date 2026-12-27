@@ -120,4 +120,52 @@ class ExpenseSuggestionsTest {
         val saturday = at.plusSeconds(5 * 86400)
         assertEquals("Bread", examples.suggestExpense(2000, saturday, Catalog(), null, "", CASH).bestNote)
     }
+
+    @Test fun groupFormattingVariantsButRetainTheNewestSpellingAndRouteDirection() {
+        val newest = "Tricycle — Southville to Piggery"
+        val older = example(2, "TRICYCLE-  Southville to Piggery")
+        val examples = listOf(older, example(1, newest))
+        assertEquals(newest, examples.suggest().bestNote)
+        assertEquals(listOf(newest), examples.suggest().notes)
+        assertTrue(examples.suggest().offerBoth)
+        assertEquals("transport", examples.suggest(note = ride).category?.id)
+        assertNull(examples.suggest(note = "Tricycle – Piggery to Southville").category)
+    }
+
+    @Test fun leaveOffHourAndWeakMatchesInAlternatives() {
+        val distant = (1..5).map { example(it, hour = 19) }
+        val result = distant.suggest()
+        assertEquals(listOf(ride), result.notes)
+        assertNull(result.bestNote)
+        assertFalse(result.offerBoth)
+        assertEquals("transport", result.category?.id)
+        assertEquals(ride, distant.suggest(category = "transport").bestNote)
+        val tiedNow = listOf(example(0), example(1))
+        assertEquals(ExpenseSuggestions(), tiedNow.suggest())
+    }
+
+    @Test fun keepAConsistentFareWhenTheAmountChangesAndRequireJointSupport() {
+        val history = listOf(example(1, amount = 2500), example(2), example(3))
+        assertEquals(ride, history.suggest(2500).bestNote)
+        val mixed = listOf(example(1), example(2), example(3, "Coffee", hour = 19))
+        assertEquals(ride, mixed.suggest().bestNote)
+        assertFalse(mixed.suggest().offerBoth)
+        assertTrue((mixed + example(4)).suggest().offerBoth)
+    }
+
+    @Test fun useThePreviousPurchaseToRankOtherwiseAmbiguousRoutes() {
+        val trips = (1..8).flatMap { ago ->
+            val north = ago % 2 == 0
+            listOf(example(ago, if (north) "Station" else "Market", 9000, 7),
+                example(ago, if (north) "North" else "South"))
+        }
+        val before = example(0, "Station", 9000, 7)
+        val recent = trips + before
+        assertEquals("North", recent.suggest().notes.first())
+        assertEquals(recent.suggest(), recent.reversed().suggest())
+        val other = example(0, "Market", 9000, 7)
+        assertEquals("South", (trips + other).suggest().notes.first())
+        // If the last two timestamps tie, neither should become a sequence signal.
+        assertEquals((trips + other + before).suggest(), (trips + before + other).suggest())
+    }
 }
