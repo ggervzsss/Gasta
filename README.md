@@ -22,9 +22,11 @@ Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycl
 
 Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to newer purchases and similar times of day. A suggestion needs examples on at least two different days, or three if the amounts are only close.
 
-On **Analytics → Summary**, see how much you might spend before refunds by the end of today, the week or the month. For example, on a Friday, Gasta looks for at least three Fridays in the past eight weeks, including one in the past two. It skips days without a budget or recorded spending. Tap **How it works** to see the figures behind the estimate.
+Open **Analytics → Summary → Spending insights** just below **Net cash flow**. See how much you might spend before refunds by the end of today, this week and this month. For example, on a Friday, Gasta looks for at least three Fridays in the past eight weeks, including one in the past two. It skips days without a budget or recorded spending. Tap **How it works** to see the figures behind the estimate.
 
-Review weekly changes and repeated purchases in **Summary**, or open **Spending** to compare a category you used in both periods. Turn suggestions, patterns and estimates on or off separately in **Settings → Personalization**. All three are on by default and work offline without a download.
+Tap a weekly or category comparison to check the amounts and view the receipts. If a recurring expense appears, tap **Create Quick Add preset** to review and save it. Gasta uses the first free position. If all 12 are taken, the preset goes into your library.
+
+Open **Settings → Personalization** below **Appearance**, or tap the gear in **Spending insights**, to turn suggestions, patterns and estimates on or off separately. All three are on by default and work offline without a download.
 
 ## When you share a bill
 
