@@ -17,6 +17,7 @@ import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.recovery.latestVerification
 import com.ggervzsss.gasta.ledger.Catalog
 import java.time.Instant
@@ -24,7 +25,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.first
 
-private enum class PreferencePage { Main, Display, Vibration }
+private enum class PreferencePage { Main, Display, Vibration, About }
 
 @Composable
 internal fun SettingsScreen(
@@ -38,16 +39,19 @@ internal fun SettingsScreen(
     val update: (Appearance) -> Unit = { model.preferences(it) }
     pages.SaveableStateProvider(page.name) {
         when (page) {
+            PreferencePage.About -> About(model, parent, back)
             PreferencePage.Display -> DisplaySettings(style, parent, update)
             PreferencePage.Vibration -> HapticSettings(style, parent, update)
             PreferencePage.Main -> {
-                var about by rememberSaveable { mutableStateOf(false) }
                 val context = LocalContext.current.applicationContext
                 var verified by remember { mutableStateOf<Long?>(null) }
                 LedgerRead(Unit) { verified = context.preferences.data.first().latestVerification() }
                 Page("Settings", back, gap = 6.dp) {
                     SettingsHeading("Organize")
-                    ActionRow(R.drawable.art_setting_categories, "Categories", "${catalog.categories.count { !it.archived }} active", onClick = categories)
+                    Box(Modifier.guide(Tour.Options)) {
+                        ActionRow(R.drawable.art_setting_categories, "Categories",
+                            "${catalog.categories.count { !it.archived }} active", onClick = categories)
+                    }
                     DividerLine()
                     ActionRow(R.drawable.art_setting_presets, "Quick Add presets",
                         "${catalog.pins.count { it != null }} of ${catalog.pins.size} pinned", onClick = presets)
@@ -63,18 +67,9 @@ internal fun SettingsScreen(
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)
-                    TextButton({ about = true }, Modifier.fillMaxWidth()) {
-                        Mascot(size = 34.dp)
-                        Text("About Gasta")
-                    }
-                }
-                if (about) Panel("About Gasta", { about = false }, details = true) {
-                    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
-                    Mascot(Modifier.align(Alignment.CenterHorizontally), 72.dp)
-                    Line("Gasta", version.orEmpty())
-                    Text("Daily budgets, accounts and shared expenses. Your ledger stays on this device unless you export a backup.")
-                    Text("A budget day starts at 4 AM in Manila. Unused money carries into your next budget.")
-                    Primary("Done") { about = false }
+                    DividerLine()
+                    ActionRow(if (LocalGastaColors.current.dark) R.drawable.art_mascot_dark else R.drawable.art_mascot_light,
+                        "About Gasta", "Introduction, page tips and app details") { page = PreferencePage.About }
                 }
             }
         }

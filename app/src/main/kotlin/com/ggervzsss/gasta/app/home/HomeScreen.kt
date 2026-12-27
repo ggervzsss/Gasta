@@ -31,6 +31,7 @@ import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.ActivityRow
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.launch.Anchor
 import com.ggervzsss.gasta.app.launch.arrival
 import com.ggervzsss.gasta.app.launch.flightInProgress
@@ -84,7 +85,7 @@ internal fun HomeScreen(
             ) {
                 item(key = "header") { HomeHeader(onSettings, motion) }
                 item(key = "budget") {
-                    BudgetCard(Modifier.arrival(Anchor.Card)) {
+                    BudgetCard(Modifier.arrival(Anchor.Card).guide(Tour.Start)) {
                         if (home.active) {
                             DailyBalance(home, masked, onMask, onBudget, onReserves)
                             BudgetActions(onAdd, onDecrease, onTransfer, canDecrease = position.available > 0,

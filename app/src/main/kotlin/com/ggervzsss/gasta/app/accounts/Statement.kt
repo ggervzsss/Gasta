@@ -18,6 +18,7 @@ import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.ActivityRow
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -103,7 +104,7 @@ fun StatementScreen(
                                 }
                                 AccountCard(account, Modifier.accountMotion(id, statement = true).width(100.dp))
                             }
-                            if (!account.archived) Column(motion.actions) {
+                            if (!account.archived) Column(motion.actions.guide(Tour.Account)) {
                                 HorizontalDivider(color = Color.White.copy(alpha = .25f))
                                 MaterialTheme(colorScheme = scheme.copy(primary = Color.White)) {
                                     AccountActions({ movement = it }, transfer)

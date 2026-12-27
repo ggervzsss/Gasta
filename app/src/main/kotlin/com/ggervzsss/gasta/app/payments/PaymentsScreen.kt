@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.loans.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.YearMonth
@@ -65,7 +66,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Payments", back) {
             IconButton({ sheet = PaymentSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Payment options") }
-            IconButton({ sheet = PaymentSheet.New }) { Icon(painterResource(R.drawable.ic_plus), "New bill") }
+            IconButton({ sheet = PaymentSheet.New }, Modifier.guide(Tour.Dues)) { Icon(painterResource(R.drawable.ic_plus), "New bill") }
         }
         LazyColumn(state = if (paid) paidList else openList, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {

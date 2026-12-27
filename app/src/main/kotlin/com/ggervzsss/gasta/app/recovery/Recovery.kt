@@ -21,6 +21,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.ledger.*
 
@@ -179,7 +180,9 @@ private fun ColumnScope.RecoveryOverview(prefs: Preferences, hasRecords: Boolean
     SettingsHeading("Back up")
     Choice("Daily backup", if (prefs[Automatic.folder] == null) "Off" else if (prefs[Automatic.portable] == true) "On · Portable" else "On · Encrypted") { open(RecoveryPage.Daily) }
     prefs[Automatic.failure]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Choice("Back up now", "Save a portable .gasta file") { open(RecoveryPage.Export) }
+    Box(Modifier.guide(Tour.Copies)) {
+        Choice("Back up now", "Save a portable .gasta file") { open(RecoveryPage.Export) }
+    }
     SettingsHeading("Restore")
     Choice("Restore from a file", "Check the records before restoring") { open(RecoveryPage.Restore) }
     Choice("Recovery copies", "Return to a previous ledger") { open(RecoveryPage.Copies) }

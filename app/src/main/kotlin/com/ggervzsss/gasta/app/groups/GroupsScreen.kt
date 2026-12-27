@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 
 private data class GroupRow(val id: String, val book: GroupBook) {
@@ -52,7 +53,7 @@ fun GroupsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
     val current = rows.filterNot { it.archived }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
         Top(if (archived) "Archived groups" else "Groups", exit) {
-            if (!archived) IconButton({ adding = true }) { Icon(painterResource(R.drawable.ic_plus), "New group") }
+            if (!archived) IconButton({ adding = true }, Modifier.guide(Tour.Shared)) { Icon(painterResource(R.drawable.ic_plus), "New group") }
         }
         LazyColumn(state = if (archived) archivedList else activeList, contentPadding = PaddingValues(bottom = 20.dp)) {
             item {

@@ -17,6 +17,7 @@ import com.ggervzsss.gasta.app.activity.*
 import com.ggervzsss.gasta.app.budget.PastBudgetPanel
 import com.ggervzsss.gasta.app.budget.SetupPanel
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -71,7 +72,7 @@ internal fun HistoryScreen(
                 IconButton({ page = HistoryPage.Search }) {
                     Icon(painterResource(R.drawable.ic_search), "Search all dates")
                 }
-                IconButton({ sheet = HistorySheet.Calendar }) {
+                IconButton({ sheet = HistorySheet.Calendar }, Modifier.guide(Tour.Activity)) {
                     Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
                 }
                 IconButton(add) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }

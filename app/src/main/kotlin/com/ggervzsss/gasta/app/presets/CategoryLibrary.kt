@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.history.HistoryFilter
 import com.ggervzsss.gasta.app.settings.DividerLine
 import com.ggervzsss.gasta.ledger.*
@@ -30,7 +31,7 @@ internal fun CategoryLibrary(
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             Top("Categories", back) {
-                if (!archived) IconButton({ editing = "" }) {
+                if (!archived) IconButton({ editing = "" }, Modifier.guide(Tour.Types)) {
                     Icon(painterResource(R.drawable.ic_plus), "New category")
                 }
             }

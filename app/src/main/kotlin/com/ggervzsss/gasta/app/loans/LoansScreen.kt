@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
@@ -74,7 +75,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
         Top(if (settled) "Settled loans" else "Loans", exit) {
-            if (!settled) IconButton({ creating = true }) { Icon(painterResource(R.drawable.ic_plus), "New loan") }
+            if (!settled) IconButton({ creating = true }, Modifier.guide(Tour.Debt)) { Icon(painterResource(R.drawable.ic_plus), "New loan") }
         }
         LazyColumn(state = if (settled) past else list, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {

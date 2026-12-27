@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.presets.*
 import com.ggervzsss.gasta.ledger.*
 
@@ -26,7 +27,7 @@ internal fun SetAsideScreen(
     val items = remember(pos) { pos.setAsideItems() }
     val close = { choosing = false; creating = false; selected = null; preset = null }
     Page("Set aside", back, action = {
-        if (home.active) TextButton({ choosing = true }) { Text("+ New") }
+        if (home.active) TextButton({ choosing = true }, Modifier.guide(Tour.Reserve)) { Text("+ New") }
     }) {
         if (!home.active) {
             StatusMessage(R.drawable.art_wallet, "Start a budget first", "Set aside money from your available daily cash.")

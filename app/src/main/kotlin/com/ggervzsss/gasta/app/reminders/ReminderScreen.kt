@@ -18,6 +18,7 @@ import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.DividerLine
 import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.app.settings.ToggleRow
@@ -71,8 +72,10 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
             LoadingStatus(if (saving) "Saving reminders" else "Reading reminders")
             return@Page
         }
-        ToggleRow("Allow reminders", form.enabled, "On this device") {
-            form = form.copy(enabled = it, bills = form.bills || it && !form.anyEnabled())
+        Box(Modifier.guide(Tour.Alerts)) {
+            ToggleRow("Allow reminders", form.enabled, "On this device") {
+                form = form.copy(enabled = it, bills = form.bills || it && !form.anyEnabled())
+            }
         }
         if (form.enabled) {
             if (!allowed) {

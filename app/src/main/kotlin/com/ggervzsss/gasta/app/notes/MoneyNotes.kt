@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -61,7 +62,7 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
         }
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
             Top(if (archived) "Archived notes" else "Money Notes", exit) {
-                if (!archived) IconButton({ editing = true }) { Icon(painterResource(R.drawable.ic_plus), "New note") }
+                if (!archived) IconButton({ editing = true }, Modifier.guide(Tour.Notes)) { Icon(painterResource(R.drawable.ic_plus), "New note") }
             }
             LazyColumn(state = if (archived) archiveList else activeList, contentPadding = PaddingValues(bottom = 20.dp)) {
                 item {

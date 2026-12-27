@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import com.ggervzsss.gasta.app.design.HomeControls
 import com.ggervzsss.gasta.app.design.UnderlinedTabs
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.home.AppMenu
 import com.ggervzsss.gasta.app.home.MenuGesture
 import com.ggervzsss.gasta.app.home.menuGesture
@@ -56,7 +57,7 @@ internal fun EntryFrame(
                 }
             }
             if (!history) {
-                Box(Modifier.padding(horizontal = GastaSize.gutter)) {
+                Box(Modifier.padding(horizontal = GastaSize.gutter).guide(Tour.Entry)) {
                     UnderlinedTabs(listOf("Quick Add", "Manual Entry"), if (quick) 0 else 1,
                         icons = listOf(R.drawable.ic_quick, R.drawable.ic_edit), change = selectPage)
                 }

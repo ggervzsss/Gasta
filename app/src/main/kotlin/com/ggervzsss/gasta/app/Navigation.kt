@@ -30,6 +30,7 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.entry.DraftModel
 import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.groups.GroupsScreen
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.history.HistoryFilter
 import com.ggervzsss.gasta.app.history.HistoryScreen
 import com.ggervzsss.gasta.app.history.historyFilterSaver
@@ -50,7 +51,8 @@ import com.ggervzsss.gasta.ledger.*
 private enum class Sheet { Budget, Menu, Log, Setup, Add, Decrease, Transfer, Receipt, Cancel }
 
 @Composable
-fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean, statementVisible: (Boolean) -> Unit = {}) {
+internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy: Boolean, flying: Boolean,
+    progress: GuideProgress, statementVisible: (Boolean) -> Unit = {}) {
     val stack = rememberNavBackStack(Home)
     var bankHeader by remember { mutableStateOf(false) }
     SideEffect { statementVisible(bankHeader) }
@@ -118,7 +120,11 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
     val motion = rememberHomeMotion(visible = !editor && stack.last() == Home, enabled = !flying)
     val entryFeedback = interactionFeedback(Feedback.Entry)
     val closeEntry = { entryFeedback(); drafts.close() }
-    CompositionLocalProvider(LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader,
+    val tour = tourFor(stack.last(), editor)?.takeIf {
+        progress.pending(it) && !flying && notification == null && sheet == null && draftState != null
+    }
+    val guide = remember(tour) { tour?.let(::PageGuide) }
+    CompositionLocalProvider(LocalGuide provides guide, LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader,
         LocalHeaderVisibility provides motion?.header) {
         Box(Modifier.fillMaxSize()) {
             val pages = entryProvider<NavKey> {
@@ -223,7 +229,10 @@ fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearance, busy:
                 else Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp))
         }
 
-        DayReview(model, home, !flying && stack.last() == Home && draftState != null && !editor &&
+        guide?.Show { stop ->
+            model.updateGuides { it.copy(enabled = !stop, seen = it.seen + guide.tour.name) }
+        }
+        DayReview(model, home, guide == null && !flying && stack.last() == Home && draftState != null && !editor &&
             sheet == null && !busy && notification == null,
             { open(History); historyDay = home.cursor.lastStart })
         when (sheet) {

@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
@@ -53,7 +54,7 @@ fun AccountsScreen(
                         Icon(painterResource(if (simple) R.drawable.ic_cards else R.drawable.ic_list),
                             if (simple) "Card view" else "Simple view", tint = colors.primary)
                     }
-                    IconButton({ creating = true }) {
+                    IconButton({ creating = true }, Modifier.guide(Tour.Wallet)) {
                         Icon(painterResource(R.drawable.ic_plus), "New account", tint = colors.primary)
                     }
                 }

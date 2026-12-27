@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.launch.FirstFlight
 import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.ApplyPreferences
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
+            val guides by model.guides.collectAsStateWithLifecycle()
             val prefs by model.appearance.collectAsStateWithLifecycle()
             val home by model.home.collectAsStateWithLifecycle()
             val message by model.errorMessage.collectAsStateWithLifecycle()
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
                     }) {
                         val snapshot = home
                         val style = prefs
+                        val progress = guides
                         // A replacement invalidates the entire navigation stack. Confirm it outside that stack.
                         var shownGeneration by remember { mutableStateOf<String?>(null) }
                         var replacement by remember { mutableStateOf(false) }
@@ -92,13 +95,17 @@ class MainActivity : ComponentActivity() {
                         }
                         val notification by model.notificationTarget.collectAsStateWithLifecycle()
                         FirstFlight(cold, interrupted = message != null || notification != null) { flying ->
-                            if (snapshot == null || style == null) {
+                            if (snapshot == null || style == null || progress == null) {
                                 OpeningLedger(message) {
                                     model.dismissError()
                                     model.resume()
                                 }
+                            } else if (progress.welcome && notification == null) {
+                                Welcome(replay = false) { show ->
+                                    model.updateGuides { GuideProgress(enabled = show) }
+                                }
                             } else key(snapshot.cursor.generation) {
-                                GastaNavigation(model, snapshot, style, busy, flying) { statementVisible = it }
+                                GastaNavigation(model, snapshot, style, busy, flying, progress) { statementVisible = it }
                             }
                         }
                         if (busy && message == null) SavingProgress()

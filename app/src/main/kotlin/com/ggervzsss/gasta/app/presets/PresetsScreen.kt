@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
@@ -66,7 +67,7 @@ internal fun PresetsScreen(
                 }, busy, chosen, save)
             }
             Top("Quick Add presets", back) {
-                IconButton({ leave { editing = "" } }) {
+                IconButton({ leave { editing = "" } }, Modifier.guide(Tour.Shortcuts)) {
                     Icon(painterResource(R.drawable.ic_plus), "Create preset")
                 }
             }

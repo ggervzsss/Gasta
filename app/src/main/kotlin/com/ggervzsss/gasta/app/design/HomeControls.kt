@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.launch.Anchor
 import com.ggervzsss.gasta.app.launch.arrival
 
@@ -50,7 +51,7 @@ internal fun HomeControls(
     val dark = LocalGastaColors.current.dark
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            modifier = Modifier.widthIn(max = GastaSize.dockWidth).fillMaxWidth().height(GastaSize.dockHeight)
+            modifier = Modifier.guide(Tour.Start, GuideSpot.Dock).widthIn(max = GastaSize.dockWidth).fillMaxWidth().height(GastaSize.dockHeight)
                 .dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -60,7 +61,7 @@ internal fun HomeControls(
                 if (expanded) R.drawable.ic_close else null,
                 if (expanded) "Close expense entry" else stringResource(R.string.manual_expense),
                 onEntry,
-                modifier = entryModifier,
+                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird),
                 primary = true, motion = motion,
             )
             FloatingControl(

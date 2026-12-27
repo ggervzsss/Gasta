@@ -145,7 +145,7 @@ internal fun rememberHomeMotion(visible: Boolean = true, enabled: Boolean = true
 }
 
 @Composable
-private fun powerSaver(): Boolean {
+internal fun powerSaver(): Boolean {
     val context = LocalContext.current
     val power = remember(context) { requireNotNull(context.getSystemService(PowerManager::class.java)) }
     var saving by remember(power) { mutableStateOf(power.isPowerSaveMode) }

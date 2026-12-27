@@ -139,7 +139,7 @@ private class BirdFace {
     }
 }
 
-private class PerchedBird {
+internal class PerchedBird {
     private val head = BirdFace()
     private val shadow = light(121f, 229f, 83f, 0x61052f66, 0x00052f66)
     private val foot = shape("M-12 1 Q0 -7 12 1")

@@ -14,6 +14,7 @@ import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
@@ -80,7 +81,9 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                     Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
                 }
             }
-            UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
+            Box(Modifier.guide(Tour.Insights)) {
+                UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
+            }
             PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() },
                 if (tab == ReportTab.Summary || tab == ReportTab.People) ::selectPeriod else null)
         }
