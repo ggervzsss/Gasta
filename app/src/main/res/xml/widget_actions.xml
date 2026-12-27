@@ -1,5 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:previewImage="@drawable/art_tap"
+    android:previewImage="@drawable/preview_actions"
+    android:previewLayout="@layout/preview_actions"
     android:initialLayout="@layout/widget_surface"
     android:description="@string/widget_actions_description"
     android:configure="com.ggervzsss.gasta.app.widget.WidgetSetup"

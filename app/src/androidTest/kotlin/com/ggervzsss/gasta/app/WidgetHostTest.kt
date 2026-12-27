@@ -24,15 +24,29 @@ class WidgetHostTest {
     @Test fun renderAllSizesAndThemes() = runBlocking {
         requireFixtureDevice()
         val name = "widgets-" + newId() + ".db"
-        val store = RoomLedger.open(context, Clock.systemUTC(), name)
+        val instant = java.time.Instant.parse("2026-12-26T06:30:00Z")
+        val store = RoomLedger.open(context, Clock.fixed(instant, java.time.ZoneOffset.UTC), name)
         try {
             val initial = store.home()
-            val account = Entry(OpenAccount("MariBank", 123456, AccountType.Bank), System.currentTimeMillis(), "UTC")
-            val catalog = Catalog(presets = listOf(Preset("coffee", "Coffee", 5000)),
-                pins = listOf("coffee") + List(11) { null })
-            val entries = listOf(Start(50000), ChangeCatalog(catalog), Purchase(1200, category = "food"),
-                ChangeBill("Power", initial.today, 97000)).map { Entry(it, System.currentTimeMillis(), "UTC") }
-            store.save(initial.command(add = listOf(account) + entries))
+            val now = instant.toEpochMilli()
+            val zone = "Asia/Manila"
+            val account = Entry(OpenAccount("MariBank", 123456, AccountType.Bank), now - 9 * 86400000L, zone)
+            val presets = listOf(
+                Preset("coffee", "Coffee", 5000, icon = "coffee"),
+                Preset("fare", "Jeep", 1500, icon = "transport"),
+                Preset("meal", "Lunch", 9500, icon = "food"),
+                Preset("data", "Load", 9900, icon = "phone"),
+            )
+            val catalog = Catalog(presets = presets, pins = presets.map { it.id } + List(8) { null })
+            val earlier = listOf(85200L, 8000, 13200, 6500, 9500, 22000, 15100).flatMapIndexed { index, cents ->
+                val start = now - (7 - index) * 86400000L
+                listOf(Entry(Start(cents), start, zone), Entry(Purchase(cents, category = "food"), start + 1, zone))
+            }
+            val entries = listOf(Start(50000), ChangeCatalog(catalog),
+                ChangeBill("Electricity", initial.today, 97000), ChangeBill("Internet", initial.today, 59900),
+                Purchase(9500, category = "food"), Purchase(1500, category = "transport"))
+                .mapIndexed { i, action -> Entry(action, now - (5 - i) * 1800000L, zone) }
+            store.save(initial.command(add = listOf(account) + earlier + entries))
             val data = WidgetData(store.home(), store)
             for (kind in Kind.entries) for (style in listOf("Gasta", "Glass", "System")) {
                 for (dark in listOf(false, true)) for (format in kind.formats) {
@@ -62,8 +76,13 @@ class WidgetHostTest {
                             assertTrue(cell.width > 0 && cell.height > 0)
                         }
                     }
-                    if (style == "Gasta" && !dark && format == kind.formats.last()) {
-                        context.openFileOutput(kind.name + ".png", 0).use { panel.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    val defaultSize = if (kind == Kind.Recent) kind.formats.first() else kind.formats[1]
+                    if (style == "Gasta" && format == defaultSize) {
+                        // Regenerate the picker resources from synthetic data at the default size.
+                        val file = kind.name + (if (dark) "-night" else "") + ".webp"
+                        context.openFileOutput(file, 0).use {
+                            assertTrue(panel.bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 94, it))
+                        }
                     }
                 }
             }
@@ -87,7 +106,17 @@ class WidgetHostTest {
                 ids += id
                 assertTrue(kind.title, manager.bindAppWidgetIdIfAllowed(id, ComponentName(context, provider)))
                 assertEquals(kind, context.widgetKind(id))
-                assertNotNull(manager.getAppWidgetInfo(id).configure)
+                val info = manager.getAppWidgetInfo(id)
+                assertNotNull(info.configure)
+                assertTrue(info.previewLayout != 0 && info.previewImage != 0)
+                instrumentation.runOnMainSync {
+                    val preview = android.widget.RemoteViews(context.packageName, info.previewLayout)
+                        .apply(context, FrameLayout(context)) as android.widget.ImageView
+                    val image = requireNotNull(preview.drawable)
+                    assertTrue(image.intrinsicWidth > 0 && image.intrinsicHeight > 0)
+                    assertEquals(info.targetCellWidth.toDouble() / info.targetCellHeight,
+                        image.intrinsicWidth.toDouble() / image.intrinsicHeight, .25)
+                }
                 val config = WidgetOptions(mode = "Light", generation = home.cursor.generation)
                 context.widgets.edit().putString(id.toString(), Json.encodeToString(config)).apply()
                 assertEquals(config, context.widgetSettings(id))

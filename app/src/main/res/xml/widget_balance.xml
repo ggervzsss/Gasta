@@ -1,5 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:previewImage="@drawable/art_wallet"
+    android:previewImage="@drawable/preview_balance"
+    android:previewLayout="@layout/preview_balance"
     android:initialLayout="@layout/widget_surface"
     android:description="@string/widget_balance_description"
     android:configure="com.ggervzsss.gasta.app.widget.WidgetSetup"
