@@ -85,14 +85,14 @@ internal class StatementMotion(private val time: State<Float>?, private val orig
     val settled get() = elapsed >= Open
     private val lift get() = 1f - progress(80, Open, Lift)
 
-    private fun reveal(start: Int, end: Int, distance: Int) = Modifier.graphicsLayer {
+    private fun Modifier.reveal(start: Int, end: Int, distance: Int) = graphicsLayer {
         alpha = progress(start, end)
         translationY = distance.dp.toPx() * (1f - alpha)
     }
 
-    val title = reveal(66, 173, 6)
-    val balance = reveal(76, 203, 11)
-    val actions = reveal(124, 243, 7)
+    val title = Modifier.reveal(66, 173, 6)
+    val balance = Modifier.reveal(76, 203, 11)
+    val actions = Modifier.reveal(124, 243, 7)
 
     // Use one displacement for the tabs, rows and footer, including newly loaded rows.
     val activity = Modifier.graphicsLayer {
@@ -101,9 +101,9 @@ internal class StatementMotion(private val time: State<Float>?, private val orig
     }
 
     @Composable
-    fun background(state: LazyListState, tint: Color, gradient: Brush): Modifier {
+    fun Modifier.statementBackground(state: LazyListState, tint: Color, gradient: Brush): Modifier {
         val bars = WindowInsets.statusBars
-        return Modifier.drawBehind {
+        return drawBehind {
             drawRect(tint, alpha = progress(0, 62))
             val header = state.layoutInfo.visibleItemsInfo.firstOrNull() ?: return@drawBehind
             if (header.index != 0) return@drawBehind

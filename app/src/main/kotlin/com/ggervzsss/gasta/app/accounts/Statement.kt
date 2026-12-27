@@ -79,8 +79,8 @@ fun StatementScreen(
         }
     }
     val gutter = Modifier.padding(horizontal = GastaSize.gutter)
-    Surface(Modifier.fillMaxSize().then(motion.background(state, tint, gradient)),
-        color = Color.Transparent, contentColor = scheme.onSurface) {
+    val background = with(motion) { Modifier.fillMaxSize().statementBackground(state, tint, gradient) }
+    Surface(background, color = Color.Transparent, contentColor = scheme.onSurface) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
             LazyColumn(Modifier.fillMaxSize(), state) {

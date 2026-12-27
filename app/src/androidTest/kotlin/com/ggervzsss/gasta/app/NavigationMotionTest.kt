@@ -140,11 +140,15 @@ class NavigationMotionTest {
             val root = activity.window.decorView
             val command = ui.runOnIdle {
                 check(root.hasWindowFocus() && activity.packageName == expectedTestTarget())
-                val y = root.height / 2
-                "input swipe 1 $y ${root.width * 2 / 3} $y 350"
+                // Start inside the gesture inset. Some devices ignore the outermost pixel.
+                val x = (5 * root.resources.displayMetrics.density).toInt()
+                val y = root.height * 2 / 3
+                "input touchscreen swipe $x $y ${root.width / 2} $y 200"
             }
             val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-            ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+            val response = ParcelFileDescriptor.AutoCloseInputStream(output)
+                .bufferedReader().use { it.readText() }
+            assertEquals("Unexpected swipe command output", "", response.trim())
             find(hasText("View all")).assertIsDisplayed()
         } else icon("Back")
         assertEquals(before, runBlocking { store.home().cursor })

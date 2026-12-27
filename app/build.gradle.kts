@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.app)
     alias(libs.plugins.compose)
@@ -12,8 +14,8 @@ android {
         applicationId = "com.ggervzsss.gasta.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 37
-        versionName = "0.7.0"
+        versionCode = 38
+        versionName = "0.7.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val deviceFixture = providers.gradleProperty("gastaDeviceFixture").orNull == "true"
@@ -38,6 +40,33 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+abstract class VerifyOfflineManifest : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val merged: RegularFileProperty
+
+    @get:OutputFile
+    abstract val verified: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val manifest = merged.get().asFile
+        check("android.permission.INTERNET" !in manifest.readText()) {
+            "Gasta must stay offline. Check the manifest merger report for the source of INTERNET."
+        }
+        manifest.copyTo(verified.get().asFile, overwrite = true)
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val name = variant.name.replaceFirstChar { it.uppercase() }
+    val check = tasks.register<VerifyOfflineManifest>("verify${name}OfflineManifest")
+    variant.artifacts.use(check)
+        .wiredWithFiles(VerifyOfflineManifest::merged, VerifyOfflineManifest::verified)
+        .toTransform(SingleArtifact.MERGED_MANIFEST)
+}
+
 dependencies {
     implementation(project(":ledger"))
     implementation(project(":storage"))
