@@ -1,6 +1,6 @@
 # Gasta
 
-## Start a new thread
+## Development workflow
 
 - Read the current request, check `git status -sb` and recent commits,
   then inspect the affected code and tests. Use `README.md` for the user
@@ -31,8 +31,8 @@
 
 ## Write detailed Conventional Commits
 
-Follow the Priva style used in Gasta commits `40ecb64` and `dfa7fb3`.
-Use `git show -s --format=%B <commit>` to see the full examples.
+Use Gasta commit `40ecb64` as a documentation example and `dfa7fb3` as a
+release example. Read both with `git show -s --format=%B 40ecb64 dfa7fb3`.
 
 - Start with `type(scope): imperative summary`. Name the affected feature
   and the actual change. Avoid phase numbers and generic update titles.
@@ -56,9 +56,10 @@ Use `documents/Gasta-Changelog.docx` as the editable source and export
 - Record user-visible changes as work lands. Group pending changes under
   **Unreleased** if the next build is unknown. Fold them into one dated
   entry per release when the official APK is archived.
-- Follow the existing chronological Priva layout. Give each version a short
-  descriptive heading, Manila archive date and Android build number. Check
-  the version and code against Gradle and the signed APK.
+- Follow the chronological layout of previous Gasta changelog entries.
+  Give each version a short descriptive heading, Manila archive date and
+  Android build number. Check the version and code against Gradle and
+  the signed APK.
 - Describe what changed for users, including any effects on existing data,
   backups or upgrades. Include relevant verified results and project notes.
   Keep private data, signing details and device identifiers out of the files.
