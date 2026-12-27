@@ -12,6 +12,8 @@ import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
+import java.time.format.TextStyle
+import java.util.Locale
 
 @Composable
 internal fun RecurringExpense(expense: RepeatedExpense, home: Dashboard, model: GastaModel) {
@@ -21,7 +23,13 @@ internal fun RecurringExpense(expense: RepeatedExpense, home: Dashboard, model: 
     var review by rememberSaveable(home.cursor.generation, home.cursor.revision, expense) { mutableStateOf(false) }
     Heading("Recurring expenses")
     Text(expense.note, style = MaterialTheme.typography.titleSmall)
-    Caption("$amount · Recorded on ${expense.days} of the past 28 days")
+    val weekly = expense.weekly?.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+    val frequency = when {
+        weekly != null -> "Recorded on ${expense.days} ${weekly}s in the past 8 weeks"
+        expense.weekdays -> "Recorded on ${expense.days} weekdays in the past 28 days"
+        else -> "Recorded on ${expense.days} of the past ${expense.window} days"
+    }
+    Caption("$amount · $frequency")
     Rule()
     Heading("Suggestions")
     Caption(if (slot >= 0) "Save this expense to record it in one tap."

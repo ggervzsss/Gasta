@@ -100,6 +100,9 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         captureFixtureWindow("category-change-$theme")
         tap("Transportation")
         node(hasText("₱130.00")).assertIsDisplayed()
+        node(hasText("Average per receipt")).performScrollTo().assertIsDisplayed()
+        node(hasText("₱41.67 vs ₱21.67")).assertExists()
+        captureFixtureWindow("receipt-counts-$theme")
         tap("View receipts")
         node(hasText("My share of purchases")).assertIsDisplayed()
         node(hasText("₱250.00")).assertIsDisplayed()
@@ -112,6 +115,22 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("Daily average")).assertExists()
         ui.onNodeWithText("Spending patterns").assertDoesNotExist()
         ui.onNodeWithText("Largest category change").assertDoesNotExist()
+    }
+
+    @Test fun unusualPurchaseLeadsToTheRightDay() {
+        show(Purchase(35000, category = "transport"), dark = theme == "dark", earlier = past()) { h, _ ->
+            Surface { ReportScreen(h, model, {}) {} }
+        }
+        tap("Spending insights")
+        tap("Unusual purchase")
+        node(hasText("Typical purchase")).performScrollTo().assertIsDisplayed()
+        node(hasText("Based on the median of 22 purchases", substring = true)).assertExists()
+        captureFixtureWindow("unusual-$theme")
+        tap("View receipts")
+        node(hasText("My share of purchases")).assertExists()
+        node(hasText("₱350.00")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        node(hasText("Spending patterns")).assertExists()
     }
 
     @Test fun includeAllEightWeeksEvenWhenReceiptsSpanMultiplePages() {

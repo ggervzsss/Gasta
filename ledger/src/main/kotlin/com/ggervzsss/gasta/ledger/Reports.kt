@@ -125,11 +125,18 @@ data class Report internal constructor(
     val sources: Map<String, SourceTotals>,
     val budget: BudgetTotals,
     val interestReceived: Long,
+    val categoryReceipts: Map<SpendingCategory, Long>,
 ) : Measures by totals {
     fun dayCount(basis: AverageBasis = AverageBasis.Tracked): Long = when (basis) {
         AverageBasis.Tracked -> daily.values.count { it.tracked }.toLong()
         AverageBasis.Calendar -> through.toEpochDay() - from.toEpochDay() + 1
         AverageBasis.Spending -> daily.values.count { it.spending > 0 }.toLong()
+    }
+
+    fun averageReceipt(key: SpendingCategory): Long? {
+        val count = categoryReceipts[key] ?: return null
+        return BigDecimal.valueOf(categories.getValue(key))
+            .divide(BigDecimal.valueOf(count), 0, RoundingMode.HALF_UP).longValueExact()
     }
 
     /** A missing denominator is displayed as a dash. Ties round away from zero, including refunds. */
@@ -161,6 +168,7 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
     private var budget = BudgetTotals()
     private var interestReceived = 0L
     private val days = sortedMapOf<LocalDate, DayReport>()
+    private val categoryReceipts = mutableMapOf<SpendingCategory, Long>()
     private val categories = mutableMapOf<SpendingCategory, Long>()
     private val sources = mutableMapOf<String, SourceTotals>()
 
@@ -181,6 +189,7 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
             budgetSet = previous?.budgetSet == true || posted.entry.action is Start,
         )
         posted.spendingParts().forEach { (key, value) ->
+            categoryReceipts[key] = (categoryReceipts[key] ?: 0L) + 1L
             categories[key] = Math.addExact(categories[key] ?: 0L, value)
         }
         effect.changes.forEach { (id, change) ->
@@ -196,7 +205,8 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
             months[month] = (months[month] ?: Totals()) + details.totals
             total += details.totals
         }
-        return Report(from, through, total, days.toMap(), months, categories.toMap(), sources.toMap(), budget, interestReceived)
+        return Report(from, through, total, days.toMap(), months, categories.toMap(), sources.toMap(), budget,
+            interestReceived, categoryReceipts.toMap())
     }
 }
 

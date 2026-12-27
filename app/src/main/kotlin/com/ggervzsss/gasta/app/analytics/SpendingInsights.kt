@@ -84,7 +84,7 @@ internal fun Caption(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private enum class Comparison { Week, Category }
+private enum class Comparison { Week, Category, Unusual }
 
 @Composable
 private fun SpendingPatterns(
@@ -94,10 +94,14 @@ private fun SpendingPatterns(
     val week = outlook.weeklyChange
     val change = remember(report, previous) { report.largestCategoryChange(previous) }
     val category = catalog.category(change?.id)
+    val unusual = outlook.unusual
+    val kind = catalog.category(unusual?.category)
+    val merged = unusual != null && kind != null && kind.id == category?.id &&
+        unusual.date in report.from..report.through
     var comparison by rememberSaveable(period, outlook.today) { mutableStateOf<Comparison?>(null) }
     val close = { comparison = null }
     Heading("Spending patterns")
-    if (week == null && category == null) {
+    if (week == null && category == null && kind == null) {
         Caption("No clear changes yet. Gasta compares complete weeks and categories with enough tracked days.")
     }
     if (week != null) {
@@ -109,6 +113,9 @@ private fun SpendingPatterns(
             Line(window.range(), money(week.recent))
             Line("Usual week", money(week.usual))
             Line("Difference", difference)
+            outlook.weeklyReceipts?.let {
+                Caption("You recorded ${it.recent} spending receipts. Your usual weekly count is about ${it.usual}.")
+            }
             Caption("Compared with the median of ${week.weeks} earlier weeks with all seven days tracked.")
             Primary("View receipts") {
                 close()
@@ -129,11 +136,49 @@ private fun SpendingPatterns(
             Line(period.range(), money(report.categories.getValue(key)))
             Line(earlier.range(), money(previous.categories.getValue(key)))
             Line("Difference", difference)
-            Caption("Both periods cover the same number of days. Amounts are before refunds.")
+            val recentCount = report.categoryReceipts.getValue(key)
+            val priorCount = previous.categoryReceipts.getValue(key)
+            Caption(when {
+                recentCount == priorCount -> "The receipt count stayed at $recentCount. The average amount went ${if (change.difference > 0) "up" else "down"}."
+                recentCount < priorCount -> "You recorded fewer receipts, down from $priorCount to $recentCount."
+                else -> "You recorded more receipts, up from $priorCount to $recentCount."
+            })
+            val currentAverage = money(requireNotNull(report.averageReceipt(key)))
+            val previousAverage = money(requireNotNull(previous.averageReceipt(key)))
+            Line("Average per receipt", "$currentAverage vs $previousAverage")
+            Caption("The selected period comes first. Both cover the same number of days. Amounts are before refunds.")
+            if (merged) UnusualDetail(unusual, outlook)
+            TextButton({
+                close()
+                open(Selection(category.name, earlier, ReportLine.Gross, category.id))
+            }) { Text("View earlier receipts") }
             Primary("View receipts") {
                 close()
                 open(Selection(category.name, period, ReportLine.Gross, category.id))
             }
         }
     }
+    if (!merged && unusual != null && kind != null) {
+        if (category != null || week != null) Rule()
+        val day = Period(unusual.date.toString(), unusual.date.toString())
+        ActionRow(catalogArt[kind.icon] ?: R.drawable.art_tag, "Unusual purchase",
+            "${kind.name} · ${money(unusual.cents)} on ${day.range()}") { comparison = Comparison.Unusual }
+        if (comparison == Comparison.Unusual) Panel(kind.name, close, details = true) {
+            UnusualDetail(unusual, outlook)
+            Primary("View receipts") {
+                close()
+                open(Selection(kind.name, day, ReportLine.Gross, kind.id))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnusualDetail(item: UnusualPurchase, outlook: SpendingOutlook) {
+    val date = Period(item.date.toString(), item.date.toString())
+    val earlier = Period(outlook.today.minusDays(55).toString(), outlook.today.minusDays(7).toString())
+    Heading("Unusual purchase")
+    Line(date.range(), money(item.cents))
+    Line("Typical purchase", money(item.median))
+    Caption("Based on the median of ${item.examples} purchases in this category from ${earlier.range()}. Shared purchases and linked payments are excluded.")
 }

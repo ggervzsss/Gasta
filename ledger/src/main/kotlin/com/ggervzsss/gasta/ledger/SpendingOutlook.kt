@@ -11,7 +11,7 @@ data class WeeklyChange(val recent: Long, val usual: Long, val weeks: Int) {
     val difference get() = recent - usual
 }
 
-data class RepeatedExpense(val note: String, val cents: Long, val days: Int, val category: String? = null)
+data class WeeklyReceipts(val recent: Long, val usual: Long)
 
 data class SpendingOutlook(
     val today: LocalDate,
@@ -23,6 +23,8 @@ data class SpendingOutlook(
     val repeat: RepeatedExpense?,
     private val weekSpent: Long?,
     private val monthSpent: Long?,
+    val weeklyReceipts: WeeklyReceipts?,
+    val unusual: UnusualPurchase?,
 ) {
     val weekEstimate get() = weekSpent?.let { estimate(it, ReportUnit.Week.move(today, 1).minusDays(1)) }
     val monthEstimate get() = monthSpent?.let { estimate(it, ReportUnit.Month.move(today, 1).minusDays(1)) }
@@ -43,14 +45,13 @@ data class SpendingOutlook(
 }
 
 /** Eight complete weeks plus today. Retain daily sums, not a second ledger or a list of receipts. */
-class SpendingOutlookBuilder(private val now: Instant, private val catalog: Catalog) {
+class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
     private val today = budgetDay(now)
     val period = Period(today.minusWeeks(8).toString(), today.toString())
 
-    private class Day(var spent: Long = 0, var later: Long = 0)
+    private class Day(var spent: Long = 0, var later: Long = 0, var receipts: Long = 0)
     private val tracked = mutableMapOf<LocalDate, Day>()
-    private data class PurchaseKey(val note: String, val cents: Long, val category: String?)
-    private val repeats = mutableMapOf<PurchaseKey, MutableSet<LocalDate>>()
+    private val patterns = PurchasePatterns(today, catalog)
 
     fun add(row: Posted) {
         val day = LocalDate.parse(row.entry.day)
@@ -65,42 +66,34 @@ class SpendingOutlookBuilder(private val now: Instant, private val catalog: Cata
         if (ago > 0 && row.entry.at > now.minus(ago, ChronoUnit.DAYS).toEpochMilli()) {
             totals.later = Math.addExact(totals.later, amount)
         }
-        val buy = row.entry.action as? Purchase ?: return
-        if (ago >= 28 || buy.preset != null || buy.groupShare != null || buy.noteCredit != 0L ||
-            buy.cents != amount || !buy.plainPayment) return
-        val note = row.entry.note
-        if (note.length !in 1..100 || note.isBlank() || catalog.isArchived(buy.category)) return
-        val key = PurchaseKey(note, buy.cents, buy.category)
-        // Keep memory bounded on bulk imports. Under-counting can only suppress a tip.
-        if (repeats.size < 256 || key in repeats) repeats.getOrPut(key) { mutableSetOf() }.add(day)
-    }
-
-    private fun recurring(): RepeatedExpense? {
-        val item = repeats.entries.filter { (key, days) ->
-            days.size >= 4 && days.any { it > today.minusWeeks(1) } &&
-                !catalog.hasPreset(key.note, key.cents)
-        }.maxByOrNull { it.value.size } ?: return null
-        return RepeatedExpense(item.key.note, item.key.cents, item.value.size, item.key.category)
-    }
-
-    private fun week(first: LocalDate): Long? {
-        var total = 0L
-        for (offset in 0L..6L) {
-            val spent = tracked[first.plusDays(offset)]?.spent ?: return null
-            if (Long.MAX_VALUE - total < spent) return null
-            total += spent
+        if (amount > 0L) {
+            totals.receipts++
+            patterns.add(row, day)
         }
-        return total
     }
 
-    private fun comparison(): WeeklyChange? {
+    private data class Week(val total: Long, val receipts: Long)
+
+    private fun week(first: LocalDate): Week? {
+        var total = 0L
+        var receipts = 0L
+        for (offset in 0L..6L) {
+            val day = tracked[first.plusDays(offset)] ?: return null
+            if (Long.MAX_VALUE - total < day.spent) return null
+            total += day.spent
+            receipts += day.receipts
+        }
+        return Week(total, receipts)
+    }
+
+    private fun comparison(): Pair<WeeklyChange, WeeklyReceipts>? {
         val recent = week(today.minusWeeks(1)) ?: return null
         val baseline = (2L..8L).mapNotNull { week(today.minusWeeks(it)) }
         if (baseline.size < 3) return null
-        val usual = baseline.median()
-        // Suppress small fluctuations and comparisons against an empty baseline.
-        if (usual == 0L || abs(recent - usual) < maxOf(5000L, usual / 10)) return null
-        return WeeklyChange(recent, usual, baseline.size)
+        val usual = baseline.map { it.total }.median()
+        if (usual == 0L || abs(recent.total - usual) < maxOf(5000L, usual / 10)) return null
+        return WeeklyChange(recent.total, usual, baseline.size) to
+            WeeklyReceipts(recent.receipts, baseline.map { it.receipts }.median())
     }
 
     // Both estimates use the same receipt snapshot even when the selected report is historical.
@@ -118,15 +111,17 @@ class SpendingOutlookBuilder(private val now: Instant, private val catalog: Cata
         val groups = tracked.entries.filter { it.key < today }.groupBy { it.key.dayOfWeek }
             .filterValues { days -> days.size >= 3 && days.any { it.key >= today.minusWeeks(2) } }
         val same = groups[today.dayOfWeek]
+        val weekly = comparison()
         return SpendingOutlook(today, tracked[today]?.spent ?: 0L, same?.size ?: 0,
             same?.map { it.value.later }?.median(),
             groups.mapValues { (_, days) -> days.map { it.value.spent }.median() },
-            comparison(), recurring(),
-            spentSince(ReportUnit.Week.first(today)), spentSince(ReportUnit.Month.first(today)))
+            weekly?.first, patterns.recurring(),
+            spentSince(ReportUnit.Week.first(today)), spentSince(ReportUnit.Month.first(today)),
+            weekly?.second, patterns.unusual())
     }
 }
 
-private fun List<Long>.median(): Long {
+internal fun List<Long>.median(): Long {
     val sorted = sorted()
     val low = sorted[(size - 1) / 2]
     val high = sorted[size / 2]
