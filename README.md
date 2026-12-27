@@ -16,6 +16,16 @@ Want to practice first? Try the introduction when you open Gasta or replay it fr
 
 Take the same ride every morning? Save the fare as a **Quick Add** preset. You can also put a widget on your phone’s home screen to check your balance or record an expense without opening the full app.
 
+## Suggestions and spending estimates
+
+Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap the **+** beside either suggestion to use it. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
+
+Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to newer purchases and similar times of day. A suggestion needs examples on at least two different days, or three if the amounts are only close.
+
+On **Analytics → Summary**, see how much you might spend before refunds by the end of today, the week or the month. For example, on a Friday, Gasta looks for at least three Fridays in the past eight weeks, including one in the past two. It skips days without a budget or recorded spending. Tap **How it works** to see the figures behind the estimate.
+
+Review weekly changes and repeated purchases in **Summary**, or open **Spending** to compare a category you used in both periods. Turn suggestions, patterns and estimates on or off separately in **Settings → Personalization**. All three are on by default and work offline without a download.
+
 ## When you share a bill
 
 Say you pay ₱400 for dinner for two. In **Paid for someone**, enter your friend’s ₱200 share. Choose **Treat** if dinner’s on you or **Lent** if they’ll pay you back. You can see both in **Analytics → People**.
