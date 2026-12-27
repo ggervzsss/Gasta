@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,6 +123,7 @@ fun ManualPanel(
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         val extra = (maxHeight - 613.dp).coerceIn(0.dp, 104.dp)
         val keyHeight = GastaSize.touch + extra / 8
+        val pairWidth = maxWidth * .6f
         val readout = (55.dp * fontScale).coerceAtMost(88.dp)
         val footer = keyHeight * 5 + GastaSize.actionHeight + 28.dp
         val pinned = constraints.hasBoundedHeight &&
@@ -138,29 +141,32 @@ fun ManualPanel(
             Column(body) {
                 val fields = if (pinned) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier
                 Column(fields.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = description,
-                        color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 2.dp, bottom = 6.dp + extra / 8),
-                    )
                     val suggested = suggestions.category
+                    val best = suggestions.bestNote
+                    // Keep the combined action in view even when the last field needs scrolling.
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = description,
+                            color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f).padding(top = 2.dp, bottom = 6.dp + extra / 8),
+                        )
+                        if (suggestions.offerBoth && best != null && suggested != null && category == null && note.isEmpty()) {
+                            TextButton({ useBoth(best, suggested.id) }, Modifier.widthIn(max = pairWidth).semantics {
+                                contentDescription = "Use note and category, $best, ${suggested.name}"
+                            }) { Text("Use note and category") }
+                        }
+                    }
                     if (category == null && suggested != null) {
                         SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name) { useCategory(suggested.id) }
                     } else EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
                     EntryField("Payment", source, R.drawable.ic_wallet, onSource)
                     EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
                         detail = plan.recipientDetail)
-                    val best = suggestions.bestNote
                     if (note.isEmpty() && suggestions.notes.isNotEmpty()) {
                         SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
                             best?.let { { useNote(it) } })
                     } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
-                    if (suggestions.offerBoth && best != null && suggested != null && category == null && note.isEmpty()) {
-                        TextButton({ useBoth(best, suggested.id) }, Modifier.align(Alignment.End).semantics {
-                            contentDescription = "Use note and category, $best, ${suggested.name}"
-                        }) { Text("Use note and category") }
-                    }
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
                     Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)

@@ -45,7 +45,9 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
 
     @Test fun applyPairOnceAndStillRequireSave() {
         editor(floating = false)
-        tap("Use note and category")
+        node(hasText("Use note and category")).assertIsDisplayed()
+        captureFixtureWindow("paired-$theme")
+        tap("Use note and category", true)
         ui.onNodeWithText("Use note and category").assertDoesNotExist()
         assertEquals(1L, runBlocking { store.home() }.cursor.revision)
         save("Save expense · ₱20.00", true)
