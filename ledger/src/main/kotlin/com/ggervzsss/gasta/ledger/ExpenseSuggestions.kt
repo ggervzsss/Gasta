@@ -72,11 +72,13 @@ fun List<ExpenseExample>.suggestExpense(
     if (cents <= 0 || (category != null && note.isNotBlank())) return ExpenseSuggestions()
     val day = budgetDay(at)
     val hour = at.atZone(MANILA).hour
+    val time = at.toEpochMilli()
+    val entered = note.trim()
     val notes = Votes()
     val categories = Votes()
     val valid = catalog.categories.filterNot { it.archived }.mapTo(mutableSetOf()) { it.id }
     for (item in this) {
-        if (item.at > at.toEpochMilli() || item.category != null && item.category !in valid) continue
+        if (item.at > time || item.category != null && item.category !in valid) continue
         if (category != null && category != item.category) continue
         val age = day.toEpochDay() - item.day.toEpochDay()
         if (age !in 0..89) continue
@@ -89,8 +91,8 @@ fun List<ExpenseExample>.suggestExpense(
         if (min(distance, 24 - distance) <= 2) weight *= 2.0
         if (item.day.dayOfWeek == day.dayOfWeek) weight *= 1.5
         if (source != null && source == item.source) weight *= 1.25
-        if (note.isBlank()) notes.add(item.note?.lowercase(), item.note, item.day, weight, exact)
-        if (category == null && (note.isBlank() || note.trim().equals(item.note, ignoreCase = true))) {
+        if (entered.isEmpty()) notes.add(item.note?.lowercase(), item.note, item.day, weight, exact)
+        if (category == null && (entered.isEmpty() || entered.equals(item.note, ignoreCase = true))) {
             categories.add(item.category, item.category, item.day, weight, exact)
         }
     }

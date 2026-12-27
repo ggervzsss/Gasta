@@ -77,4 +77,23 @@ class ExpenseSuggestionsTest {
         assertEquals(ride, examples.suggest().bestNote)
         assertEquals(ExpenseSuggestions(), examples.suggest(1000))
     }
+
+    @Test fun replayMorningAndEveningTripsWithoutShowingTheNextAnswer() {
+        val rows = mutableListOf<ExpenseExample>()
+        val home = "Tricycle – Piggery to Southville"
+        var correct = 0
+        var offered = 0
+        for (ago in 28 downTo 1) {
+            for ((hour, expected) in listOf(8 to ride, 18 to home)) {
+                val time = today.minusDays(ago.toLong()).atTime(hour, 0).atZone(MANILA).toInstant()
+                val result = rows.suggestExpense(2000, time, Catalog(), null, "", CASH)
+                if (result.bestNote != null) offered++
+                if (result.bestNote == expected) correct++
+                rows.add(example(ago, expected, hour = hour))
+            }
+        }
+        // The first two days are cold. A single most-frequent note can match only half the trips.
+        assertTrue(correct > 28)
+        assertEquals(correct, offered)
+    }
 }
