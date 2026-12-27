@@ -15,13 +15,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.settings.LocalPreferences
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-internal fun Summary.Overview(home: Dashboard, model: GastaModel, navigate: (ReportTab) -> Unit) {
+internal fun Summary.Overview(home: Dashboard, insights: () -> Unit, navigate: (ReportTab) -> Unit) {
     val colors = LocalGastaColors.current
     val large = LocalDensity.current.fontScale > 1.2f
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
@@ -86,7 +86,15 @@ internal fun Summary.Overview(home: Dashboard, model: GastaModel, navigate: (Rep
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Rule()
-    SpendingInsights(home, model)
+    val settings = LocalPreferences.current
+    val caption = when {
+        settings.spendingPatterns && settings.spendingEstimates -> "Estimates, patterns and suggestions"
+        settings.spendingEstimates -> "Daily, weekly and monthly estimates"
+        settings.spendingPatterns -> "Spending patterns"
+        else -> "Manage spending insights"
+    }
+    ActionRow(R.drawable.art_spending_insights, "Spending insights", caption, onClick = insights)
+    Rule()
     Heading("Where my money went", "View all") { navigate(ReportTab.Spending) }
     Categories(home.position.catalog, compact = true)
 }

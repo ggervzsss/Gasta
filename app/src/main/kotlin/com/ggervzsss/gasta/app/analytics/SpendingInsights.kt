@@ -1,120 +1,139 @@
 package com.ggervzsss.gasta.app.analytics
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.settings.LocalPreferences
+import com.ggervzsss.gasta.app.settings.PersonalizationScreen
 import com.ggervzsss.gasta.ledger.*
-import java.time.DayOfWeek
-import java.time.format.TextStyle
-import java.util.Locale
+import java.time.Instant
 import kotlin.math.abs
-import kotlinx.coroutines.CancellationException
-
-private val DayOfWeek.label get() = getDisplayName(TextStyle.FULL, Locale.ENGLISH)
 
 @Composable
-internal fun Summary.SpendingInsights(home: Dashboard, model: GastaModel) {
+internal fun SpendingInsights(
+    home: Dashboard, model: GastaModel, reports: Pair<Report, Report>?, period: Period,
+    back: () -> Unit, open: (Selection) -> Unit,
+) {
     val settings = LocalPreferences.current
-    if (report.through.toString() != home.today || unit == ReportUnit.Year ||
-        !settings.spendingPatterns && !settings.spendingEstimates) return
+    val holder = rememberSaveableStateHolder()
+    var preferences by rememberSaveable { mutableStateOf(false) }
+    if (preferences) {
+        val close = { preferences = false }
+        BackHandler(onBack = close)
+        PersonalizationScreen(settings, close) { model.preferences(it) }
+        return
+    }
+    holder.SaveableStateProvider("insights") {
+        Page("Spending insights", back, action = {
+            IconButton({ preferences = true }) {
+                Icon(painterResource(R.drawable.ic_settings), "Personalization")
+            }
+        }, gap = 5.dp) {
+            if (!settings.spendingEstimates && !settings.spendingPatterns) {
+                StatusMessage(R.drawable.art_spending_insights, "Spending insights are off",
+                    "Turn on patterns or estimates to see your insights here.") {
+                    TextButton({ preferences = true }) { Text("Open Personalization") }
+                }
+            } else {
+                InsightContent(home, model, reports, period, open)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightContent(
+    home: Dashboard, model: GastaModel, reports: Pair<Report, Report>?, period: Period, open: (Selection) -> Unit,
+) {
     val head = home.cursor
-    var asOf by remember(head.generation, head.revision) { mutableStateOf(model.clock.instant()) }
-    LifecycleResumeEffect(Unit) {
+    val settings = LocalPreferences.current
+    var asOf by remember { mutableStateOf<Instant?>(null) }
+    LifecycleResumeEffect(head.generation, head.revision, home.today) {
         asOf = model.clock.instant()
         onPauseOrDispose { }
     }
-    var data by remember(head.generation, head.revision, asOf) { mutableStateOf<SpendingOutlook?>(null) }
-    LaunchedEffect(head.generation, head.revision, asOf) {
-        try {
-            data = model.store.spendingOutlook(asOf, head)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (_: Exception) {
-            // A very large historical sum or failed read must not hide the selected report.
-        }
+    val time = asOf ?: return
+    var data by remember(head.generation, head.revision, time) { mutableStateOf<SpendingOutlook?>(null) }
+    LedgerRead(head.generation, head.revision, time) {
+        data = model.store.spendingOutlook(time, head)
     }
-    val outlook = data?.takeIf { it.today == report.through } ?: return
-    if (settings.spendingEstimates) Estimates(outlook)
-    if (settings.spendingPatterns) Patterns(outlook, settings.expenseSuggestions)
-}
-
-@Composable
-private fun Summary.Estimates(outlook: SpendingOutlook) {
-    val today = outlook.today
-    val estimate = outlook.estimate(outlook.todaySpent, today)
-    if (estimate == null) {
-        if (unit == ReportUnit.Month && report.spending > 0L && outlook.remainingToday == null) {
-            Caption("To estimate today’s spending, Gasta needs at least three tracked ${today.dayOfWeek.label}s in the last eight weeks, including one in the last two.")
-            Rule()
-        }
+    val outlook = data
+    if (outlook == null || outlook.today.toString() != home.today) {
+        LoadingStatus("Preparing spending insights")
         return
     }
-    val end = unit.move(today, 1).minusDays(1)
-    val projection = if (end > today) outlook.estimate(report.spending, end) else null
-    var details by rememberSaveable { mutableStateOf(false) }
-    Heading("Spending estimates", "How it works") { details = true }
-    Line("By the end of today", money(estimate))
-    if (projection != null) Line(if (unit == ReportUnit.Month) "By month end" else "By week end", money(projection))
-    Caption("Before refunds. Today’s estimate uses ${outlook.matchingDays} tracked ${today.dayOfWeek.label}s.")
-    Rule()
-    if (details) Panel("Spending estimates", { details = false }, details = true) {
-        Line("Spent today", money(outlook.todaySpent))
-        Line("Estimated for the rest of today", money(estimate - outlook.todaySpent))
-        Text("Gasta looks at what you spent after this time on tracked ${today.dayOfWeek.label}s in the last eight weeks. The middle amount is the estimate for the rest of today, until 4 AM in Manila.")
-        Text("A day counts if you set a budget or recorded personal spending. Gasta skips missing days. Incomplete records can affect the estimates.")
-        if (projection != null) {
-            Text("For each remaining day through ${end.format(shortDate)}, Gasta adds the typical spending for that weekday.")
-        }
-        if (end > today && projection == null) Text("A longer estimate needs at least three recent examples of each remaining weekday.")
-        Heading("Typical daily spending")
-        for (day in DayOfWeek.entries) outlook.typical[day]?.let { Line(day.label, money(it)) }
-        Primary("Done") { details = false }
-    }
+    if (settings.spendingEstimates) SpendingEstimates(outlook)
+    if (!settings.spendingPatterns) return
+    if (reports != null) SpendingPatterns(outlook, reports.first, reports.second, home.position.catalog, period, open)
+    if (settings.expenseSuggestions) outlook.repeat?.let { RecurringExpense(it, home, model) }
 }
 
 @Composable
-private fun Summary.Patterns(outlook: SpendingOutlook, showNotes: Boolean) {
+internal fun Caption(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private enum class Comparison { Week, Category }
+
+@Composable
+private fun SpendingPatterns(
+    outlook: SpendingOutlook, report: Report, previous: Report, catalog: Catalog,
+    period: Period, open: (Selection) -> Unit,
+) {
     val week = outlook.weeklyChange
-    val repeated = outlook.repeat?.takeIf { showNotes }
-    if (week == null && repeated == null) return
+    val change = remember(report, previous) { report.largestCategoryChange(previous) }
+    val category = catalog.category(change?.id)
+    var comparison by rememberSaveable(period, outlook.today) { mutableStateOf<Comparison?>(null) }
+    val close = { comparison = null }
     Heading("Spending patterns")
+    if (week == null && category == null) {
+        Caption("No clear changes yet. Gasta compares complete weeks and categories with enough tracked days.")
+    }
     if (week != null) {
-        val more = if (week.difference > 0) "more" else "less"
         val window = Period(outlook.today.minusWeeks(1).toString(), outlook.today.minusDays(1).toString())
-        Caption("You spent ${money(abs(week.difference))} $more than usual in the last seven complete budget days. The median across ${week.weeks} earlier weeks was ${money(week.usual)}.")
-        ReportRow(window.range(), money(week.recent)) { show("Personal spending", ReportLine.Gross, window) }
+        val difference = money(abs(week.difference)) + if (week.difference > 0) " more" else " less"
+        ActionRow(R.drawable.art_menu_analytics, "Weekly spending",
+            "You spent $difference than usual · ${window.range()}") { comparison = Comparison.Week }
+        if (comparison == Comparison.Week) Panel("Weekly spending", close, details = true) {
+            Line(window.range(), money(week.recent))
+            Line("Usual week", money(week.usual))
+            Line("Difference", difference)
+            Caption("Compared with the median of ${week.weeks} earlier weeks with all seven days tracked.")
+            Primary("View receipts") {
+                close()
+                open(Selection("Personal spending", window, ReportLine.Gross))
+            }
+        }
     }
-    if (repeated != null) {
-        Text(repeated.note, style = MaterialTheme.typography.titleSmall)
-        Caption("You recorded this ${money(repeated.cents)} expense on ${repeated.days} of the last 28 days. Save it as a Quick Add preset to enter it faster.")
-        Rule()
-    }
-}
-
-@Composable
-private fun Caption(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(bottom = 6.dp))
-}
-
-@Composable
-internal fun Summary.CategoryInsight(catalog: Catalog) {
-    if (!LocalPreferences.current.spendingPatterns) return
-    val change = remember(report, previous) { report.largestCategoryChange(previous) } ?: return
-    val name = catalog.category(change.id)?.name ?: return
-    val direction = if (change.difference > 0) "more" else "less"
-    val earlier = Period(previous.from.toString(), previous.through.toString())
-    Heading("Largest category change")
-    Caption("Before refunds, you recorded ${money(abs(change.difference))} $direction for $name than in ${earlier.range()}.")
-    ReportRow("Review $name", money(report.categories.getValue(SpendingCategory.Custom(change.id)))) {
-        open(Selection(name, period, ReportLine.Gross, change.id))
+    if (change != null && category != null) {
+        if (week != null) Rule()
+        val key = SpendingCategory.Custom(change.id)
+        val earlier = Period(previous.from.toString(), previous.through.toString())
+        val direction = if (change.difference > 0) "Up" else "Down"
+        val difference = "$direction ${money(abs(change.difference))}"
+        val range = if (report.through == outlook.today) "" else period.range() + " · "
+        ActionRow(catalogArt[category.icon] ?: R.drawable.art_tag, category.name,
+            "$range$difference compared with ${earlier.range()}.") { comparison = Comparison.Category }
+        if (comparison == Comparison.Category) Panel(category.name, close, details = true) {
+            Line(period.range(), money(report.categories.getValue(key)))
+            Line(earlier.range(), money(previous.categories.getValue(key)))
+            Line("Difference", difference)
+            Caption("Both periods cover the same number of days. Amounts are before refunds.")
+            Primary("View receipts") {
+                close()
+                open(Selection(category.name, period, ReportLine.Gross, category.id))
+            }
+        }
     }
 }

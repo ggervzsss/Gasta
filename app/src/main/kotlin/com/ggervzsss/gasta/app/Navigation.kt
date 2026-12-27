@@ -188,7 +188,8 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                             navigate = ::open, history = true)
                     }
                 }
-                entry<Reports> { ReportScreen(home, model, back, ::details) }
+                entry<Reports> { ReportScreen(home, model, back, details = ::details) }
+                entry<InsightReminder> { ReportScreen(home, model, back, fromReminder = true, details = ::details) }
                 entry<Recovery> { com.ggervzsss.gasta.app.recovery.RecoveryScreen(viewModel(), home, back) }
                 entry<Loans> { LoansScreen(home, model, busy, back, ::details) }
                 entry<Bills> { BillsScreen(home, model, busy, back, ::details) }

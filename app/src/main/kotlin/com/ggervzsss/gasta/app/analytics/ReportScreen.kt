@@ -19,7 +19,9 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
 @Composable
-fun ReportScreen(home: Dashboard, model: GastaModel, back: () -> Unit, details: (String) -> Unit) {
+fun ReportScreen(
+    home: Dashboard, model: GastaModel, back: () -> Unit, fromReminder: Boolean = false, details: (String) -> Unit,
+) {
     var selection by rememberSaveable(stateSaver = selectionSaver) { mutableStateOf<Selection?>(null) }
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val chosen = selection
@@ -27,7 +29,7 @@ fun ReportScreen(home: Dashboard, model: GastaModel, back: () -> Unit, details: 
         BackHandler { selection = null }
         Contributions(model, home, chosen, { selection = null }, details)
     } else holder.SaveableStateProvider("summary") {
-        ReportSummary(home, model, back, details) { selection = it }
+        ReportSummary(home, model, back, fromReminder, details) { selection = it }
     }
 }
 
@@ -36,7 +38,10 @@ internal enum class ReportTab(val label: String) {
 }
 
 @Composable
-private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, details: (String) -> Unit, open: (Selection) -> Unit) {
+private fun ReportSummary(
+    home: Dashboard, model: GastaModel, back: () -> Unit, fromReminder: Boolean,
+    details: (String) -> Unit, open: (Selection) -> Unit,
+) {
     val today = LocalDate.parse(home.today)
     var day by rememberSaveable { mutableStateOf<String?>(null) }
     var unit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
@@ -73,6 +78,15 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
         day = target.takeUnless { it == today }?.toString()
         close()
     }
+    // Keep the selected report and scroll position while insights or a receipt covers it.
+    val scroll = key(tab, period) { rememberScrollState() }
+    var insights by rememberSaveable { mutableStateOf(fromReminder) }
+    if (insights) {
+        val closeInsights = { if (fromReminder) back() else insights = false }
+        BackHandler(onBack = closeInsights)
+        SpendingInsights(home, model, data, period, closeInsights, ::drill)
+        return
+    }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         var person by rememberSaveable { mutableStateOf<String?>(null) }
         if (person == null) {
@@ -98,10 +112,10 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
             key(tab, period) {
                 if (tab == ReportTab.People) {
                     PeopleAnalytics(home, model.store, period, unit.label(date, today), person, { person = it }, details)
-                } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+                } else Column(Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
-                        ReportTab.Summary -> summary.Overview(home, model) { tab = it }
+                        ReportTab.Summary -> summary.Overview(home, { insights = true }) { tab = it }
                         ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                         ReportTab.Budget -> summary.Budget()
                         ReportTab.CashFlow -> summary.CashFlow(home.position)

@@ -42,7 +42,7 @@ internal fun ReminderNavigation(
             AlertResult.Overview -> when (target.page) {
                 "Bills" -> open(Bills)
                 "Loans" -> open(Loans)
-                "Reports" -> open(Reports)
+                "Reports" -> open(if (target.id == "insight" && !target.widget) InsightReminder else Reports)
                 "Accounts" -> open(Accounts)
                 "History" -> open(History)
                 "Notes" -> open(Sheets)

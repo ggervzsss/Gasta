@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object History : NavKey
 @Serializable data class Presets(val slot: Int? = null, val edit: String? = null, val categories: Boolean = false) : NavKey
 @Serializable data object Reports : NavKey
+@Serializable internal data object InsightReminder : NavKey
 @Serializable data object Reminders : NavKey
 @Serializable data object Recovery : NavKey
 @Serializable data object Loans : NavKey

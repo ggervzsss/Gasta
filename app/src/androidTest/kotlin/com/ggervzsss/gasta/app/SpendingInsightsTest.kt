@@ -1,10 +1,13 @@
 package com.ggervzsss.gasta.app
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.analytics.ReportScreen
+import com.ggervzsss.gasta.app.reminders.AlertRoute
+import com.ggervzsss.gasta.app.reminders.ReminderNavigation
 import com.ggervzsss.gasta.app.settings.*
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
@@ -28,8 +31,14 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         show(Purchase(1000), dark = theme == "dark", earlier = past()) { h, _ ->
             Surface { ReportScreen(h, model, {}) {} }
         }
+        node(hasText("Spending insights")).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Spending estimates").assertDoesNotExist()
+        ui.waitForIdle()
+        captureFixtureWindow("analytics-$theme")
+        tap("Spending insights")
         node(hasText("Spending estimates")).performScrollTo().assertIsDisplayed()
         node(hasText("₱30.00")).assertExists()
+        node(hasText("₱200.00")).assertExists()
         node(hasText("₱630.00")).assertExists()
         node(hasText("₱70.00 more", substring = true)).performScrollTo().assertIsDisplayed()
         node(hasText(ride)).performScrollTo().assertIsDisplayed()
@@ -38,11 +47,14 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("Estimated for the rest of today")).assertIsDisplayed()
         captureFixtureWindow("outlook-detail-$theme")
         tap("Done")
-        tap("Dec 25–31, 2026")
+        tap("Weekly spending")
+        node(hasText("Dec 25–31, 2026")).assertIsDisplayed()
+        tap("View receipts")
         node(hasText("Personal spending")).assertExists()
         node(hasText("My share of purchases")).assertExists()
         node(hasContentDescription("Back")).performClick()
         node(hasText("Spending estimates")).assertExists()
+        node(hasContentDescription("Back")).performClick()
         node(hasText("Year") and hasClickAction()).performClick()
         node(hasContentDescription("Monthly net spending")).assertExists()
         ui.onNodeWithText("Spending estimates").assertDoesNotExist()
@@ -54,6 +66,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         show(dark = theme == "dark", earlier = past()) { h, _ ->
             ApplyPreferences(settings) { Surface { ReportScreen(h, model, {}) {} } }
         }
+        tap("Spending insights")
         node(hasText("Spending estimates")).performScrollTo().assertIsDisplayed()
         tap("How it works")
         node(hasText("Friday")).performScrollTo().assertIsDisplayed()
@@ -64,7 +77,12 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("Spending patterns")).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Spending estimates").assertDoesNotExist()
         ui.runOnIdle { settings = settings.copy(spendingPatterns = false) }
+        node(hasText("Spending insights are off")).assertIsDisplayed()
         ui.onNodeWithText("Spending patterns").assertDoesNotExist()
+        tap("Open Personalization")
+        node(hasText("Privacy")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        node(hasText("Spending insights are off")).assertExists()
     }
 
     @Test fun weeklyEstimateAndCategoryReviewUseTheRightWindows() {
@@ -74,19 +92,26 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasContentDescription("Choose period")).performClick()
         tap("Week")
         tap("This week")
+        tap("Spending insights")
         node(hasText("By week end")).performScrollTo().assertIsDisplayed()
         // Five ₱30 fares and today's ₱100, plus ₱20 this evening and ₱20 on Saturday.
         node(hasText("₱290.00")).assertExists()
-        node(hasText("Spending") and hasClickAction()).performClick()
-        node(hasText("Largest category change")).performScrollTo().assertIsDisplayed()
-        node(hasText("₱120.00 more for Transportation", substring = true)).assertExists()
-        node(hasText("Review Transportation")).performScrollTo().assertIsDisplayed()
+        node(hasText("Up ₱120.00", substring = true)).performScrollTo().assertIsDisplayed()
         captureFixtureWindow("category-change-$theme")
-        tap("Review Transportation")
+        tap("Transportation")
+        node(hasText("₱130.00")).assertIsDisplayed()
+        tap("View receipts")
         node(hasText("My share of purchases")).assertIsDisplayed()
         node(hasText("₱250.00")).assertIsDisplayed()
         node(hasContentDescription("Back")).performClick()
-        node(hasText("Spending")).assertIsSelected()
+        node(hasText("Spending patterns")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        node(hasText("Summary")).assertIsSelected()
+        node(hasContentDescription("Choose period") and hasText("Dec 27, 2026 – Jan 1, 2027")).assertExists()
+        node(hasText("Spending") and hasClickAction()).performClick()
+        node(hasText("Daily average")).assertExists()
+        ui.onNodeWithText("Spending patterns").assertDoesNotExist()
+        ui.onNodeWithText("Largest category change").assertDoesNotExist()
     }
 
     @Test fun includeAllEightWeeksEvenWhenReceiptsSpanMultiplePages() {
@@ -100,8 +125,11 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         show(dark = theme == "dark", earlier = history) { h, _ ->
             Surface { ReportScreen(h, model, {}) {} }
         }
+        tap("Spending insights")
+        node(hasText("₱620.00")).performScrollTo().assertIsDisplayed()
+        tap("How it works")
         node(hasText("8 tracked Fridays", substring = true)).performScrollTo().assertIsDisplayed()
-        node(hasText("₱620.00")).assertExists()
+        tap("Done")
         runBlocking {
             val head = store.home().cursor
             val result = requireNotNull(store.spendingOutlook(clock.instant(), head))
@@ -116,6 +144,10 @@ class SpendingInsightsTest : LedgerScreenFixture() {
     @Test fun noEstimatesForSparseRecordsAndRejectStaleCursors() {
         show(dark = theme == "dark") { h, _ -> Surface { ReportScreen(h, model, {}) {} } }
         node(hasText("No personal spending in this period."))
+        tap("Spending insights")
+        node(hasText("at least three tracked", substring = true)).assertExists()
+        ui.onNodeWithText("By the end of today").assertDoesNotExist()
+        node(hasContentDescription("Back")).performClick()
         runBlocking {
             val home = store.home()
             assertNull(store.spendingOutlook(clock.instant(), home.cursor)?.remainingToday)
@@ -125,5 +157,77 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         }
         node(hasText("General"))
         ui.onNodeWithText("Spending estimates").assertDoesNotExist()
+    }
+
+    @Test fun gearReturnsToInsightsAndSavingAPresetPreservesSpending() {
+        show(dark = theme == "dark", earlier = past()) { h, _ ->
+            Surface { ReportScreen(h, model, {}) {} }
+        }
+        val before = runBlocking { store.home() }
+        tap("Spending insights")
+        node(hasContentDescription("Personalization")).performClick()
+        node(hasText("Expense suggestions")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        tap("Create Quick Add preset")
+        // Only the seven ₱30 fares are recent enough for the recurring purchase shortcut.
+        node(hasText("Position 1")).assertExists()
+        ui.onAllNodesWithText("₱30.00").onLast().assertIsDisplayed()
+        captureFixtureWindow("preset-review-$theme")
+        node(hasContentDescription("Close")).performClick()
+        assertEquals(before.cursor, runBlocking { store.home() }.cursor)
+        tap("Create Quick Add preset")
+        field("Preset name", "Tricycle fare")
+        awaitKeyboardResize()
+        val after = save("Save preset")
+        assertEquals(before.position.available, after.available)
+        assertEquals(before.position.balance(bank.id), after.balance(bank.id))
+        val preset = after.catalog.presets.single()
+        assertEquals(Preset(preset.id, "Tricycle fare", 3000, "transport", ride, "transport"), preset)
+        assertEquals(preset.id, after.catalog.pins.first())
+        node(hasText("How it works")).assertExists()
+        ui.onNodeWithText("Create Quick Add preset").assertDoesNotExist()
+    }
+
+    @Test fun spendingNotificationAndWidgetOpenDifferentDestinations() {
+        show(dark = theme == "dark", earlier = past()) { h, _ ->
+            val pending by model.notificationTarget.collectAsState()
+            var route by remember { mutableStateOf<androidx.navigation3.runtime.NavKey?>(null) }
+            ReminderNavigation(model, h, pending, remember { SnackbarHostState() }, true, false,
+                { route = it }, {}, {})
+            Surface {
+                if (route != null) ReportScreen(h, model, { route = null }, fromReminder = route == InsightReminder) {}
+            }
+        }
+        ui.runOnIdle { model.notifyRoute(AlertRoute("Reports", "insight")) }
+        node(hasText("Spending estimates")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        ui.onNodeWithText("Spending insights").assertDoesNotExist()
+        ui.runOnIdle { model.notifyRoute(AlertRoute("Reports", widget = true)) }
+        node(hasText("Summary")).assertIsSelected()
+    }
+
+    @Test fun largeEstimatesAndLongRoutesRemainReadable() {
+        val amount = 123456789012L
+        val label = "Evening ride from the university via Southville to the terminal and back"
+        val opening = Entry(OpenAccount("Travel wallet", amount * 100), bank.at, "UTC")
+        val rows = (28 downTo 1).map { ago ->
+            Entry(Purchase(amount, mapOf(opening.id to amount), category = "transport"),
+                clock.millis() - ago * 86400000L + 3600000L, "UTC", note = label)
+        }
+        show(dark = theme == "dark", earlier = listOf(opening) + rows) { h, _ ->
+            ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
+                Surface { ReportScreen(h, model, {}) {} }
+            }
+        }
+        tap("Spending insights")
+        node(hasText(money(amount))).performScrollTo().assertIsDisplayed()
+        node(hasText(money(amount * 7))).assertExists()
+        node(hasText(money(amount * 31))).performScrollTo().assertIsDisplayed()
+        captureFixtureWindow("large-estimates-$theme")
+        node(hasText(label)).performScrollTo().assertIsDisplayed()
+        tap("Create Quick Add preset")
+        node(hasText("Position 1")).performScrollTo().assertIsDisplayed()
+        node(hasContentDescription("Close")).performClick()
+        assertEquals(1L, runBlocking { store.home() }.cursor.revision)
     }
 }
