@@ -25,7 +25,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.first
 
-private enum class PreferencePage { Main, Display, Vibration, About }
+private enum class PreferencePage { Main, Display, Personalization, Vibration, About }
 
 @Composable
 internal fun SettingsScreen(
@@ -41,6 +41,7 @@ internal fun SettingsScreen(
         when (page) {
             PreferencePage.About -> About(model, parent, back)
             PreferencePage.Display -> DisplaySettings(style, parent, update)
+            PreferencePage.Personalization -> PersonalizationScreen(style, parent, update)
             PreferencePage.Vibration -> HapticSettings(style, parent, update)
             PreferencePage.Main -> {
                 val context = LocalContext.current.applicationContext
@@ -60,25 +61,14 @@ internal fun SettingsScreen(
                         page = PreferencePage.Display
                     }
                     DividerLine()
+                    ActionRow(R.drawable.art_setting_personalization, "Personalization", style.personalizationSummary) {
+                        page = PreferencePage.Personalization
+                    }
+                    DividerLine()
                     ActionRow(R.drawable.art_setting_reminders, "Reminders", "Payments, loans and insights", onClick = reminders)
                     DividerLine()
                     ActionRow(R.drawable.art_setting_haptics, "Haptic feedback",
                         if (style.haptic) "On · Customize vibrations" else "Off") { page = PreferencePage.Vibration }
-                    SettingsHeading("Personalization")
-                    ToggleRow("Expense suggestions", style.expenseSuggestions,
-                        "Suggest notes and categories from past purchases on this phone.") {
-                        update(style.copy(expenseSuggestions = it))
-                    }
-                    DividerLine()
-                    ToggleRow("Spending patterns", style.spendingPatterns,
-                        "Spot repeat purchases and changes in weekly spending.") {
-                        update(style.copy(spendingPatterns = it))
-                    }
-                    DividerLine()
-                    ToggleRow("Spending estimates", style.spendingEstimates,
-                        "Estimate personal spending in Analytics from recent weeks.") {
-                        update(style.copy(spendingEstimates = it))
-                    }
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)
