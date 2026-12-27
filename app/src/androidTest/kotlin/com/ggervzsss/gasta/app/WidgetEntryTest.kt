@@ -39,6 +39,13 @@ class WidgetEntryTest {
             }
             for (theme in listOf("Glass", "System")) {
                 ActivityScenario.launch<WidgetSetup>(intent).use {
+                    ui.waitUntil(20000) { ui.onAllNodesWithText("Preview size").fetchSemanticsNodes().isNotEmpty() }
+                    val control = ui.onNodeWithText("Preview size")
+                    val top = control.fetchSemanticsNode().boundsInRoot.top
+                    for (appearance in listOf("Dark", "Light", "Automatic")) {
+                        click(hasText(appearance))
+                        assertEquals(top, control.fetchSemanticsNode().boundsInRoot.top, 1f)
+                    }
                     click(hasText(theme))
                     click(hasText(if (theme == "Glass") "Add widget" else "Save changes"))
                     ui.waitUntil(20000) { context.widgetSettings(id)?.style == theme }

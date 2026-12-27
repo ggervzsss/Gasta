@@ -80,16 +80,18 @@ class WidgetSetup : ComponentActivity() {
         val change = { next: WidgetOptions -> json = Json.encodeToString(next.copy(generation = generation)) }
         var format by rememberSaveable { mutableIntStateOf(widgetPanel(id, kind, options).format) }
         val size = kind.formats[format]
-        val preview by produceState<Panel?>(null, options, format, dark) {
-            value = null
+        val width = size.first().digitToInt() * 80
+        val height = size.last().digitToInt() * 76
+        // Keep the last complete frame and its layout until the next render is ready.
+        val frame by produceState<Result<Panel>?>(null, options, format, dark) {
             value = withContext(Dispatchers.Default) {
-                val panel = Panel(this@WidgetSetup, kind, options, size.first().digitToInt() * 80,
-                    size.last().digitToInt() * 76, dark)
-                try { panel.render(data) }
-                catch (e: CancellationException) { throw e }
-                catch (_: Exception) { null }
+                try {
+                    Result.success(Panel(this@WidgetSetup, kind, options, width, height, dark).render(data))
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { Result.failure(e) }
             }
         }
+        val preview = frame?.getOrNull()
         val scope = rememberCoroutineScope()
         var saving by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
@@ -110,10 +112,10 @@ class WidgetSetup : ComponentActivity() {
                     else listOf(Color(0xff9dccff), Color(0xff5088ca))
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(sky), MaterialTheme.shapes.extraLarge)
                     .padding(12.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
-                    preview?.let {
-                        Image(it.bitmap.asImageBitmap(), it.targets.joinToString { t -> t.description },
-                            Modifier.widthIn(max = it.w.dp).fillMaxWidth().aspectRatio(it.w / it.h))
-                    }
+                    if (frame?.isFailure == true) Text("Preview unavailable. Try another option.")
+                    val bounds = Modifier.widthIn(max = width.dp).fillMaxWidth().aspectRatio(width.toFloat() / height)
+                    if (preview == null) Spacer(bounds)
+                    else Image(preview.bitmap.asImageBitmap(), preview.targets.joinToString { it.description }, bounds)
                 }
                 Choices("Preview size", size, kind.formats.toList()) { format = kind.formats.indexOf(it) }
                 Text("Resize on your home screen to change the layout.", style = MaterialTheme.typography.bodySmall)
@@ -132,6 +134,7 @@ class WidgetSetup : ComponentActivity() {
                             check(widgetKind(id) == kind)
                             val encoded = Json.encodeToString(options.copy(generation = generation))
                             // A failed disk write must leave setup open for retry.
+                            @Suppress("UseKtx") // The edit extension discards the commit result.
                             val pending = widgets.edit().putString(id.toString(), encoded)
                             check(pending.commit())
                             publishWidgets()
