@@ -1,0 +1,124 @@
+package com.ggervzsss.gasta.app.widget
+
+import android.content.Context
+import android.graphics.*
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.core.graphics.createBitmap
+import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.ledger.money
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+internal data class Target(val bounds: RectF, val description: String, val link: Link, val id: String?)
+
+internal class Panel(
+    val context: Context, val kind: Kind, val options: WidgetOptions, width: Int, height: Int,
+    systemDark: Boolean = context.resources.configuration.isNightModeActive,
+) {
+    val w = width.toFloat()
+    val h = height.toFloat()
+    val format = kind.format(width, height)
+    val dark = options.mode == "Dark" || options.mode == "Automatic" && systemDark
+    val glass = options.style == "Glass"
+    val system = options.style == "System"
+    val ink = if (dark) 0xfff3f8ff.toInt() else 0xff112746.toInt()
+    val muted = if (dark) 0xffbdd0ea.toInt() else 0xff465e7b.toInt()
+    val accent = when {
+        system -> context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700)
+        dark -> 0xff8cc4ff.toInt()
+        else -> 0xff095ec7.toInt()
+    }
+    val red = if (dark) 0xffff9ba8.toInt() else 0xffba2339.toInt()
+    val wash = accent and 0xffffff or 0x20000000
+    val inset = min(17f, w * .078f)
+    val targets = mutableListOf<Target>()
+    // Launcher bitmaps are subject to a binder memory budget, including on large screens.
+    private val scale = min(context.resources.displayMetrics.density, kotlin.math.sqrt(450000f / (w * h)))
+    val bitmap = createBitmap((w * scale).roundToInt(), (h * scale).roundToInt())
+    val canvas = Canvas(bitmap).apply { scale(scale, scale) }
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val face = context.resources.getFont(R.font.jakarta)
+    private val bold = Typeface.create(face, 760, false)
+    private val normal = Typeface.create(face, 550, false)
+    private val spoken = mutableListOf<String>()
+
+    init {
+        val first = when {
+            system -> context.getColor(if (dark) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50)
+            glass -> if (dark) 0xde112342.toInt() else 0xe6ffffff.toInt()
+            dark -> 0xff0c182a.toInt()
+            else -> Color.WHITE
+        }
+        val last = when {
+            system -> context.getColor(if (dark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
+            glass -> if (dark) 0xc72c4262.toInt() else 0xc8daefff.toInt()
+            dark -> 0xff193963.toInt()
+            else -> 0xffdcedff.toInt()
+        }
+        val radius = min(25f, min(w, h) * .34f)
+        paint.shader = LinearGradient(0f, h, w, 0f, first, last, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1f
+        paint.color = if (glass) 0x99ffffff.toInt() else wash
+        canvas.drawRoundRect(.5f, .5f, w - .5f, h - .5f, radius, radius, paint)
+        paint.style = Paint.Style.FILL
+    }
+
+    fun amount(value: Long) = if (options.amounts) money(value) else "••••"
+
+    fun text(
+        value: String, x: Float, y: Float, width: Float, size: Float = 14f, color: Int = ink,
+        strong: Boolean = true, align: Paint.Align = Paint.Align.LEFT, fit: Boolean = false,
+    ) {
+        if (value.isBlank() || width < 1f) return
+        val line = value.replace('\n', ' ')
+        spoken.add(line)
+        paint.color = color
+        paint.typeface = if (strong) bold else normal
+        paint.textAlign = align
+        paint.textSize = size * context.resources.configuration.fontScale.coerceIn(1f, 1.1f)
+        if (fit) paint.textSize *= (width / paint.measureText(line)).coerceIn(min(1f, 10f / size), 1f)
+        val shown = TextUtils.ellipsize(line, paint, width, TextUtils.TruncateAt.END)
+        canvas.drawText(shown.toString(), x, y - (paint.ascent() + paint.descent()) / 2, paint)
+    }
+
+    fun art(id: Int, x: Float, y: Float, size: Float) {
+        context.getDrawable(id)?.apply {
+            setBounds((x - size / 2).roundToInt(), (y - size / 2).roundToInt(),
+                (x + size / 2).roundToInt(), (y + size / 2).roundToInt())
+            draw(canvas)
+        }
+    }
+
+    fun pill(left: Float, top: Float, right: Float, bottom: Float, color: Int = wash, radius: Float = 16f) {
+        paint.color = color
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+    }
+
+    fun target(link: Link, id: String? = null, top: Float = 0f, bottom: Float = h, left: Float = 0f, right: Float = w) {
+        targets.add(Target(RectF(left, top, right, bottom), (spoken + link.label).distinct().joinToString(", "), link, id))
+        spoken.clear()
+    }
+
+    fun buttons(links: List<Link>, id: String? = null, top: Float = h - 52f, end: Float = h) {
+        val step = (w - 16f) / links.size
+        links.forEachIndexed { i, link ->
+            val x = 8f + step * i
+            val y = (end + top - 6) / 2
+            pill(x + 3, top + 3, x + step - 3, end - 9, if (i == 0) accent else wash)
+            text(link.label, x + step / 2, y, step - 13, 13f,
+                if (i == 0) if (dark) Color.BLACK else Color.WHITE else accent, true, Paint.Align.CENTER, true)
+            target(link, id, top, end, x, x + step)
+        }
+    }
+
+    fun empty(title: String, prompt: String, link: Link) {
+        art(R.drawable.art_wallet, w / 2, h * .28f, min(53f, h * .32f))
+        text(title, w / 2, h * .58f, w - 18, 15f, align = Paint.Align.CENTER, fit = true)
+        text(prompt, w / 2, h * .77f, w - 20, 13f, accent, align = Paint.Align.CENTER, fit = true)
+        target(link)
+    }
+}
