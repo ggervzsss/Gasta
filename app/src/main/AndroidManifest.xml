@@ -18,5 +18,70 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".widget.FloatingExpense" android:exported="false"
+            android:taskAffinity="${applicationId}.entry" android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.Gasta.Floating" />
+        <activity android:name=".widget.WidgetSetup" android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".widget.BudgetWidget" android:exported="false"
+            android:label="@string/widget_budget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_budget" />
+        </receiver>
+        <receiver android:name=".widget.ActionsWidget" android:exported="false"
+            android:label="@string/widget_actions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_actions" />
+        </receiver>
+        <receiver android:name=".widget.PresetsWidget" android:exported="false"
+            android:label="@string/widget_presets">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_presets" />
+        </receiver>
+        <receiver android:name=".widget.BalanceWidget" android:exported="false"
+            android:label="@string/widget_balance">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance" />
+        </receiver>
+        <receiver android:name=".widget.PaymentsWidget" android:exported="false"
+            android:label="@string/widget_payments">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_payments" />
+        </receiver>
+        <receiver android:name=".widget.AnalyticsWidget" android:exported="false"
+            android:label="@string/widget_analytics">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_analytics" />
+        </receiver>
+        <receiver android:name=".widget.RecentWidget" android:exported="false"
+            android:label="@string/widget_recent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent" />
+        </receiver>
+        <receiver android:name=".widget.MascotWidget" android:exported="false"
+            android:label="@string/widget_mascot">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mascot" />
+        </receiver>
     </application>
 </manifest>

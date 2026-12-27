@@ -1,0 +1,18 @@
+<resources>
+    <string name="widget_budget">Daily Budget</string>
+    <string name="widget_budget_description">Available today, set-asides and shortcuts</string>
+    <string name="widget_actions">Quick Actions</string>
+    <string name="widget_actions_description">Your favorite Gasta shortcuts</string>
+    <string name="widget_presets">Quick Add Presets</string>
+    <string name="widget_presets_description">Review pinned expenses and set-asides</string>
+    <string name="widget_balance">Account Balance</string>
+    <string name="widget_balance_description">View one account or combine favorites</string>
+    <string name="widget_payments">Upcoming Payments</string>
+    <string name="widget_payments_description">Bills and installments coming due</string>
+    <string name="widget_analytics">Spending Analytics</string>
+    <string name="widget_analytics_description">Spending, treats and cash flow</string>
+    <string name="widget_recent">Recent Transactions</string>
+    <string name="widget_recent_description">Recent activity and receipts</string>
+    <string name="widget_mascot">Mascot</string>
+    <string name="widget_mascot_description">A little bird that follows your budget</string>
+</resources>

@@ -22,7 +22,7 @@ private fun Panel.card(account: Account, left: Float, top: Float, width: Float) 
         BitmapPainter(it.toBitmap(200, 316).asImageBitmap())
     }
     val density = Density(1f)
-    val text = TextMeasurer(createFontFamilyResolver(context), androidx.compose.ui.text.intl.LocaleList.current, density, LayoutDirection.Ltr)
+    val text = TextMeasurer(createFontFamilyResolver(context), androidx.compose.ui.text.intl.LocaleList(context.resources.configuration.locales.toLanguageTags()), density, LayoutDirection.Ltr)
     canvas.save()
     canvas.translate(left, top)
     canvas.clipPath(Path().apply { addRoundRect(0f, 0f, width, height, 6f, 6f, Path.Direction.CW) })

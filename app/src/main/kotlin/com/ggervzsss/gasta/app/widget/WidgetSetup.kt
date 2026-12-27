@@ -1,0 +1,146 @@
+package com.ggervzsss.gasta.app.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import com.ggervzsss.gasta.app.GastaApplication
+import com.ggervzsss.gasta.app.design.GastaTheme
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
+
+class WidgetSetup : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        setResult(RESULT_CANCELED, result)
+        val kind = widgetKind(id) ?: return finish()
+        setRecentsScreenshotEnabled(false)
+        enableEdgeToEdge()
+        setContent {
+            var error by remember { mutableStateOf(false) }
+            val data by produceState<WidgetData?>(null) {
+                try {
+                    val store = (application as GastaApplication).ledger.get()
+                    value = WidgetData(store.home(), store)
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { error = true }
+            }
+            val systemDark = isSystemInDarkTheme()
+            GastaTheme(systemDark, false) {
+                Surface(Modifier.fillMaxSize()) {
+                    val snapshot = data
+                    when {
+                        error -> Box(contentAlignment = Alignment.Center) {
+                            TextButton({ finish() }) { Text("Couldn’t load widget · Close") }
+                        }
+                        snapshot == null -> Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        else -> Setup(id, kind, snapshot, systemDark) {
+                            setResult(RESULT_OK, result)
+                            finish()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Setup(id: Int, kind: Kind, data: WidgetData, dark: Boolean, done: () -> Unit) {
+        val generation = data.home.cursor.generation
+        val original = remember { widgetSettings(id) }
+        var json by rememberSaveable {
+            val current = (original ?: WidgetOptions()).forLedger(generation)
+            val catalog = data.position.catalog
+            mutableStateOf(Json.encodeToString(current.copy(
+                accounts = current.accounts.filter { data.position.accounts[it]?.archived == false },
+                presets = current.presets.filter { id -> catalog.presets.any { it.id == id && !catalog.isArchived(it.category) } },
+                generation = generation,
+            )))
+        }
+        val options = remember(json) { Json.decodeFromString<WidgetOptions>(json).forLedger(generation) }
+        val change = { next: WidgetOptions -> json = Json.encodeToString(next.copy(generation = generation)) }
+        var format by rememberSaveable { mutableIntStateOf(widgetPanel(id, kind, options).format) }
+        val size = kind.formats[format]
+        val preview by produceState<Panel?>(null, options, format, dark) {
+            value = null
+            value = withContext(Dispatchers.Default) {
+                val panel = Panel(this@WidgetSetup, kind, options, size.first().digitToInt() * 80,
+                    size.last().digitToInt() * 76, dark)
+                try { panel.render(data) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { null }
+            }
+        }
+        val scope = rememberCoroutineScope()
+        var saving by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
+        val valid = when (kind) {
+            Kind.Actions -> options.actions.isNotEmpty()
+            Kind.Balance -> options.accounts.any { data.position.accounts[it]?.archived == false }
+            Kind.Presets -> options.followPins || data.position.widgetPresets(options).isNotEmpty()
+            else -> true
+        }
+        Column(Modifier.safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(kind.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                TextButton({ finish() }, enabled = !saving) { Text("Cancel") }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val sky = if (dark) listOf(Color(0xff132d61), Color(0xff52779c))
+                    else listOf(Color(0xff9dccff), Color(0xff5088ca))
+                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(sky), MaterialTheme.shapes.extraLarge)
+                    .padding(12.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
+                    preview?.let {
+                        Image(it.bitmap.asImageBitmap(), it.targets.joinToString { t -> t.description },
+                            Modifier.widthIn(max = it.w.dp).fillMaxWidth().aspectRatio(it.w / it.h))
+                    }
+                }
+                Choices("Preview size", size, kind.formats.toList()) { format = kind.formats.indexOf(it) }
+                Text("Resize on your home screen to change the layout.", style = MaterialTheme.typography.bodySmall)
+                Choices("Style", options.style, listOf("Gasta", "Glass", "System")) { change(options.copy(style = it)) }
+                Choices("Appearance", options.mode, listOf("Automatic", "Light", "Dark")) { change(options.copy(mode = it)) }
+                WidgetChoices(kind, data.position, options, change)
+                Text("Anyone who can see your home screen can see these details.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (failed) Text("Couldn’t save. Try again.", color = MaterialTheme.colorScheme.error)
+            Button({
+                saving = true
+                scope.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            check(widgetKind(id) == kind)
+                            val encoded = Json.encodeToString(options.copy(generation = generation))
+                            check(widgets.edit().putString(id.toString(), encoded).commit())
+                            publishWidgets()
+                        }
+                        done()
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { failed = true; saving = false }
+                }
+            }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = valid && preview != null && !saving) {
+                Text(if (original == null) "Add widget" else "Save changes")
+            }
+        }
+    }
+}

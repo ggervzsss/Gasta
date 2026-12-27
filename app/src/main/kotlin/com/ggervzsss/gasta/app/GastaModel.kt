@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app
 
 import android.content.Context
 import androidx.datastore.preferences.core.*
+import com.ggervzsss.gasta.app.widget.refreshWidgets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ggervzsss.gasta.app.design.SaveNotice
@@ -106,7 +107,16 @@ class GastaModel @Inject constructor(
         return Entry(saved, at, ZoneId.systemDefault().id, note = note.trim())
     }
 
-    private suspend fun refresh() = reads.withLock { snapshot.value = store.home() }
+    private suspend fun refresh() = reads.withLock {
+        val old = snapshot.value
+        val next = store.home()
+        snapshot.value = next
+        if (old?.cursor?.revision != next.cursor.revision || old.cursor.generation != next.cursor.generation ||
+            old.today != next.today) {
+            // A launcher failure must never turn a committed expense into a failed save.
+            runCatching { context.refreshWidgets() }.getOrNull()
+        }
+    }
     fun resume() {
         launchChecked {
             if (updates?.isActive != true) observeLedger()
