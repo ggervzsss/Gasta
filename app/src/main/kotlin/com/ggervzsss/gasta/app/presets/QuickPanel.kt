@@ -35,10 +35,11 @@ fun QuickPanel(
     busy: Boolean,
     modifier: Modifier = Modifier,
     at: Long? = null,
+    review: Boolean = false,
 ) {
     val catalog = position.catalog
     var query by rememberSaveable { mutableStateOf("") }
-    var editFirst by rememberSaveable { mutableStateOf(false) }
+    var editFirst by rememberSaveable { mutableStateOf(review) }
     var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
     val saved = remember(position) {
         position.setAsideItems().filter { it.reserve.cents > 0 }.map {
@@ -64,7 +65,7 @@ fun QuickPanel(
     fun choose(item: QuickItem) {
         if (busy) return
         val p = item.preset
-        if (editFirst || p == null || position.cashDay == null || !validTime) return inspect(item)
+        if (review || editFirst || p == null || position.cashDay == null || !validTime) return inspect(item)
         val quote = position.quote(p.id, p.cents, p.category)
         if (quote.confirm || quote.after < 0) inspect(item)
         else {
@@ -89,7 +90,7 @@ fun QuickPanel(
                     Text(money(position.available), style = MaterialTheme.typography.titleLarge,
                         color = LocalGastaColors.current.amount)
                 }
-                Row(Modifier.heightIn(min = GastaSize.touch).toggleable(editFirst, role = Role.Switch,
+                if (!review) Row(Modifier.heightIn(min = GastaSize.touch).toggleable(editFirst, role = Role.Switch,
                     onValueChange = { editFirst = it }), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Edit first", style = MaterialTheme.typography.labelMedium)

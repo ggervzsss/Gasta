@@ -134,9 +134,20 @@ class DraftModel @Inject constructor(
         catch (_: Exception) { failed.value = true }
     }
 
+    // A launcher session must never overwrite the in-app working draft.
+    private var temporary = false
+    fun startWidget(home: Dashboard, now: Long, quick: Boolean) {
+        if (state.value != null) return
+        temporary = true
+        state.value = Drafts(home.cursor.generation, null)
+        open(home, now)
+        state.value = state.value?.copy(quick = quick)
+    }
+
     fun update(next: Drafts) {
         if (state.value?.generation != next.generation) return
         state.value = next
+        if (temporary) return
         viewModelScope.launch {
             try {
                 writes.withLock {

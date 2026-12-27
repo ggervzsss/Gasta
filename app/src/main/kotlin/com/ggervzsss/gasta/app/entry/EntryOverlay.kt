@@ -44,6 +44,7 @@ fun EntryOverlay(
     onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (QuickExpense) -> Unit,
     onSetup: () -> Unit, onReserves: () -> Unit,
     navigate: (NavKey) -> Unit, history: Boolean = false,
+    floating: Boolean = false,
 ) {
     val saved by drafts.state.collectAsStateWithLifecycle()
     // Retain only the final frame during the FAB's exit. The draft has already closed.
@@ -135,14 +136,14 @@ fun EntryOverlay(
     }
     Surface(Modifier.fillMaxSize().then(blocking)) {
         EntryFrame(
-            history = history, quick = quick, time = time, onTime = { dialog = Dialog.Time },
+            history = history, floating = floating, quick = quick, time = time, onTime = { dialog = Dialog.Time },
             close = exit, navigate = navigate,
             selectPage = { index -> scope.launch { pager.animateScrollToPage(index) } },
             resume = if (!quick && !draft.dirty && state.saved.isNotEmpty()) ({ dialog = Dialog.Drafts }) else null,
         ) {
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 if (!history && page == 0) {
-                    QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize(), quickTime)
+                    QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize(), quickTime, review = floating)
                 } else key(draft.id) {
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,

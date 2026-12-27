@@ -27,6 +27,7 @@ import com.ggervzsss.gasta.app.home.menuGesture
 internal fun EntryFrame(
     history: Boolean,
     quick: Boolean,
+    floating: Boolean = false,
     time: String,
     onTime: () -> Unit,
     close: () -> Unit,
@@ -41,7 +42,7 @@ internal fun EntryFrame(
     val open = { menu = true }
     val choose: (NavKey) -> Unit = { menu = false; navigate(it) }
     Box(Modifier.fillMaxSize().imePadding()) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = if (history) 0.dp else GastaSize.dockClearance)
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = if (history || floating) 0.dp else GastaSize.dockClearance)
             .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier)) {
             Row(Modifier.fillMaxWidth().padding(start = GastaSize.gutter, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -52,7 +53,7 @@ internal fun EntryFrame(
                 }, style = MaterialTheme.typography.titleLarge)
                 Timestamp(time, onTime)
                 // The historical editor has no dock, so it needs its own close control.
-                if (history) IconButton(onClick = close) {
+                if (history || floating) IconButton(onClick = close) {
                     Icon(painterResource(R.drawable.ic_close), "Close expense entry")
                 }
             }
@@ -65,7 +66,7 @@ internal fun EntryFrame(
             if (resume != null) TextButton(resume, Modifier.fillMaxWidth()) { Text("Resume draft") }
             content()
         }
-        if (!history) {
+        if (!history && !floating) {
             AppMenu(menu, gesture, dismiss, choose)
             HomeControls(
                 onAccounts = { choose(Accounts) }, onEntry = close, onMenu = if (menu) dismiss else open,
