@@ -46,11 +46,26 @@ class DeliveryTest {
         suspend fun choose(last: Long?, foreground: Long) =
             planNotice(idle,today,clock,morning,emptySet(),last,foreground) {
                 assertEquals(due,it)
-                23400L
+                spendingSummary(23400L, null)
             }
         assertNull(choose(now - hour,now - hour))
         assertEquals("Home",choose(now - 6*hour,now - hour)?.target)
         assertEquals("Reports",choose(null,now)?.target)
         assertEquals("Reports",choose(now + hour,now + hour)?.target)
+    }
+
+    @Test fun weeklyChangesKeepThePrivateTitleAndOriginalDeliveryKey() = runBlocking {
+        val settings = Alerts(enabled = true, insight = true, details = true)
+        val delivered = mutableSetOf<String>()
+        suspend fun alert() = planNotice(settings, today, clock, morning, delivered, null, null) {
+            spendingSummary(24000L, WeeklyChange(23000, 16000, 4))
+        }
+        val result = requireNotNull(alert())
+        assertEquals("Your spending summary is ready", result.title)
+        assertEquals("Last seven complete days · ₱70.00 more than usual", result.message)
+        assertEquals("Last seven budget days · ₱240.00", spendingSummary(24000, null))
+        assertNull(spendingSummary(0, null))
+        delivered.add("install:$date:insight")
+        assertNull(alert())
     }
 }

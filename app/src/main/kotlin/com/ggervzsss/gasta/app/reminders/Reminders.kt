@@ -14,6 +14,7 @@ import com.ggervzsss.gasta.app.GastaApplication
 import com.ggervzsss.gasta.app.MainActivity
 import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
 import com.ggervzsss.gasta.ledger.*
 import java.time.*
 import java.time.temporal.ChronoUnit
@@ -94,13 +95,25 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val home = ledger.home()
         val delivered = prefs[delivery].orEmpty()
         val prefix = "${home.cursor.generation}:${now.toLocalDate()}:"
+        val patterns = DisplayPreferences.read(prefs).spendingPatterns
         val item = planNotice(alerts,home,instant,now,delivered,prefs[last],prefs[activity]) { day ->
-            ledger.report(com.ggervzsss.gasta.ledger.Period(day.minusDays(6).toString(), day.toString())).spending
+            val amount = ledger.report(com.ggervzsss.gasta.ledger.Period(day.minusDays(6).toString(), day.toString())).spending
+            val change = if (amount > 0 && patterns && alerts.details) {
+                try {
+                    ledger.spendingOutlook(instant, home.cursor)?.weeklyChange
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+            } else null
+            spendingSummary(amount, change)
         } ?: return
         val key = prefix + item.id
         val current = ledger.home()
         val latest = app.preferences.data.first()
         if (current.cursor != home.cursor || current.today != home.today || !manager.areNotificationsEnabled() ||
+            DisplayPreferences.read(latest).spendingPatterns != patterns ||
             latest[alertKey] != prefs[alertKey] || latest[activity] != prefs[activity] ||
             key in latest[delivery].orEmpty()) return
         val channel = NotificationChannel("reminders", "Local reminders", NotificationManager.IMPORTANCE_DEFAULT)
@@ -135,7 +148,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
 internal suspend fun planNotice(
     alerts: Alerts, home: Dashboard, instant: Instant, now: LocalDateTime,
-    delivered: Set<String>, previous: Long?, foreground: Long?, weeklySpending: suspend (LocalDate) -> Long,
+    delivered: Set<String>, previous: Long?, foreground: Long?, weeklySpending: suspend (LocalDate) -> String?,
 ): Notice? {
         if (!alerts.enabled || alerts.quiet(now.toLocalTime())) return null
         val p = home.position
@@ -162,12 +175,19 @@ internal suspend fun planNotice(
                 notices += Notice("idle", "Home", "Check today’s activity", "Any purchases left to record?")
             if (alerts.insight && prefix + "insight" !in delivered && notices.none { prefix + it.id !in delivered }) {
                 val day = LocalDate.parse(home.today)
-                val week = weeklySpending(day)
-                if (week > 0)
-                    notices += Notice("insight", "Reports", "Your spending summary is ready", "Last seven budget days · " + money(week))
+                weeklySpending(day)?.let {
+                    notices += Notice("insight", "Reports", "Your spending summary is ready", it)
+                }
             }
         }
         return notices.firstOrNull { prefix + it.id !in delivered }
 }
 
 internal data class Notice(val id: String, val target: String, val title: String, val message: String)
+
+internal fun spendingSummary(amount: Long, change: WeeklyChange?): String? {
+    if (amount <= 0) return null
+    if (change == null) return "Last seven budget days · " + money(amount)
+    val direction = if (change.difference > 0) "more" else "less"
+    return "Last seven complete days · " + money(kotlin.math.abs(change.difference)) + " $direction than usual"
+}

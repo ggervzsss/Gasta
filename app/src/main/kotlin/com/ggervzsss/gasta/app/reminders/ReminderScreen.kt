@@ -93,7 +93,7 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
             DividerLine()
             ToggleRow("Unrecorded expenses", form.idle, "Check in after inactivity") { form = form.copy(idle = it) }
             DividerLine()
-            ToggleRow("Spending insights", form.insight, "The last seven budget days") { form = form.copy(insight = it) }
+            ToggleRow("Spending insights", form.insight, "Weekly spending and changes from your usual pattern") { form = form.copy(insight = it) }
             SettingsHeading("Delivery")
             Choice("Reminder timing", "Check due items after " + form.dueTime) { timing = true }
             Choice("Quiet hours", if (form.quietStart == form.quietEnd) "Off" else form.quietStart + " – " + form.quietEnd) {
