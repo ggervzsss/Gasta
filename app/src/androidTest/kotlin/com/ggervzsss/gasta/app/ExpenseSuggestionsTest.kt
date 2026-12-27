@@ -43,7 +43,20 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
         tap("0", true)
     }
 
-    @Test fun suggestionsNeedSeparateTapsAndTheNoteCanBeEdited() {
+    @Test fun applyPairOnceAndStillRequireSave() {
+        editor(floating = false)
+        tap("Use note and category")
+        ui.onNodeWithText("Use note and category").assertDoesNotExist()
+        assertEquals(1L, runBlocking { store.home() }.cursor.revision)
+        save("Save expense · ₱20.00", true)
+        val row = runBlocking { store.read(day, 20) }.single { it.entry.action is Purchase }
+        assertEquals(ride, row.entry.note)
+        val buy = row.entry.action as Purchase
+        assertEquals("transport", buy.category)
+        assertEquals(mapOf(CASH to 2000L), buy.sources)
+    }
+
+    @Test fun acceptSuggestionsIndividuallyAndEditTheNote() {
         editor(floating = false)
         node(hasText(ride)).performScrollTo().assertIsDisplayed()
         captureFixtureWindow("suggestion-$theme")

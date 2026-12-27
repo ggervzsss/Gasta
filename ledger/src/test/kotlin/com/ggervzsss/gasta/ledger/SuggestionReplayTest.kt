@@ -50,6 +50,7 @@ class SuggestionReplayTest {
         val options = Score()
         val categories = Score()
         val both = Score()
+        val combined = Score()
         var total = 0
         for (seed in 1..4) {
             val past = ArrayDeque<Posted>()
@@ -65,14 +66,20 @@ class SuggestionReplayTest {
                 options.record(result.notes.isNotEmpty(), result.notes.any { it.equals(row.entry.note, true) })
                 categories.record(result.category != null, categoryMatch)
                 both.record(result.bestNote != null && result.category != null, noteMatch && categoryMatch)
+                combined.record(result.offerBoth, noteMatch && categoryMatch)
                 if (past.isEmpty()) assertEquals(ExpenseSuggestions(), result)
                 past.addFirst(row)
                 if (past.size > 500) past.removeLast()
                 total++
             }
         }
-        println("$total purchases. Notes $notes. Top three $options. Categories $categories. Both $both.")
-        assertTrue(total > 2000)
+        println("$total purchases. Notes $notes. Top three $options. Categories $categories. Both $both. Combined $combined.")
+        // Compare both reach and errors against 0.9.1 on this exact sample.
+        assertEquals(2466, total)
+        assertTrue(notes.right > 287 && notes.shown - notes.right <= 81)
+        assertTrue(categories.right > 1076 && categories.shown - categories.right <= 88)
+        assertTrue(options.right >= 1806)
+        assertTrue(combined.shown > 0 && combined.right * 100 >= combined.shown * 95)
         assertTrue(options.right >= notes.right)
     }
 }

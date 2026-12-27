@@ -64,6 +64,7 @@ fun ManualPanel(
     suggestions: ExpenseSuggestions = ExpenseSuggestions(),
     useNote: (String) -> Unit = {},
     useCategory: (String) -> Unit = {},
+    useBoth: (String, String) -> Unit = { _, _ -> },
 ) {
     val calculation = remember(expression) {
         try {
@@ -155,6 +156,11 @@ fun ManualPanel(
                         SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
                             best?.let { { useNote(it) } })
                     } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
+                    if (suggestions.offerBoth && best != null && suggested != null && category == null && note.isEmpty()) {
+                        TextButton({ useBoth(best, suggested.id) }, Modifier.align(Alignment.End).semantics {
+                            contentDescription = "Use note and category, $best, ${suggested.name}"
+                        }) { Text("Use note and category") }
+                    }
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
                     Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)

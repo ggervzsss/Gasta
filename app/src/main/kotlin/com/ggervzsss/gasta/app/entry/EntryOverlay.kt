@@ -154,7 +154,8 @@ fun EntryOverlay(
                         { submit() }, canSubmit, busy, Modifier.fillMaxSize(),
                         catalog.category(draft.category)?.let { catalogIcon(it.icon) }, draft.plan,
                         { dialog = Dialog.People }, suggestions,
-                        { change(draft.copy(note = it)) }, { change(draft.copy(category = it)) })
+                        { change(draft.copy(note = it)) }, { change(draft.copy(category = it)) },
+                        { note, kind -> change(draft.copy(note = note, category = kind)) })
                 }
             }
         }

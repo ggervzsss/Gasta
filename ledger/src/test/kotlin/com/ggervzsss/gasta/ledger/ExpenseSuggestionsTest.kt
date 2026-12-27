@@ -96,4 +96,28 @@ class ExpenseSuggestionsTest {
         assertTrue(correct > 28)
         assertEquals(correct, offered)
     }
+
+    @Test fun offerPairsOnlyForRepeatedJointEvidenceAndEmptyFields() {
+        val rides = listOf(example(1), example(2))
+        assertTrue(rides.suggest().offerBoth)
+        assertFalse(rides.suggest(category = "transport").offerBoth)
+        assertFalse(rides.suggest(note = ride).offerBoth)
+        assertFalse(rides.suggest(2200).offerBoth)
+        assertTrue((rides + example(3)).suggest(2200).offerBoth)
+        // Two independent two-thirds majorities share only one third of the evidence.
+        val mixed = rides + listOf(example(1, kind = "food"), example(2, kind = "food"),
+            example(1, "Bus"), example(2, "Bus"))
+        assertEquals(ride, mixed.suggest().bestNote)
+        assertEquals("transport", mixed.suggest().category?.id)
+        assertFalse(mixed.suggest().offerBoth)
+    }
+
+    @Test fun separateWeekdayAndWeekendRoutinesAtTheSameTimeAndPrice() {
+        val weekend = listOf(1, 2, 8, 9).map { example(it, "Bread", kind = "food") }
+        val work = listOf(3, 4, 5, 6, 7).map { example(it) }
+        val examples = weekend + work
+        assertEquals(ride, examples.suggest().bestNote)
+        val saturday = at.plusSeconds(5 * 86400)
+        assertEquals("Bread", examples.suggestExpense(2000, saturday, Catalog(), null, "", CASH).bestNote)
+    }
 }
