@@ -131,7 +131,9 @@ class WidgetSetup : ComponentActivity() {
                         withContext(Dispatchers.IO) {
                             check(widgetKind(id) == kind)
                             val encoded = Json.encodeToString(options.copy(generation = generation))
-                            check(widgets.edit().putString(id.toString(), encoded).commit())
+                            // A failed disk write must leave setup open for retry.
+                            val pending = widgets.edit().putString(id.toString(), encoded)
+                            check(pending.commit())
                             publishWidgets()
                         }
                         done()

@@ -114,7 +114,7 @@ class GastaModel @Inject constructor(
         if (old?.cursor?.revision != next.cursor.revision || old.cursor.generation != next.cursor.generation ||
             old.today != next.today) {
             // A launcher failure must never turn a committed expense into a failed save.
-            runCatching { context.refreshWidgets() }.getOrNull()
+            try { context.refreshWidgets() } catch (_: RuntimeException) { return@withLock }
         }
     }
     fun resume() {

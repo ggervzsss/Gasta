@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.*
 import android.text.TextPaint
 import android.text.TextUtils
@@ -20,6 +21,13 @@ internal class Panel(
     val h = height.toFloat()
     val format = kind.format(width, height)
     val dark = options.mode == "Dark" || options.mode == "Automatic" && systemDark
+    private val illustrations by lazy {
+        // The launcher can request a light instance while Android itself is dark.
+        if (context.resources.configuration.isNightModeActive == dark) context
+        else context.createConfigurationContext(Configuration().apply {
+            uiMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        })
+    }
     val glass = options.style == "Glass"
     val system = options.style == "System"
     val ink = if (dark) 0xfff3f8ff.toInt() else 0xff112746.toInt()
@@ -78,6 +86,7 @@ internal class Panel(
         spoken.add(line)
         paint.color = color
         paint.typeface = if (strong) bold else normal
+        paint.fontVariationSettings = if (strong) "'wght' 740" else "'wght' 540"
         paint.textAlign = align
         paint.textSize = size * context.resources.configuration.fontScale.coerceIn(1f, 1.1f)
         if (fit) paint.textSize *= (width / paint.measureText(line)).coerceIn(min(1f, 10f / size), 1f)
@@ -86,7 +95,7 @@ internal class Panel(
     }
 
     fun art(id: Int, x: Float, y: Float, size: Float) {
-        context.getDrawable(id)?.apply {
+        illustrations.getDrawable(id)?.apply {
             setBounds((x - size / 2).roundToInt(), (y - size / 2).roundToInt(),
                 (x + size / 2).roundToInt(), (y + size / 2).roundToInt())
             draw(canvas)

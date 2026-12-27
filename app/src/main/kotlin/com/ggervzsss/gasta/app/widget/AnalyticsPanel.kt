@@ -66,7 +66,7 @@ internal suspend fun Panel.analytics(data: WidgetData) {
     val chartLeft = if (compact) inset else w * .57f
     val chartWidth = w - inset - chartLeft
     val bottom = top - 12
-    val height = if (compact) top * .19f else top * .68f
+    val height = if (compact) top * .19f else top * .64f
     if (breakdown) {
         val radius = minOf(height, chartWidth) * .4f
         val x = chartLeft + chartWidth / 2
@@ -85,17 +85,21 @@ internal suspend fun Panel.analytics(data: WidgetData) {
         }
         paint.style = Paint.Style.FILL
     } else if (options.chart == "Trend") {
-        val days = if (unit == ReportUnit.Day) 7 else data.today.toEpochDay().toInt() - start.toEpochDay().toInt() + 1
+        val days = if (unit == ReportUnit.Month) start.lengthOfMonth() else 7
+        val first = if (unit == ReportUnit.Day) data.today.minusDays(6) else start
         val trend = if (unit == ReportUnit.Day) data.series(data.today.minusDays(6), data.today, metric) else series
         val step = chartWidth / days
         val max = trend.byDay.values.maxOfOrNull { abs(it.toDouble()) }?.coerceAtLeast(1.0) ?: 1.0
         val signed = trend.byDay.values.any { it < 0 }
-        val baseline = bottom - if (signed) height / 2 else 0f
+        val labels = !compact && days == 7
+        val baseline = bottom - (if (labels) 16 else 0) - if (signed) height / 2 else 0f
         repeat(days) { i ->
-            val day = data.today.minusDays((days - 1 - i).toLong())
+            val day = first.plusDays(i.toLong())
             val value = trend.byDay[day] ?: 0
             val end = baseline - (value / max).toFloat() * if (signed) height / 2 else height
             val left = chartLeft + step * i
+            if (labels) text(day.dayOfWeek.name.take(1), left + step * .355f, bottom - 4, step, 10f,
+                muted, false, Paint.Align.CENTER)
             pill(left, minOf(end, baseline) - 1, left + step * .71f, maxOf(end, baseline) + 1,
                 if (value < 0) red else if (value == 0L) wash else accent)
         }

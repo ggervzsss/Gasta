@@ -11,6 +11,8 @@ import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.withTranslation
+import androidx.compose.ui.text.intl.LocaleList
 import com.ggervzsss.gasta.app.accounts.cardMark
 import com.ggervzsss.gasta.app.accounts.drawCard
 import com.ggervzsss.gasta.ledger.Account
@@ -22,14 +24,14 @@ private fun Panel.card(account: Account, left: Float, top: Float, width: Float) 
         BitmapPainter(it.toBitmap(200, 316).asImageBitmap())
     }
     val density = Density(1f)
-    val text = TextMeasurer(createFontFamilyResolver(context), androidx.compose.ui.text.intl.LocaleList(context.resources.configuration.locales.toLanguageTags()), density, LayoutDirection.Ltr)
-    canvas.save()
-    canvas.translate(left, top)
-    canvas.clipPath(Path().apply { addRoundRect(0f, 0f, width, height, 6f, 6f, Path.Direction.CW) })
-    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(canvas), Size(width, height)) {
-        drawCard(account, mark, text)
+    val locales = LocaleList(context.resources.configuration.locales.toLanguageTags())
+    val text = TextMeasurer(createFontFamilyResolver(context), locales, density, LayoutDirection.Ltr)
+    canvas.withTranslation(left, top) {
+        clipPath(Path().apply { addRoundRect(0f, 0f, width, height, 6f, 6f, Path.Direction.CW) })
+        CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(this), Size(width, height)) {
+            drawCard(account, mark, text)
+        }
     }
-    canvas.restore()
 }
 
 internal suspend fun Panel.balance(data: WidgetData) {
