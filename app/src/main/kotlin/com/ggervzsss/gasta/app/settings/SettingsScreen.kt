@@ -69,6 +69,16 @@ internal fun SettingsScreen(
                         "Suggest notes and categories from past purchases on this phone.") {
                         update(style.copy(expenseSuggestions = it))
                     }
+                    DividerLine()
+                    ToggleRow("Spending patterns", style.spendingPatterns,
+                        "Spot repeat purchases and changes in weekly spending.") {
+                        update(style.copy(spendingPatterns = it))
+                    }
+                    DividerLine()
+                    ToggleRow("Spending estimates", style.spendingEstimates,
+                        "Estimate personal spending in Analytics from recent weeks.") {
+                        update(style.copy(spendingEstimates = it))
+                    }
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)

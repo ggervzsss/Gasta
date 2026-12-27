@@ -41,6 +41,7 @@ interface LedgerStore {
     /** A lost save response is success only when the entire persisted request matches. */
     suspend fun confirmed(command: Command): Boolean
     suspend fun report(period: Period): Report
+    suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor): SpendingOutlook?
     suspend fun people(period: Period): List<PeopleEvent>
     suspend fun recentPeople(): List<String>
 }

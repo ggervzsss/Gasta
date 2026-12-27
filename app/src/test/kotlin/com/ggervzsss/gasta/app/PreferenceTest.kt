@@ -37,9 +37,12 @@ class PreferenceTest {
         val before = DisplayPreferences.read(migrated)
         assertTrue(before.budgetMasked)
         assertTrue(before.expenseSuggestions)
+        assertTrue(before.spendingPatterns)
+        assertTrue(before.spendingEstimates)
         assertFalse(before.allows(Feedback.Payment))
         assertEquals(TextSize.Default, before.textSize)
         val updated = before.copy(haptic = true, expenseSuggestions = false, textSize = TextSize.Large, swipe = true,
+            spendingPatterns = false, spendingEstimates = false,
             feedback = setOf(Feedback.Payment, Feedback.HoldMenu))
         DisplayPreferences.write(migrated, updated)
         assertEquals(updated, DisplayPreferences.read(migrated))

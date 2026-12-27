@@ -1,0 +1,101 @@
+package com.ggervzsss.gasta.ledger
+
+import java.time.Instant
+import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
+
+class SpendingOutlookTest {
+    private val today = LocalDate.of(2027, 1, 4)
+    private val now = today.atTime(12, 0).atZone(MANILA).toInstant()
+    private fun sample(
+        daysAgo: Int, cents: Long, hour: Int = 18, note: String = "",
+        action: Action = if (cents == 0L) Start(5000) else Purchase(cents),
+    ): Posted {
+        val time = today.minusDays(daysAgo.toLong()).atTime(hour, 0).atZone(MANILA).toInstant()
+        return Posted(Entry(action, time.toEpochMilli(), "UTC", note = note), 1, Effect(spending = cents))
+    }
+    private fun build(rows: List<Posted>, at: Instant = now, catalog: Catalog = Catalog()) =
+        SpendingOutlookBuilder(at, catalog).apply { rows.forEach(::add) }.build()
+
+    @Test fun compareOnlyTrackedMatchingWeekdaysAndUseOnlyTheRemainingHours() {
+        val rows = buildList {
+            for (week in 1..4) {
+                add(sample(week * 7, 8000, 7))
+                add(sample(week * 7, if (week == 1) 900000 else 2000))
+                add(sample(week * 7 - 1, 1000, 1))
+            }
+            add(sample(0, 4000, 11))
+            add(sample(0, 8000, 14))
+        }
+        val result = build(rows)
+        assertEquals(4, result.matchingDays)
+        assertEquals(4000L, result.todaySpent)
+        assertEquals(3000L, result.remainingToday)
+        assertEquals(7000L, result.estimate(result.todaySpent, today))
+        assertNull(result.estimate(result.todaySpent, today.plusDays(1)))
+        val early = build(rows, today.plusDays(1).atTime(0, 30).atZone(MANILA).toInstant())
+        assertEquals(today, early.today)
+        assertEquals(1000L, early.remainingToday)
+    }
+
+    @Test fun withholdSparseOrStalePredictionsAndKeepTrackedZeroes() {
+        val two = listOf(sample(7, 1100), sample(14, 1200))
+        assertNull(build(two).remainingToday)
+        assertNull(build(two + sample(21, 0, action = Move(mapOf(CASH to 100L), "bank"))).remainingToday)
+        assertNull(build(listOf(21, 28, 35, 42).map { sample(it, 9000) }).remainingToday)
+        assertEquals(1100L, build(two + sample(21, 0)).remainingToday)
+        assertEquals(550L, build(two + sample(21, 0) + sample(28, 0)).remainingToday)
+        assertNull(build(emptyList()).weeklyChange)
+    }
+
+    @Test fun predictThroughMonthEndAndIgnoreTransfersPrincipalAndRefunds() {
+        val rows = (1..28).map { sample(it, 2000) } + listOf(
+            sample(0, 0, 9, action = Move(mapOf(CASH to 1000L), "bank")).copy(
+                effect = Effect(transfer = 1000L, refund = 2500L, principalPaid = 2000L)),
+            sample(0, 1000, 9, action = Purchase(5000, advanced = listOf(PersonAmount("Pat", 4000)))),
+        )
+        val result = build(rows)
+        assertEquals(1000L, result.todaySpent)
+        assertEquals(63000L, result.estimate(7000, today.withDayOfMonth(31)))
+        assertNull(result.estimate(Long.MAX_VALUE, today))
+        assertNull(result.weeklyChange)
+    }
+
+    @Test fun compareCompleteWeeksWithoutTreatingUntrackedDaysAsSavings() {
+        val rows = (1..28).map { sample(it, if (it <= 7) 3000 else 2000) }
+        assertEquals(WeeklyChange(21000, 14000, 3), build(rows + sample(0, 1000000, 8)).weeklyChange)
+        assertNull(build(rows.drop(1)).weeklyChange)
+        assertNull(build(rows.dropLast(1)).weeklyChange)
+        assertNull(build((1..28).map { sample(it, if (it <= 7) 10100 else 10000) }).weeklyChange)
+    }
+
+    @Test fun countDistinctRecentDaysAndSuppressTipsForExistingPresets() {
+        val rows = (1..4).map { sample(it, 2000, note = "Fare") }
+        assertNull(build(rows.take(3) + rows.first()).repeat)
+        assertEquals(RepeatedExpense("Fare", 2000, 4), build(rows).repeat)
+        assertNull(build(rows, catalog = Catalog(presets = listOf(Preset("id", "Fare", 2000)))).repeat)
+        assertNull(build((1..8).map { sample(it, 2000, note = "Fare", action = Purchase(2000, preset = "id")) }).repeat)
+    }
+
+    @Test fun protectMediansAndProjectionsAtTheCentavoLimit() {
+        val huge = build(listOf(7, 14, 21, 28).map { sample(it, Long.MAX_VALUE) })
+        assertEquals(Long.MAX_VALUE, huge.remainingToday)
+        assertNull(huge.estimate(1L, today))
+        assertEquals(1001L, build(listOf(7, 14, 21, 28).map { sample(it, 1000L + it % 2) }).remainingToday)
+    }
+
+    @Test fun compareRecordedCategoriesByIdOnlyForComparablePeriods() {
+        fun report(offset: Int, days: Int, cents: Long): Report {
+            val start = today.minusDays(offset.toLong())
+            val rows = (0 until days).map {
+                sample(offset - it, cents, action = Purchase(cents, category = "food"))
+            }
+            return rows.report(start, start.plusDays(6))
+        }
+        val current = report(6, 7, 5000)
+        assertEquals(CategoryChange("food", 7000L), current.largestCategoryChange(report(13, 7, 4000)))
+        assertNull(current.largestCategoryChange(report(13, 7, 4900)))
+        assertNull(current.largestCategoryChange(report(13, 3, 2000)))
+    }
+}

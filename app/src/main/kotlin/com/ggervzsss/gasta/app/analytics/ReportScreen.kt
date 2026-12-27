@@ -57,8 +57,8 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
     val date = day?.let { minOf(LocalDate.parse(it), today) } ?: today
     val period = unit.period(date, today)
     val previous = unit.previous(date, today)
-    var data by remember(period, previous, home.cursor.revision) { mutableStateOf<Pair<Report, Report>?>(null) }
-    LedgerRead(period, previous, home.cursor.revision) {
+    var data by remember(period, previous, home.cursor.generation, home.cursor.revision) { mutableStateOf<Pair<Report, Report>?>(null) }
+    LedgerRead(period, previous, home.cursor.generation, home.cursor.revision) {
         data = model.store.report(period) to model.store.report(previous)
     }
     val close = { panel = null }
@@ -101,7 +101,7 @@ private fun ReportSummary(home: Dashboard, model: GastaModel, back: () -> Unit, 
                 } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
-                        ReportTab.Summary -> summary.Overview(home.position.catalog) { tab = it }
+                        ReportTab.Summary -> summary.Overview(home, model) { tab = it }
                         ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                         ReportTab.Budget -> summary.Budget()
                         ReportTab.CashFlow -> summary.CashFlow(home.position)

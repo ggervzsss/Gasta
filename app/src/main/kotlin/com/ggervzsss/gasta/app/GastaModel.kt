@@ -65,7 +65,8 @@ class GastaModel @Inject constructor(
 
     val appearance = prefs.data.map { DisplayPreferences.read(it) }
         .catch { error.value = "Could not read display preferences. Budget card amounts are hidden."
-            emit(Appearance(budgetMasked = true)) }
+            emit(Appearance(budgetMasked = true, expenseSuggestions = false,
+                spendingPatterns = false, spendingEstimates = false)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val snapshot = MutableStateFlow<Dashboard?>(null)
     val home = snapshot.asStateFlow()

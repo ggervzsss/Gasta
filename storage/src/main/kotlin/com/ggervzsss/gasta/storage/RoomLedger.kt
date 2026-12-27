@@ -131,6 +131,15 @@ class RoomLedger internal constructor(
         totals.build()
     }
 
+    override suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor) = db.withReadTransaction {
+        // Restoring a backup can preserve a revision number while replacing every receipt.
+        val head = current()
+        if (head.generation != cursor.generation || head.revision != cursor.revision) return@withReadTransaction null
+        val outlook = SpendingOutlookBuilder(at, head.position.catalog)
+        scan(outlook.period, outlook::add)
+        outlook.build()
+    }
+
     private suspend fun scan(period: Period, add: (Posted) -> Unit) {
         var offset = 0
         do {

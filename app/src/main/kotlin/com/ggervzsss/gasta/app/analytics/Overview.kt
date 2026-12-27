@@ -15,12 +15,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-internal fun Summary.Overview(catalog: Catalog, navigate: (ReportTab) -> Unit) {
+internal fun Summary.Overview(home: Dashboard, model: GastaModel, navigate: (ReportTab) -> Unit) {
     val colors = LocalGastaColors.current
     val large = LocalDensity.current.fontScale > 1.2f
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge)
@@ -85,6 +86,7 @@ internal fun Summary.Overview(catalog: Catalog, navigate: (ReportTab) -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Rule()
+    SpendingInsights(home, model)
     Heading("Where my money went", "View all") { navigate(ReportTab.Spending) }
-    Categories(catalog, compact = true)
+    Categories(home.position.catalog, compact = true)
 }

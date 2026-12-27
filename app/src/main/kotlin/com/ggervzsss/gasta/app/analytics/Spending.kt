@@ -31,6 +31,7 @@ internal fun Summary.Spending(catalog: Catalog, basis: AverageBasis) {
             high?.let { display(r.daily.getValue(it).spending) } ?: "—",
             { panel(ReportPanel.Average) }, { showDay(high) })
     }
+    CategoryInsight(catalog)
     Heading("Categories", "All entries") { show("My spending", ReportLine.Net) }
     Categories(catalog)
     Heading("Spending details")
