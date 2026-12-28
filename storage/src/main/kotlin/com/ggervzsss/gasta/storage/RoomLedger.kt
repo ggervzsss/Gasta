@@ -137,7 +137,9 @@ class RoomLedger internal constructor(
         if (head.generation != cursor.generation || head.revision != cursor.revision) return@withReadTransaction null
         val outlook = SpendingOutlookBuilder(at, head.position.catalog)
         scan(outlook.period, outlook::add)
-        outlook.build()
+        // The current schedule may include edits later than this forecast.
+        val bills = if (head.latestAt <= at.toEpochMilli()) head.position.bills.values else emptyList()
+        outlook.build(bills)
     }
 
     private suspend fun scan(period: Period, add: (Posted) -> Unit) {

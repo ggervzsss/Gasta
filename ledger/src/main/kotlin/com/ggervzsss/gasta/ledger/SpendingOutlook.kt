@@ -28,6 +28,8 @@ data class SpendingOutlook(
     val usualRemaining: LongRange? = null,
     val completeWeeks: Int = 0,
     private val futureTotals: List<Long> = emptyList(),
+    val budgetIncrease: Long = 0,
+    val billsDue: Map<LocalDate, Long?> = emptyMap(),
 ) {
     val weekEstimate get() = weekSpent?.let { estimate(it, ReportUnit.Week.move(today, 1).minusDays(1)) }
     val monthEstimate get() = monthSpent?.let { estimate(it, ReportUnit.Month.move(today, 1).minusDays(1)) }
@@ -43,8 +45,10 @@ data class SpendingOutlook(
             // Keep the freshness requirement even with enough older complete weeks.
             val typicalDay = typical[today.dayOfWeek.plus(offset.toLong())] ?: return null
             val index = (offset - 1) % 7
-            val expected = if (futureTotals.isEmpty()) typicalDay
+            val usual = if (futureTotals.isEmpty()) typicalDay
                 else futureTotals[index + 1] - futureTotals[index]
+            val due = billsDue.getOrDefault(today.plusDays(offset.toLong()), 0L) ?: return null
+            val expected = maxOf(usual, due)
             if (Long.MAX_VALUE - total < expected) return null
             total += expected
         }
@@ -68,6 +72,8 @@ class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
         val amount = row.effect.spending
         if (amount == 0L && row.entry.action !is Start) return
         val totals = tracked.getOrPut(day) { SpendingForecast.Day() }
+        // The posted cash credit includes both fresh money and funding accounts.
+        if (row.entry.action is Start) totals.opening = row.effect.changes[CASH] ?: 0L
         totals.spent = Math.addExact(totals.spent, amount)
         // A 1 AM purchase still belongs to the previous Manila budget day.
         if (ago > 0 && row.entry.at > now.minus(ago, ChronoUnit.DAYS).toEpochMilli()) {
@@ -114,16 +120,39 @@ class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
         return total
     }
 
-    fun build(): SpendingOutlook {
+    fun build(bills: Collection<Bill> = emptyList()): SpendingOutlook {
         val forecast = SpendingForecast(today, tracked.filterKeys { it < today })
         val weekly = comparison()
+        val due = bills.upcomingAmounts(now, today.plusDays(31))
+        val usual = forecast.remainingToday()
+        val increase = usual?.let { forecast.budgetIncrease(tracked[today], it) } ?: 0L
+        val scheduled = due.getOrDefault(today, 0L)
+        // A bill may already be reflected in the pattern or the larger budget.
+        val remaining = if (usual == null || scheduled == null) null else maxOf(usual + increase, scheduled)
         return SpendingOutlook(today, tracked[today]?.spent ?: 0L, forecast.matchingDays,
-            forecast.remainingToday(), forecast.typical,
+            remaining, forecast.typical,
             weekly?.first, patterns.recurring(),
             spentSince(ReportUnit.Week.first(today)), spentSince(ReportUnit.Month.first(today)),
             weekly?.second, patterns.unusual(),
-            forecast.usualRange, forecast.completeWeeks, forecast.futureTotals())
+            forecast.usualRange, forecast.completeWeeks, forecast.futureTotals(),
+            if (remaining == scheduled) 0L else increase, due)
     }
+}
+
+/** Only the next known unpaid cycle counts. An overflowing date invalidates
+ * projections through that date without losing the shorter estimates. */
+private fun Collection<Bill>.upcomingAmounts(now: Instant, through: LocalDate): Map<LocalDate, Long?> {
+    val first = now.atZone(MANILA).toLocalDate() // Bills use calendar dates even before 4 AM.
+    val amounts = mutableMapOf<LocalDate, Long?>()
+    for (bill in this) {
+        if (!bill.active) continue
+        val amount = bill.amountDue ?: continue
+        val date = LocalDate.parse(bill.due)
+        if (date !in first..through) continue
+        val subtotal = amounts.getOrDefault(date, 0L) ?: continue
+        amounts[date] = if (amount > Long.MAX_VALUE - subtotal) null else subtotal + amount
+    }
+    return amounts
 }
 
 internal fun List<Long>.median(): Long {

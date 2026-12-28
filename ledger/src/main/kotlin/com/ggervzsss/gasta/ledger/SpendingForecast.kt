@@ -7,7 +7,7 @@ internal class SpendingForecast(
     private val today: LocalDate,
     private val history: Map<LocalDate, Day>,
 ) {
-    class Day(var spent: Long = 0, var later: Long = 0, var receipts: Long = 0)
+    class Day(var spent: Long = 0, var later: Long = 0, var receipts: Long = 0, var opening: Long = 0)
 
     private val groups = history.entries.groupBy { it.key.dayOfWeek }
         .filterValues { days -> days.size >= 3 && days.any { it.key >= today.minusWeeks(2) } }
@@ -26,6 +26,29 @@ internal class SpendingForecast(
         val similar = history.filterKeys { (it.dayOfWeek.value > 5) == weekend }.values
         if (similar.size < matchingDays + 3) return middle
         return listOf(middle, similar.map { it.later }.median().coerceIn(bounds)).median()
+    }
+
+    /** A large opening is a signal only if comparable days actually cost more. */
+    fun budgetIncrease(current: Day?, remaining: Long): Long {
+        if (current == null || current.opening <= current.spent) return 0
+        val openings = history.values.map { it.opening }.filter { it > 0 }
+        if (openings.size < 14) return 0
+        val usual = openings.median()
+        // At least 1.5 times the median, without multiplying large centavo values.
+        fun large(amount: Long) = amount - usual >= usual - usual / 2
+        if (!large(current.opening)) return 0
+        val similar = history.values.filter { large(it.opening) }
+        if (similar.size < 3) return 0
+        val normalDay = history.values.map { it.spent }.median()
+        val largerDay = similar.map { it.spent }.median()
+        if (largerDay <= normalDay) return 0
+
+        // Never project the whole budget just because it was made available.
+        // Respect both recorded spending and the time left before the rollover.
+        val available = minOf(current.opening, largerDay) - current.spent
+        val expected = minOf(available, similar.map { it.later }.median())
+        if (expected <= remaining) return 0
+        return minOf(normalDay, current.opening - usual, expected - remaining)
     }
 
     // Each seven-day sample ends before today. Start the projection on
