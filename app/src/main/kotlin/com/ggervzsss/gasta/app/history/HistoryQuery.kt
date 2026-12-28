@@ -66,7 +66,7 @@ internal data class HistoryFilter(
             when (action) {
                 is Purchase -> {
                     add(action.categoryLabel(p))
-                    (action.advanced + action.borrowed + action.contributions + action.treated).forEach { add(it.person) }
+                    (action.advanced + action.borrowed + action.paidByOthers + action.treated).forEach { add(it.person) }
                     add(action.cents.decimal())
                 }
                 is Repay -> p.debts[action.loan]?.person?.let { add(it) }

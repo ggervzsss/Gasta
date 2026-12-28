@@ -126,15 +126,23 @@ internal fun FundingPerson(
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(original?.amount.orEmpty()) }
     Panel(role.label, back) {
-        Text(if (role == Role.Borrow) "You’ll owe this amount." else "They paid directly. No repayment is due.")
+        Text(when (role) {
+            Role.Borrow -> "You’ll owe this amount."
+            Role.TreatReceived -> "They paid for you. You don’t owe them anything."
+            else -> "They paid directly. No repayment is due."
+        })
         NameInput(name, names) { name = it }
         if (split) AmountInput(amount, total, remaining) { amount = it }
-        else Line("Borrowed", if (total > 0) money(total) else "Full expense")
+        else Line(role.label, if (total > 0) money(total) else "Full expense")
         val duplicate = split && others.any { it.role == role && personKey(it.name) == personKey(name) }
         val value = amount.cents() ?: 0L
         if (duplicate) Text("Edit the existing source for this person.", color = MaterialTheme.colorScheme.error)
-        Primary(if (!split) "Use borrowed money" else if (original == null) "Add source" else "Save source",
-            !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
+        val action = when {
+            split -> if (original == null) "Add source" else "Save source"
+            role == Role.TreatReceived -> "Use treat"
+            else -> "Use borrowed money"
+        }
+        Primary(action, !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
             save((original ?: Part(role)).copy(name = name.trim(), amount = if (split) amount else total.decimal()))
         }
         if (split && original != null) TextButton(remove) { Text("Remove source") }

@@ -69,7 +69,7 @@ internal fun ReceiptHeader(item: Posted, p: Position, zone: String) {
 @Composable
 internal fun PurchaseDetails(purchase: Purchase, p: Position) {
     val split = purchase.sources.size != 1 || purchase.personal != purchase.cents ||
-        purchase.borrowed.isNotEmpty() || purchase.contributions.isNotEmpty() || purchase.treated.isNotEmpty()
+        purchase.borrowed.isNotEmpty() || purchase.paidByOthers.isNotEmpty() || purchase.treated.isNotEmpty()
     purchase.billCycle?.let { cycle ->
         val bill = p.bills[cycle.substringBeforeLast(':')]
         val event = bill?.paid?.find { it.cycle == cycle }
@@ -97,6 +97,7 @@ internal fun PurchaseDetails(purchase: Purchase, p: Position) {
     Line("Category", purchase.categoryLabel(p))
     purchase.borrowed.forEach { Line("Borrowed from " + it.person, money(it.cents)) }
     purchase.contributions.forEach { Line(it.person + " contributed", money(it.cents)) }
+    purchase.treatsReceived.forEach { Line("Treat from " + it.person, money(it.cents)) }
     purchase.treated.forEach { Line("Treat for " + it.person, money(it.cents)) }
     purchase.advanced.forEach { Line("Lent to " + it.person, money(it.cents)) }
     (purchase.borrowed + purchase.advanced).forEach { person ->

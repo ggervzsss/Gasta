@@ -23,6 +23,7 @@ import java.time.LocalDate
 
 internal val ShareKind.title get() = when (this) {
     ShareKind.Treat -> "Treats"
+    ShareKind.TreatReceived -> "Treats for me"
     ShareKind.Lent -> "Lent"
     ShareKind.Contribution -> "Contributions"
 }
@@ -44,10 +45,12 @@ internal fun PeopleAnalytics(
     }
     val catalog = home.position.catalog
     val byPerson = person == null
-    var sort by rememberSaveable { mutableStateOf(ShareKind.Treat) }
+    var sort by rememberSaveable { mutableStateOf<ShareKind?>(null) }
+    val selectedKind = sort ?: if (all.none { it.kind == ShareKind.Treat } &&
+        all.any { it.kind == ShareKind.TreatReceived }) ShareKind.TreatReceived else ShareKind.Treat
     key(person) {
-        var categorySort by rememberSaveable { mutableStateOf(sort) }
-        val metric = if (byPerson) sort else categorySort
+        var categorySort by rememberSaveable { mutableStateOf(selectedKind) }
+        val metric = if (byPerson) selectedKind else categorySort
         var choosing by rememberSaveable { mutableStateOf(false) }
         var activity by rememberSaveable { mutableStateOf<String?>(null) }
         var category by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,7 +88,7 @@ internal fun PeopleAnalytics(
                 ShareSummary(totals, byPerson) { activity = it.name }
                 if (events.isEmpty()) {
                     Text("No shared expenses in this period.", Modifier.padding(vertical = 16.dp))
-                    Text("Use Paid for someone or add a contribution in Payment to see it here.",
+                    Text("Choose Treat for me in Payment when someone covers your share. Use Paid for someone when you cover theirs.",
                         style = MaterialTheme.typography.bodyMedium)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (byPerson) "By person" else "By category", Modifier.weight(1f),
@@ -146,7 +149,8 @@ private fun ShareActivity(event: PeopleEvent, catalog: Catalog, byPerson: Boolea
         Column(Modifier.weight(1f)) {
             Line(catalog.expenseLabel(event.category), money(event.cents))
             Row {
-                Text(if (byPerson) event.name + " · " + event.kind.name else event.kind.name,
+                val kind = if (event.kind == ShareKind.TreatReceived) "Treat for me" else event.kind.name
+                Text(if (byPerson) event.name + " · " + kind else kind,
                     Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 Text(LocalDate.parse(event.day).format(shortDate), style = MaterialTheme.typography.bodySmall)
             }

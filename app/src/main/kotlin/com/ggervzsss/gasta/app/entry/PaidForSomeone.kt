@@ -23,7 +23,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             Text(when {
                 total <= 0 -> "Enter the expense amount first."
                 funding == null -> "Finish choosing your payment sources first."
-                else -> "Other people contributed the full amount."
+                else -> "Someone else covered the full amount."
             })
             if (initial.recipients.isNotEmpty()) TextButton({ apply(initial.paymentOnly) }) { Text("Remove everyone") }
         }
@@ -80,7 +80,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                 Choice("Full amount", money(limit)) { text = limit.decimal() }
                 Choice("Keep one equal share for myself", money(limit - equal)) { text = equal.decimal() }
                 val next = parts.divide(value, fixed)
-                if (value > limit) Text("Only " + money(limit) + " is available after contributions.")
+                if (value > limit) Text("Only " + money(limit) + " is available from your share.")
                 else if (next == null) Text("Leave at least one centavo per person or divide equally again.")
                 Primary("Use amount", value in 1..limit && next != null) {
                     keepMine = value == equal

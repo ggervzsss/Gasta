@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.entry
 
 import com.ggervzsss.gasta.ledger.*
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -29,9 +30,35 @@ class SplitPlanTest {
         assertNull(plan.setBalance("large", Long.MAX_VALUE, false).fixedTotal())
     }
 
+    @Test fun fullTreatTracksTheCalculatorAndSplitsOnlyTheUncoveredPart() {
+        val gift = Part(Role.TreatReceived, "Pat")
+        val plan = Plan(null, people = listOf(gift), fullAmount = true)
+        assertTrue(plan.recipients.isEmpty())
+        assertEquals(0L, plan.purchase(5500, null).personal)
+        assertEquals(6000L, plan.purchase(6000, null).treatsReceived.single().cents)
+        val split = plan.forSplit(5500, false).copy(primary = CASH)
+        val buy = split.purchase(6000, null)
+        assertEquals(gift.id, buy.treatsReceived.single().id)
+        assertEquals(500L, buy.personal)
+        assertEquals(mapOf(CASH to 500L), buy.sources)
+        assertTrue(buy.borrowed.isEmpty())
+        assertTrue(buy.contributions.isEmpty())
+        assertThrows(IllegalArgumentException::class.java) { split.purchase(5400, null) }
+    }
+
+    @Test fun oldLoansAndReceivedTreatsKeepTheirRolesWhenDraftsReopen() {
+        val old = """{"primary":null,"people":[{"role":"Borrow","name":"Jo","id":"loan"}],"borrowAll":true}"""
+        val loan = Json.decodeFromString<Plan>(old)
+        assertEquals(5000L, loan.purchase(5000, null).borrowed.single().cents)
+        val gift = loan.copy(people = listOf(Part(Role.TreatReceived, "Sam")))
+        val restored = Json.decodeFromString<Plan>(Json.encodeToString(gift))
+        assertEquals(gift, restored)
+        assertEquals(0L, restored.purchase(5000, null).personal)
+    }
+
     @Test fun borrowingTheWholeAmountTracksTheCalculatorAndRetainsLoanId() {
         val loan = Part(Role.Borrow, "Sam")
-        val plan = Plan(null, people = listOf(loan), borrowAll = true)
+        val plan = Plan(null, people = listOf(loan), fullAmount = true)
         val purchase = plan.purchase(5500L, null)
         assertTrue(purchase.sources.isEmpty())
         assertEquals(5500L, purchase.borrowed.single().cents)

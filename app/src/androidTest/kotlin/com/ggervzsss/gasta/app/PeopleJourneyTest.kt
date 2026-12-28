@@ -15,6 +15,9 @@ import com.ggervzsss.gasta.app.entry.PlanPanel
 import com.ggervzsss.gasta.app.entry.withPayment
 import com.ggervzsss.gasta.app.entry.ManualDraft
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
+import com.ggervzsss.gasta.app.settings.Appearance
+import com.ggervzsss.gasta.app.settings.ApplyPreferences
+import com.ggervzsss.gasta.app.settings.TextSize
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -30,7 +33,7 @@ class PeopleJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$name-$theme")
     }
 
-    @Test fun halfTreatUsesOneDebitAndKeepsEntryOpen() {
+    private fun manualEntry() {
         show(dark = dark) { h, busy ->
             val drafts = remember { DraftModel(context, store) }
             val transition = remember { Animatable(0f) }
@@ -41,6 +44,34 @@ class PeopleJourneyTest : LedgerScreenFixture() {
             DisposableEffect(drafts) { onDispose { drafts.viewModelScope.cancel() } }
             EntryOverlay(model, drafts, h, busy, transition, {}, { _, _ -> }, {}, {}, {}, {})
         }
+    }
+
+    @Test fun receivedTreatUsesNoBalanceAndRemembersTheGiver() {
+        manualEntry()
+        tap("6", true)
+        tap("0", true)
+        tap("Payment")
+        tap("Treat for me")
+        node(hasText("Use treat")).assertIsNotEnabled()
+        field("Name", "Sam")
+        capture("received")
+        tap("Use treat")
+        node(hasText("Treat for me · Sam"))
+        val before = runBlocking { store.report(day).totals }
+        val end = save("Save expense · ₱60.00", true)
+        assertTrue(end.debts.isEmpty())
+        assertEquals(50000L, end.available)
+        runBlocking {
+            assertEquals(before, store.report(day).totals)
+            assertEquals(listOf("Sam"), store.recentPeople())
+            val event = store.people(day).single()
+            assertEquals(ShareKind.TreatReceived, event.kind)
+            assertEquals(6000L, event.cents)
+        }
+    }
+
+    @Test fun halfTreatUsesOneDebitAndKeepsEntryOpen() {
+        manualEntry()
         tap("3", true)
         tap("0", true)
         node(hasText("Save expense · ₱30.00")).assertIsEnabled()
@@ -63,11 +94,32 @@ class PeopleJourneyTest : LedgerScreenFixture() {
         }
     }
 
+    @Test fun splitTreatLeavesOnlyMyPartOnTheDailyBudget() {
+        var result: Plan? = null
+        show(dark = dark) { h, _ ->
+            ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
+                PlanPanel(h.position, 9000, Plan(), {}, store = store) { result = it }
+            }
+        }
+        tap("Split")
+        tap("+ Add source")
+        tap("Treat for me")
+        field("Name", "A long name for a sample giver")
+        field("Amount (₱)", "30.25")
+        tap("Add source")
+        capture("received-split")
+        tap("Apply split")
+        val buy = requireNotNull(result).purchase(9000, null)
+        assertEquals(5975L, buy.personal)
+        assertEquals(3025L, buy.treatsReceived.single().cents)
+    }
+
     @Test fun splitFirstBuildsTheAmountFromDailyBudgetAndAContribution() {
         var result: Plan? = null
         show(dark = dark) { h, _ ->
             PlanPanel(h.position, 0L, Plan(), {}, store = store) { result = it }
         }
+        node(hasText("Treat for me") and hasClickAction()).performScrollTo().assertIsDisplayed()
         capture("payment")
         tap("Split")
         tap("+ Add source")
@@ -126,6 +178,38 @@ class PeopleJourneyTest : LedgerScreenFixture() {
         tap("People", true)
     }
 
+    @Test fun noReceivedTreatsInAnEmptyPeriod() {
+        analytics()
+        node(hasText("No shared expenses in this period.")).performScrollTo().assertIsDisplayed()
+        tap("Treats for me")
+        node(hasText("No matching expenses in this period."))
+        node(hasContentDescription("Close")).performClick()
+        ui.onNodeWithText("By person").assertDoesNotExist()
+    }
+
+    @Test fun receivedTreatOpensTheGiverCategoryReceiptAndEditor() {
+        analytics(Purchase(6000, emptyMap(), category = "food", treatsReceived = listOf(PersonAmount("Sam", 6000))))
+        val summary = hasText("Treats for me") and hasText("₱60.00")
+        node(summary).assertIsDisplayed()
+        capture("received-people")
+        node(hasText("Sam") and hasText("₱60.00")).performScrollTo().performClick()
+        node(hasText("By category"))
+        node(summary).assertIsDisplayed()
+        capture("received-person")
+        ui.onAllNodes(hasText("Food") and hasText("₱60.00")).onFirst().performScrollTo().performClick()
+        node(hasContentDescription("Close"))
+        ui.onAllNodes(hasText("Treat for me") and hasClickAction()).onLast().performClick()
+        node(hasText("Treat from Sam")).performScrollTo().assertIsDisplayed()
+        tap("Edit expense")
+        node(hasText("Treat for me · Sam")).assertExists()
+        field("Amount (₱)", "65")
+        tap("Review changes")
+        node(hasText("Treat from Sam"))
+        val end = save("Confirm")
+        assertEquals(50000L, end.available)
+        assertEquals(6500L, runBlocking { store.people(day).single().cents })
+    }
+
     @Test fun traceOnePersonAndReturnToTheSameMetric() {
         val lent = PersonAmount("Sam", 3500)
         analytics(Purchase(12000, mapOf(CASH to 10000L), category = "food",
@@ -151,10 +235,13 @@ class PeopleJourneyTest : LedgerScreenFixture() {
 
     @Test fun largeAmountsStayExactBesideLongNames() {
         val amount = 123456789012L
-        analytics(External(wallet.id, amount, FlowKind.Deposit), Purchase(amount, mapOf(wallet.id to amount),
+        analytics(External(wallet.id, amount, FlowKind.Deposit),
+            Purchase(amount - 1, emptyMap(), treatsReceived = listOf(PersonAmount("A long name for a sample giver", amount - 1))),
+            Purchase(amount, mapOf(wallet.id to amount),
             treated = listOf(PersonAmount("A long name for a sample recipient", amount))))
         node(hasText("By person"))
         ui.onAllNodesWithText("₱1,234,567,890.12").onFirst().assertIsDisplayed()
+        node(hasText("Treats for me") and hasText("₱1,234,567,890.11")).assertIsDisplayed()
         capture("people-large")
     }
 }

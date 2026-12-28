@@ -44,6 +44,10 @@ Open **Settings → Personalization** below **Appearance**, or tap the gear in *
 
 Say you pay ₱400 for dinner for two. In **Paid for someone**, enter your friend’s ₱200 share. Choose **Treat** if dinner’s on you or **Lent** if they’ll pay you back. You can see both in **Analytics → People**.
 
+If your friend pays for your ride and you don’t owe them anything, choose **Payment → Treat for me** below **Borrowed** and enter their name. If they cover only part of the fare, use **Split → Add source → Treat for me** and enter their share. Use **Contribution** for the part they paid for themselves.
+
+Open **Analytics → People → Treats for me** to review what others covered. Choose **Treats for me** under **By person** to compare givers, then tap a name to see categories and receipts. Only the amount you cover counts toward your spending. The treat adds no income or debt.
+
 For a longer trip with friends, use **Groups** to record who paid for each meal or ride, who joined in and who still owes money.
 
 ## Beyond today’s budget
@@ -55,7 +59,7 @@ For a longer trip with friends, use **Groups** to record who paid for each meal 
 
 ## Keeping your records safe
 
-Your records stay on your phone. Before switching phones or uninstalling Gasta, go to **Settings → Backup & recovery** and save a copy in a private location you can access from another device. Anyone with the backup file can read your records.
+Your records stay on your phone. Before switching phones or uninstalling Gasta, go to **Settings → Backup & recovery** and save a copy in a private location you can access from another device. Anyone with the backup file can read your records. Use Gasta 0.12.0 or later to restore a backup containing treats for you.
 
 ---
 

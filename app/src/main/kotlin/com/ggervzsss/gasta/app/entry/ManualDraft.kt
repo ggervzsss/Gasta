@@ -17,11 +17,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-enum class Role(val label: String) { Borrow("Borrowed"), Advance("Lent"), Contribution("Contribution"), Treat("Treat") }
+enum class Role(val label: String) {
+    Borrow("Borrowed"), Advance("Lent"), Contribution("Contribution"), Treat("Treat"), TreatReceived("Treat for me");
+
+    val canCoverAll get() = this == Borrow || this == TreatReceived
+}
 
 @Serializable
 data class Part(val role: Role, val name: String = "", val amount: String = "", val id: String = newId())
@@ -31,22 +36,24 @@ data class Plan(
     val primary: String? = CASH,
     val portions: Map<String,String> = emptyMap(),
     val people: List<Part> = emptyList(),
-    val borrowAll: Boolean = false,
+    // Keep the original draft key for full-amount loans saved before received treats.
+    @SerialName("borrowAll") val fullAmount: Boolean = false,
 ) {
     fun purchase(cents: Long, category: String?): Purchase {
         require(cents > 0) { "Enter an expense amount." }
         val sources = portions.mapValues { parsePesos(it.value) }.toMutableMap()
         val parts = people.map {
             require(it.name.isNotBlank()) { "Enter each participant’s name." }
-            val value = if (borrowAll && it.role == Role.Borrow) cents else parsePesos(it.amount)
+            val value = if (fullAmount && it.role.canCoverAll) cents else parsePesos(it.amount)
             it.role to PersonAmount(it.name.trim(), value, it.id)
         }
         require(parts.all { it.second.cents > 0 } && sources.values.all { it > 0 }) { "Enter positive shares." }
         fun shares(role: Role) = parts.filter { it.first == role }.map { it.second }
         val borrowed = shares(Role.Borrow)
         val contributed = shares(Role.Contribution)
+        val received = shares(Role.TreatReceived)
         val advanced = shares(Role.Advance)
-        val assigned = (sources.values + (borrowed + contributed).map { it.cents }).total()
+        val assigned = (sources.values + (borrowed + contributed + received).map { it.cents }).total()
         require(assigned <= cents) { "Payments exceed the receipt by ${money(assigned - cents)}." }
         val rest = cents - assigned
         if (rest > 0) {
@@ -55,7 +62,8 @@ data class Plan(
             sources[key] = rest
         }
         require(advanced.map { it.cents }.total() <= sources.values.total()) { "Advances can only use your own payment." }
-        val buy = Purchase(cents, sources, borrowed, contributed, advanced, category, treated = shares(Role.Treat))
+        val buy = Purchase(cents, sources, borrowed, contributed, advanced, category,
+            treated = shares(Role.Treat), treatsReceived = received)
         require(buy.treated.map { it.cents }.total() <= buy.personal) { "Review the amount paid for others." }
         return buy
     }

@@ -22,7 +22,9 @@ private fun Purchase.plan(): Plan {
         borrowed.map { Part(Role.Borrow, it.person, it.cents.decimal(), it.id) } +
         advanced.map { Part(Role.Advance, it.person, it.cents.decimal(), it.id) } +
         treated.map { Part(Role.Treat, it.person, it.cents.decimal(), it.id) } +
-        contributions.map { Part(Role.Contribution, it.person, it.cents.decimal(), it.id) })
+        contributions.map { Part(Role.Contribution, it.person, it.cents.decimal(), it.id) } +
+        treatsReceived.map { Part(Role.TreatReceived, it.person, it.cents.decimal(), it.id) },
+        fullAmount = sources.isEmpty() && treatsReceived.size == 1 && treatsReceived.single().cents == cents)
 }
 
 @Composable

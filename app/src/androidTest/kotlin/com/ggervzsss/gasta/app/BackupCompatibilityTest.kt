@@ -13,6 +13,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackupCompatibilityTest : LedgerScreenFixture() {
+    @Test fun restoreTreatAndRollBackToTheOriginalContribution() {
+        val giver = PersonAmount("Kai", 4000)
+        val buy = Purchase(4000, emptyMap(), contributions = listOf(giver))
+        show(buy) { _, _ -> }
+        runBlocking {
+            val backup = LedgerBackups(store, clock)
+            val key = newId().toCharArray()
+            val home = store.home()
+            val original = backup.exportPortable()
+            val receipt = store.read(day, 10).single { it.entry.action == buy }.entry
+            val edited = buy.copy(contributions = emptyList(), treatsReceived = listOf(giver))
+            store.save(home.command(replace = listOf(receipt.copy(action = edited)), reason = "Correct share"))
+            val corrected = backup.exportPortable()
+            suspend fun restore(file: ByteArray, password: CharArray? = null): ByteArray {
+                lateinit var rollback: ByteArray
+                backup.restore(backup.preview(file, password), file, password, key) {
+                    rollback = it.copyOf()
+                    rollback
+                }
+                assertEquals(home.position, store.home().position)
+                return rollback
+            }
+            try {
+                restore(original)
+                val rollback = restore(corrected)
+                assertEquals(ShareKind.TreatReceived, store.people(day).single().kind)
+                restore(rollback, key)
+                assertEquals(ShareKind.Contribution, store.people(day).single().kind)
+            } finally {
+                key.fill(0.toChar())
+            }
+        }
+    }
+
     @Test fun requestPasswordOnlyForOldEncryptedFiles() {
         var instance: RecoveryModel? = null
         show(Purchase(2000)) { _, _ ->

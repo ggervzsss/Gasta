@@ -15,8 +15,8 @@ import com.ggervzsss.gasta.ledger.*
 
 @Composable
 internal fun ShareSummary(totals: PeopleTotals, overview: Boolean, open: (ShareKind) -> Unit) {
-    val caption = remember(totals, overview) {
-        val treats = totals.events.filter { it.kind == ShareKind.Treat }
+    @Composable fun caption(kind: ShareKind) = remember(totals, overview, kind) {
+        val treats = totals.events.filter { it.kind == kind }
         val people = treats.distinctBy { it.person }.size
         val count = treats.distinctBy { it.receipt }.size
         (if (!overview) "" else if (people == 1) "1 person · " else "$people people · ") +
@@ -31,7 +31,7 @@ internal fun ShareSummary(totals: PeopleTotals, overview: Boolean, open: (ShareK
                 Text(title, Modifier.weight(1f, false), style = MaterialTheme.typography.titleSmall)
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
             }
-            val main = kind == ShareKind.Treat
+            val main = kind == ShareKind.Treat || kind == ShareKind.TreatReceived
             val type = MaterialTheme.typography
             Text(amount, style = when {
                 amount.length * scale > 16 -> type.titleMedium
@@ -42,10 +42,13 @@ internal fun ShareSummary(totals: PeopleTotals, overview: Boolean, open: (ShareK
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Stat(ShareKind.Treat, if (overview) "Spent on treats" else "Treats", caption, Modifier.weight(1f))
+        Stat(ShareKind.Treat, if (overview) "Spent on treats" else "Treats", caption(ShareKind.Treat), Modifier.weight(1f))
         if (money(totals[ShareKind.Treat]).length * scale <= 10 && scale < 1.3f)
             Illustration(R.drawable.art_treat, size = 100.dp)
     }
+    Rule()
+    Stat(ShareKind.TreatReceived, ShareKind.TreatReceived.title,
+        caption(ShareKind.TreatReceived), Modifier.fillMaxWidth())
     Rule()
     val owed = money(totals.outstanding) + " still owed"
     val stack = maxOf(money(totals[ShareKind.Lent]).length, money(totals[ShareKind.Contribution]).length,

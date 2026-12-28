@@ -29,11 +29,11 @@ fun PlanPanel(
     val accounts = remember(pos.accounts, historical) { pos.accounts.filterValues { historical || !it.archived } }
     val total = cents.coerceAtLeast(0L)
     var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initial.forSplit(total, active)) }
-    val fullLoan = initial.funders.singleOrNull()?.takeIf {
-        it.role == Role.Borrow && (initial.borrowAll || it.amount.cents() == total && initial.portions.isEmpty())
+    val fullPayer = initial.funders.singleOrNull()?.takeIf {
+        it.role.canCoverAll && (initial.fullAmount || it.amount.cents() == total && initial.portions.isEmpty())
     }
     var split by rememberSaveable {
-        mutableStateOf(balancesOnly || initial.portions.isNotEmpty() || fullLoan == null && initial.funders.isNotEmpty())
+        mutableStateOf(balancesOnly || initial.portions.isNotEmpty() || fullPayer == null && initial.funders.isNotEmpty())
     }
     var step by rememberSaveable { mutableStateOf(Step.Payment) }
     var balance by rememberSaveable { mutableStateOf<String?>(null) }
@@ -41,7 +41,7 @@ fun PlanPanel(
     var role by rememberSaveable { mutableStateOf(Role.Borrow) }
     val used = plan.portions.keys + listOfNotNull(plan.primary)
     val available = if (split) accounts.filterKeys { it !in used } else accounts
-    val selected = initial.primary.takeIf { fullLoan == null && initial.portions.isEmpty() && initial.funders.isEmpty() }
+    val selected = initial.primary.takeIf { fullPayer == null && initial.portions.isEmpty() && initial.funders.isEmpty() }
     fun single(id: String) = apply(Plan(id, people = initial.recipients))
     fun update(next: Plan) {
         plan = next
@@ -77,12 +77,12 @@ fun PlanPanel(
             }
         }
         Step.Person -> {
-            val original = if (split) plan.funders.find { it.id == editing } else fullLoan
+            val original = if (split) plan.funders.find { it.id == editing } else fullPayer?.takeIf { it.role == role }
             val base = plan.removeSource(null, editing)
             FundingPerson(role, before, original, split, total, total - (base.fixedTotal() ?: total),
                 recentNames(store, plan), base.funders, { update(base) }) { part ->
                 if (split) update(base.copy(people = base.people + part))
-                else apply(Plan(null, people = initial.recipients + part, borrowAll = true))
+                else apply(Plan(null, people = initial.recipients + part, fullAmount = true))
             }
         }
         Step.Payment, Step.Sources -> {
@@ -97,7 +97,7 @@ fun PlanPanel(
                         SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
                             { person(it.role, it.id) }, apply)
                     } else {
-                        if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullLoan == null))
+                        if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullPayer == null))
                             Text("Choosing one source replaces the split. Paid for someone stays unchanged.")
                         if (active && (!adding || CASH !in used)) {
                             Choice("Daily budget", if (historical) pos.cashDay.orEmpty() else money(pos.available) + " available",
@@ -112,9 +112,14 @@ fun PlanPanel(
                                 step = Step.Accounts
                             }
                         }
-                        if (!balancesOnly) Choice("Borrowed", if (!adding && fullLoan != null) fullLoan.name else "I’ll pay someone back",
-                            !adding && fullLoan != null, leading = { Illustration(R.drawable.art_menu_loans) }) {
-                            person(Role.Borrow, null)
+                        if (!balancesOnly) {
+                            val payer = fullPayer.takeUnless { adding }
+                            val loan = payer?.takeIf { it.role == Role.Borrow }
+                            val treat = payer?.takeIf { it.role == Role.TreatReceived }
+                            Choice("Borrowed", loan?.name ?: "I’ll pay someone back", loan != null,
+                                leading = { Illustration(R.drawable.art_menu_loans) }) { person(Role.Borrow, null) }
+                            Choice("Treat for me", treat?.name ?: "Someone paid for me", treat != null,
+                                leading = { Illustration(R.drawable.art_treat) }) { person(Role.TreatReceived, null) }
                         }
                         if (adding && !balancesOnly) Choice("Contribution", "Someone paid their part",
                             leading = { Illustration(R.drawable.art_menu_groups) }) { person(Role.Contribution, null) }

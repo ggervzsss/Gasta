@@ -18,6 +18,7 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
             Line("Category",a.categoryLabel(position))
             a.sources.forEach { (key,amount) -> Line(position.label(key),money(amount)) }
             a.borrowed.forEach { Line("Borrowed from " + it.person,money(it.cents)) }
+            a.treatsReceived.forEach { Line("Treat from " + it.person, money(it.cents)) }
             a.treated.forEach { Line("Treat for " + it.person, money(it.cents)) }
             a.advanced.forEach { Line("Lent to " + it.person,money(it.cents)) }
             a.contributions.forEach { Line("Contributed by " + it.person,money(it.cents)) }
@@ -78,6 +79,7 @@ internal fun ReceiptReview(
             Line("Personal spending", money(purchase.personal) + " → " + money((command.replace.firstOrNull()?.action as? Purchase)?.personal ?: 0L))
         if (id in command.remove) Text("This removes the entry from your totals. No real money moves.")
         val revised = command.replace.find { it.id == entry.id }?.action as? Purchase
+        revised?.treatsReceived?.forEach { Line("Treat from " + it.person, money(it.cents)) }
         if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
         val supplement = revised?.reserveSupplement ?: 0L
         val button = if (supplement > 0) "Use ${money(supplement)} from available cash" else "Confirm"

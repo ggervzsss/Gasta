@@ -46,7 +46,7 @@ internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualD
             // An optional read must never block entering or saving an expense.
         }
     }
-    val source = draft.plan.primary.takeIf { draft.plan.portions.isEmpty() && !draft.plan.borrowAll }
+    val source = draft.plan.primary.takeIf { draft.plan.portions.isEmpty() && !draft.plan.fullAmount }
     return remember(examples, cents, at, draft.category, draft.note, source) {
         if (cents == null) ExpenseSuggestions() else examples.suggestExpense(
             cents, at, home.position.catalog, draft.category, draft.note, source,

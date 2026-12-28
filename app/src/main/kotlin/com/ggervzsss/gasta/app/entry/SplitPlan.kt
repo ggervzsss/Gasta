@@ -3,7 +3,7 @@ package com.ggervzsss.gasta.app.entry
 import com.ggervzsss.gasta.app.design.decimal
 import com.ggervzsss.gasta.ledger.*
 
-internal val Part.isSource get() = role == Role.Borrow || role == Role.Contribution
+internal val Part.isSource get() = role.canCoverAll || role == Role.Contribution
 internal val Plan.recipients get() = people.filterNot { it.isSource }
 internal val Plan.funders get() = people.filter { it.isSource }
 internal val Plan.paymentOnly get() = copy(people = funders)
@@ -21,8 +21,8 @@ internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String {
 
 internal fun Plan.forSplit(total: Long, budgetActive: Boolean): Plan {
     val balances = primary?.takeUnless { total == 0L || it == CASH && !budgetActive }
-    return copy(primary = balances, borrowAll = false, people = people.map {
-        if (borrowAll && it.role == Role.Borrow) it.copy(amount = total.decimal()) else it
+    return copy(primary = balances, fullAmount = false, people = people.map {
+        if (fullAmount && it.role.canCoverAll) it.copy(amount = total.decimal()) else it
     })
 }
 
@@ -44,7 +44,7 @@ internal fun Plan.setBalance(id: String, value: Long, remainder: Boolean): Plan 
 
 internal fun ManualDraft.withPayment(next: Plan): ManualDraft {
     val total = next.fixedTotal()
-    return if (!next.borrowAll && next.primary == null && total != null && total > 0 &&
+    return if (!next.fullAmount && next.primary == null && total != null && total > 0 &&
         (expression.isBlank() || runCatching { calculate(expression).cents }.getOrNull() == 0L))
         copy(plan = next, expression = total.decimal().removeSuffix(".00"))
     else copy(plan = next)

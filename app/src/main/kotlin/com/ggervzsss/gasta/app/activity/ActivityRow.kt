@@ -114,6 +114,11 @@ internal fun Posted.activityCaption(position: Position, title: String): String? 
     }
     val detail = when (val action = entry.action) {
         is Purchase -> when {
+            action.treatsReceived.isNotEmpty() -> when {
+                action.sources.isNotEmpty() || action.borrowed.isNotEmpty() || action.contributions.isNotEmpty() -> "Split"
+                action.treatsReceived.size == 1 -> "Treat from " + action.treatsReceived.single().person
+                else -> "Treat for me"
+            }
             action.sources.isEmpty() -> if (action.borrowed.isNotEmpty()) "Borrowed" else "Contributed"
             action.sources.size > 1 || action.borrowed.isNotEmpty() || action.contributions.isNotEmpty() -> "Split"
             action.sources.keys.singleOrNull() == CASH && note != null -> null

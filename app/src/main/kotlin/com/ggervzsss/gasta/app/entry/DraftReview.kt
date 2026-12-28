@@ -59,9 +59,9 @@ internal fun ManualDraft.review(home: Dashboard): DraftReview {
         cents != null && cents > 0 && purchase == null -> if (plan.recipients.isNotEmpty() &&
             runCatching { plan.paymentOnly.purchase(cents, category) }.isSuccess) "Review Paid for someone"
             else "Review payment amounts"
-        purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.contributions.isEmpty() -> "You owe " + money(purchase.cents)
+        purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.paidByOthers.isEmpty() -> "You owe " + money(purchase.cents)
         purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My spending · " + money(purchase.personal)
-        plan.borrowAll -> "Borrowed · " + plan.funders.firstOrNull()?.name.orEmpty()
+        plan.fullAmount -> plan.sourceLabel(position, null)
         primary == CASH && !home.active -> "Choose an account in Payment"
         primary !in position.accounts && primary != CASH -> "Choose another source"
         else -> {

@@ -175,6 +175,7 @@ fun EntryOverlay(
             Line("Receipt", money(action.cents))
             Line("My share", money(action.personal))
             action.sources.forEach { (key, value) -> Line(position.label(key), money(value)) }
+            action.treatsReceived.forEach { Line("Treat from " + it.person, money(it.cents)) }
             ChangedBalances(home, outcome)
             Primary("Confirm", !busy) { save(cmd) }
             TextButton({ preview = null }) { Text("Keep editing") }
