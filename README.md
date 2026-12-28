@@ -24,7 +24,11 @@ Suggestions come from up to 500 recent records in the past 90 days. Gasta gives 
 
 Gasta groups notes that differ only in capitalization, spacing or dash style and shows the most recent spelling. If the timing is unusual or several notes fit, check **Add note** for alternatives. **Use note and category** appears only when the pair has a consistent history together. Your saved receipts stay as you entered them.
 
-Open **Analytics → Summary → Spending insights** just below **Net cash flow**. See how much you might spend before refunds by the end of today, this week and this month. For example, on a Friday, Gasta looks for at least three Fridays in the past eight weeks, including one in the past two. It skips days without a budget or recorded spending. Tap **How it works** to see the figures behind the estimate.
+Open **Analytics → Summary → Spending insights** just below **Net cash flow**. Gasta estimates how much you might spend before refunds by the end of today, this week and this month. It counts spending already recorded once and estimates only what remains. Days without a budget or recorded spending are skipped.
+
+On a Friday, for example, Gasta looks for at least three tracked Fridays in the past eight weeks, including one in the past two. With enough history it also checks your other weekdays. Tap **How it works** to see how much you spent after this time on previous Fridays. When at least five amounts are available and the middle values differ, Gasta shows the range after removing the highest and lowest. Today's spending can fall outside that range.
+
+For later days, Gasta compares the same stretch of days across fully tracked weeks. This helps when a regular purchase moves from one day to another. With five or more complete weeks it drops the highest and lowest totals before averaging. With three or four it uses the middle total. With fewer weeks it falls back to typical amounts for individual weekdays.
 
 Tap a weekly comparison to see how many spending receipts you recorded. Open a category to compare receipt counts and average amounts, or check the receipts from either period. Gasta can also flag an unusually large purchase from the last seven budget dates when it has enough earlier purchases in the same category.
 

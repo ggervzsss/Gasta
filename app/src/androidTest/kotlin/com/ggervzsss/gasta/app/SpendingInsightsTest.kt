@@ -160,6 +160,29 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         }
     }
 
+    @Test fun explainTheHistoricalRangeAndFullyTrackedWeeksAtLargeSize() {
+        val rows = buildList {
+            add(bank)
+            for (ago in 56 downTo 1) {
+                val amount = if (ago % 7 == 0) 1000L * (ago / 7) else 2000L
+                add(Entry(Purchase(amount, mapOf(bank.id to amount)),
+                    clock.millis() - ago * 86400000L + 3600000L, "UTC"))
+            }
+        }
+        show(dark = theme == "dark", earlier = rows) { h, _ ->
+            ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
+                Surface { ReportScreen(h, model, {}) {} }
+            }
+        }
+        tap("Spending insights")
+        tap("How it works")
+        node(hasText("Past spending after this time")).performScrollTo().assertIsDisplayed()
+        node(hasText("₱20.00 – ₱70.00")).performScrollTo().assertIsDisplayed()
+        node(hasText("8 fully tracked weeks", substring = true)).performScrollTo().assertIsDisplayed()
+        tap("Done")
+        node(hasText("Spending estimates")).assertExists()
+    }
+
     @Test fun noEstimatesForSparseRecordsAndRejectStaleCursors() {
         show(dark = theme == "dark") { h, _ -> Surface { ReportScreen(h, model, {}) {} } }
         node(hasText("No personal spending in this period."))

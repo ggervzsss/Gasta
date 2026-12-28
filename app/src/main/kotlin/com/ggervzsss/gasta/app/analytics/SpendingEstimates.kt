@@ -68,8 +68,25 @@ internal fun SpendingEstimates(outlook: SpendingOutlook) {
     if (details) Panel("How estimates work", { details = false }, details = true) {
         Line("Spent today", money(outlook.todaySpent))
         Line("Estimated for the rest of today", money(estimate - outlook.todaySpent))
-        Text("Gasta looks at what you spent after this time on ${outlook.matchingDays} tracked ${day}s in the last eight weeks. The middle amount is the estimate for the rest of today, until 4 AM in Manila.")
-        Text("For later days, Gasta adds the typical spending for each weekday. Days without a budget or recorded spending are skipped. Incomplete records can affect the estimates.")
+        Text("Gasta checks what you spent after this time on ${outlook.matchingDays} tracked ${day}s in the last eight weeks. Your budget day ends at 4 AM in Manila.")
+        val range = outlook.usualRemaining
+        if (range == null) {
+            Text("The middle amount is the estimate for the rest of today.")
+        } else {
+            if (range.first != range.last) {
+                Line("Past spending after this time", "${money(range.first)} – ${money(range.last)}")
+                Caption("This range leaves out the highest and lowest amounts. Today can fall outside it.")
+            }
+            val group = if (today.dayOfWeek.value > 5) "weekends" else "weekdays"
+            Text("With enough history, Gasta balances the middle amount for ${day}s with the usual amount for ${group}. A single unusually high or low day has less influence.")
+        }
+        if (outlook.completeWeeks >= 3) {
+            Text("For later days, Gasta compares the same stretch of days across ${outlook.completeWeeks} fully tracked weeks." +
+                if (outlook.completeWeeks >= 5) " It leaves out the highest and lowest totals and averages the rest." else " It uses the middle total.")
+        } else {
+            Text("Until there are three fully tracked weeks, Gasta adds the typical amounts for the remaining weekdays.")
+        }
+        Caption("Days without a budget or recorded spending are skipped. Incomplete records can affect estimates.")
         if (week == null || month == null) {
             Caption("A longer estimate needs at least three recent examples of each remaining weekday.")
         }
