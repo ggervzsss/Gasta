@@ -85,6 +85,57 @@ class SpendingOutlookTest {
         assertEquals(1001L, build(listOf(7, 14, 21, 28).map { sample(it, 1000L + it % 2) }).remainingToday)
     }
 
+    @Test fun blendMatchingDaysWithWeekdaysInsideTheHistoricalRange() {
+        val mondays = (1..5).map { sample(7 * it, it * 1000L) }
+        val other = (1..4).map { sample(it + 2, 9000) }
+        val weekend = listOf(1, 2, 8, 9, 15, 16).map { sample(it, 0) }
+        val result = build(mondays + other + weekend + sample(0, 90000, 14))
+        assertEquals(2000L..4000L, result.usualRemaining)
+        assertEquals(3500L, result.remainingToday)
+        assertEquals(3000L, build(mondays).remainingToday)
+        assertNull(build(mondays.take(4)).usualRemaining)
+    }
+
+    @Test fun estimateMatchingStretchesWhenSpendingMovesBetweenWeekdays() {
+        // Each week has one expense on a different day. Every weekday median is zero.
+        val rows = (1..42).map { ago ->
+            val week = (ago - 1) / 7
+            sample(ago, if ((ago - 1) % 7 == week) 7000 else 0)
+        }
+        val result = build(rows)
+        assertEquals(6, result.completeWeeks)
+        assertTrue(result.typical.values.all { it == 0L })
+        assertEquals(7000L, result.estimate(0, today.plusDays(7)))
+        assertEquals(14000L, result.estimate(0, today.plusDays(14)))
+        val totals = (0L..31L).map { requireNotNull(result.estimate(0, today.plusDays(it))) }
+        assertEquals(totals.sorted(), totals)
+        assertNull(result.estimate(0, today.plusDays(32)))
+    }
+
+    @Test fun trimOneOffWeeksAndKeepPartialHistoryAndFreshnessGuards() {
+        val values = listOf(1000L, 2000L, 3000L, 4001L, 5001L, 900000L)
+        val rows = (1..42).map { ago ->
+            sample(ago, if (ago % 7 == 6) values[ago / 7] else 0)
+        }
+        val result = build(rows)
+        assertEquals(3501L, result.estimate(0, today.plusDays(1)))
+        assertEquals(result, build(rows.reversed()))
+        val stale = build(rows.filterIndexed { index, _ -> index != 5 && index != 12 })
+        assertEquals(4, stale.completeWeeks)
+        assertNull(stale.estimate(0, today.plusDays(1)))
+        val partial = build(rows.filterIndexed { index, _ -> index % 7 != 0 })
+        assertEquals(0, partial.completeWeeks)
+        assertEquals(3501L, partial.estimate(0, today.plusDays(1)))
+    }
+
+    @Test fun avoidOverflowWhenAveragingLargeWeeks() {
+        val rows = (1..56).map { sample(it, if (it % 7 == 6) Long.MAX_VALUE else 0) }
+        val result = build(rows)
+        assertEquals(Long.MAX_VALUE, result.estimate(0, today.plusDays(1)))
+        assertNull(result.estimate(1, today.plusDays(1)))
+        assertNull(result.estimate(0, today.plusDays(8)))
+    }
+
     @Test fun compareRecordedCategoriesByIdOnlyForComparablePeriods() {
         fun report(offset: Int, days: Int, cents: Long): Report {
             val start = today.minusDays(offset.toLong())

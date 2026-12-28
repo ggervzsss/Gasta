@@ -25,6 +25,9 @@ data class SpendingOutlook(
     private val monthSpent: Long?,
     val weeklyReceipts: WeeklyReceipts?,
     val unusual: UnusualPurchase?,
+    val usualRemaining: LongRange? = null,
+    val completeWeeks: Int = 0,
+    private val futureTotals: List<Long> = emptyList(),
 ) {
     val weekEstimate get() = weekSpent?.let { estimate(it, ReportUnit.Week.move(today, 1).minusDays(1)) }
     val monthEstimate get() = monthSpent?.let { estimate(it, ReportUnit.Month.move(today, 1).minusDays(1)) }
@@ -32,13 +35,18 @@ data class SpendingOutlook(
     /** Add only the unobserved part of today, then whole days through the selected period. */
     fun estimate(spent: Long, end: LocalDate): Long? {
         if (end < today || end > today.plusDays(31)) return null
-        var total = spent
-        var day = today
-        while (day <= end) {
-            val expected = (if (day == today) remainingToday else typical[day.dayOfWeek]) ?: return null
+        val remaining = remainingToday ?: return null
+        if (spent < 0 || Long.MAX_VALUE - spent < remaining) return null
+        var total = spent + remaining
+        val days = (end.toEpochDay() - today.toEpochDay()).toInt()
+        for (offset in 1..days) {
+            // Keep the freshness requirement even with enough older complete weeks.
+            val typicalDay = typical[today.dayOfWeek.plus(offset.toLong())] ?: return null
+            val index = (offset - 1) % 7
+            val expected = if (futureTotals.isEmpty()) typicalDay
+                else futureTotals[index + 1] - futureTotals[index]
             if (Long.MAX_VALUE - total < expected) return null
             total += expected
-            day = day.plusDays(1)
         }
         return total
     }
@@ -49,8 +57,7 @@ class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
     private val today = budgetDay(now)
     val period = Period(today.minusWeeks(8).toString(), today.toString())
 
-    private class Day(var spent: Long = 0, var later: Long = 0, var receipts: Long = 0)
-    private val tracked = mutableMapOf<LocalDate, Day>()
+    private val tracked = mutableMapOf<LocalDate, SpendingForecast.Day>()
     private val patterns = PurchasePatterns(today, catalog)
 
     fun add(row: Posted) {
@@ -60,7 +67,7 @@ class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
         // Same tracked-day definition as Analytics. A transfer-only date is not a zero.
         val amount = row.effect.spending
         if (amount == 0L && row.entry.action !is Start) return
-        val totals = tracked.getOrPut(day) { Day() }
+        val totals = tracked.getOrPut(day) { SpendingForecast.Day() }
         totals.spent = Math.addExact(totals.spent, amount)
         // A 1 AM purchase still belongs to the previous Manila budget day.
         if (ago > 0 && row.entry.at > now.minus(ago, ChronoUnit.DAYS).toEpochMilli()) {
@@ -108,16 +115,14 @@ class SpendingOutlookBuilder(private val now: Instant, catalog: Catalog) {
     }
 
     fun build(): SpendingOutlook {
-        val groups = tracked.entries.filter { it.key < today }.groupBy { it.key.dayOfWeek }
-            .filterValues { days -> days.size >= 3 && days.any { it.key >= today.minusWeeks(2) } }
-        val same = groups[today.dayOfWeek]
+        val forecast = SpendingForecast(today, tracked.filterKeys { it < today })
         val weekly = comparison()
-        return SpendingOutlook(today, tracked[today]?.spent ?: 0L, same?.size ?: 0,
-            same?.map { it.value.later }?.median(),
-            groups.mapValues { (_, days) -> days.map { it.value.spent }.median() },
+        return SpendingOutlook(today, tracked[today]?.spent ?: 0L, forecast.matchingDays,
+            forecast.remainingToday(), forecast.typical,
             weekly?.first, patterns.recurring(),
             spentSince(ReportUnit.Week.first(today)), spentSince(ReportUnit.Month.first(today)),
-            weekly?.second, patterns.unusual())
+            weekly?.second, patterns.unusual(),
+            forecast.usualRange, forecast.completeWeeks, forecast.futureTotals())
     }
 }
 
