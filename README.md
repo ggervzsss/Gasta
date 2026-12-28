@@ -30,6 +30,10 @@ On a Friday, for example, Gasta looks for at least three tracked Fridays in the 
 
 For later days, Gasta compares the same stretch of days across fully tracked weeks. This helps when a regular purchase moves from one day to another. With five or more complete weeks it drops the highest and lowest totals before averaging. With three or four it uses the middle total. With fewer weeks it falls back to typical amounts for individual weekdays.
 
+If you start with an unusually large daily budget, Gasta checks whether you also spent more on similar days. It can raise the estimate for the hours left today, within the limits of your opening budget and past spending. **How it works** shows any increase.
+
+Gasta also checks the next unpaid bill cycles with known amounts. For each due date it uses the higher of the usual estimate and the total still due, so the same cost isn't added twice. Paying a bill through Gasta updates the forecast. Bills use Manila calendar dates. Overdue bills, loan principal and bills without an amount stay out of this adjustment.
+
 Tap a weekly comparison to see how many spending receipts you recorded. Open a category to compare receipt counts and average amounts, or check the receipts from either period. Gasta can also flag an unusually large purchase from the last seven budget dates when it has enough earlier purchases in the same category.
 
 For a regular fare or a purchase you make on the same day each week, tap **Create Quick Add preset** to review and save it. Gasta uses the first free position. If all 12 are taken, the preset goes into your library.

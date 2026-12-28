@@ -27,7 +27,7 @@ internal fun SpendingEstimates(outlook: SpendingOutlook) {
     val estimate = outlook.estimate(outlook.todaySpent, today)
     if (estimate == null) {
         Heading("Spending estimates")
-        Caption(if (outlook.remainingToday == null)
+        Caption(if (outlook.matchingDays == 0)
             "Gasta needs at least three tracked ${day}s in the past eight weeks, including one in the past two."
             else "Today’s estimate is too large to display.")
         return
@@ -68,10 +68,18 @@ internal fun SpendingEstimates(outlook: SpendingOutlook) {
     if (details) Panel("How estimates work", { details = false }, details = true) {
         Line("Spent today", money(outlook.todaySpent))
         Line("Estimated for the rest of today", money(estimate - outlook.todaySpent))
+        if (outlook.budgetIncrease > 0L) {
+            Line("Increase for a larger budget", money(outlook.budgetIncrease))
+            Caption("You started with more than usual. On similar days you also spent more after this time.")
+        }
+        if (outlook.billsDue.isNotEmpty()) {
+            outlook.billsDue[today]?.let { Line("Unpaid bills due today", money(it)) }
+            Caption("On each due date, Gasta uses the higher of expected spending and unpaid bills with known amounts. Paying a bill updates the estimate.")
+        }
         Text("Gasta checks what you spent after this time on ${outlook.matchingDays} tracked ${day}s in the last eight weeks. Your budget day ends at 4 AM in Manila.")
         val range = outlook.usualRemaining
         if (range == null) {
-            Text("The middle amount is the estimate for the rest of today.")
+            Text("The middle amount is the starting estimate for the rest of today.")
         } else {
             if (range.first != range.last) {
                 Line("Past spending after this time", "${money(range.first)} – ${money(range.last)}")

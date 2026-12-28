@@ -183,6 +183,41 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("Spending estimates")).assertExists()
     }
 
+    @Test fun explainLargerBudgetsAndAccountForBillsOnTheirDueDates() {
+        val rows = buildList {
+            for (ago in 28 downTo 1) {
+                val at = clock.millis() - ago * 86400000L
+                // Each historical budget closes at zero before the next one opens.
+                val amount = if (ago <= 3) 6000L else 2000L
+                add(Entry(Start(amount), at - 3600000L, "UTC"))
+                add(Entry(Purchase(amount), at + 3600000L, "UTC"))
+            }
+        }
+        show(ChangeBill("Power", "2027-01-01", 1000), ChangeBill("Water", "2027-01-02", 15000),
+            dark = theme == "dark", earlier = rows) { h, _ ->
+            ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
+                Surface { ReportScreen(h, model, {}) {} }
+            }
+        }
+        tap("Spending insights")
+        // The week already includes two ₱20 days and three ₱60 days.
+        node(hasText(money(22000L + 4000 + 15000))).performScrollTo().assertIsDisplayed()
+        tap("How it works")
+        node(hasText("Increase for a larger budget")).performScrollTo().assertIsDisplayed()
+        node(hasText("Unpaid bills due today")).performScrollTo().assertIsDisplayed()
+        tap("Done")
+        runBlocking {
+            val home = store.home()
+            val before = requireNotNull(store.spendingOutlook(clock.instant(), home.cursor))
+            assertEquals(4000L, before.remainingToday)
+            val cycle = home.position.bills.values.first { it.name == "Power" }.cycle
+            store.save(home.command(add = listOf(entry(Purchase(1000, billCycle = cycle)))))
+            val after = requireNotNull(store.spendingOutlook(clock.instant(), store.home().cursor))
+            assertEquals(1000L, after.todaySpent)
+            assertFalse(after.billsDue.containsKey(after.today))
+        }
+    }
+
     @Test fun noEstimatesForSparseRecordsAndRejectStaleCursors() {
         show(dark = theme == "dark") { h, _ -> Surface { ReportScreen(h, model, {}) {} } }
         node(hasText("No personal spending in this period."))
