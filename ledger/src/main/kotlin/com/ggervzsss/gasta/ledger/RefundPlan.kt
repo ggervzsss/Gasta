@@ -27,7 +27,7 @@ internal class RefundPlan(val mine: Long, val shares: List<RefundShare>) {
 internal fun Position.refundPlan(receipt: String, purchase: Purchase, refunds: List<Refund>): RefundPlan {
     val related = refunds.filter { it.receipt == receipt }
     val remaining = purchase.personal - related.map { it.mine }.total()
-    val others = (purchase.advanced + purchase.contributions).map { person ->
+    val others = (purchase.advanced + purchase.paidByOthers).map { person ->
         val refunded = related.mapNotNull { it.others[person.id] }.total()
         val due = if (person in purchase.advanced) debts[person.id]?.due ?: 0L else 0L
         RefundShare(person, person.cents - refunded, due)

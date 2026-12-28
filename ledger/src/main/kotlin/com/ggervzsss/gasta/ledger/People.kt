@@ -1,6 +1,6 @@
 package com.ggervzsss.gasta.ledger
 
-enum class ShareKind { Treat, Lent, Contribution }
+enum class ShareKind { Treat, TreatReceived, Lent, Contribution }
 
 // A name groups receipts for display only. Debt operations always use the original share ID.
 private val spaces = Regex("\\s+")
@@ -52,6 +52,7 @@ class PeopleReportBuilder {
                     }
                 }
                 record(ShareKind.Treat, action.treated)
+                record(ShareKind.TreatReceived, action.treatsReceived)
                 record(ShareKind.Lent, action.advanced)
                 record(ShareKind.Contribution, action.contributions)
             }

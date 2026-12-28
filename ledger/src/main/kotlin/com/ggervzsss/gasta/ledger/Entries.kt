@@ -103,7 +103,11 @@ data class Purchase(
     val noteCredit: Long = 0,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val groupShare: Long? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val treatsReceived: List<PersonAmount> = emptyList(),
 ) : Action {
+    // Both kinds are direct payments by someone else. Neither creates a loan or personal spending.
+    val paidByOthers get() = contributions + treatsReceived
     val personal get() = groupShare ?: Math.subtractExact(
         Math.addExact(sources.values.total(), borrowed.map { it.cents }.total()),
         Math.addExact(advanced.map { it.cents }.total(), noteCredit),

@@ -51,10 +51,56 @@ class PeopleTest {
         assertEquals(500L, journal.cursor.position.holdings)
     }
 
+    @Test fun receivedTreatNeedsNoBudgetAndDoesNotFundAnOutgoingTreat() {
+        val giver = PersonAmount("Pat", 5000)
+        val buy = Purchase(5000, emptyMap(), treatsReceived = listOf(giver))
+        val before = journal.cursor.position
+        val id = post(buy)
+        assertEquals(before, journal.cursor.position)
+        assertEquals(Effect(), journal.find(id)!!.effect)
+        assertEquals(5000L, report()[ShareKind.TreatReceived])
+        assertEquals(0L, report()[ShareKind.Treat])
+        assertEquals(0L, report()[ShareKind.Contribution])
+        assertFalse(buy.linkable(false))
+        assertThrows(IllegalArgumentException::class.java) { post(buy.copy(cents = 4999)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            post(buy.copy(treated = listOf(PersonAmount("Ari", 1))))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            post(buy.copy(cents = 10000, contributions = listOf(giver)))
+        }
+        assertEquals(1, journal.activeCount)
+    }
+
+    @Test fun distinctSharesForTheSamePersonKeepRefundsWithTheirPayer() {
+        val account = post(OpenAccount("Wallet", 10000))
+        val gift = PersonAmount("Sam", 3000)
+        val buy = Purchase(10000, mapOf(account to 5000L), contributions = listOf(PersonAmount("Sam", 2000)),
+            treated = listOf(PersonAmount("Sam", 1000)), treatsReceived = listOf(gift))
+        val id = post(buy)
+        val totals = report()
+        assertEquals(1, totals.receipts)
+        assertEquals(3000L, totals[ShareKind.TreatReceived])
+        assertEquals(1000L, totals[ShareKind.Treat])
+        assertEquals(2000L, totals[ShareKind.Contribution])
+        assertEquals(5000L, journal.find(id)!!.effect.spending)
+        assertEquals(5000L, journal.find(id)!!.effect.outflow)
+        assertTrue(journal.cursor.position.debts.isEmpty())
+        val refund = post(Refund(id, account, 1500, 0, mapOf(gift.id to 1500)))
+        assertEquals(1500L, journal.cursor.position.debts.getValue("$refund/${gift.id}").due)
+        val old = journal.find(id)!!.entry
+        val changed = buy.copy(treatsReceived = listOf(gift.copy(person = "Lee")))
+        val command = Dashboard(journal.cursor, old.day, emptyList()).command(
+            replace = listOf(old.copy(action = changed)), reason = "Change giver")
+        assertThrows(IllegalArgumentException::class.java) { journal.post(command, now) }
+        assertEquals(old, journal.find(id)!!.entry)
+    }
+
     @Test fun oldEncodingIsUnchangedAndNewSharesSurviveReplay() {
         val codec = Json { encodeDefaults = true }
         val original = codec.encodeToString(Purchase(100))
         assertFalse(original.contains("treated"))
+        assertFalse(original.contains("treatsReceived"))
         assertTrue(codec.decodeFromString<Purchase>(original).treated.isEmpty())
         val account = post(OpenAccount("Wallet", 1000))
         post(Purchase(1000, mapOf(account to 1000L), treated = listOf(PersonAmount("Jo", 1000))))

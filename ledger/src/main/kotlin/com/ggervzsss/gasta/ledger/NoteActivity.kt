@@ -18,7 +18,7 @@ data class NoteItem(
 }
 
 val Purchase.plainPayment get() = billCycle == null && reserve == null && borrowed.isEmpty() &&
-    advanced.isEmpty() && contributions.isEmpty() && treated.isEmpty()
+    advanced.isEmpty() && contributions.isEmpty() && treatsReceived.isEmpty() && treated.isEmpty()
 
 fun Action.linkable(incoming: Boolean) = when (this) {
     is Purchase -> !incoming && groupShare == null && plainPayment && noteCredit == 0L

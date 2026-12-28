@@ -197,7 +197,7 @@ private fun protectLinkedHistory(
                 val new = after.getValue(action.receipt).entry.action as Purchase
                 for (share in action.others.keys.intersect(original.others.keys)) {
                     require(old.advanced.find { it.id == share }?.person == new.advanced.find { it.id == share }?.person &&
-                        old.contributions.find { it.id == share }?.person == new.contributions.find { it.id == share }?.person) {
+                        old.paidByOthers.find { it.id == share }?.person == new.paidByOthers.find { it.id == share }?.person) {
                         "Review this participant’s refund first."
                     }
                 }

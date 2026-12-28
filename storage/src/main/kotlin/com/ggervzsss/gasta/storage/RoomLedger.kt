@@ -115,7 +115,7 @@ class RoomLedger internal constructor(
     override suspend fun recentPeople() = withContext(Dispatchers.IO) {
         dao.sharedPurchases().flatMap {
             val a = it.decode().entry.action as Purchase
-            a.treated + a.advanced + a.contributions + a.borrowed
+            a.treated + a.advanced + a.paidByOthers + a.borrowed
         }.map { it.person.trim() }.distinctBy(::personKey).take(20)
     }
 

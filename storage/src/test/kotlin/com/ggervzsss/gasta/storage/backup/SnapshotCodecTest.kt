@@ -79,6 +79,24 @@ class SnapshotCodecTest {
         }
     }
 
+    @Test fun reclassifyingDirectPaymentKeepsOriginalJournalAndBalances() = runBlocking {
+        val payer = PersonAmount("Sam", 2500)
+        val buy = Purchase(2500, emptyMap(), contributions = listOf(payer))
+        val receipt = Entry(buy, first.toEpochMilli(), "UTC")
+        append(receipt)
+        val original = encode()
+        val correction = buy.copy(contributions = emptyList(), treatsReceived = listOf(payer))
+        append(replace = listOf(receipt.copy(action = correction)), at = next)
+        val restored = SnapshotCodec.stage(PortableBackup.open(PortableBackup.portable(encode())), next).journal
+        val rollback = SnapshotCodec.stage(original, next).journal
+        assertEquals(source.history(), restored.history())
+        assertEquals(rollback.history(), restored.history().dropLast(1))
+        assertEquals(buy, rollback.find(receipt.id)!!.entry.action)
+        assertEquals(correction, restored.find(receipt.id)!!.entry.action)
+        assertEquals(rollback.cursor.position, restored.cursor.position)
+        assertEquals(rollback.find(receipt.id)!!.effect, restored.find(receipt.id)!!.effect)
+    }
+
     @Test fun backupKeepsImplicitCategoriesBeforeAndAfterTheFirstPurchase() = runBlocking {
         for (starter in StarterCatalog.entries) {
             source = Journal(newId(), starter)

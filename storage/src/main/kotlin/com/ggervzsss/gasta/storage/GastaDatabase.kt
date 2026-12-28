@@ -90,6 +90,7 @@ internal interface JournalDao {
     @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND
         json_extract(payload, '$.entry.action.type') = 'buy' AND (
         json_array_length(payload, '$.entry.action.treated') > 0 OR
+        json_array_length(payload, '$.entry.action.treatsReceived') > 0 OR
         json_array_length(payload, '$.entry.action.advanced') > 0 OR
         json_array_length(payload, '$.entry.action.contributions') > 0 OR
         json_array_length(payload, '$.entry.action.borrowed') > 0)
