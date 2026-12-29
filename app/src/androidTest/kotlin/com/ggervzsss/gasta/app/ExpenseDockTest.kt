@@ -29,7 +29,7 @@ class ExpenseDockTest : LedgerScreenFixture() {
             }
             DisposableEffect(drafts) { onDispose { drafts.viewModelScope.cancel() } }
             EntryOverlay(model, drafts, home, busy, back, { fail("Unexpected close") },
-                { _, _ -> }, {}, {}, {}, { fail("Unexpected navigation") })
+                {}, {}, {}, {}, { fail("Unexpected navigation") })
         }
         node(hasText("Manual Entry")).assertIsSelected()
     }
@@ -84,7 +84,7 @@ class ExpenseDockTest : LedgerScreenFixture() {
         down()
         handle.assertDoesNotExist()
         close.assertIsDisplayed()
-        ui.onNodeWithText("Search").performTouchInput {
+        ui.onNodeWithText("Search presets and purposes").performTouchInput {
             swipe(center, center.copy(x = center.x - width), 160)
         }
         ui.onNodeWithText("Manual Entry").assertIsSelected()

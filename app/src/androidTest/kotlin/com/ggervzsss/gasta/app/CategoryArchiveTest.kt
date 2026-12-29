@@ -103,7 +103,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
 
     @Test fun pausedPinStaysOutOfQuickAddAndSearch() {
         show(ChangeCatalog(archived), dark = theme == "dark") { h, busy ->
-            Surface { QuickPanel(h.position, {}, { _, _ -> }, {}, {}, busy) }
+            Surface { QuickPanel(h.position, {}, {}, {}, {}, busy) }
         }
         node(hasText("Bus"))
         ui.onNodeWithText("Iced tea").assertDoesNotExist()
@@ -117,7 +117,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
             Surface {
                 QuickPanel(h.position, { buy ->
                     model.recordQuickExpense(h, buy, newId(), {}) {}
-                }, { _, _ -> }, {}, {}, busy)
+                }, {}, {}, {}, busy)
             }
         }
         node(hasText("Iced tea")).assertIsDisplayed()

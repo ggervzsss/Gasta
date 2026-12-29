@@ -147,23 +147,20 @@ class SheetNavigationTest : LedgerScreenFixture() {
         assertEquals(98000L, paid.balance(wallet.id))
     }
 
-    @Test fun presetManagementWaitsForDiscard() {
+    @Test fun oneTimeReviewWaitsForDiscard() {
         val preset = Preset("ride", "Ride", 1500)
         val catalog = Catalog(presets = listOf(preset), pins = listOf(preset.id) + List(11) { null })
-        var managed = false
         show(ChangeCatalog(catalog), dark = dark) { h, b ->
-            QuickPanel(h.position, {}, { _, _ -> managed = true }, {}, {}, b, review = true)
+            QuickPanel(h.position, { fail("Unexpected purchase") }, {}, {}, {}, b, review = true)
         }
         node(hasText("Ride")).performClick()
         enter("Amount this time", "33")
-        tap("Edit preset")
+        closePanel()
         tap("Keep editing", true)
-        assertFalse(managed)
         node(hasContentDescription("Amount this time")).assertTextEquals("33")
-        tap("Edit preset")
+        closePanel()
         tap("Discard", true)
         ui.waitForIdle()
-        assertTrue(managed)
         ui.onNodeWithContentDescription("Amount this time").assertDoesNotExist()
     }
 

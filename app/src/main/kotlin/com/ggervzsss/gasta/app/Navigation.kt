@@ -158,7 +158,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                     }
                     EntryLayer(editor, origin) { preview ->
                         EntryOverlay(model, drafts, home, busy, preview,
-                            onClose = closeEntry, onManage = { slot, id -> open(Presets(slot, id)) },
+                            onClose = closeEntry, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = { page -> drafts.close(); open(page) })
                     }
@@ -183,7 +183,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                     }
                     EntryLayer(editor, Rect.Zero) { preview ->
                         EntryOverlay(model, drafts, home, busy, preview,
-                            onClose = { drafts.close() }, onManage = { slot, id -> open(Presets(slot, id)) },
+                            onClose = { drafts.close() }, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = ::open, history = true)
                     }

@@ -42,7 +42,7 @@ class PeopleJourneyTest : LedgerScreenFixture() {
                 drafts.open(h, clock.millis())
             }
             DisposableEffect(drafts) { onDispose { drafts.viewModelScope.cancel() } }
-            EntryOverlay(model, drafts, h, busy, transition, {}, { _, _ -> }, {}, {}, {}, {})
+            EntryOverlay(model, drafts, h, busy, transition, {}, {}, {}, {}, {}, {})
         }
     }
 

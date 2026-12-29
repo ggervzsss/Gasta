@@ -37,7 +37,7 @@ internal fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?):
     }.combinedClickable(
         role = Role.Button,
         onClickLabel = if (inspect != null) "Record expense" else null,
-        onLongClickLabel = if (inspect != null) "Inspect preset" else null,
+        onLongClickLabel = if (inspect != null) "Review expense" else null,
         onLongClick = inspect?.let { { pulse(); it() } }, onClick = onClick,
         hapticFeedbackEnabled = false,
     )

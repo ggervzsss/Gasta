@@ -24,7 +24,9 @@ Tap the small handle at the top of a bottom sheet or swipe down to close it. You
 
 If you start a manual expense in a widget and then record a Quick Add preset, you’ll return to your manual entry after the save message or **Undo**. In widget setup, **Cancel** and Android Back ask before discarding changed settings. Trying a preview size alone won’t trigger a warning.
 
-Turn on **Edit first** beside Quick Add search to review each purchase before saving. To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
+In **Quick Add**, tap a preset to record it or hold it to review the amount and time for this purchase. You can also tap **Browse** and choose a preset to review. The saved preset stays the same. Change it permanently in **Settings → Quick Add presets**.
+
+To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
 ## Choose category and preset icons
 

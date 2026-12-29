@@ -37,7 +37,7 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
             }
             DisposableEffect(drafts) { onDispose { drafts.viewModelScope.cancel() } }
             ApplyPreferences(prefs) {
-                EntryOverlay(model, drafts, h, busy, transition, { exits++ }, { _, _ -> }, {}, {}, {}, { exits++ }, floating = floating)
+                EntryOverlay(model, drafts, h, busy, transition, { exits++ }, {}, {}, {}, {}, { exits++ }, floating = floating)
             }
         }
         tap("2", true)

@@ -146,7 +146,7 @@ class EntryInteractionTest {
             GastaTheme(true,false) {
                 QuickPanel(p, { expense ->
                     posted.add(expense.quote.purchase.copy(supplementConfirmed = expense.confirmed))
-                }, { slot,_ -> position = slot }, {}, {}, false)
+                }, { position = it }, {}, {}, false)
             }
         }
         ui.onNodeWithContentDescription("Position 1").performClick()

@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.presets.QuickExpense
 import com.ggervzsss.gasta.app.presets.QuickPanel
@@ -16,7 +17,38 @@ import org.junit.Test
 class QuickEditTest {
     @get:Rule val ui = createComposeRule()
 
-    @Test fun inspectWithEditFirstAndPreserveSelectedMinuteWhenPriceChanges() {
+    private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+
+    @Test fun browseAnUnpinnedPresetAndChangeOnlyThisExpense() {
+        val ride = Preset("ride", "Ride", 2000, note = "Station")
+        val position = Position(cashDay = "2026-12-29", cash = 50000,
+            catalog = Catalog(presets = listOf(ride)))
+        val purchases = mutableListOf<QuickExpense>()
+        ui.setContent {
+            GastaTheme(theme == "dark", false) {
+                QuickPanel(position, { purchases.add(it) }, {}, {}, {}, false)
+            }
+        }
+        ui.onNodeWithText("Ride").assertDoesNotExist()
+        ui.onNodeWithText("Browse", substring = true).performClick()
+        ui.onNodeWithText("Ride").performClick()
+        ui.onNodeWithText("Review expense").assertIsDisplayed()
+        ui.onNodeWithText("Edit preset").assertDoesNotExist()
+        assertTrue(purchases.isEmpty())
+        ui.onNodeWithContentDescription("Amount this time").performTextReplacement("25")
+        awaitKeyboardResize()
+        ui.onNodeWithText("Record ₱25.00").performScrollTo().performClick()
+        ui.waitForIdle()
+        assertEquals(2500L, purchases.single().quote.purchase.cents)
+        assertEquals(ride, purchases.single().preset)
+        ui.onNode(hasSetTextAction()).performTextReplacement("Station")
+        ui.onNodeWithText("Ride").performClick()
+        ui.waitForIdle()
+        assertEquals(2000L, purchases.last().quote.purchase.cents)
+        assertEquals(2, purchases.size)
+    }
+
+    @Test fun holdToReviewAndPreserveSelectedMinuteWhenPriceChanges() {
         val time = Instant.now().minusSeconds(600).truncatedTo(ChronoUnit.MINUTES)
         val ride = Preset("ride", "Ride", 1500, icon = "transport")
         val cash = Position(cashDay = budgetDay(time).toString(), cash = 5200,
@@ -25,12 +57,13 @@ class QuickEditTest {
         var position by mutableStateOf(cash)
         var result: QuickExpense? = null
         ui.setContent {
-            GastaTheme(false, false) {
-                QuickPanel(position, { result = it }, { _, _ -> }, {}, {}, false, at = time.toEpochMilli())
+            GastaTheme(theme == "dark", false) {
+                QuickPanel(position, { result = it }, {}, {}, {}, false, at = time.toEpochMilli())
             }
         }
-        ui.onNodeWithText("Edit first").performClick()
-        ui.onNodeWithText("Ride").performClick()
+        ui.onNodeWithText("Edit first").assertDoesNotExist()
+        ui.onNodeWithText("Ride").performTouchInput { longClick() }
+        ui.onNodeWithText("Edit preset").assertDoesNotExist()
         ui.onNodeWithText("3 full uses · ₱5.00 extra").assertExists()
         assertNull(result)
         ui.runOnIdle { position = cash.copy(catalog = cash.catalog.copy(presets = listOf(ride.copy(cents = 2500)))) }

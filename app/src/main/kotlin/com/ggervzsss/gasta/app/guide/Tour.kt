@@ -23,7 +23,7 @@ internal enum class Tour(vararg val hints: Hint) {
             "The wallet opens Accounts. Tap the grid for the app menu, or hold it and slide to a page.", BirdAction.Survey),
     ),
     Entry(Hint(GuideSpot.Tabs, "Two ways to record",
-        "Type an amount and choose Payment to split it or change the source. Quick Add uses your saved presets.")),
+        "Use Payment to split an expense. In Quick Add, tap a preset to record it or hold to review it.")),
     Wallet(Hint(GuideSpot.Add, "Add an account",
         "Use the plus for cash, a bank or an e-wallet. Enter its current balance, then tap the card to see activity.", BirdAction.Greet)),
     Account(Hint(GuideSpot.Actions, "Move money",

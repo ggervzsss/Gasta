@@ -164,7 +164,7 @@ class FloatingExpense : ComponentActivity() {
                     Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)
                         .sheetLight(LocalGastaColors.current.dark, details = false)) {
                         EntryOverlay(model, drafts, home, busy, preview, close,
-                            onManage = { _, _ -> go(Link.Presets) }, onBuy = buy,
+                            onPin = { go(Link.Presets) }, onBuy = buy,
                             onSetup = { go(Link.Home) }, onReserves = { go(Link.Reserve) },
                             navigate = {}, floating = true)
                         SheetHandle(requestClose, Modifier.align(Alignment.TopCenter), "Close expense entry", !busy)

@@ -45,7 +45,7 @@ private enum class Dialog { Category, Note, Pay, People, Time, NewDay, Balance, 
 fun EntryOverlay(
     model: GastaModel, drafts: DraftModel, home: Dashboard, busy: Boolean,
     backPreview: Animatable<Float, AnimationVector1D>,
-    onClose: () -> Unit, onManage: (Int?,String?) -> Unit, onBuy: (QuickExpense) -> Unit,
+    onClose: () -> Unit, onPin: (Int) -> Unit, onBuy: (QuickExpense) -> Unit,
     onSetup: () -> Unit, onReserves: () -> Unit,
     navigate: (NavKey) -> Unit, history: Boolean = false,
     floating: Boolean = false,
@@ -160,7 +160,7 @@ fun EntryOverlay(
                 if (!history && page == 0) {
                     // In the app these destinations cover the editor. A widget finishes its activity.
                     fun open(action: () -> Unit) = if (floating) leave(action) else action()
-                    QuickPanel(position, onBuy, { slot, id -> open { onManage(slot, id) } },
+                    QuickPanel(position, onBuy, { slot -> open { onPin(slot) } },
                         { open(onSetup) }, { open(onReserves) }, busy, Modifier.fillMaxSize(), quickTime, review = floating)
                 } else key(draft.id) {
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,

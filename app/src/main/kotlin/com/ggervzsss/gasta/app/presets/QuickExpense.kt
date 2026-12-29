@@ -82,7 +82,12 @@ internal fun QuickDetails(
     }
     val validTime = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
     val originalPrice = rememberSaveable { preset?.cents ?: 0L }
-    Panel(if (preset != null) "Preset details" else "Spend from set aside", dismiss, details = preset != null) {
+    val title = when {
+        preset == null -> "Spend from set aside"
+        manage == null -> "Review expense"
+        else -> "Preset details"
+    }
+    Panel(title, dismiss, details = preset != null) {
         ProtectSheetChanges(raw != preset?.cents?.decimal().orEmpty() || at != initialTime)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

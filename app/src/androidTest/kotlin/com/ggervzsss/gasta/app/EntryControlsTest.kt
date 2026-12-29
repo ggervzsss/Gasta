@@ -128,7 +128,7 @@ class EntryControlsTest {
                 ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.systemBarsPadding()) {
-                            if (quick) QuickPanel(position, {}, { _, _ -> }, {}, {}, false)
+                            if (quick) QuickPanel(position, {}, {}, {}, {}, false)
                             else PresetRow(ride, catalog, {})
                         }
                     }
@@ -136,7 +136,8 @@ class EntryControlsTest {
             }
         }
         label(money(position.available)).assertIsDisplayed()
-        label("Edit first").assertIsDisplayed()
+        label("Edit first").assertDoesNotExist()
+        label("Search presets and purposes").assertIsDisplayed()
         ui.onNodeWithText(money(ride.cents), useUnmergedTree = true).assertIsDisplayed()
         capture("quick-large")
         ui.runOnIdle { quick = false }
