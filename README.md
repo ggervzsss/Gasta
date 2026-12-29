@@ -16,9 +16,13 @@ Want to practice first? Try the introduction when you open Gasta or replay it fr
 
 Take the same ride every morning? Save the fare as a **Quick Add** preset. You can also put a widget on your phone’s home screen to check your balance or record an expense without opening the full app.
 
+**Add note** sits between **Payment** and **Paid for someone**. Switching between Manual Entry and Quick Add keeps your work. When you close an unfinished expense, choose **Keep editing** or **Discard**. Discarded entries cannot be resumed.
+
+Turn on **Edit first** beside Quick Add search to review each purchase before saving. To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
+
 ## Suggestions and spending estimates
 
-Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap the **+** beside either suggestion to use it. When you often use the two together, tap **Use note and category** to fill both fields. You can still edit them before saving. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
+Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap a suggestion to open the category picker or note editor. Only **+** applies that suggestion directly. Tap **×** to dismiss it for this amount. When you often use the two together, tap **Use note and category** to fill both fields. You can still edit them before saving. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
 
 Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to exact amounts, recent purchases, similar times of day and weekday or weekend routines. If two trips cost the same, the previous purchase can help tell them apart. A suggestion needs examples on at least two different days, or three if the amounts are only close.
 
@@ -52,10 +56,10 @@ For a longer trip with friends, use **Groups** to record who paid for each meal 
 
 ## Beyond today’s budget
 
-- In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. Gasta doesn’t connect to your bank or move money for you.
+- In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
 - Use **Money Notes** to plan purchases. You can link an expense you’ve already recorded so you only count it once.
-- **Analytics** shows how much you spent, how much came in and where your money went over a month or a year.
+- **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Use the arrows to move between periods or tap the date to change the period.
 
 ## Keeping your records safe
 
