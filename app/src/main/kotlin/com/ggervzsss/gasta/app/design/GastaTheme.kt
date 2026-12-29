@@ -22,7 +22,10 @@ import com.ggervzsss.gasta.app.R
 
 private val Ink = Color(0xFF112746)
 private val Sky = Color(0xFFCBE4FF)
-private val BrightSky = Color(0xFF8CC4FF)
+internal const val NightAccentArgb = 0xFF86B6FC
+internal val NightAccent = Color(NightAccentArgb)
+internal const val NightAmountArgb = 0xFF9BBFFF
+internal val NightAmount = Color(NightAmountArgb)
 private val Link = Color(0xFF0B5EC4)
 
 private val Day = lightColorScheme(
@@ -30,7 +33,7 @@ private val Day = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Sky,
     onPrimaryContainer = Ink,
-    inversePrimary = BrightSky,
+    inversePrimary = Color(0xFF8CC4FF),
     secondary = Color(0xFF3C6078),
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFD4EDFF),
@@ -64,15 +67,15 @@ private val Day = lightColorScheme(
 )
 
 private val Night = darkColorScheme(
-    primary = BrightSky,
+    primary = NightAccent,
     onPrimary = Ink,
-    primaryContainer = BrightSky,
-    onPrimaryContainer = Ink,
+    primaryContainer = Color(0xFF203E62),
+    onPrimaryContainer = Color(0xFFF2F7FF),
     inversePrimary = Link,
     secondary = Color(0xFFB4CDDF),
     onSecondary = Color(0xFF0D3043),
     secondaryContainer = Color(0xFF213F55),
-    onSecondaryContainer = BrightSky,
+    onSecondaryContainer = NightAccent,
     tertiary = Color(0xFF80DFC3),
     onTertiary = Color(0xFF00382C),
     tertiaryContainer = Color(0xFF004F3D),
@@ -117,7 +120,7 @@ private val LightDetails = GastaColors(
     Color(0xFFECF5FF), Color(0xFFBCD6F3), Color(0xFFD9E5F3), dark = false,
 )
 private val DarkDetails = GastaColors(
-    Color(0xFF8BC7FF), Color(0xFF9FD2FF), Color(0xFFFF929B), Color(0xFF126BD5),
+    NightAccent, NightAmount, Color(0xFFFF929B), Color(0xFF216AC9),
     Color(0xFF0C2037), Color(0xFF325172), Color(0xFF1F3551), dark = true,
 )
 internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }

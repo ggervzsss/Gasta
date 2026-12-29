@@ -46,7 +46,7 @@ internal suspend fun Panel.budget(data: WidgetData) {
             text(caption, x, h * (if (wide) if (amount) .39f else .5f else if (amount) .71f else .8f),
                 width, if (wide) 18f else 14f, ink, true, align, true)
             if (amount) text(amount(free) + " left", x, h * if (wide) .61f else .86f, width,
-                if (wide) 18f else 13f, accent, true, align, true)
+                if (wide) 18f else 13f, amountColor, true, align, true)
         }
         target(options.tap)
         return
@@ -59,7 +59,7 @@ internal suspend fun Panel.budget(data: WidgetData) {
     val width = w - 2 * inset - size
     text("Daily budget", inset, bottom * .22f, width, 14f, muted, fit = true)
     text(if (active) amount(free) else "Start today", inset, bottom * .51f, width,
-        if (compact) 21f else 29f, accent, fit = true)
+        if (compact) 21f else 29f, amountColor, fit = true)
     if (active && options.meter) {
         val y = bottom * .77f
         pill(inset, y, inset + width, y + 6)

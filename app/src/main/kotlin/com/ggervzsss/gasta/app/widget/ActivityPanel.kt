@@ -67,7 +67,7 @@ internal fun Panel.payments(data: WidgetData) {
     val sum = if (known) amount(total) + if (due.any { it.remaining == null }) " +" else "" else "Variable"
     val start = if (format == 0) h * .39f else 46f
     text("Payments · " + due.size, inset, 22f, if (format == 0) w - 2 * inset else w * .54f, 16f, fit = true)
-    if (format > 0) text(sum, w - inset, 22f, w * .36f, 15f, accent, align = Paint.Align.RIGHT, fit = true)
+    if (format > 0) text(sum, w - inset, 22f, w * .36f, 15f, amountColor, align = Paint.Align.RIGHT, fit = true)
     target(Link.Bills, bottom = start)
     val step = (h - start - 6) / count
     due.take(count).forEachIndexed { i, item ->
@@ -82,7 +82,7 @@ internal fun Panel.payments(data: WidgetData) {
         val value = item.remaining?.let(::amount) ?: "Variable"
         if (format == 0) {
             text(item.name, inset, start + step * .14f, w - inset * 2)
-            text(value, inset, start + step * .45f, w - inset * 2, 21f, accent, fit = true)
+            text(value, inset, start + step * .45f, w - inset * 2, 21f, amountColor, fit = true)
             text(whenDue, inset, start + step * .78f, w - inset * 2, 12f, if (late) red else muted)
             target(link, key, start)
         } else lineRow(start + step * i, step, if (loan) Link.Loans.icon else item.art(null),

@@ -13,7 +13,7 @@
         android:pathData="M55 32H41a6 6 0 1 0 0 12h14z" />
     <path android:strokeColor="@color/art_line" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M41 38h1" />
-    <path android:fillColor="#146bcf" android:strokeColor="@color/art_white" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+    <path android:fillColor="@color/art_action" android:strokeColor="@color/art_white" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M35,17a13,13 0 1,0 26,0a13,13 0 1,0 -26,0Z" />
     <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M42 17h12m-6-6v12" />

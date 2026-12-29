@@ -101,7 +101,11 @@ private fun FloatingControl(
                 scaleY = scale
             },
         shape = CircleShape,
-        color = if (primary) Color(0xFF0B60CF) else Color.Transparent,
+        color = when {
+            !primary -> Color.Transparent
+            LocalGastaColors.current.dark -> LocalGastaColors.current.button
+            else -> Color(0xFF0B60CF)
+        },
         contentColor = if (primary) Color.White else scheme.onSurface,
         shadowElevation = if (primary) 4.dp else 0.dp,
     ) {

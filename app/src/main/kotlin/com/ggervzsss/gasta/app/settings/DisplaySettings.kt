@@ -115,7 +115,7 @@ private fun ThemeOption(name: String, selected: Boolean, modifier: Modifier, cho
                         if (name == "Light" && dark || name == "Dark" && !dark) continue
                         clipRect(left = if (name == "System" && dark) w / 2 else 0f) {
                             drawRect(if (dark) Color(0xff0d1b30) else Color.White)
-                            val blue = if (dark) Color(0xff8cc4ff) else Color(0xff0964d6)
+                            val blue = if (dark) NightAccent else Color(0xff0964d6)
                             drawRoundRect(blue, Offset(w * .09f, h * .31f), Size(w * .82f, h * .26f), CornerRadius(6.dp.toPx()))
                             drawRoundRect(if (dark) Color(0xff183454) else Color(0xffdaeaff),
                                 Offset(w * .09f, h * .33f), Size(w * .82f, h * .25f), CornerRadius(6.dp.toPx()))
@@ -128,7 +128,7 @@ private fun ThemeOption(name: String, selected: Boolean, modifier: Modifier, cho
                         }
                     }
                 }
-                Text("Gasta", Modifier.padding(9.dp), color = if (name == "Dark") Color(0xff8cc4ff) else Color(0xff0964d6),
+                Text("Gasta", Modifier.padding(9.dp), color = if (name == "Dark") NightAccent else Color(0xff0964d6),
                     style = MaterialTheme.typography.labelSmall)
                 if (selected) Icon(painterResource(R.drawable.ic_check), null,
                     Modifier.align(Alignment.TopEnd).padding(7.dp).size(20.dp)

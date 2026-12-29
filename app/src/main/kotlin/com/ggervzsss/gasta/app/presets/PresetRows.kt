@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app.presets
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -69,6 +70,7 @@ internal fun PinGrid(
                     Column(
                         modifier = Modifier.weight(1f).heightIn(min = 88.dp).fillMaxHeight()
                             .clip(shape).background(background)
+                            .then(if (chosen) Modifier.border(2.dp, colors.primary, shape) else Modifier)
                             .presetClicks({ onSlot(slot, preset) }, longPress)
                             .semantics {
                                 if (inspect == null) selected = chosen
@@ -85,7 +87,7 @@ internal fun PinGrid(
                         Text(
                             preset?.name ?: "Pin preset", style = MaterialTheme.typography.labelMedium,
                             maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                            color = if (preset != null) ink else colors.onSurfaceVariant,
+                            color = if (preset != null || chosen) ink else colors.onSurfaceVariant,
                         )
                         if (preset != null) {
                             Text(if (catalog.isArchived(preset.category)) "Paused" else money(preset.cents), style = MaterialTheme.typography.bodySmall,

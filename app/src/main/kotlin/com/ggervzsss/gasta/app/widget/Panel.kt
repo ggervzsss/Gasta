@@ -7,6 +7,8 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.graphics.createBitmap
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.design.NightAccentArgb
+import com.ggervzsss.gasta.app.design.NightAmountArgb
 import com.ggervzsss.gasta.ledger.money
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -43,9 +45,10 @@ internal class Panel(
     val muted = if (dark) 0xffbdd0ea.toInt() else 0xff465e7b.toInt()
     val accent = when {
         system -> context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700)
-        dark -> 0xff8cc4ff.toInt()
+        dark -> NightAccentArgb.toInt()
         else -> 0xff095ec7.toInt()
     }
+    val amountColor = if (dark && !system) NightAmountArgb.toInt() else accent
     val red = if (dark) 0xffff9ba8.toInt() else 0xffba2339.toInt()
     val wash = accent and 0xffffff or 0x20000000
     val inset = min(17f, w * .078f)

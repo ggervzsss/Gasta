@@ -54,7 +54,7 @@ internal suspend fun Panel.analytics(data: WidgetData) {
     val top = if (format == 2) h * .59f else h
     text(metric, inset, top * .16f, statsWidth, 15f, fit = true)
     text(options.period, inset, top * .31f, statsWidth, 12f, muted, false)
-    text(amount(series.total), inset, top * .5f, statsWidth, if (compact) 21f else 26f, accent, fit = true)
+    text(amount(series.total), inset, top * .5f, statsWidth, if (compact) 21f else 26f, amountColor, fit = true)
     if (options.comparison && options.amounts) {
         val range = unit.previous(data.today, data.today)
         val previous = data.series(LocalDate.parse(range.from), LocalDate.parse(range.through), metric)

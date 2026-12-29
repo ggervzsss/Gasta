@@ -51,7 +51,7 @@ internal suspend fun Panel.balance(data: WidgetData) {
     card(selected.first().second, if (compact) inset else w - inset - width,
         if (compact) h * .09f else (bottom - width * 200 / 316) / 2, width)
     text(name, inset, bottom * if (compact) .6f else .33f, available, 14f, muted)
-    text(amount(total), inset, bottom * if (compact) .8f else .65f, available, if (compact) 21f else 25f, accent, fit = true)
+    text(amount(total), inset, bottom * if (compact) .8f else .65f, available, if (compact) 21f else 25f, amountColor, fit = true)
     target(if (single == null) Link.Accounts else Link.Statement, single?.first, bottom = bottom)
     if (show) buttons(listOf(Link.Deposit, Link.Withdraw, Link.Transfer), single.first, bottom, end)
     if (format != 2) return

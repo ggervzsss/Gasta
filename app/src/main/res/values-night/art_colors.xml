@@ -1,10 +1,11 @@
 <resources>
-    <color name="art_mist">#203f65</color>
-    <color name="art_sky">#447dbd</color>
-    <color name="art_line">#94caff</color>
-    <color name="art_white">#0e1d30</color>
-    <color name="art_wash">#234670</color>
-    <color name="art_scene">#97ceff</color>
-    <color name="art_shade">#4884c3</color>
-    <color name="art_paper">#0c182a</color>
+    <color name="art_mist">#1D3555</color>
+    <color name="art_sky">#325887</color>
+    <color name="art_line">#85AEF0</color>
+    <color name="art_white">#101F34</color>
+    <color name="art_scene">#88B2F4</color>
+    <color name="art_shade">#345A89</color>
+    <color name="art_wash">#203A5C</color>
+    <color name="art_paper">#0C182A</color>
+    <color name="art_action">#216AC9</color>
 </resources>

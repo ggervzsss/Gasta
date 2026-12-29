@@ -28,7 +28,7 @@ internal fun Modifier.wordmarkFlow(
                 else -> text?.getBoundingBox(i)?.left?.let { kotlin.math.round(it) } ?: size.width * i / 5
             }
         }
-        val ink = if (dark) listOf(Color(0xff619ffb), Color(0xff82bcff), Color(0xff93c5fd), Color.White)
+        val ink = if (dark) listOf(Color(0xff619ffb), NightAccent, NightAmount, Color.White)
             else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff38bdf8))
         val base = if (dark) .93f else .84f
         val cycle = List(500) { i ->
@@ -60,8 +60,8 @@ internal fun crest(t: Float, start: Float, duration: Float): Float {
 internal fun Modifier.dockFlow(dark: Boolean, motion: HomeMotion?): Modifier {
     if (motion == null) return this
     return drawWithCache {
-        val tint = if (dark) Color(0xff38bdf8) else Color(0xff1070e0)
-        val tip = if (dark) Color(0xff93c5fd) else Color(0xff38bdf8)
+        val tint = if (dark) NightAccent else Color(0xff1070e0)
+        val tip = if (dark) NightAmount else Color(0xff38bdf8)
         val width = 64.dp.toPx()
         val ribbon = Brush.linearGradient(
             0f to tint.copy(0f), .34f to tint.copy(.36f), .61f to tip, .79f to tip.copy(.4f), 1f to tint.copy(0f),
