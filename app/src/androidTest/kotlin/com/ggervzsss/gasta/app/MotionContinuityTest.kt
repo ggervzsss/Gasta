@@ -25,6 +25,42 @@ import org.junit.Test
 class MotionContinuityTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
     private val handle get() = node(hasContentDescription("Close"))
+
+    @Test fun openingCorrectionReturnsToTheCancellationReview() {
+        show(dark = theme == "dark") { home, busy ->
+            com.ggervzsss.gasta.app.budget.CancelPanel(model, home, busy, {}, {})
+        }
+        node(hasText("Edit starting budget"))
+        val id = handle.fetchSemanticsNode().id
+        tap("Edit starting budget")
+        field("New cash (₱)", "430")
+        tap("Review correction")
+        node(hasText("Confirm correction"))
+        handle.performClick()
+        node(hasContentDescription("New cash (₱)")).assertTextEquals("430")
+        handle.performClick()
+        tap("Discard", true)
+        node(hasText("Edit starting budget"))
+        assertEquals(id, handle.fetchSemanticsNode().id)
+        assertEquals(50000L, requireNotNull(model.home.value).position.available)
+    }
+
+    @Test fun choosingACategoryKeepsTheNoteTransactionAndItsAmount() {
+        val note = entry(OpenSheet("New bike", amount = 999999900L))
+        show(earlier = listOf(note), dark = theme == "dark") { home, busy ->
+            com.ggervzsss.gasta.app.notes.NoteTransaction(note.id, false, emptyList(), home, model, busy, {}, {})
+        }
+        val id = handle.fetchSemanticsNode().id
+        field("Amount (₱)", "725000")
+        tap("Category")
+        tap("Coffee & Drinks")
+        node(hasContentDescription("Amount (₱)")).assertTextEquals("725000")
+        assertEquals(id, handle.fetchSemanticsNode().id)
+        handle.performClick()
+        tap("Keep editing", true)
+        node(hasText("Coffee & Drinks")).assertExists()
+    }
+
     @Test fun longStepsStartAtTheHeadingAndRestoreParentScroll() {
         show(dark = theme == "dark") { _, _ ->
             var review by remember { mutableStateOf(false) }
