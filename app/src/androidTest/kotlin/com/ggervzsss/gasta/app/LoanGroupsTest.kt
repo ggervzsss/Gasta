@@ -35,6 +35,27 @@ class LoanGroupsTest : LedgerScreenFixture() {
         captureFixtureWindow("loan-group-$label-$theme")
     }
 
+    @Test fun systemBackLeavesReviewBeforeDiscardingMembership() {
+        display(pair)
+        tap("Travel · 2 loans")
+        tap("Manage")
+        tap("Textbooks · Jan 1, 2027")
+        tap("Review changes", fixed = true)
+        node(hasText("Review loan group")).assertIsDisplayed()
+        awaitKeyboardResize()
+        val runner = InstrumentationRegistry.getInstrumentation()
+        ui.waitUntil(5000) { runner.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
+        runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        node(hasText("Review changes")).assertIsEnabled()
+        node(hasText("Textbooks · Jan 1, 2027")).assertIsOn()
+        tap("Review changes", fixed = true)
+        tap("Back", fixed = true)
+        node(hasText("Review changes")).assertIsEnabled()
+        node(hasContentDescription("Close")).performClick()
+        tap("Discard", fixed = true)
+        node(hasText("Travel · 2 loans")).assertExists()
+    }
+
     @Test fun replaceTheFirstMemberThenRemoveOneAndCloseAPair() {
         val paid = entry(Repay(a.id, 12500, components = mapOf(a.id to 10000, b.id to 2500)))
         display(pair, paid)

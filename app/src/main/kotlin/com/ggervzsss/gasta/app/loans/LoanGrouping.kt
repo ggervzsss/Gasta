@@ -52,8 +52,9 @@ internal fun GroupLoans(
         creating -> "Create loan group"
         else -> "Manage loans"
     }
-    GastaSheet(heading, close) {
-        ProtectSheetChanges(title != home.position.loanGroupNames[group].orEmpty() || toggled.isNotEmpty())
+    val back = { review = false }
+    GastaSheet(heading, if (review) back else close) {
+        ProtectSheetChanges(!review && (title != home.position.loanGroupNames[group].orEmpty() || toggled.isNotEmpty()))
         if (revision != home.cursor.revision) {
             Text("Loans changed. Reopen this sheet to review the new balances.")
             return@GastaSheet
@@ -77,7 +78,7 @@ internal fun GroupLoans(
             }
             if (!dissolve) MoneyTotal("Outstanding", selected.outstanding())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextButton({ review = false }, enabled = !busy) { Text("Back") }
+                TextButton(back, enabled = !busy) { Text("Back") }
                 Box(Modifier.weight(1f)) {
                     Primary(if (dissolve) "Ungroup all" else if (creating) "Create group" else "Save changes", ready && !busy) {
                         val action = home.position.loanGroupChange(group, selected.map { it.id }, title)
