@@ -1,6 +1,6 @@
 package com.ggervzsss.gasta.app.presets
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,9 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +65,7 @@ fun CategoryPicker(
                         Surface(
                             onClick = { onSelect(category.id) },
                             modifier = Modifier.weight(1f).semantics { this.selected = current },
+                            border = if (current) BorderStroke(2.dp, colors.primary) else null,
                             color = if (current) colors.primaryContainer else colors.surfaceContainer,
                             contentColor = if (current) colors.onPrimaryContainer else colors.onSurface,
                             shape = MaterialTheme.shapes.medium,
@@ -117,29 +116,6 @@ internal fun CategoryRow(category: Category, current: Boolean = false, onClick: 
             Text(category.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             if (category.archived) Hint("Archived")
             if (current) Icon(painterResource(R.drawable.ic_check), "Selected", tint = colors.primary)
-        }
-    }
-}
-
-@Composable
-internal fun SymbolPicker(value: String, onChange: (String) -> Unit) {
-    Hint("Icon")
-    catalogArt.entries.chunked(6).forEach { items ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            items.forEach { (name, resource) ->
-                val colors = MaterialTheme.colorScheme
-                val chosen = name == value
-                Surface(
-                    shape = MaterialTheme.shapes.small, color = if (chosen) colors.primaryContainer else colors.surface,
-                    contentColor = if (chosen) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.RadioButton) { onChange(name) }
-                        .semantics { selected = chosen },
-                ) {
-                    Box(contentAlignment = Alignment.Center) { Illustration(resource, size = 36.dp, description = name) }
-                }
-            }
         }
     }
 }

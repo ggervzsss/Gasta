@@ -160,7 +160,7 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
         Choice("Category", catalog.category(category)?.name ?: "Optional") { select = true }
         if (catalog.isArchived(category)) Hint("Paused. Change or clear this category, or restore it in Settings.")
         Input("Expense note", note, { note = it })
-        SymbolPicker(icon) { icon = it }
+        SymbolPicker(icon, presetIconSuggestion(name, note, catalog.category(category))) { icon = it }
         Choice("Quick Add position", if (pin >= 0) "Position ${pin + 1}" else "Unpinned") { choosingPin = true }
         cleared.getOrNull(pin)?.let { other -> Text("This will unpin " + catalog.presets.first { it.id == other }.name) }
         Row(verticalAlignment = Alignment.CenterVertically) {

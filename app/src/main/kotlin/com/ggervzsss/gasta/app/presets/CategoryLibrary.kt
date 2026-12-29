@@ -133,7 +133,7 @@ private fun CategoryEditor(
             if (duplicate.archived) "Restore this category from Archived." else "Category already exists.",
             color = MaterialTheme.colorScheme.error,
         )
-        SymbolPicker(icon) { icon = it }
+        SymbolPicker(icon, categoryIconSuggestion(name)) { icon = it }
         if (original != null) Hint("Changes apply to future entries. Previous receipts keep their saved details.")
         Primary("Save category", !busy && dirty && name.isNotBlank() && duplicate == null) {
             val item = Category(id, name.trim(), icon)
