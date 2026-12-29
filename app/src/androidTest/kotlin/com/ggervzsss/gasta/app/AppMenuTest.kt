@@ -21,7 +21,8 @@ class AppMenuTest {
         val destinations = mutableListOf<NavKey>()
         ui.setContent {
             var menu by remember { mutableStateOf(false) }
-            GastaTheme(false, false) {
+            val dark = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("theme") == "dark"
+            GastaTheme(dark, false) {
                 HomeScreen(home, false, onMask = {}, onSettings = {}, budgetForm = {}, onAccounts = {},
                     onAdd = {}, onDecrease = {}, onTransfer = {}, onHistory = {},
                     onReceipt = {}, onBudget = {}, onEntry = {}, onMenu = { menu = true },
@@ -29,21 +30,29 @@ class AppMenuTest {
                     onDestination = { destinations.add(it); menu = false })
             }
         }
-        fun slide(cancel: Boolean) {
+        fun slide(cancel: Boolean, elapsed: Long) {
             val grid = ui.onNodeWithContentDescription("App Menu")
             val origin = grid.fetchSemanticsNode().boundsInRoot.topLeft
             grid.performTouchInput { down(center); moveBy(Offset(0f, -height.toFloat())) }
-            ui.mainClock.advanceTimeBy(500)
+            ui.mainClock.advanceTimeBy(elapsed)
             val target = ui.onNodeWithText("Analytics").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.center
             ui.onNodeWithContentDescription("Close App Menu").performTouchInput {
                 moveTo(if (cancel) Offset.Zero - origin else target - origin)
                 up()
             }
+            if (!ui.mainClock.autoAdvance) ui.mainClock.advanceTimeBy(400)
             ui.onNodeWithText("Analytics").assertDoesNotExist()
         }
-        slide(cancel = true)
+        slide(cancel = true, elapsed = 500)
         ui.runOnIdle { assertTrue(destinations.isEmpty()) }
-        slide(cancel = false)
+        slide(cancel = false, elapsed = 500)
         ui.runOnIdle { assertEquals(listOf<NavKey>(Reports), destinations) }
+        ui.mainClock.autoAdvance = false
+        try {
+            slide(cancel = false, elapsed = 112)
+            ui.runOnIdle { assertEquals(listOf<NavKey>(Reports, Reports), destinations) }
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
     }
 }

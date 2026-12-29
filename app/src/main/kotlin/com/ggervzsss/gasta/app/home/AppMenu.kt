@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -65,9 +65,17 @@ internal class MenuGesture {
         choose(route)
     }
     var origin = Offset.Zero
-    val bounds = mutableMapOf<NavKey, Rect>()
+    // A graphics layer can keep moving after layout. Resolve the current
+    // transformed bounds at pointer time and release detached coordinates.
+    val items = mutableMapOf<NavKey, LayoutCoordinates>()
+    var open = false
     var hovered by mutableStateOf<NavKey?>(null)
-    fun at(point: Offset) = bounds.entries.firstOrNull { (origin + point) in it.value }?.key
+    fun at(point: Offset): NavKey? {
+        if (!open) return null
+        return items.entries.firstOrNull { (_, item) ->
+            item.isAttached && (origin + point) in item.boundsInRoot()
+        }?.key
+    }
 }
 
 @Composable
@@ -108,7 +116,10 @@ internal fun Modifier.menuGesture(
                     }
                     change.consume()
                     pointer = change
-                    state.hovered = state.at(change.position)
+                    val hit = state.at(change.position)
+                    // Releasing as a different icon moves under the finger must
+                    // not launch a destination the user never selected.
+                    state.hovered = hit.takeIf { change.pressed || it == state.hovered }
                 }
                 val selected = state.hovered
                 if (selected != null) state.select(selected, navigate)
@@ -136,7 +147,10 @@ internal fun BoxScope.AppMenu(
     }
     // A destination takes the menu and its shade with the outgoing page.
     // Only a plain dismissal folds the menu back toward its button.
-    if (open) SideEffect { state.leaving = false }
+    SideEffect {
+        state.open = open
+        if (open) state.leaving = false else state.hovered = null
+    }
     val leaving = !open && state.leaving
     val fade = fadeOut(tween(GastaMotion.DockOpen / 2))
     AnimatedVisibility(open, enter = EnterTransition.None, exit = if (leaving) fade else ExitTransition.None) {
@@ -166,12 +180,15 @@ internal fun BoxScope.AppMenu(
                 shortcuts.chunked(3).forEach { group ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                         for (item in group) {
+                            DisposableEffect(state, item.route) {
+                                onDispose { state.items.remove(item.route) }
+                            }
                             val active = state.hovered == item.route
                             val zoom by animateFloatAsState(if (active) 1.08f else 1f, tween(145),
                                 label = "Menu selection")
                             Column(
                                 Modifier.weight(1f).heightIn(min = 98.dp)
-                                    .onGloballyPositioned { state.bounds[item.route] = it.boundsInRoot() }
+                                    .onGloballyPositioned { state.items[item.route] = it }
                                     .clip(MaterialTheme.shapes.large)
                                     .background(when {
                                         !active -> Color.Transparent
