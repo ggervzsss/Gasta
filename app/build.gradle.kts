@@ -14,8 +14,8 @@ android {
         applicationId = "com.ggervzsss.gasta.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 52
-        versionName = "0.15.1"
+        versionCode = 53
+        versionName = "0.16.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val deviceFixture = providers.gradleProperty("gastaDeviceFixture").orNull == "true"
