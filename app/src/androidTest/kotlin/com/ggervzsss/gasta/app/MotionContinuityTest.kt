@@ -1,14 +1,24 @@
 package com.ggervzsss.gasta.app
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.entry.Plan
 import com.ggervzsss.gasta.app.entry.PlanPanel
 import com.ggervzsss.gasta.app.payments.BillsScreen
+import com.ggervzsss.gasta.app.presets.PresetsScreen
+import com.ggervzsss.gasta.ledger.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -69,5 +79,49 @@ class MotionContinuityTest : LedgerScreenFixture() {
         handle.performClick()
         node(hasText("Monthly breakdown")).assertIsDisplayed()
         assertEquals(id, handle.fetchSemanticsNode().id)
+    }
+
+    @Test fun changedCatalogReturnsToTheListWithoutSaving() {
+        val changed = mutableStateOf(false)
+        show(dark = theme == "dark") { h, busy ->
+            val catalog = h.position.catalog.copy(presets = listOf(Preset("test", "Updated", 2500)))
+            val position = if (changed.value) h.position.copy(catalog = catalog) else h.position
+            PresetsScreen(position, { _, _ -> fail() }, {}, { fail() }, busy, model, h,
+                history = {}, start = {})
+        }
+        node(hasContentDescription("Create preset")).performClick()
+        node(hasContentDescription("Close")).assertIsDisplayed()
+        ui.runOnIdle { changed.value = true }
+        tap("View presets", true)
+        node(hasText("Quick Add presets")).assertIsDisplayed()
+        tap("Library", true)
+        node(hasText("Updated")).assertIsDisplayed()
+    }
+
+    @Test fun narrowTabsRevealSelectionsAndMixedChoicesStartUnselected() {
+        val active = mutableIntStateOf(0)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val labels = listOf("Summary", "Spending", "Budget", "Cash flow", "People")
+        show(dark = theme == "dark") { _, _ ->
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f),
+                LocalLayoutDirection provides direction.value) {
+                Column(Modifier.systemBarsPadding().width(270.dp)) {
+                    UnderlinedTabs(labels, active.intValue) {}
+                    var choice by remember { mutableIntStateOf(-1) }
+                    OptionStrip(listOf("Treat", "Lend"), choice) { choice = it }
+                }
+            }
+        }
+        for (layout in LayoutDirection.entries) {
+            ui.runOnIdle { direction.value = layout }
+            for (next in listOf(3, 4, 0)) {
+                ui.runOnIdle { active.intValue = next }
+                ui.onNodeWithText(labels[next]).assertIsSelected().assertIsDisplayed()
+            }
+        }
+        ui.onNodeWithText("Treat").assertIsNotSelected()
+        ui.onNodeWithText("Lend").assertIsNotSelected().performClick()
+        ui.onNodeWithText("Lend").assertIsSelected()
+        ui.onNodeWithText("Treat").performClick().assertIsSelected()
     }
 }

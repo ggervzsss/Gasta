@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -63,7 +65,12 @@ internal fun UnderlinedTabs(
                     compact -> Modifier.weight(label.length.coerceAtLeast(6).toFloat())
                     else -> Modifier.weight(1f)
                 }
-                Column(width.onSizeChanged { widths[i] = it.width }.selectable(selected, role = Role.Tab, onClick = { change(i) }),
+                val reveal = if (scroll && selected) {
+                    val requester = remember { BringIntoViewRequester() }
+                    LaunchedEffect(active, this@BoxWithConstraints.maxWidth, widths[i]) { requester.bringIntoView() }
+                    Modifier.bringIntoViewRequester(requester)
+                } else Modifier
+                Column(width.then(reveal).onSizeChanged { widths[i] = it.width }.selectable(selected, role = Role.Tab, onClick = { change(i) }),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.heightIn(min = 48.dp).padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

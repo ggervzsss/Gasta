@@ -95,11 +95,14 @@ internal fun OptionStrip(options: List<String>, selected: Int, onSelect: (Int) -
     val dark = LocalGastaColors.current.dark
     val track = if (dark) colors.surfaceContainer else Color(0xFFE3EFFD)
     val thumb = if (dark) Color(0xFF0F233D) else colors.surfaceContainerLowest
-    val position by animateFloatAsState(selected.toFloat(), tween(GastaMotion.Tab), label = "Selected option")
+    // Custom amounts and mixed roles have no thumb. Start a new animation
+    // only after a valid selection has been drawn inside this track.
+    val selection = if (selected in options.indices)
+        animateFloatAsState(selected.toFloat(), tween(GastaMotion.Tab), label = "Selected option") else null
     val shape = MaterialTheme.shapes.small
     Row(Modifier.fillMaxWidth().selectableGroup().background(track, MaterialTheme.shapes.medium)
         .padding(3.dp).drawBehind {
-            if (selected !in options.indices) return@drawBehind
+            val position = selection?.value ?: return@drawBehind
             val width = size.width / options.size
             val x = if (layoutDirection == LayoutDirection.Ltr) position else options.lastIndex - position
             translate(left = x * width) {

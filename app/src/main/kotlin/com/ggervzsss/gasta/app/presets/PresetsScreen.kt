@@ -47,18 +47,19 @@ internal fun PresetsScreen(
             if (editing != null) {
                 val original = remember(editing) { catalog }
                 if (original != catalog) {
-                    Top("Review changes", { editing = null })
-                    Text("Presets changed while this editor was open. Reopen the item to review the latest values.")
-                    return@Column
-                }
-                val save: (Catalog) -> Unit = { next ->
-                    onSave(next) {
-                        if (initialPreset != null || initialSlot != null) onBack() else editing = null
+                    val review = { editing = null; chosen = null }
+                    AlertDialog(
+                        onDismissRequest = review,
+                        title = { Text("Review changes") },
+                        text = { Text("Presets changed while this editor was open. Reopen the item to review the latest values.") },
+                        confirmButton = { TextButton(review) { Text("View presets") } },
+                    )
+                } else {
+                    val done = { if (initialPreset != null || initialSlot != null) onBack() else editing = null }
+                    PresetEditor(position, catalog.presets.find { it.id == editing }, done, busy, chosen) {
+                        onSave(it, done)
                     }
                 }
-                PresetEditor(position, catalog.presets.find { it.id == editing }, {
-                    if (initialPreset != null || initialSlot != null) onBack() else editing = null
-                }, busy, chosen, save)
             }
             Top("Quick Add presets", back) {
                 IconButton({ leave { editing = "" } }, Modifier.guide(Tour.Shortcuts)) {
