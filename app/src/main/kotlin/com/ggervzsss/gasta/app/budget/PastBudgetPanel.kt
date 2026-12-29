@@ -46,7 +46,7 @@ fun PastBudgetPanel(
             TextButton(close) { Text("Keep editing") }
             return@Panel
         }
-        Input("Opening time in Manila · HH:mm",hour,{ hour = it })
+        ClockField("Opening time in Manila", hour) { hour = it }
         if (start != null) Text(start.atZone(zone).toLocalDateTime().toString().replace('T',' '))
         else Text("Enter the opening time in 24-hour format.")
         BalanceField("Funded from", pos, source, { source = it }, nullOption = "New cash")

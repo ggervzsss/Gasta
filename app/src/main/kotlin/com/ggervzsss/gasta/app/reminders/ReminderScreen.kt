@@ -22,7 +22,6 @@ import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.DividerLine
 import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.app.settings.ToggleRow
-import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 
@@ -128,16 +127,13 @@ private fun Alerts.anyEnabled() = idle || insight || bills || loans
 @Composable
 private fun DeliveryTime(initial: Alerts, quiet: Boolean, close: () -> Unit, apply: (Alerts) -> Unit) {
     var draft by rememberSaveable(stateSaver = alertSaver) { mutableStateOf(initial) }
-    val times = if (quiet) listOf(draft.quietStart, draft.quietEnd) else listOf(draft.dueTime)
-    val valid = times.all { it.length == 5 && runCatching { LocalTime.parse(it) }.isSuccess }
     Panel(if (quiet) "Quiet hours" else "Reminder timing", close) {
-        Text("Use local time in 24-hour format.")
         if (quiet) {
-            Input("Quiet from", draft.quietStart, { draft = draft.copy(quietStart = it) })
-            Input("Quiet until", draft.quietEnd, { draft = draft.copy(quietEnd = it) })
+            ClockField("Quiet from", draft.quietStart) { draft = draft.copy(quietStart = it) }
+            ClockField("Quiet until", draft.quietEnd) { draft = draft.copy(quietEnd = it) }
             Text("Matching times turn quiet hours off. A range can continue past midnight.")
         } else {
-            Input("Check due items after", draft.dueTime, { draft = draft.copy(dueTime = it) })
+            ClockField("Check due items after", draft.dueTime) { draft = draft.copy(dueTime = it) }
             Text("Checks run 7, 3 and 1 day before, on the due date, the next day and weekly while overdue.")
             if (draft.idle) {
                 SettingsHeading("Remind after inactivity")
@@ -152,7 +148,6 @@ private fun DeliveryTime(initial: Alerts, quiet: Boolean, close: () -> Unit, app
                 }
             }
         }
-        if (!valid) Text("Use a time such as 09:30.", color = MaterialTheme.colorScheme.error)
-        Primary("Done", valid) { apply(draft) }
+        Primary("Done") { apply(draft) }
     }
 }

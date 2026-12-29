@@ -17,7 +17,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
-import java.time.LocalTime
 
 private enum class DisplaySheet(val title: String) {
     Schedule("Schedule dark mode"), Font("Font"), Size("Text size")
@@ -62,18 +60,11 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
         DisplaySheet.Schedule -> Panel(current.title, close) {
             var from by rememberSaveable { mutableStateOf(style.darkStart) }
             var until by rememberSaveable { mutableStateOf(style.darkEnd) }
-            if (LocalDensity.current.fontScale >= 1.3f) {
-                Input("Dark from", from, { from = it })
-                Input("Light from", until, { until = it })
-            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f)) { Input("Dark from", from, { from = it }) }
-                Box(Modifier.weight(1f)) { Input("Light from", until, { until = it }) }
-            }
-            val valid = from != until && listOf(from, until).all {
-                it.length == 5 && runCatching { LocalTime.parse(it) }.isSuccess
-            }
-            Text(if (valid) "Use 24-hour local time. Gasta switches themes at these times each day."
-                else "Enter two different times in 24-hour format, such as 19:00 and 06:00.")
+            ClockField("Dark from", from) { from = it }
+            ClockField("Light from", until) { until = it }
+            val valid = from != until
+            Text(if (valid) "Gasta switches themes at these local times each day."
+                else "Choose different times for dark and light mode.")
             Primary("Apply schedule", valid) {
                 update(style.copy(mode = "Schedule", darkStart = from, darkEnd = until))
                 close()

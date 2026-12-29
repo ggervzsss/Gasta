@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.ledger.budgetDay
 import java.time.Instant
 import java.time.LocalDate
@@ -40,10 +38,11 @@ fun TimePanel(
     val zone = ZoneId.systemDefault()
     val initial = Instant.ofEpochMilli(at).atZone(zone)
     var date by rememberSaveable { mutableStateOf(initial.toLocalDate().toString()) }
-    var hour by rememberSaveable { mutableStateOf(((initial.hour + 11) % 12 + 1).toString()) }
-    var minute by rememberSaveable { mutableStateOf(initial.minute.toString().padStart(2, '0')) }
-    var pm by rememberSaveable { mutableStateOf(initial.hour >= 12) }
-    val parsed = runCatching { transactionInstant(date, hour, minute, pm, zone, now) }
+    var time by rememberSaveable { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0).toString()) }
+    val hour = time.take(2).toInt()
+    val parsed = runCatching {
+        transactionInstant(date, ((hour + 11) % 12 + 1).toString(), time.takeLast(2), hour >= 12, zone, now)
+    }
     val instant = parsed.getOrNull()
     val budget = instant?.let { budgetDay(it).toString() }
     val error = when {
@@ -53,16 +52,9 @@ fun TimePanel(
     }
     Panel(title, dismiss) {
         CalendarField("Date (YYYY-MM-DD)", date, { date = it })
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1f)) { GastaField("Hour", hour, { hour = it }, decimal = true) }
-            Text(":", style = MaterialTheme.typography.titleLarge)
-            Box(Modifier.weight(1f)) { GastaField("Minute", minute, { minute = it }, decimal = true) }
-            Box(Modifier.weight(1.6f).align(Alignment.Bottom)) {
-                OptionStrip(listOf("AM", "PM"), if (pm) 1 else 0) { pm = it == 1 }
-            }
-        }
-        if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+        ClockField("Time", time, format12 = true) { time = it }
+        Text(error ?: "Choose a date and time up to now.", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2)
         if (requiredDay == null || requiredDay == budgetDay(Instant.ofEpochMilli(now)).toString()) {
             TextButton({ save(now) }) { Text("Use current time") }
         }

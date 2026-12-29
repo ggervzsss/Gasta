@@ -20,11 +20,17 @@ class ReminderJourneyTest : LedgerScreenFixture() {
         tap("Unrecorded expenses")
         tap("Spending insights")
         node(hasText("Delivery"))
+        val allowed = context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+        val warning = ui.onNodeWithText("Android notifications are off.", substring = true)
+        if (allowed) warning.assertDoesNotExist() else warning.assertExists()
         capture("preferences")
         tap("Quiet hours")
-        field("Quiet from", "27:00")
-        node(hasText("Done")).assertIsNotEnabled()
-        field("Quiet from", "21:00")
+        tap("Quiet from")
+        field("Hour", "27")
+        node(hasText("Use time")).assertIsNotEnabled()
+        field("Hour", "09")
+        node(hasText("PM")).assertIsSelected()
+        tap("Use time", true)
         node(hasText("Done")).performScrollTo()
         capture("quiet")
         tap("Done")
@@ -32,6 +38,12 @@ class ReminderJourneyTest : LedgerScreenFixture() {
         node(hasText("Minimum interval for tips"))
         capture("timing")
         tap("Done")
+        // In the granted run leave the fixture's delivery schedule untouched.
+        if (allowed) {
+            warning.assertDoesNotExist()
+            node(hasText("21:00 – 07:00"))
+            return
+        }
         tap("Save reminders")
         node(hasText("Allow notifications?"))
         capture("permission")

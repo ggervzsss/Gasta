@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.material3.Surface
+import androidx.datastore.preferences.core.edit
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,6 +28,16 @@ class SettingsJourneyTest : LedgerScreenFixture() {
     }
 
     @Test fun displayHapticsAndEditorPreferencesPersist() {
+        val original = runBlocking { DisplayPreferences.read(context.preferences.data.first()) }
+        try {
+            runBlocking { context.preferences.edit { DisplayPreferences.write(it, Appearance()) } }
+            checkPreferences()
+        } finally {
+            runBlocking { context.preferences.edit { DisplayPreferences.write(it, original) } }
+        }
+    }
+
+    private fun checkPreferences() {
         show(dark = theme == "dark") { h, busy ->
             val style by model.appearance.collectAsState()
             var route by remember { mutableStateOf("") }
@@ -45,9 +58,14 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         node(hasText("Text size"))
         capture("display")
         tap("Schedule dark mode")
-        field("Dark from", "06:00")
+        tap("Dark from")
+        tap("AM")
+        tap("Use time", true)
         node(hasText("Apply schedule")).assertIsNotEnabled()
-        field("Dark from", "19:00")
+        tap("Dark from")
+        field("Hour", "07")
+        tap("PM")
+        tap("Use time", true)
         capture("schedule")
         tap("Apply schedule")
         node(hasText("19:00 – 06:00"))
@@ -84,6 +102,9 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         capture("editor")
         val catalog = save("Save preset").catalog
         assertEquals(catalog.presets.single().id, catalog.pins[1])
+        click("Library")
+        node(hasText("Bus")).assertIsDisplayed()
+        capture("library")
         click("Pinned")
         node(hasText("Bus"))
         capture("pins")

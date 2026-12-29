@@ -30,6 +30,10 @@ class TimePanelTest {
         ui.onNodeWithText("Set time").assertIsNotEnabled()
         assertNull(saved)
         field.performTextReplacement(originalDate)
+        ui.onNodeWithText("Time").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Increase minute").performClick()
+        ui.onNodeWithText("Cancel").performClick()
+        assertNull(saved)
         ui.onNodeWithText("Set time").performScrollTo().performClick()
         assertEquals(original.toEpochMilli(), saved)
     }
