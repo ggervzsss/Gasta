@@ -124,18 +124,21 @@ class FloatingExpense : ComponentActivity() {
                         },
                     ),
                     sheetGesturesEnabled = !busy,
+                    dragHandle = null,
                     modifier = Modifier.statusBarsPadding(),
                     shape = GastaSize.sheetShape,
                     // The translucent activity already dims the launcher. EntryFrame owns IME insets.
                     scrimColor = Color.Transparent,
                     contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = if (LocalGastaColors.current.dark) Color(0xFF122339) else Color.White,
                 ) {
-                    Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)) {
+                    Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)
+                        .sheetLight(LocalGastaColors.current.dark, details = false)) {
                         EntryOverlay(model, drafts, home, busy, preview, close,
                             onManage = { _, _ -> go(Link.Presets) }, onBuy = buy,
                             onSetup = { go(Link.Home) }, onReserves = { go(Link.Reserve) },
                             navigate = {}, floating = true)
+                        SheetHandle(requestClose, Modifier.align(Alignment.TopCenter), "Close expense entry", !busy)
                     }
                 }
             }

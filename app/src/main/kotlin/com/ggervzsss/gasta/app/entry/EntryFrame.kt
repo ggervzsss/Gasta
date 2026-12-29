@@ -52,7 +52,7 @@ internal fun EntryFrame(
                 }, style = MaterialTheme.typography.titleLarge)
                 Timestamp(time, onTime)
                 // The historical editor has no dock, so it needs its own close control.
-                if (history || floating) IconButton(onClick = close) {
+                if (history) IconButton(onClick = close) {
                     Icon(painterResource(R.drawable.ic_close), "Close expense entry")
                 }
             }

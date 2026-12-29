@@ -6,13 +6,16 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.GastaModel
@@ -142,13 +145,18 @@ fun EntryOverlay(
             while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
-    Surface(Modifier.fillMaxSize().then(blocking)) {
+    Surface(Modifier.fillMaxSize().padding(top = if (floating) 30.dp else 0.dp).then(blocking),
+        color = if (floating) Color.Transparent else MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface) {
         EntryFrame(
             history = history, floating = floating, quick = quick, time = time, onTime = { dialog = Dialog.Time },
             close = exit, navigate = { leave { navigate(it) } },
-            selectPage = { index -> scope.launch { pager.animateScrollToPage(index) } },
+            selectPage = { index -> scope.launch { pager.animateScrollToPage(index, animationSpec = tween(GastaMotion.PageOpen)) } },
         ) {
-            HorizontalPager(pager, Modifier.weight(1f)) { page ->
+            // A two-page editor always lands at an edge. Stretch after a fling looks like a second swipe.
+            HorizontalPager(pager, Modifier.weight(1f), overscrollEffect = null,
+                flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = tween(GastaMotion.PageBack)),
+            ) { page ->
                 if (!history && page == 0) {
                     // In the app these destinations cover the editor. A widget finishes its activity.
                     fun open(action: () -> Unit) = if (floating) leave(action) else action()
