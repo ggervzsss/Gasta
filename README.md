@@ -20,6 +20,8 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 Tap the small handle at the top of a bottom sheet or swipe down to close it. You can also tap outside or use Android Back. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
 
+If you start a manual expense in a widget and then record a Quick Add preset, you’ll return to your manual entry after the save message or **Undo**. In widget setup, **Cancel** and Android Back ask before discarding changed settings. Trying a preview size alone won’t trigger a warning.
+
 Turn on **Edit first** beside Quick Add search to review each purchase before saving. To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
 ## Suggestions and spending estimates
