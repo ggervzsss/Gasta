@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaApplication
 import com.ggervzsss.gasta.app.design.GastaTheme
+import com.ggervzsss.gasta.app.preferences
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
+import com.ggervzsss.gasta.app.settings.LocalPreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 
@@ -37,25 +41,29 @@ class WidgetSetup : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             var error by remember { mutableStateOf(false) }
+            var preferences by remember { mutableStateOf(com.ggervzsss.gasta.app.settings.Appearance()) }
             val data by produceState<WidgetData?>(null) {
                 try {
                     val store = (application as GastaApplication).ledger.get()
+                    preferences = DisplayPreferences.read(application.preferences.data.first())
                     value = WidgetData(store.home(), store)
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { error = true }
             }
             val systemDark = isSystemInDarkTheme()
-            GastaTheme(systemDark, false) {
-                Surface(Modifier.fillMaxSize()) {
-                    val snapshot = data
-                    when {
-                        error -> Box(contentAlignment = Alignment.Center) {
-                            TextButton({ finish() }) { Text("Couldn’t load widget · Close") }
-                        }
-                        snapshot == null -> Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        else -> Setup(id, kind, snapshot, systemDark) {
-                            setResult(RESULT_OK, result)
-                            finish()
+            CompositionLocalProvider(LocalPreferences provides preferences) {
+                GastaTheme(systemDark, false) {
+                    Surface(Modifier.fillMaxSize()) {
+                        val snapshot = data
+                        when {
+                            error -> Box(contentAlignment = Alignment.Center) {
+                                TextButton({ finish() }) { Text("Couldn’t load widget · Close") }
+                            }
+                            snapshot == null -> Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                            else -> Setup(id, kind, snapshot, systemDark) {
+                                setResult(RESULT_OK, result)
+                                finish()
+                            }
                         }
                     }
                 }

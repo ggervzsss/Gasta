@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.design
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,7 +67,7 @@ internal fun BalanceField(
 fun BalancePicker(position: Position, selected: String?, change: (String) -> Unit, includeCash: Boolean = true, except: String? = null) {
     if (includeCash && position.cashDay != null && except != CASH)
         Choice("Daily cash", money(position.available) + " available", selected == CASH) { change(CASH) }
-    position.accounts.filter { !it.value.archived && it.key != except }.forEach { (id, a) ->
+    position.orderedAccounts().filter { !it.value.archived && it.key != except }.forEach { (id, a) ->
         AccountChoice(a, money(a.balance), selected == id) { change(id) }
     }
 }

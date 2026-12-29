@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.entry
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +27,7 @@ fun PlanPanel(
     historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false, apply: (Plan) -> Unit,
 ) {
     val active = pos.cashDay != null
-    val accounts = remember(pos.accounts, historical) { pos.accounts.filterValues { historical || !it.archived } }
+    val accounts = pos.orderedAccounts().filterValues { historical || !it.archived }
     val total = cents.coerceAtLeast(0L)
     var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initial.forSplit(total, active)) }
     val fullPayer = initial.funders.singleOrNull()?.takeIf {
@@ -136,14 +137,7 @@ private fun AccountChoices(accounts: Map<String, Account>, selected: String?, hi
     SearchField(query, "Search accounts") { query = it }
     val matches = accounts.filterValues { it.name.contains(query.trim(), ignoreCase = true) }
     if (matches.isEmpty()) Text("No matching accounts")
-    matches.entries.groupBy { it.value.kind }.forEach { (kind, group) ->
-        Text(when (kind) {
-            AccountType.Bank -> "Bank accounts"
-            AccountType.Wallet -> "E-wallets"
-            AccountType.Cash -> "Cash wallets"
-        }, style = MaterialTheme.typography.labelMedium)
-        group.forEach { (id, account) ->
-            AccountChoice(account, if (historical) "" else money(account.balance), id == selected) { choose(id) }
-        }
+    matches.forEach { (id, account) ->
+        AccountChoice(account, if (historical) "" else money(account.balance), id == selected) { choose(id) }
     }
 }

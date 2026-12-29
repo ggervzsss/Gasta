@@ -18,8 +18,6 @@ import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
-import com.ggervzsss.gasta.app.settings.Feedback
-import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -28,11 +26,8 @@ fun AccountsScreen(
     view: (String) -> Unit, transfer: (String) -> Unit, details: (String) -> Unit,
 ) {
     val p = home.position
-    val order by model.accountOrder.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
-    val ordered = remember(order, p.accounts) {
-        (order.filter { it in p.accounts } + p.accounts.keys).distinct().sortedBy { p.accounts.getValue(it).archived }
-    }
+    val ordered = p.orderedAccounts().keys.toList()
     val active = ordered.filter { !p.accounts.getValue(it).archived }
     val archived = ordered - active.toSet()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -134,25 +129,8 @@ fun AccountsScreen(
         Line("Carry-over", money(p.pending.values.total()))
         Line("Total holdings", money(p.holdings))
     }
-    if (arranging) Panel("Reorder accounts", { arranging = false }) {
-        var ids by rememberSaveable(home.cursor.revision) { mutableStateOf<List<String>>(ordered) }
-        val feedback = interactionFeedback(Feedback.Reorder)
-        fun move(index: Int, direction: Int) {
-            feedback()
-            ids = ArrayList(ids).apply { add(index + direction, removeAt(index)) }
-        }
-        ids.forEachIndexed { index, id ->
-            val a = p.accounts[id] ?: return@forEachIndexed
-            fun canMove(direction: Int) = ids.getOrNull(index + direction)?.let { p.accounts[it]?.archived } == a.archived
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(a.name, Modifier.weight(1f))
-                TextButton({ move(index,-1) }, enabled = canMove(-1)) { Text("Up") }
-                TextButton({ move(index,1) }, enabled = canMove(1)) { Text("Down") }
-            }
-        }
-        Primary("Save order", ids.toSet() == p.accounts.keys) {
-            model.orderAccounts(ids.toList())
-            arranging = false
-        }
+    if (arranging) ReorderAccounts(ordered, p.accounts, { arranging = false }) {
+        model.orderAccounts(it)
+        arranging = false
     }
 }

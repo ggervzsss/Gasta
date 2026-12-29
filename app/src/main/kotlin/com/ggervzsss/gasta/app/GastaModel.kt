@@ -37,13 +37,8 @@ class GastaModel @Inject constructor(
     fun consumeRoute(route: AlertRoute) = pending.compareAndSet(route, null)
 
     private val prefs = context.preferences
-    private val orderKey = stringPreferencesKey("accountOrder")
-    val accountOrder = prefs.data.map { prefs ->
-        prefs[orderKey]?.let { kotlinx.serialization.json.Json.decodeFromString<List<String>>(it) }.orEmpty()
-    }.catch { emit(emptyList()) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
     fun orderAccounts(ids: List<String>) = launchChecked {
-        prefs.edit { it[orderKey] = kotlinx.serialization.json.Json.encodeToString(ids) }
+        prefs.edit { it[DisplayPreferences.orderKey] = kotlinx.serialization.json.Json.encodeToString(ids) }
     }
 
     private val feedback = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

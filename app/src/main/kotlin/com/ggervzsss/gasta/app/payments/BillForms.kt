@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.payments
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -73,8 +74,9 @@ internal fun BillPayment(
     close: () -> Unit, change: () -> Unit, saved: (String) -> Unit,
 ) {
     val amount = bill.amountDue ?: return
+    val accounts = home.position.orderedAccounts()
     var plan by rememberSaveable(stateSaver = planSaver) {
-        mutableStateOf(Plan(if (home.active) CASH else home.position.accounts.entries.firstOrNull { !it.value.archived }?.key))
+        mutableStateOf(Plan(if (home.active) CASH else accounts.entries.firstOrNull { !it.value.archived }?.key))
     }
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
     var reference by rememberSaveable { mutableStateOf("") }

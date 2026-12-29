@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.shared
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,7 +58,7 @@ internal fun PersonalPayment(
         Text("Record in Gasta", style = MaterialTheme.typography.titleMedium)
         if (position.cashDay != null) Choice("Daily budget", money(position.available), initial.singleId() == CASH,
             leading = { Illustration(R.drawable.art_wallet) }) { change(Plan(CASH)) }
-        position.accounts.filterValues { !it.archived }.forEach { (id, account) ->
+        position.orderedAccounts().filterValues { !it.archived }.forEach { (id, account) ->
             AccountChoice(account, money(account.balance), initial.singleId() == id) { change(Plan(id)) }
         }
         if (!incoming && amount > 0) Choice("Split payment", "Use multiple balances", initial.portions.isNotEmpty(),

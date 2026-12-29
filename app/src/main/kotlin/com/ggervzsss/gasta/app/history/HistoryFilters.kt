@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.history
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,7 +58,7 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
             fun pick(id: String?) { value = value.copy(account = id); dismiss() }
             Choice("All sources", selected = value.account == null) { pick(null) }
             Choice("Daily cash", selected = value.account == CASH) { pick(CASH) }
-            p.accounts.forEach { (id, a) ->
+            p.orderedAccounts().forEach { (id, a) ->
                 AccountChoice(a, if (a.archived) "Archived" else a.kind.display, selected = value.account == id) { pick(id) }
             }
         }

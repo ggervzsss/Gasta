@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.budget
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,7 +24,7 @@ internal fun TransferPanel(
     dismiss: () -> Unit,
 ) {
     val pos = home.position
-    val accounts = remember(pos.accounts) { pos.accounts.filterValues { !it.archived } }
+    val accounts = pos.orderedAccounts().filterValues { !it.archived }
     val returning = page.to == CASH && page.from != null
     var from by rememberSaveable { mutableStateOf(page.from ?: accounts.keys.firstOrNull()) }
     var to by rememberSaveable { mutableStateOf(page.to ?: if (from == CASH) accounts.keys.firstOrNull() else CASH) }

@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.receipts
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,7 +68,7 @@ internal fun MovementEditor(
         if (choosing) Panel("Choose balance", { choosing = false }) {
             fun select(id: String) { destination = id; choosing = false }
             if (action !is External) Choice("Daily cash", selected = destination == CASH) { select(CASH) }
-            p.accounts.forEach { (id, account) ->
+            p.orderedAccounts().forEach { (id, account) ->
                 if (!account.archived || id == destination) {
                     AccountChoice(account, selected = id == destination) { select(id) }
                 }
@@ -76,7 +77,7 @@ internal fun MovementEditor(
     }
     if (action is Start || action is Move) {
         Text("Payment sources", style = MaterialTheme.typography.titleMedium)
-        val ids = listOf(CASH) + p.accounts.keys
+        val ids = listOf(CASH) + p.orderedAccounts().keys
         ids.filter { it != destination && (it in original || p.accounts[it]?.archived != true) }.forEach { id ->
             SourceAmount(p.accounts[id], "From ${p.label(id)} (₱)", amounts[id].orEmpty()) { amounts[id] = it }
         }

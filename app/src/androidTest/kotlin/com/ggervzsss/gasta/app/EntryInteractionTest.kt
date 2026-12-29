@@ -40,7 +40,7 @@ class EntryInteractionTest {
             }
         }
         tap("Account")
-        ui.onNodeWithText("Bank accounts").assertExists()
+        ui.onNodeWithText("MariBank").assertExists()
         captureFixtureWindow("funding-accounts")
         ui.onNode(hasSetTextAction()).performTextReplacement("gca")
         ui.onNodeWithText("MariBank").assertDoesNotExist()
@@ -84,7 +84,7 @@ class EntryInteractionTest {
         tap("Split")
         tap("+ Add source")
         tap("Account")
-        ui.onNodeWithText("Bank accounts").assertExists()
+        ui.onNodeWithText("MariBank").assertExists()
         captureFixtureWindow("funding-picker-dark")
         tap("GoTyme")
         ui.onNodeWithContentDescription("Amount (₱)").performTextReplacement("70")

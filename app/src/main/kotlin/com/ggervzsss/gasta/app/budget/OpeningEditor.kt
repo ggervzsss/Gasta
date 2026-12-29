@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.budget
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -38,7 +39,7 @@ fun OpeningEditor(
         Text("Correct the amounts actually received on ${opening.day}. Record later changes with Add, Decrease or Transfer.")
         Line("Original funding",money(listOf(original.fresh,original.sources.values.total()).total()))
         Input("New cash (₱)",fresh,{ fresh = it },true)
-        home.position.accounts.forEach { (id, account) ->
+        home.position.orderedAccounts().forEach { (id, account) ->
             if (!account.archived || id in original.sources) {
                 SourceAmount(account, "From ${account.name} (₱)", amounts[id].orEmpty()) { amounts[id] = it }
             }

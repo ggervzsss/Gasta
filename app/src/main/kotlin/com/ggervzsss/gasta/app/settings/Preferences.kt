@@ -24,6 +24,7 @@ data class Appearance(
     val expenseSuggestions: Boolean = true,
     val spendingPatterns: Boolean = true, val spendingEstimates: Boolean = true,
     val feedback: Set<Feedback> = Feedback.entries.toSet() - Feedback.Keypad,
+    val accountOrder: List<String> = emptyList(),
 ) {
     fun darkAt(now: LocalTime): Boolean {
         val from = LocalTime.parse(darkStart)
@@ -54,6 +55,8 @@ internal fun Command.feedback(): Feedback? {
 }
 
 internal object DisplayPreferences {
+    // Read with the rest of the display preferences. Only Save order writes this key.
+    val orderKey = stringPreferencesKey("accountOrder")
     private val font = booleanPreferencesKey("systemFont")
     internal val budgetMask = booleanPreferencesKey("budgetMask")
     private val mode = stringPreferencesKey("appearance")
@@ -73,6 +76,9 @@ internal object DisplayPreferences {
         TextSize.entries.find { it.name == p[size] } ?: TextSize.Default, p[swipe] ?: false,
         p[suggestions] ?: true, p[patterns] ?: true, p[estimates] ?: true,
         p[feedback]?.let { saved -> Feedback.entries.filter { it.name in saved }.toSet() } ?: Appearance().feedback,
+        p[orderKey]?.let { raw ->
+            runCatching { kotlinx.serialization.json.Json.decodeFromString<List<String>>(raw) }.getOrNull()
+        }.orEmpty(),
     )
 
     fun write(p: MutablePreferences, value: Appearance) {

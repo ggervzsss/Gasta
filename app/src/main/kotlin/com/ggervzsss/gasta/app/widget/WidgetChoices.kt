@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.widget
 
+import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
@@ -30,11 +31,12 @@ private fun Toggle(title: String, value: Boolean, change: (Boolean) -> Unit) {
 
 @Composable
 private fun <T> Order(
-    title: String, names: Map<T, String>, selected: List<T>, maximum: Int, change: (List<T>) -> Unit,
+    title: String, names: Map<T, String>, selected: List<T>, maximum: Int, fixedOrder: Boolean = false, change: (List<T>) -> Unit,
 ) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     if (names.isEmpty()) Text("No available choices yet")
-    (selected + names.keys).distinct().filter { it in names }.forEach { id ->
+    val ids = if (fixedOrder) names.keys else (selected + names.keys).distinct().filter { it in names }
+    ids.forEach { id ->
         val index = selected.indexOf(id)
         val chosen = index >= 0
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -45,7 +47,7 @@ private fun <T> Order(
                 Checkbox(chosen, null)
                 Text((if (chosen) (index + 1).toString() + ". " else "") + names.getValue(id), Modifier.padding(start = 10.dp))
             }
-            if (index > 0) TextButton({
+            if (!fixedOrder && index > 0) TextButton({
                 change(selected.toMutableList().apply { add(index - 1, removeAt(index)) })
             }) { Text("Move up") }
         }
@@ -54,7 +56,7 @@ private fun <T> Order(
 
 @Composable
 internal fun WidgetChoices(kind: Kind, position: Position, o: WidgetOptions, change: (WidgetOptions) -> Unit) {
-    val accounts = position.accounts.filterValues { !it.archived }.mapValues { it.value.name }
+    val accounts = position.orderedAccounts().filterValues { !it.archived }.mapValues { it.value.name }
     if (kind != Kind.Actions) Toggle(if (kind == Kind.Presets) "Show prices" else "Show amounts", o.amounts) {
         change(o.copy(amounts = it))
     }
@@ -76,7 +78,9 @@ internal fun WidgetChoices(kind: Kind, position: Position, o: WidgetOptions, cha
         }
         Kind.Balance -> {
             Toggle("Account shortcuts", o.buttons) { change(o.copy(buttons = it)) }
-            Order("One account or up to 4 combined", accounts, o.accounts, 4) { change(o.copy(accounts = it)) }
+            Order("One account or up to 4 combined", accounts, o.accounts, 4, fixedOrder = true) { chosen ->
+                change(o.copy(accounts = accounts.keys.filter { it in chosen }))
+            }
         }
         Kind.Presets -> {
             Toggle("Include active set-asides", o.reserves) { change(o.copy(reserves = it)) }
