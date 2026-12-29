@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.accounts.AccountSettings
 import com.ggervzsss.gasta.app.accounts.InterestPanel
 import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.ledger.*
@@ -54,8 +55,10 @@ class InterestJourneyTest : LedgerScreenFixture() {
 
     @Test fun validateRatesAndPauseWithoutChangingMoney() {
         show(dark = theme == "dark") { home, _ ->
-            InterestPanel(wallet.id, home.position.accounts.getValue(wallet.id), home, model, {})
+            // Successful changes return to Account settings and dispose the editor.
+            AccountSettings(wallet.id, home, model, back = {}, close = {})
         }
+        tap("Interest")
         field("Annual rate (%)", "4.5")
         field("First tier limit (₱)", "10000")
         field("Rate on excess (%)", "2")
@@ -67,9 +70,10 @@ class InterestJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("rates-$theme")
         val result = save("Use these rates from today")
         assertEquals(RateTiers(450,1000000,200,2000), result.accounts.getValue(wallet.id).interest?.rates)
-        node(hasContentDescription("Close")).performClick()
+        tap("Interest")
         val paused = save("Pause estimates")
         assertFalse(requireNotNull(paused.accounts.getValue(wallet.id).interest).enabled)
+        tap("Interest")
         val resumed = save("Resume estimates")
         assertTrue(requireNotNull(resumed.accounts.getValue(wallet.id).interest).enabled)
         assertEquals(100000L, resumed.balance(wallet.id))
