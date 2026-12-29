@@ -141,8 +141,10 @@ fun ManualPanel(
             Column(body) {
                 val fields = if (pinned) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier
                 Column(fields.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val suggested = suggestions.category
-                    val best = suggestions.bestNote
+                    var skipCategory by rememberSaveable(expression) { mutableStateOf(false) }
+                    var skipNote by rememberSaveable(expression) { mutableStateOf(false) }
+                    val suggested = suggestions.category.takeUnless { skipCategory }
+                    val best = suggestions.bestNote.takeUnless { skipNote }
                     // Keep the combined action in view even when the last field needs scrolling.
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -158,15 +160,16 @@ fun ManualPanel(
                         }
                     }
                     if (category == null && suggested != null) {
-                        SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name) { useCategory(suggested.id) }
+                        SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name,
+                            { useCategory(suggested.id) }, { skipCategory = true })
                     } else EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
                     EntryField("Payment", source, R.drawable.ic_wallet, onSource)
+                    if (!skipNote && note.isEmpty() && suggestions.notes.isNotEmpty()) {
+                        SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
+                            best?.let { { useNote(it) } }, { skipNote = true })
+                    } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
                     EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
                         detail = plan.recipientDetail)
-                    if (note.isEmpty() && suggestions.notes.isNotEmpty()) {
-                        SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
-                            best?.let { { useNote(it) } })
-                    } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
                 }
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
                     Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)

@@ -56,27 +56,30 @@ internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualD
 
 @Composable
 internal fun SuggestedField(
-    label: String, icon: Int, open: () -> Unit, suggestion: String, accept: (() -> Unit)?,
+    label: String, icon: Int, open: () -> Unit, suggestion: String, accept: (() -> Unit)?, dismiss: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val kind = if (label == "Category") "category" else "note"
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Surface(open, Modifier.widthIn(max = 156.dp).semantics { role = Role.Button }, color = androidx.compose.ui.graphics.Color.Transparent) {
-            Row(Modifier.heightIn(min = GastaSize.touch), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(open, Modifier.weight(1f).semantics { role = Role.Button },
+            color = androidx.compose.ui.graphics.Color.Transparent) {
+            Row(Modifier.heightIn(min = GastaSize.touch).padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(icon), null, Modifier.size(19.dp), tint = colors.primary)
-                Text(label, style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.width(2.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    Text(suggestion, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp).rotate(90f), tint = colors.primary)
             }
         }
-        TextButton(accept ?: open, Modifier.weight(1f).heightIn(min = GastaSize.touch).semantics {
-            if (accept != null) contentDescription = "Use suggested " + (if (label == "Category") "category" else "note") + ", $suggestion"
-        }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End) {
-                if (accept != null) Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(17.dp))
-                Text(suggestion, Modifier.padding(start = 4.dp).weight(1f, fill = false),
-                    style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        if (accept != null) FilledTonalIconButton(accept) {
+            Icon(painterResource(R.drawable.ic_plus), "Use suggested $kind, $suggestion", Modifier.size(19.dp))
+        }
+        IconButton(dismiss) {
+            Icon(painterResource(R.drawable.ic_close), "Dismiss suggested $kind", Modifier.size(18.dp),
+                tint = colors.onSurfaceVariant)
         }
     }
     HorizontalDivider(color = LocalGastaColors.current.hairline)

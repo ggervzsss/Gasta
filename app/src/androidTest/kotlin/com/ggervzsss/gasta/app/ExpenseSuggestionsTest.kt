@@ -16,6 +16,7 @@ import org.junit.Test
 
 class ExpenseSuggestionsTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+    private var exits = 0
     private val ride = "Tricycle – Southville to Piggery"
 
     private fun editor(floating: Boolean, text: String = ride, prefs: Appearance = Appearance()) {
@@ -36,11 +37,29 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
             }
             DisposableEffect(drafts) { onDispose { drafts.viewModelScope.cancel() } }
             ApplyPreferences(prefs) {
-                EntryOverlay(model, drafts, h, busy, transition, {}, { _, _ -> }, {}, {}, {}, {}, floating = floating)
+                EntryOverlay(model, drafts, h, busy, transition, { exits++ }, { _, _ -> }, {}, {}, {}, { exits++ }, floating = floating)
             }
         }
         tap("2", true)
         tap("0", true)
+    }
+
+    @Test fun confirmCloseFromQuickOrAccountNavigationWithManualInput() {
+        editor(floating = false)
+        node(hasContentDescription("Accounts")).performClick()
+        node(hasText("Discard expense?")).assertIsDisplayed()
+        assertEquals(0, exits)
+        tap("Keep editing", true)
+        node(hasText("Save expense · ₱20.00")).assertIsEnabled()
+        tap("Quick Add", true)
+        node(hasText("Available today")).assertExists()
+        captureFixtureWindow("quick-$theme")
+        node(hasContentDescription("Close expense entry")).performClick()
+        node(hasText("Discard expense?")).assertIsDisplayed()
+        captureFixtureWindow("discard-$theme")
+        tap("Discard", true)
+        ui.runOnIdle { assertEquals(1, exits) }
+        assertEquals(1L, runBlocking { store.home() }.cursor.revision)
     }
 
     @Test fun applyPairOnceAndStillRequireSave() {
@@ -63,8 +82,8 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
         node(hasText(ride)).performScrollTo().assertIsDisplayed()
         captureFixtureWindow("suggestion-$theme")
         assertEquals(1L, runBlocking { store.home() }.cursor.revision)
-        tap(ride)
-        tap("Transportation")
+        node(hasContentDescription("Use suggested note, $ride")).performScrollTo().performClick()
+        node(hasContentDescription("Use suggested category, Transportation")).performScrollTo().performClick()
         tap("Add note")
         field("Note", "My edited fare")
         awaitKeyboardResize()
@@ -73,6 +92,25 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
         val purchase = runBlocking { store.read(day, 20) }.single { it.entry.action is Purchase }
         assertEquals("My edited fare", purchase.entry.note)
         assertEquals("transport", (purchase.entry.action as Purchase).category)
+    }
+
+    @Test fun fieldOpensPickerAndDismissDoesNotAcceptEitherValue() {
+        editor(floating = false)
+        tap("Transportation")
+        node(hasText("Search categories")).assertExists()
+        node(hasContentDescription("Close")).performClick()
+        node(hasContentDescription("Dismiss suggested category")).performScrollTo().performClick()
+        node(hasText("General")).assertExists()
+        ui.onNodeWithText("Use note and category").assertDoesNotExist()
+        tap(ride)
+        node(hasContentDescription("Note")).assertTextEquals("")
+        node(hasContentDescription("Close")).performClick()
+        node(hasContentDescription("Dismiss suggested note")).performScrollTo().performClick()
+        ui.onNodeWithText(ride).assertDoesNotExist()
+        save("Save expense · ₱20.00", true)
+        val receipt = runBlocking { store.read(day, 20) }.single { it.entry.action is Purchase }
+        assertNull((receipt.entry.action as Purchase).category)
+        assertEquals("", receipt.entry.note)
     }
 
     @Test fun ignoreBothOffersInTheFloatingEditorAtLargeSize() {
