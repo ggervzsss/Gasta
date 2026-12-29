@@ -11,6 +11,11 @@ import androidx.compose.ui.semantics.semantics
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
+// Equal shares depend only on membership. The amount strings can still hold
+// a previous exact split, and a live Compose map's key view has its own identity.
+internal fun Map<String, String>.splitChanged(initial: Map<String, String>, exact: Boolean): Boolean =
+    size != initial.size || initial.any { (id, amount) -> id !in this || exact && this[id] != amount }
+
 @Composable
 internal fun SplitForm(
     book: GroupBook, amount: Long, custom: Boolean, initial: Map<String, String>, close: () -> Unit,
@@ -18,14 +23,18 @@ internal fun SplitForm(
 ) {
     var exact by rememberSaveable { mutableStateOf(custom) }
     val fields = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>().apply { putAll(initial) } }
+    var seeded by rememberSaveable { mutableStateOf(custom) }
     val even = runCatching { book.definition.split(amount, fields.keys) }.getOrNull()
     val portions = if (exact) fields.mapValues { it.value.cents() ?: 0L } else even.orEmpty()
     val total = runCatching { portions.values.total() }.getOrNull()
     Panel(if (payment) "Paid by" else "Split expense", close) {
-        ProtectSheetChanges(exact != custom || fields.toMap() != initial)
+        ProtectSheetChanges(exact != custom || fields.splitChanged(initial, exact))
         Line("Total amount", money(amount))
         OptionStrip(if (payment) listOf("One person", "Several people") else listOf("Equally", "Exact amounts"), if (exact) 1 else 0) { index ->
-            if (index == 1 && !exact) even?.forEach { (id, value) -> fields[id] = value.decimal() }
+            if (index == 1 && !seeded) {
+                even?.forEach { (id, value) -> fields[id] = value.decimal() }
+                seeded = true
+            }
             exact = index == 1
         }
         if (payment && !exact) {

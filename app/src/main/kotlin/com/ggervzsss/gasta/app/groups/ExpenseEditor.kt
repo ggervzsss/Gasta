@@ -99,7 +99,7 @@ internal fun ExpenseEditor(
                 label != (old?.label?.ifBlank { original.note } ?: initialReceipt?.note.orEmpty()) ||
                 note != (if (old?.label.isNullOrBlank()) "" else original.note) || at != original?.at ||
                 raw != (old?.cents ?: starting?.cents)?.decimal().orEmpty() || exact != (old?.exact ?: false) ||
-                payers.toMap() != originalPayers || amounts.toMap() != originalShares)
+                payers.toMap() != originalPayers || amounts.splitChanged(originalShares, exact))
             Input("Total amount (₱)", raw, { raw = it }, true)
             Input("Description", label, { label = it })
             DetailField("Paid by", payments.keys.joinToString(" & ") { book.name(it) }) { field = Field.Payers }
