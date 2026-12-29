@@ -36,8 +36,8 @@ internal fun Reclassify(
     val command = preview
     val target = home.position.catalog.category(to)
     val name = target?.name ?: "General"
-    when {
-        savedIds.isNotEmpty() -> Panel("Category updated", done) {
+    val step = when {
+        savedIds.isNotEmpty() -> PanelStep("Category updated") {
             StatusMessage(R.drawable.art_setting_categories, "${savedIds.size} updated",
                 "${category.name} → $name. Your balances and future presets are unchanged.")
             Primary("View in History") {
@@ -50,7 +50,7 @@ internal fun Reclassify(
         command != null -> {
             val stale = home.cursor.revision != command.revision || home.cursor.generation != command.generation ||
                 home.today != command.today
-            GastaSheet("Review changes", { if (!busy) preview = null }) {
+            PanelStep("Review changes", { if (!busy) preview = null }, lazy = true) {
                 val n = command.replace.size
                 Text("$n " + (if (n == 1) "receipt" else "receipts") + " · ${category.name} → $name",
                     style = MaterialTheme.typography.titleMedium)
@@ -74,14 +74,13 @@ internal fun Reclassify(
                     Text(if (stale) "Review again" else "Keep editing")
                 }
             }
-            receipt?.let { ReceiptPanel(model, home, it, busy, { receipt = null }) }
         }
-        else -> Panel("Reclassify expenses", dismiss) {
+        else -> PanelStep("Reclassify expenses") {
             ProtectSheetChanges(start != home.today.take(7) + "-01" || end != home.today || to != null)
             Text("Review past purchases in ${category.name} before changing their category.")
             if (reading) {
                 LoadingStatus("Checking receipts")
-                return@Panel
+                return@PanelStep
             }
             CalendarField("From · YYYY-MM-DD", start, { start = it; message = "" })
             CalendarField("Through · YYYY-MM-DD", end, { end = it; message = "" })
@@ -113,4 +112,6 @@ internal fun Reclassify(
             }
         }
     }
+    step.Show(if (savedIds.isNotEmpty()) done else dismiss)
+    receipt?.let { ReceiptPanel(model, home, it, busy, { receipt = null }) }
 }

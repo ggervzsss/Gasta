@@ -52,13 +52,12 @@ internal fun ExpenseDetails(
     var receipt by remember(action.receipt, home.cursor.revision) { mutableStateOf<Entry?>(null) }
     if (refund == null && action.receipt != null) {
         LedgerRead(action.receipt, home.cursor.revision) { receipt = model.store.detail(requireNotNull(action.receipt))?.entry }
-        if (receipt == null) return Panel("Expense details", close) { LoadingStatus("Reading personal payment") }
     }
     val cancel = { sheet = ExpenseSheet.Details }
-    when (sheet) {
-        ExpenseSheet.Edit -> ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done, receipt)
-        ExpenseSheet.Personal -> ReceiptPanel(model, home, requireNotNull(refund?.link ?: action.receipt), busy, cancel)
-        ExpenseSheet.Remove -> {
+    val loading = refund == null && action.receipt != null && receipt == null
+    val step = when {
+        loading -> PanelStep("Expense details") { LoadingStatus("Reading personal payment") }
+        sheet == ExpenseSheet.Remove -> {
             val paid = action.myPayment(book)
             var keep by rememberSaveable { mutableStateOf(paid > 0) }
             val cmd = remember(entry, home.cursor.revision, keep) {
@@ -71,7 +70,7 @@ internal fun ExpenseDetails(
                 try { result = model.store.preview(cmd).cursor.position.groups.getValue(action.group) }
                 catch (e: IllegalArgumentException) { error = e.message ?: "Review later group activity." }
             }
-            Panel(if (refund == null) "Remove expense?" else "Remove credit?", cancel) {
+            PanelStep(if (refund == null) "Remove expense?" else "Remove credit?", cancel) {
                 if (receipt != null) {
                     if (paid > 0 && !action.linked) OptionStrip(listOf("Keep payment", "Reverse payment"), if (keep) 0 else 1) {
                         keep = it == 0
@@ -91,7 +90,7 @@ internal fun ExpenseDetails(
                 TextButton(cancel) { Text("Cancel") }
             }
         }
-        ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Credit details", close, details = true) {
+        else -> PanelStep(if (refund == null) "Expense details" else "Credit details", details = true) {
             MoneyHero(if (refund == null) action.art() else R.drawable.art_refund,
                 action.label.ifBlank { "Group expense" }, refund?.cents ?: action.cents)
             Text(timeLabel(entry.at))
@@ -117,6 +116,9 @@ internal fun ExpenseDetails(
             }
         }
     }
+    step.Show(close)
+    if (!loading && sheet == ExpenseSheet.Edit) ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done, receipt)
+    if (sheet == ExpenseSheet.Personal) ReceiptPanel(model, home, requireNotNull(refund?.link ?: action.receipt), busy, cancel)
 }
 
 @Composable

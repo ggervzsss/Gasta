@@ -38,6 +38,45 @@ internal fun NoteTransaction(
     val used = if (incoming || !plan.selected || credit.isEmpty()) 0L else credit.cents() ?: -1L
     val limit = minOf(amount, available)
     val cancel = { field = null }
+    Panel(if (incoming) "Receive contribution" else "Record expense", close) {
+        ProtectSheetChanges(raw.isNotEmpty() || name.isNotEmpty() || text.isNotEmpty() || at != null ||
+            category != initialCategory || plan != Plan(null) || credit.isNotEmpty())
+        Input("Amount (₱)", raw, { raw = it }, true)
+        if (incoming) Input("Received from", name, { name = it })
+        else DetailField("Category", catalog.category(category)?.name ?: "General") { field = Field.Category }
+        DetailField(if (incoming) "Received in" else "Payment",
+            if (plan.selected) plan.sourceLabel(pos, payment) else "Note only",
+            pos.accounts[plan.singleId()]) { field = Field.Payment }
+        if (!incoming && plan.selected && (available > 0 || credit.isNotEmpty())) {
+            DetailField("Use contributions", if (used > 0) money(used) else "None") { field = Field.Credit }
+        }
+        Input("Note (optional)", text, { text = it })
+        PaymentTime(if (incoming) "Received on" else "Date and time", at, model.clock) { at = it }
+        if (!plan.selected) Text("Only this note changes.", style = MaterialTheme.typography.bodySmall)
+        else if (amount > 0) {
+            if (payment == null) Text("Review your payment split.", color = MaterialTheme.colorScheme.error)
+            else BalancePreview(pos, payment.sources, incoming)
+            if (used !in 0L..limit) Text("Use up to " + money(limit) + " in contributions.", color = MaterialTheme.colorScheme.error)
+            else MoneyTotal(if (incoming) "Income" else "My spending", if (incoming) 0L else amount - used)
+        }
+        val totals = remember(items) { items.noteTotals() }
+        val fits = amount <= Long.MAX_VALUE - (if (incoming) totals.received else totals.spent)
+        if (!fits) Text("This amount would exceed the note limit.", color = MaterialTheme.colorScheme.error)
+        val valid = fits && amount > 0 && (!plan.selected || payment != null) && used in 0L..limit && (!incoming || name.isNotBlank())
+        Primary(if (!plan.selected) "Save to note" else if (incoming) "Save contribution" else "Save expense", valid && !busy) {
+            val time = at ?: model.clock.millis()
+            val person = name.trim().takeIf { incoming }
+            val transaction = payment?.let {
+                val source = plan.singleId()
+                val action = if (incoming) External(requireNotNull(source), amount,
+                    if (source == CASH) FlowKind.Increase else FlowKind.Deposit, person)
+                else it.copy(noteCredit = used)
+                model.entry(action, text, time)
+            }
+            val item = NoteItem(id, amount, person, category.takeUnless { incoming }, transaction?.id, used, time)
+            model.submit(home.noteCommand(model.entry(item, text), transaction), done)
+        }
+    }
     when (field) {
         Field.Category -> CategoryPicker(catalog, emptyList(), category, { category = it; cancel() }, cancel)
         Field.Payment -> PersonalPayment(pos, amount, plan, "Note only", cancel, incoming) {
@@ -55,45 +94,7 @@ internal fun NoteTransaction(
             TextButton({ credit = ""; cancel() }) { Text("Use none") }
             Primary("Apply amount", (value.cents() ?: -1L) in 0L..limit) { credit = value; cancel() }
         }
-        null -> Panel(if (incoming) "Receive contribution" else "Record expense", close) {
-            ProtectSheetChanges(raw.isNotEmpty() || name.isNotEmpty() || text.isNotEmpty() || at != null ||
-                category != initialCategory || plan != Plan(null) || credit.isNotEmpty())
-            Input("Amount (₱)", raw, { raw = it }, true)
-            if (incoming) Input("Received from", name, { name = it })
-            else DetailField("Category", catalog.category(category)?.name ?: "General") { field = Field.Category }
-            DetailField(if (incoming) "Received in" else "Payment",
-                if (plan.selected) plan.sourceLabel(pos, payment) else "Note only",
-                pos.accounts[plan.singleId()]) { field = Field.Payment }
-            if (!incoming && plan.selected && (available > 0 || credit.isNotEmpty())) {
-                DetailField("Use contributions", if (used > 0) money(used) else "None") { field = Field.Credit }
-            }
-            Input("Note (optional)", text, { text = it })
-            PaymentTime(if (incoming) "Received on" else "Date and time", at, model.clock) { at = it }
-            if (!plan.selected) Text("Only this note changes.", style = MaterialTheme.typography.bodySmall)
-            else if (amount > 0) {
-                if (payment == null) Text("Review your payment split.", color = MaterialTheme.colorScheme.error)
-                else BalancePreview(pos, payment.sources, incoming)
-                if (used !in 0L..limit) Text("Use up to " + money(limit) + " in contributions.", color = MaterialTheme.colorScheme.error)
-                else MoneyTotal(if (incoming) "Income" else "My spending", if (incoming) 0L else amount - used)
-            }
-            val totals = remember(items) { items.noteTotals() }
-            val fits = amount <= Long.MAX_VALUE - (if (incoming) totals.received else totals.spent)
-            if (!fits) Text("This amount would exceed the note limit.", color = MaterialTheme.colorScheme.error)
-            val valid = fits && amount > 0 && (!plan.selected || payment != null) && used in 0L..limit && (!incoming || name.isNotBlank())
-            Primary(if (!plan.selected) "Save to note" else if (incoming) "Save contribution" else "Save expense", valid && !busy) {
-                val time = at ?: model.clock.millis()
-                val person = name.trim().takeIf { incoming }
-                val transaction = payment?.let {
-                    val source = plan.singleId()
-                    val action = if (incoming) External(requireNotNull(source), amount,
-                        if (source == CASH) FlowKind.Increase else FlowKind.Deposit, person)
-                    else it.copy(noteCredit = used)
-                    model.entry(action, text, time)
-                }
-                val item = NoteItem(id, amount, person, category.takeUnless { incoming }, transaction?.id, used, time)
-                model.submit(home.noteCommand(model.entry(item, text), transaction), done)
-            }
-        }
+        null -> Unit
     }
 }
 
