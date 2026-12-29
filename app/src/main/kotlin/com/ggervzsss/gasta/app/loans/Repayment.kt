@@ -17,11 +17,11 @@ private enum class Method { Balance, Link, Outside }
 /** Both destinations submit one Repay using the same expected revision,
  * including when one receipt has several component loans. */
 @Composable
-internal fun Repayment(
+internal fun repaymentStep(
     scope: List<LoanHistory>, home: Dashboard, model: GastaModel, busy: Boolean,
     suggested: Long, close: () -> Unit, installment: Boolean = false,
     posted: ((String, Boolean) -> Unit)? = null, receipt: (String) -> Unit,
-) {
+): PanelStep {
     val first = scope.first()
     val incoming = first.debt.direction == Direction.OwedToMe
     val components = remember(scope) { scope.associate { it.id to it.debt } }
@@ -45,7 +45,7 @@ internal fun Repayment(
         Method.Link -> link != null
         Method.Outside -> true
     }
-    Panel(if (incoming) "Record money received" else "Record payment", close) {
+    return PanelStep(if (incoming) "Record money received" else "Record payment", close.takeIf { installment }) {
         ProtectSheetChanges(amount != suggested.decimal() || !interest.isNullOrEmpty() || method != Method.Balance ||
             account != null || link != null || time != null)
         if (expected != home.cursor.revision || day != home.today) {
@@ -54,7 +54,7 @@ internal fun Repayment(
                 Choice("Latest receipt") { receipt(it.entry.id) }
             }
             Primary("Review balance", click = close)
-            return@Panel
+            return@PanelStep
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Illustration(first.art)

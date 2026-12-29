@@ -119,8 +119,8 @@ internal fun LoanDetail(
     }
     when (panel) {
         LoanSheet.Offset -> OffsetSheet(scope, opposite, home, model, busy, close, receipt)
-        LoanSheet.Payment -> Repayment(scope, home, model, busy,
-            if (multiple) due else next?.due?.remaining ?: due, close) { close(); receipt(it) }
+        LoanSheet.Payment -> repaymentStep(scope, home, model, busy,
+            if (multiple) due else next?.due?.remaining ?: due, close) { close(); receipt(it) }.Show(close)
         LoanSheet.Options -> Panel("Loan options", close) {
             if (!multiple) Choice("Original receipt", item.origin.entry.day.displayDate()) { close(); receipt(debt.origin) }
             Choice(if (multiple) "Edit group" else "Edit loan") { panel = LoanSheet.Edit }
