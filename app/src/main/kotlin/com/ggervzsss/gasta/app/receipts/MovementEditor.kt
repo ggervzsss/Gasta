@@ -96,6 +96,7 @@ internal fun MovementEditor(
     if (action is Move && total != null && sources.values.all { it > 0 }) Line("Transfer total", money(total))
     Input("Note (optional)", note, { note = it })
     MovementTime(entry.day, at, model, "Transaction time") { at = it }
+    ProtectSheetChanges(changed != action || entry.note != note || at != entry.at)
     val valid = changed != null && total != null && sources.values.all { it > 0 } &&
         (changed != action || entry.note != note.trim() || at != entry.at)
     Primary("Review changes", valid && !busy) {

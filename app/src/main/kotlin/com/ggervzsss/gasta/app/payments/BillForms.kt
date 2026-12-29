@@ -21,9 +21,8 @@ internal fun BillEditor(
     var amount by rememberSaveable { mutableStateOf(bill?.cents?.decimal().orEmpty()) }
     var day by rememberSaveable { mutableStateOf(bill?.due ?: initial.toString()) }
     var repeat by rememberSaveable { mutableStateOf(bill?.monthly ?: true) }
-    var category by rememberSaveable {
-        mutableStateOf(if (bill == null) home.position.catalog.category("bills")?.takeUnless { it.archived }?.id else bill.category)
-    }
+    val initialCategory = if (bill == null) home.position.catalog.category("bills")?.takeUnless { it.archived }?.id else bill.category
+    var category by rememberSaveable { mutableStateOf(initialCategory) }
     var note by rememberSaveable { mutableStateOf(bill?.note.orEmpty()) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val due = day.calendarDay()
@@ -31,6 +30,9 @@ internal fun BillEditor(
     if (choosing) CategoryPicker(home.position.catalog, emptyList(), category,
         { category = it; choosing = false }, { choosing = false })
     else Panel(if (bill == null) "New bill" else "Edit bill", close) {
+        ProtectSheetChanges(name != bill?.name.orEmpty() || amount != bill?.cents?.decimal().orEmpty() ||
+            day != (bill?.due ?: initial.toString()) || repeat != (bill?.monthly ?: true) ||
+            category != initialCategory || note != bill?.note.orEmpty())
         Input("Bill name", name, { name = it })
         GastaField("Amount (₱) · optional", amount, { amount = it }, decimal = true,
             problem = if (valid) null else "Enter a positive amount.")
@@ -58,6 +60,7 @@ internal fun BillAmount(
     var raw by rememberSaveable { mutableStateOf(bill.amountDue?.decimal().orEmpty()) }
     val amount = raw.cents()
     Panel("Set bill amount", close) {
+        ProtectSheetChanges(raw != bill.amountDue?.decimal().orEmpty())
         Line(bill.name, LocalDate.parse(bill.due).format(fullDate))
         Input("Amount due (₱)", raw, { raw = it }, true)
         if (bill.monthly) Text("This change applies to this due date only. Future bills keep their usual amount.")
@@ -75,9 +78,8 @@ internal fun BillPayment(
 ) {
     val amount = bill.amountDue ?: return
     val accounts = home.position.orderedAccounts()
-    var plan by rememberSaveable(stateSaver = planSaver) {
-        mutableStateOf(Plan(if (home.active) CASH else accounts.entries.firstOrNull { !it.value.archived }?.key))
-    }
+    val initialPlan = Plan(if (home.active) CASH else accounts.entries.firstOrNull { !it.value.archived }?.key)
+    var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(initialPlan) }
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
     var reference by rememberSaveable { mutableStateOf("") }
     var split by rememberSaveable { mutableStateOf(false) }
@@ -87,6 +89,7 @@ internal fun BillPayment(
     if (sharing) PaidForSomeone(plan, amount, model.store, { sharing = false }) { plan = it; sharing = false }
     else if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store) { plan = it; split = false }
     else Panel("Record payment", close) {
+        ProtectSheetChanges(plan != initialPlan || at != null || reference.isNotEmpty())
         Line(bill.name, "Due " + LocalDate.parse(bill.due).format(fullDate))
         MoneyTotal("Bill amount", amount)
         TextButton(change) { Text("Change this amount") }

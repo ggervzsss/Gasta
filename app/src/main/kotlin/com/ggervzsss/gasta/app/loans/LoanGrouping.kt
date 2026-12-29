@@ -53,6 +53,7 @@ internal fun GroupLoans(
         else -> "Manage loans"
     }
     GastaSheet(heading, close) {
+        ProtectSheetChanges(title != home.position.loanGroupNames[group].orEmpty() || toggled.isNotEmpty())
         if (revision != home.cursor.revision) {
             Text("Loans changed. Reopen this sheet to review the new balances.")
             return@GastaSheet

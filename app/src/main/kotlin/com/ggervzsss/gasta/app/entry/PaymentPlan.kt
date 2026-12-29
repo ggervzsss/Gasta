@@ -90,6 +90,7 @@ fun PlanPanel(
             val adding = step == Step.Sources
             key(adding) {
                 Panel(if (adding) "Add source" else "Payment", if (adding) up else dismiss) {
+                    ProtectSheetChanges(!adding && plan != initial.forSplit(total, active))
                     if (!adding) {
                         OptionStrip(listOf("One source", "Split"), if (split) 1 else 0) { split = it == 1 }
                         if (historical) Text("Balances are checked at the original purchase time.")

@@ -24,6 +24,7 @@ internal fun ReviewLoan(
         charges = costs?.toList() ?: initial.charges, locked = locks.toList())
     val rows = plan?.dates(loan.cents).orEmpty()
     Panel(if (rows.size > 1) "Review installments" else "Review loan", back) {
+        ProtectSheetChanges(plan != initial)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Illustration(loan.kind.art, size = 64.dp)
             Column {

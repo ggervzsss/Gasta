@@ -23,6 +23,7 @@ internal fun AdjustPanel(
     val result = cents?.let { runCatching { home.adjustedAvailable(it, add) } }
     val after = result?.getOrNull()
     Panel(if (add) "Add to budget" else "Decrease budget", dismiss) {
+        ProtectSheetChanges(value.isNotEmpty() || note.isNotEmpty() || at != null)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MoneyHero(if (add) R.drawable.art_deposit else R.drawable.art_withdraw,

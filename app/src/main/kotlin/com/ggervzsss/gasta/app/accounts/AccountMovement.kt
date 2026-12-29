@@ -61,6 +61,7 @@ internal fun AccountMovement(id: String, action: AccountAction, model: GastaMode
     val cents = amount.cents() ?: 0
     val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
     Panel(action.label, close) {
+        ProtectSheetChanges(amount.isNotEmpty() || note.isNotEmpty())
         Line(account.name, money(account.balance))
         val valid = amount.cents() != null && after != null && after >= 0 && cents > 0
         GastaField("Amount (₱)", amount, { amount = it }, decimal = true,

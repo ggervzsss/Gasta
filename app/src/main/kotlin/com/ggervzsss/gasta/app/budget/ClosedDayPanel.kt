@@ -53,6 +53,7 @@ private fun AllocationPanel(
         model.launchChecked { ready(build()) }
     }
     Panel("Review closed day", cancel) {
+        ProtectSheetChanges(selected != null || values.values.any { it.isNotEmpty() })
         Text("Budget day · " + change.day.displayDate(), style = MaterialTheme.typography.titleMedium)
         val original = summary
         if (original == null) {

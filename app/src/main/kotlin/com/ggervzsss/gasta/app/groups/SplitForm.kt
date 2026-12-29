@@ -22,6 +22,7 @@ internal fun SplitForm(
     val portions = if (exact) fields.mapValues { it.value.cents() ?: 0L } else even.orEmpty()
     val total = runCatching { portions.values.total() }.getOrNull()
     Panel(if (payment) "Paid by" else "Split expense", close) {
+        ProtectSheetChanges(exact != custom || fields.toMap() != initial)
         Line("Total amount", money(amount))
         OptionStrip(if (payment) listOf("One person", "Several people") else listOf("Equally", "Exact amounts"), if (exact) 1 else 0) { index ->
             if (index == 1 && !exact) even?.forEach { (id, value) -> fields[id] = value.decimal() }

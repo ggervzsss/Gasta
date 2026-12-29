@@ -20,12 +20,6 @@ import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-internal fun DiscardDialog(discard: () -> Unit, dismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, title = { Text("Discard changes?") },
-        confirmButton = { TextButton(discard) { Text("Discard") } }, dismissButton = { TextButton(dismiss) { Text("Keep editing") } })
-}
-
-@Composable
 internal fun PresetsScreen(
     position: Position, onSave: (Catalog, () -> Unit) -> Unit,
     onBuy: (QuickExpense) -> Unit, onBack: () -> Unit, busy: Boolean,
@@ -151,14 +145,13 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
     val cents = price.positiveCents()
     val others = catalog.presets.filterNot { it.id == id }
     val cleared = catalog.pins.map { it?.takeUnless { value -> value == id } }
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
     var choosingPin by rememberSaveable { mutableStateOf(false) }
     val dirty = name != original?.name.orEmpty() || price != original?.cents?.decimal().orEmpty() ||
         category != original?.category || note != original?.note.orEmpty() || icon != (original?.icon ?: "receipt") ||
         pin != (if (original == null && slot != null) slot else catalog.pins.indexOf(id)) ||
         order != (original?.let { catalog.presets.indexOf(it) } ?: catalog.presets.size)
-    val leave = { if (dirty) confirmClose = true else back() }
-    Panel(if (original == null) "New preset" else "Edit preset", leave) {
+    Panel(if (original == null) "New preset" else "Edit preset", back) {
+        ProtectSheetChanges(dirty)
         Input("Preset name", name, { name = it })
         PriceField("Usual amount", price) { price = it }
         position.reserves.values.firstOrNull { it.preset == id && !it.released }?.let {
@@ -182,7 +175,6 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
         }
         if (original != null) TextButton({ deleting = true }) { Text("Delete preset", color = MaterialTheme.colorScheme.error) }
     }
-    if (confirmClose) DiscardDialog(back) { confirmClose = false }
     if (choosingPin) Panel("Quick Add position", { choosingPin = false }) {
         Choice("Unpinned", selected = pin < 0) { pin = -1; choosingPin = false }
         cleared.forEachIndexed { i, value ->

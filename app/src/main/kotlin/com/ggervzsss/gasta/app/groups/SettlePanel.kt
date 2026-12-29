@@ -28,6 +28,8 @@ internal fun SettlePanel(
         receiving -> "Record money received"
         else -> "Record settlement"
     }, close) {
+        ProtectSheetChanges(amount != pair.cents.decimal() || method != 0 || account != null ||
+            link != null || note.isNotEmpty() || at != null)
         Line(book.name(pair.from) + " → " + book.name(pair.to), money(pair.cents))
         Input("Amount (₱)", amount, { amount = it; link = null }, true)
         TextButton({ amount = pair.cents.decimal(); link = null }) { Text("Full amount · " + money(pair.cents)) }

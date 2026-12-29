@@ -124,11 +124,10 @@ private fun CategoryEditor(
     var reassign by rememberSaveable { mutableStateOf(false) }
     var archiving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
-    var confirmClose by rememberSaveable { mutableStateOf(false) }
     val dirty = name != original?.name.orEmpty() || icon != (original?.icon ?: "category")
     val duplicate = catalog.categories.find { it.id != id && it.name.trim().equals(name.trim(), ignoreCase = true) }
-    val leave = { if (dirty) confirmClose = true else onBack() }
-    Panel(if (original == null) "New category" else "Edit category", leave) {
+    Panel(if (original == null) "New category" else "Edit category", onBack) {
+        ProtectSheetChanges(dirty)
         Input("Category name", name, { name = it })
         if (duplicate != null) Text(
             if (duplicate.archived) "Restore this category from Archived." else "Category already exists.",
@@ -170,5 +169,4 @@ private fun CategoryEditor(
             dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } },
         )
     }
-    if (confirmClose) DiscardDialog(onBack) { confirmClose = false }
 }

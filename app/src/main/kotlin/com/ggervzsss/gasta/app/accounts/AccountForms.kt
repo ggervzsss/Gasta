@@ -37,6 +37,8 @@ fun CreateAccountPanel(
         accountName(kind, issuer, nickname).also { home.position.requireDistinctAccount(it) }
     }
     Panel("New account", dismiss) {
+        ProtectSheetChanges(kind != AccountType.Cash || custom.isNotEmpty() ||
+            nickname.isNotEmpty() || opening.isNotEmpty())
         Selector("Account type", kind.display) { picking = Picker.Type }
         if (!cash) {
             val title = kind.display

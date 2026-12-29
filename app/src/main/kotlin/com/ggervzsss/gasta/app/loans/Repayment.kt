@@ -46,6 +46,8 @@ internal fun Repayment(
         Method.Outside -> true
     }
     Panel(if (incoming) "Record money received" else "Record payment", close) {
+        ProtectSheetChanges(amount != suggested.decimal() || !interest.isNullOrEmpty() || method != Method.Balance ||
+            account != null || link != null || time != null)
         if (expected != home.cursor.revision || day != home.today) {
             Text("This balance changed. Review the latest activity before recording another payment.")
             scope.flatMap { it.activity }.lastOrNull { it.entry.action is Repay }?.let {

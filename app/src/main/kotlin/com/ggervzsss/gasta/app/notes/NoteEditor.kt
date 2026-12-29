@@ -40,6 +40,7 @@ internal fun NoteEditor(
     if (choosing) {
         var value by rememberSaveable { mutableStateOf(category.takeUnless { it in categories }.orEmpty()) }
         Panel("Note category", { choosing = false }) {
+            ProtectSheetChanges(value != category.takeUnless { it in categories }.orEmpty())
             categories.forEach { option ->
                 Choice(option, selected = category == option) { category = option; choosing = false; custom = false }
             }
@@ -52,6 +53,9 @@ internal fun NoteEditor(
         return
     }
     Panel(if (existing == null) "New note" else "Edit note", close) {
+        ProtectSheetChanges(raw != existing?.cents?.decimal().orEmpty() || title != existing?.title.orEmpty() ||
+            description != existing?.description.orEmpty() || date != existing?.date.orEmpty() ||
+            category != (existing?.category ?: "General") || portions.toList() != existing?.portions.orEmpty())
         GastaField("Amount (₱)", raw, { raw = it }, decimal = true,
             problem = if (raw.isNotEmpty() && cents == 0L) "Enter a positive amount." else null)
         Input("Title (optional)", title, { title = it })
@@ -90,6 +94,8 @@ private fun Contribution(
     var raw by rememberSaveable { mutableStateOf(part?.cents?.decimal().orEmpty()) }
     val cents = raw.cents() ?: 0L
     Panel(if (part == null) "New contribution" else "Edit contribution", close) {
+        ProtectSheetChanges(mine != (part?.mine ?: true) || name != part?.person?.takeUnless { mine }.orEmpty() ||
+            source != part?.source.orEmpty() || raw != part?.cents?.decimal().orEmpty())
         Line("Note amount", money(total))
         OptionStrip(listOf("Me", "Someone else"), if (mine) 0 else 1) { mine = it == 0 }
         if (!mine) Input("Name", name, { name = it })

@@ -51,6 +51,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
         RecipientStep.Name -> {
             var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
             Panel(if (parts.isEmpty()) "Paid for someone" else "Choose person", back) {
+                ProtectSheetChanges(name != current?.name.orEmpty())
                 val names = recentNames(store, plan)
                 val others = parts.filterNot { it == current }
                 val duplicate = others.any { personKey(it.name) == personKey(name) }
@@ -74,6 +75,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
         RecipientStep.Amount -> {
             var text by rememberSaveable { mutableStateOf(sum.decimal()) }
             Panel("Amount for others", back) {
+                ProtectSheetChanges(text != sum.decimal())
                 Input("Amount (₱)", text, { text = it }, true)
                 val value = text.cents() ?: 0L
                 val equal = limit - limit / (parts.size + 1)
@@ -92,6 +94,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             var text by rememberSaveable { mutableStateOf(current.amount) }
             var role by rememberSaveable { mutableStateOf(current.role) }
             Panel(current.name, back) {
+                ProtectSheetChanges(text != current.amount || role != current.role)
                 Input("Amount (₱)", text, { text = it }, true)
                 Treatment(role) { role = it }
                 val value = text.cents() ?: 0L
@@ -109,6 +112,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             }
         }
         RecipientStep.Review -> Panel("Paid for someone", close) {
+            ProtectSheetChanges(plan != initial)
             if (parts.size == 1) {
                 val part = parts.single()
                 Choice(part.name, leading = { PersonInitial(part.name) }) { choose(part) }

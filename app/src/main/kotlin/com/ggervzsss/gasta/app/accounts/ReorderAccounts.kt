@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.accounts
 
+import com.ggervzsss.gasta.app.design.ProtectSheetChanges
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -34,6 +35,7 @@ internal fun ReorderAccounts(
 ) {
     GastaSheet("Reorder accounts", close) {
         var ids by rememberSaveable(ordered) { mutableStateOf(ordered) }
+        ProtectSheetChanges(ids != ordered)
         val feedback = interactionFeedback(Feedback.Reorder)
         val scroll = rememberScrollState()
         val height = 68.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)

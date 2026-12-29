@@ -70,10 +70,13 @@ internal fun EditLoan(
             Primary("Confirm classification", !busy && home.cursor.revision == revision) {
                 model.submit(command, close)
             }
+            TextButton({ quote = null }) { Text("Keep editing") }
         }
         return
     }
     Panel(if (group) "Edit group" else "Edit loan", close) {
+        ProtectSheetChanges(changed || interest != original?.interest?.decimal().orEmpty() ||
+            fees != original?.fees?.decimal().orEmpty() || category != original?.category)
         if (home.cursor.revision != revision) {
             Text("Balances changed. Reopen the editor to review this loan.")
             return@Panel

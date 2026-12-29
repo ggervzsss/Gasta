@@ -33,6 +33,7 @@ fun PastBudgetPanel(
     var reviewing by remember { mutableStateOf(false) }
     val close = { if (preview == null) dismiss() else preview = null }
     Panel("Record missed budget",close) {
+        ProtectSheetChanges(preview == null && (raw.isNotEmpty() || source != null || note.isNotEmpty() || hour != "04:00"))
         Text("Budget day · " + displayDay(day) + " · " + day.take(4))
         preview?.let { (command, result) ->
             Text("This records the missed opening. No payment is sent.")

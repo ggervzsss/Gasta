@@ -36,9 +36,11 @@ fun TimePanel(
     title: String = "Expense time", requiredDay: String? = null, save: (Long) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
-    val initial = Instant.ofEpochMilli(at).atZone(zone)
-    var date by rememberSaveable { mutableStateOf(initial.toLocalDate().toString()) }
-    var time by rememberSaveable { mutableStateOf(initial.toLocalTime().withSecond(0).withNano(0).toString()) }
+    val initial = Instant.ofEpochMilli(rememberSaveable { at }).atZone(zone)
+    val originalDate = initial.toLocalDate().toString()
+    val originalTime = initial.toLocalTime().withSecond(0).withNano(0).toString()
+    var date by rememberSaveable { mutableStateOf(originalDate) }
+    var time by rememberSaveable { mutableStateOf(originalTime) }
     val hour = time.take(2).toInt()
     val parsed = runCatching {
         transactionInstant(date, ((hour + 11) % 12 + 1).toString(), time.takeLast(2), hour >= 12, zone, now)
@@ -51,6 +53,7 @@ fun TimePanel(
         else -> null
     }
     Panel(title, dismiss) {
+        ProtectSheetChanges(date != originalDate || time != originalTime)
         CalendarField("Date (YYYY-MM-DD)", date, { date = it })
         ClockField("Time", time, format12 = true) { time = it }
         Text(error ?: "Choose a date and time up to now.", style = MaterialTheme.typography.bodySmall,

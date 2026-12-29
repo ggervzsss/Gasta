@@ -48,6 +48,7 @@ fun OpeningEditor(
         val cash = if (fresh.isBlank()) 0L else fresh.cents()
         val sources = amounts.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: -1L }.filterValues { it != 0L }
         val adjusted = cash?.let { Start(it,sources) }
+        ProtectSheetChanges(adjusted != original || note != opening.note)
         val sum = runCatching { Math.addExact(requireNotNull(cash),sources.values.total()) }.getOrNull()
         if (sum != null && sources.values.all { it > 0 }) Line("Corrected funding",money(sum))
         val valid = adjusted != null && sum != null && sources.values.all { it > 0 } &&

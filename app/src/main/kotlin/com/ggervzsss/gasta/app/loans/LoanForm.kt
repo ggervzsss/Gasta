@@ -99,7 +99,15 @@ internal fun LoanForm(
         return
     }
     Panel("New loan", close) {
-        ActionRow(selected.art, selected.label, "Change loan type") { type = null }
+        val dirty = person.isNotEmpty() || reason.isNotEmpty() || raw.isNotEmpty() || interest.isNotEmpty() ||
+            fees.isNotEmpty() || down.isNotEmpty() || category != null || account != null || at != null ||
+            due.isNotEmpty() || count != "12" || mode != 0
+        ProtectSheetChanges(dirty)
+        var changingType by remember { mutableStateOf(false) }
+        ActionRow(selected.art, selected.label, "Change loan type") {
+            if (dirty) changingType = true else type = null
+        }
+        if (changingType) DiscardChanges({ changingType = false }) { type = null }
         if (purchase) Input("What did you buy?", reason, { reason = it })
         Input(if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to", person, { person = it })
         if (purchase) LoanCategory(home.position, category) { category = it }

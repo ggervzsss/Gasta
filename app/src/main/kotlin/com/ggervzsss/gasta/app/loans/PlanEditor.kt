@@ -59,6 +59,9 @@ internal fun PlanEditor(
     val charges = if (changed) distributeColumn(costs.total(), numbers.map { fields["c$it"] }) else costs
     val valid = principal != null && charges != null && principal.indices.all { principal[it] + charges[it] > 0 }
     Panel("Adjust installments", close) {
+        ProtectSheetChanges(changed && (!valid || charges != costs ||
+            numbers.filter { fields.containsKey("p$it") } != plan.locked ||
+            principal != amounts.mapIndexed { i, value -> value - costs[i] }))
         MoneyTotal("${dates.size} payments left", plan.total)
         Text("Editing locks that row. Each column shares the rest among unlocked payments.")
         TextButton({ fields.clear(); changed = true }) { Text("Split equally") }

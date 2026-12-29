@@ -60,6 +60,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
         DisplaySheet.Schedule -> Panel(current.title, close) {
             var from by rememberSaveable { mutableStateOf(style.darkStart) }
             var until by rememberSaveable { mutableStateOf(style.darkEnd) }
+            ProtectSheetChanges(from != style.darkStart || until != style.darkEnd)
             ClockField("Dark from", from) { from = it }
             ClockField("Light from", until) { until = it }
             val valid = from != until

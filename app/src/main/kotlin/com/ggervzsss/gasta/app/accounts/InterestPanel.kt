@@ -27,7 +27,7 @@ fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaMod
     val back = {
         when {
             review != null -> review = null
-            page != "Interest" && plan != null -> page = "Interest"
+            page != "Interest" && plan != null -> { actual = ""; page = "Interest" }
             else -> close()
         }
     }
@@ -68,6 +68,7 @@ fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaMod
                 Text("Estimates use the completed calendar day. Your daily budget changes at 4 AM.")
                 plan.reconciled?.let { Line("Reconciled through", it) }
                 if (page == "Bank credit") {
+                    ProtectSheetChanges(actual.isNotEmpty())
                     Text("Enter the amount received, after withholding. Use zero if you already recorded the deposit.")
                     Input("Interest actually received (₱)", actual, { actual = it }, true)
                     TextButton({ actual = "0.00" }) { Text("Already recorded as a deposit") }
@@ -101,6 +102,8 @@ private fun RateEditor(rates: RateTiers?, enabled: Boolean, save: (RateTiers) ->
     var threshold by rememberSaveable { mutableStateOf(rates?.threshold?.decimal().orEmpty()) }
     var excess by rememberSaveable { mutableStateOf(rates?.excess?.decimal().orEmpty()) }
     var withheld by rememberSaveable { mutableStateOf(rates?.withheld?.decimal().orEmpty()) }
+    ProtectSheetChanges(first != rates?.first?.decimal().orEmpty() || threshold != rates?.threshold?.decimal().orEmpty() ||
+        excess != rates?.excess?.decimal().orEmpty() || withheld != rates?.withheld?.decimal().orEmpty())
     Text("Use the terms from your bank. For a single rate, enter it in both rate fields. Only confirmed credits affect your balance.")
     Input("Annual rate (%)", first, { first = it }, true)
     Input("First tier limit (₱)", threshold, { threshold = it }, true)

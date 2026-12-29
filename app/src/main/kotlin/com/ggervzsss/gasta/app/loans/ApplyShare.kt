@@ -24,6 +24,7 @@ internal fun ApplyShare(
     val choices = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
     val payments = mutableMapOf<String, MutableMap<String, Long>>()
     Panel("Apply to a loan", close) {
+        ProtectSheetChanges(choices.isNotEmpty())
         if (revision != home.cursor.revision || shares.isEmpty()) {
             Text("Balances changed. Close and review the expense again.")
             return@Panel

@@ -32,6 +32,7 @@ internal fun AccountSettings(
         when (page) {
             AccountPage.Nickname -> {
                 var raw by rememberSaveable { mutableStateOf(account.nickname) }
+                ProtectSheetChanges(raw != account.nickname)
                 val issuer = account.issuer
                 if (issuer != null) Line(account.kind.display, issuer)
                 Input(if (issuer == null) "Account name" else "Nickname (optional)", raw, { raw = it })

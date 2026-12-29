@@ -113,6 +113,8 @@ private fun ReserveEditor(
     }
     val plan = result?.getOrNull()
     Panel(if (item == null) "Set aside" else "Manage money", dismiss) {
+        ProtectSheetChanges(purpose != preset?.name.orEmpty() ||
+            raw != (if (release) held.decimal() else preset?.cents?.decimal().orEmpty()))
         if (preset != null) {
             Line(preset.name, money(preset.cents) + " each")
         } else if (item == null) Input("Purpose", purpose, { purpose = it })

@@ -16,7 +16,8 @@ internal fun ScheduleForm(
 ) {
     val debt = history.debt
     val open = history.schedule.filterNot { it.paid }
-    var first by rememberSaveable { mutableStateOf((history.next?.due?.date ?: bankDate(model.clock.millis())).toString()) }
+    val initialFirst = rememberSaveable { (history.next?.due?.date ?: bankDate(model.clock.millis())).toString() }
+    var first by rememberSaveable { mutableStateOf(initialFirst) }
     var count by rememberSaveable { mutableStateOf(open.size.coerceAtLeast(2).toString()) }
     var installments by rememberSaveable { mutableStateOf(open.size > 1) }
     var weekly by rememberSaveable { mutableStateOf(debt.plan?.weekly == true) }
@@ -66,6 +67,9 @@ internal fun ScheduleForm(
         model.submit(home.command(add = listOf(model.entry(LoanDates(history.id, next)))), close)
     }
     Panel("Repayment schedule", close) {
+        ProtectSheetChanges(first != initialFirst || count != open.size.coerceAtLeast(2).toString() ||
+            installments != (open.size > 1) || weekly != (debt.plan?.weekly == true) ||
+            (edits != null || costs != null || plan.locked != previousLocks) && !unchanged)
         Line("Still outstanding", money(debt.due))
         OptionStrip(listOf("Once", "Multiple payments"), if (installments) 1 else 0) { installments = it == 1 }
         CalendarField(if (installments) "First due date · YYYY-MM-DD" else "Due date · YYYY-MM-DD", first, { first = it })

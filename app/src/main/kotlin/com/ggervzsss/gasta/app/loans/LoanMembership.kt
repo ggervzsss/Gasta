@@ -24,6 +24,7 @@ internal fun LoanMembership(
         else -> "Move to another group"
     }
     Panel(action, close) {
+        ProtectSheetChanges(target != null)
         if (revision != home.cursor.revision) {
             Text("Loans changed. Reopen this sheet to review the new balances.")
             return@Panel
@@ -65,5 +66,6 @@ internal fun LoanMembership(
                 })
             }
         }
+        if (!chooseDestination) TextButton(close) { Text("Cancel") }
     }
 }

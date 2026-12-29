@@ -66,10 +66,11 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
     var amount by rememberSaveable { mutableStateOf("") }
     var destination by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
-    var at by rememberSaveable {
-        mutableLongStateOf(if (day == home.today) model.clock.millis() else LocalDate.parse(day)
-            .atTime(18, 0).atZone(MANILA).toInstant().toEpochMilli())
+    val initialTime = rememberSaveable {
+        if (day == home.today) model.clock.millis() else LocalDate.parse(day)
+            .atTime(18, 0).atZone(MANILA).toInstant().toEpochMilli()
     }
+    var at by rememberSaveable { mutableLongStateOf(initialTime) }
     var allocation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command, Commit>?>(null) }
     var checking by remember { mutableStateOf(false) }
@@ -105,6 +106,7 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
         return
     }
     Panel("Adjust budget", close) {
+        ProtectSheetChanges(amount.isNotEmpty() || destination != null || note.isNotEmpty() || at != initialTime)
         Text("Budget day · $day")
         OptionStrip(listOf("Add", "Decrease", "Transfer"), mode) { mode = it }
         GastaField("Amount", amount, { amount = it }, decimal = true, peso = true)

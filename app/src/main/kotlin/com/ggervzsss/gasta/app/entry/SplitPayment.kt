@@ -104,8 +104,10 @@ internal fun SourceEditor(
     title: String, back: () -> Unit, original: String?, remaining: Long, total: Long, auto: Boolean, canCover: Boolean,
     remove: (() -> Unit)?, save: (Long, Boolean) -> Unit,
 ) {
-    var amount by rememberSaveable { mutableStateOf(original ?: if (auto) remaining.coerceAtLeast(0).decimal() else "") }
+    val initial = original ?: if (auto) remaining.coerceAtLeast(0).decimal() else ""
+    var amount by rememberSaveable { mutableStateOf(initial) }
     Panel(title, back) {
+        ProtectSheetChanges(amount != initial)
         val value = amount.cents() ?: 0L
         AmountInput(amount, total, remaining) { amount = it }
         if (canCover && total > 0 && remaining > 0) {
@@ -126,6 +128,7 @@ internal fun FundingPerson(
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(original?.amount.orEmpty()) }
     Panel(role.label, back) {
+        ProtectSheetChanges(name != original?.name.orEmpty() || amount != original?.amount.orEmpty())
         Text(when (role) {
             Role.Borrow -> "You’ll owe this amount."
             Role.TreatReceived -> "They paid for you. You don’t owe them anything."

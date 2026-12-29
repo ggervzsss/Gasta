@@ -26,7 +26,8 @@ internal fun NoteTransaction(
     var name by rememberSaveable { mutableStateOf("") }
     var text by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
-    var category by rememberSaveable { mutableStateOf(catalog.category(pos.sheets[id]?.category)?.takeUnless { it.archived }?.id) }
+    val initialCategory = catalog.category(pos.sheets[id]?.category)?.takeUnless { it.archived }?.id
+    var category by rememberSaveable { mutableStateOf(initialCategory) }
     var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(Plan(null)) }
     var credit by rememberSaveable { mutableStateOf("") }
     val amount = raw.cents() ?: 0L
@@ -46,6 +47,7 @@ internal fun NoteTransaction(
         }
         Field.Credit -> Panel("Use contributions", cancel) {
             var value by rememberSaveable { mutableStateOf(credit) }
+            ProtectSheetChanges(value != credit)
             Line("Available", money(available))
             Text("Pay the full amount from your selected balance. Only the part you cover counts as spending.")
             Input("Covered amount (₱)", value, { value = it }, true)
@@ -54,6 +56,8 @@ internal fun NoteTransaction(
             Primary("Apply amount", (value.cents() ?: -1L) in 0L..limit) { credit = value; cancel() }
         }
         null -> Panel(if (incoming) "Receive contribution" else "Record expense", close) {
+            ProtectSheetChanges(raw.isNotEmpty() || name.isNotEmpty() || text.isNotEmpty() || at != null ||
+                category != initialCategory || plan != Plan(null) || credit.isNotEmpty())
             Input("Amount (₱)", raw, { raw = it }, true)
             if (incoming) Input("Received from", name, { name = it })
             else DetailField("Category", catalog.category(category)?.name ?: "General") { field = Field.Category }
@@ -107,6 +111,7 @@ internal fun ReviewNoteLink(
         val purchase = entry.action as? Purchase
         val amount = deposit?.cents ?: requireNotNull(purchase).cents
         var name by rememberSaveable { mutableStateOf(deposit?.contributor.orEmpty()) }
+        ProtectSheetChanges(name != deposit?.contributor.orEmpty())
         MoneyHero(posted.activityArt(home.position), posted.activityTitle(home.position, null), amount)
         Text(timeLabel(entry.at))
         if (entry.note.isNotBlank()) Text(entry.note)

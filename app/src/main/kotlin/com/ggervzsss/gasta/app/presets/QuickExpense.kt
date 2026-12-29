@@ -83,6 +83,7 @@ internal fun QuickDetails(
     val validTime = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
     val originalPrice = rememberSaveable { preset?.cents ?: 0L }
     Panel(if (preset != null) "Preset details" else "Spend from set aside", dismiss, details = preset != null) {
+        ProtectSheetChanges(raw != preset?.cents?.decimal().orEmpty() || at != initialTime)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Illustration(preset?.let { catalogIcon(it.icon) } ?: R.drawable.art_wallet)

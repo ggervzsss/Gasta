@@ -34,12 +34,15 @@ internal fun PurchaseEditor(
     val p = home.position
     var amount by rememberSaveable { mutableStateOf(purchase.cents.decimal()) }
     var note by rememberSaveable { mutableStateOf(entry.note) }
-    var plan by rememberSaveable(stateSaver = com.ggervzsss.gasta.app.entry.planSaver) { mutableStateOf(purchase.plan()) }
+    val originalPlan = remember(purchase) { purchase.plan() }
+    var plan by rememberSaveable(stateSaver = com.ggervzsss.gasta.app.entry.planSaver) { mutableStateOf(originalPlan) }
     var category by rememberSaveable { mutableStateOf(purchase.category) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var changeSource by rememberSaveable { mutableStateOf(false) }
     var changeTime by rememberSaveable { mutableStateOf(false) }
     var at by rememberSaveable { mutableLongStateOf(entry.at) }
+    ProtectSheetChanges(amount != purchase.cents.decimal() || note != entry.note || category != purchase.category ||
+        at != entry.at || plan != originalPlan)
     val changed = if (entry.at == at) entry else Entry(entry.action, at, ZoneId.systemDefault().id, entry.id, entry.note)
     Choice("Purchase time", changed.localTime.replace('T', ' ') + " · " + changed.zone) { changeTime = true }
     if (changeTime) TimePanel(at, model.clock.millis(), { changeTime = false }) {

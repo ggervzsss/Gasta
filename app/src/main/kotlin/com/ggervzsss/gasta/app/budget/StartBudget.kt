@@ -49,6 +49,7 @@ internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> 
     val left = balances.pending.values.total()
     var originalDay by rememberSaveable { mutableStateOf(home.today) }
     var funding by rememberSaveable { mutableStateOf("") }
+    ProtectSheetChanges(funding.isNotEmpty())
     if (originalDay != home.today) {
         Text("It’s now ${displayDay(home.today)}. Review the amount before starting.")
         Primary("Review today") {

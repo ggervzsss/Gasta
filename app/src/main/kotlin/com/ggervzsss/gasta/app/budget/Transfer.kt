@@ -26,8 +26,10 @@ internal fun TransferPanel(
     val pos = home.position
     val accounts = pos.orderedAccounts().filterValues { !it.archived }
     val returning = page.to == CASH && page.from != null
-    var from by rememberSaveable { mutableStateOf(page.from ?: accounts.keys.firstOrNull()) }
-    var to by rememberSaveable { mutableStateOf(page.to ?: if (from == CASH) accounts.keys.firstOrNull() else CASH) }
+    val initialFrom by rememberSaveable { mutableStateOf(page.from ?: accounts.keys.firstOrNull()) }
+    val initialTo by rememberSaveable { mutableStateOf(page.to ?: if (initialFrom == CASH) accounts.keys.firstOrNull() else CASH) }
+    var from by rememberSaveable { mutableStateOf(initialFrom) }
+    var to by rememberSaveable { mutableStateOf(initialTo) }
     var amount by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var split by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +70,8 @@ internal fun TransferPanel(
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
     val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
     Panel(if (returning) "Record return transfer" else "Transfer", dismiss) {
+        ProtectSheetChanges(from != initialFrom || to != initialTo || outside || actualTime != null ||
+            amount.isNotEmpty() || note.isNotEmpty() || portions.values.any { it.isNotEmpty() })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MoneyHero(R.drawable.art_transfer, if (home.active) "Available today" else "Carry-over",

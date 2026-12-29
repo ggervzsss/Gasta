@@ -89,6 +89,7 @@ internal fun SuggestedField(
 internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> Unit, apply: (String) -> Unit) {
     Panel("Expense note", close) {
         var value by rememberSaveable { mutableStateOf(note) }
+        ProtectSheetChanges(value != note)
         Input("Note", value, { value = it })
         if (value.isEmpty() && suggestions.isNotEmpty()) {
             Text("Suggested from your expenses", style = MaterialTheme.typography.bodySmall,

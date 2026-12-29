@@ -42,6 +42,7 @@ internal fun RecurringExpense(expense: RepeatedExpense, home: Dashboard, model: 
         val busy by model.busy.collectAsStateWithLifecycle()
         var name by rememberSaveable { mutableStateOf(expense.note) }
         Panel("Quick Add preset", { review = false }) {
+            ProtectSheetChanges(name != expense.note)
             Input("Preset name", name, { name = it })
             Line("Amount", amount)
             Line("Category", catalog.category(expense.category)?.name ?: "General")

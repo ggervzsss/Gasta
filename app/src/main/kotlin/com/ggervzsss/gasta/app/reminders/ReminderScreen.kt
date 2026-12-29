@@ -128,6 +128,7 @@ private fun Alerts.anyEnabled() = idle || insight || bills || loans
 private fun DeliveryTime(initial: Alerts, quiet: Boolean, close: () -> Unit, apply: (Alerts) -> Unit) {
     var draft by rememberSaveable(stateSaver = alertSaver) { mutableStateOf(initial) }
     Panel(if (quiet) "Quiet hours" else "Reminder timing", close) {
+        ProtectSheetChanges(draft != initial)
         if (quiet) {
             ClockField("Quiet from", draft.quietStart) { draft = draft.copy(quietStart = it) }
             ClockField("Quiet until", draft.quietEnd) { draft = draft.copy(quietEnd = it) }

@@ -49,6 +49,8 @@ internal fun GroupEditor(
     }
     val duplicate = people.filter { it.name.isNotBlank() }.groupBy { it.name.trim().lowercase() }.any { it.value.size > 1 }
     Panel(if (group == null) "New group" else "Edit group", close) {
+        ProtectSheetChanges(label != group?.title.orEmpty() || icon != (group?.icon ?: GroupIcon.Trip) ||
+            if (group == null) people.map { it.name } != listOf("You", "") else people.toList() != group.members)
         Input("Group name", label, { label = it })
         Text("Group icon", style = MaterialTheme.typography.labelLarge)
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {

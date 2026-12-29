@@ -48,6 +48,8 @@ internal fun InstallmentEditor(
     val fields = dates.indices.map { fixed[(it + 1).toString()] }
     val allocation = if (redistribute) distributeInstallments(plan.total, fields) else Allocation(amounts)
     GastaSheet("Installment amounts", dismiss) {
+        ProtectSheetChanges(allocation.amounts != amounts || fixed.keys.toSet() != plan.locked.map { it.toString() }.toSet() ||
+            allocation.problem != null)
         Line("Still outstanding", money(plan.total))
         LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {

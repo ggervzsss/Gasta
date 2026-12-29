@@ -38,17 +38,18 @@ internal fun ExpenseEditor(
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var plan by rememberSaveable(stateSaver = planSaver) { mutableStateOf(Plan(null)) }
     var track by rememberSaveable { mutableStateOf(false) }
+    val originalPayers = remember(old, book) {
+        old?.paidBy?.mapValues { it.value.decimal() } ?: mapOf((book.owner ?: book.members.first().id) to "")
+    }
+    val originalShares = remember(old, book) {
+        if (old == null) book.members.associate { it.id to "" }
+        else book.partsFor(original.id).mapValues { it.value.decimal() }
+    }
     val payers = rememberSaveable(saver = stringMapSaver) {
-        mutableStateMapOf<String, String>().apply {
-            if (old == null) put(book.owner ?: book.members.first().id, "")
-            else old.paidBy.forEach { (person, amount) -> put(person, amount.decimal()) }
-        }
+        mutableStateMapOf<String, String>().apply { putAll(originalPayers) }
     }
     val amounts = rememberSaveable(saver = stringMapSaver) {
-        mutableStateMapOf<String, String>().apply {
-            if (old == null) book.members.forEach { put(it.id, "") }
-            else book.partsFor(original.id).forEach { (person, cents) -> put(person, cents.decimal()) }
-        }
+        mutableStateMapOf<String, String>().apply { putAll(originalShares) }
     }
     val cents = raw.cents() ?: 0L
     val legacy = old != null && old.parts.isEmpty() && !changedSplit
@@ -94,6 +95,11 @@ internal fun ExpenseEditor(
             cancel()
         }
         null -> Panel(if (old == null) "Group expense" else "Edit expense", close) {
+            ProtectSheetChanges(receiptId != initialReceipt?.id || category != null || plan != Plan(null) || track ||
+                label != (old?.label?.ifBlank { original.note } ?: initialReceipt?.note.orEmpty()) ||
+                note != (if (old?.label.isNullOrBlank()) "" else original.note) || at != original?.at ||
+                raw != (old?.cents ?: starting?.cents)?.decimal().orEmpty() || exact != (old?.exact ?: false) ||
+                payers.toMap() != originalPayers || amounts.toMap() != originalShares)
             Input("Total amount (₱)", raw, { raw = it }, true)
             Input("Description", label, { label = it })
             DetailField("Paid by", payments.keys.joinToString(" & ") { book.name(it) }) { field = Field.Payers }

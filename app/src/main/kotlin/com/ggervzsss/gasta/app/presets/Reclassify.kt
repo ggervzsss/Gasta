@@ -77,6 +77,7 @@ internal fun Reclassify(
             receipt?.let { ReceiptPanel(model, home, it, busy, { receipt = null }) }
         }
         else -> Panel("Reclassify expenses", dismiss) {
+            ProtectSheetChanges(start != home.today.take(7) + "-01" || end != home.today || to != null)
             Text("Review past purchases in ${category.name} before changing their category.")
             if (reading) {
                 LoadingStatus("Checking receipts")
