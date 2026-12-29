@@ -41,6 +41,19 @@ class WidgetEntryTest {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            ActivityScenario.launch<WidgetSetup>(intent).use { scenario ->
+                click(hasText("Glass"))
+                click(hasText("Cancel"))
+                click(hasText("Keep editing"))
+                ui.onNodeWithText("Glass").assertIsSelected()
+                awaitKeyboardResize()
+                val runner = InstrumentationRegistry.getInstrumentation()
+                ui.waitUntil(5000) { runner.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
+                runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                click(hasText("Discard"))
+                ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+                assertNull(context.widgetSettings(id))
+            }
             for (theme in listOf("Glass", "System")) {
                 ActivityScenario.launch<WidgetSetup>(intent).use {
                     ui.waitUntil(20000) { ui.onAllNodesWithText("Preview size").fetchSemanticsNodes().isNotEmpty() }
@@ -57,13 +70,23 @@ class WidgetEntryTest {
                 }
                 assertFalse(requireNotNull(context.widgetSettings(id)).amounts)
             }
+            ActivityScenario.launch<WidgetSetup>(intent).use { scenario ->
+                click(hasText("1×1"))
+                click(hasText("Glass"))
+                click(hasText("System"))
+                click(hasText("Cancel"))
+                ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+            }
+            assertEquals("System", context.widgetSettings(id)?.style)
         } finally {
             host.deleteHost()
             context.widgets.edit().remove(id.toString()).apply()
         }
     }
 
-    @Test fun swipingDownDismissesBothTabsWithoutRecording() {
+    @Test fun swipingDownDismissesBothTabsWithoutRecording() = withWidgetTheme(::exerciseTabs)
+
+    private fun withWidgetTheme(test: (String) -> Unit) {
         requireFixtureDevice()
         val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
         val key = stringPreferencesKey("appearance")
@@ -75,7 +98,7 @@ class WidgetEntryTest {
             }
         }
         try {
-            exerciseTabs(theme)
+            test(theme)
         } finally {
             runBlocking { context.preferences.edit { p -> previous?.let { p[key] = it } ?: p.remove(key) } }
         }
@@ -135,8 +158,7 @@ class WidgetEntryTest {
         }
     }
 
-    @Test fun manualAndReviewedPresetEachPostExactlyOnce() {
-        requireFixtureDevice()
+    private fun preparePreset(): Preset {
         val initial = runBlocking { store.home() }
         val preset = Preset(newId(), "Sample coffee", 1500)
         val catalog = Catalog(presets = listOf(preset), pins = listOf(preset.id) + List(11) { null })
@@ -146,6 +168,38 @@ class WidgetEntryTest {
         val opening = if (initial.active) emptyList() else initial.setup(now, zone, 100000).add
         val change = Entry(ChangeCatalog(catalog), now.toEpochMilli(), zone.id)
         runBlocking { store.save(initial.command(add = opening + change)) }
+        return preset
+    }
+
+    @Test fun quickSaveAndUndoBothReturnToTheUnfinishedManualExpense() = withWidgetTheme {
+        val preset = preparePreset()
+        val start = runBlocking { store.home() }
+        ActivityScenario.launch<FloatingExpense>(context.destination(Link.Expense, null, start.cursor.generation)).use { scenario ->
+            click(hasText("2"))
+            for (undo in listOf(true, false)) {
+                click(hasText("Quick Add"))
+                click(hasText(preset.name))
+                click(hasText("Record ₱15.00"))
+                ui.waitUntil(8000) { ui.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+                if (undo) click(hasText("Undo"))
+                ui.waitUntil(20000) { ui.onAllNodesWithText("₱2").fetchSemanticsNodes().isNotEmpty() }
+                ui.onNodeWithText("Manual Entry").assertIsSelected()
+                val spent = if (undo) 0L else preset.cents
+                assertEquals(start.position.available - spent, runBlocking { store.home() }.position.available)
+            }
+            click(hasContentDescription("Close expense entry"))
+            click(hasText("Keep editing"))
+            ui.onNodeWithText("₱2").assertIsDisplayed()
+            click(hasContentDescription("Close expense entry"))
+            click(hasText("Discard"))
+            ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+        }
+        assertEquals(start.position.available - preset.cents, runBlocking { store.home() }.position.available)
+    }
+
+    @Test fun manualAndReviewedPresetEachPostExactlyOnce() {
+        requireFixtureDevice()
+        val preset = preparePreset()
         val start = runBlocking { store.home() }
         val before = start.position.available
         fun launch(action: Link, key: String? = null) = ActivityScenario.launch<FloatingExpense>(
