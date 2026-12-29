@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app
 
+import android.content.ContextWrapper
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.*
 import androidx.lifecycle.viewModelScope
@@ -7,23 +8,55 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.recovery.*
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.storage.backup.LedgerBackups
+import java.io.File
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 
 class RecoveryJourneyTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+    // Give each disposable ledger its own copies so repeated theme runs
+    // cannot list or select a backup from another test.
+    private val copies by lazy { File(context.noBackupFilesDir, db) }
+    private fun newModel(): RecoveryModel {
+        val isolated = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir() = copies
+        }
+        return RecoveryModel(isolated, LedgerBackups(store, clock))
+    }
+
+    @After fun removeTestCopies() { copies.deleteRecursively() }
+
     private fun icon(label: String) = node(hasContentDescription(label)).performClick()
     private fun capture(label: String) {
         ui.waitForIdle()
         captureFixtureWindow("$label-$theme")
     }
 
+    @Test fun recoveryCopiesReturnToThePageThatOpenedThem() {
+        lateinit var recovery: RecoveryModel
+        show(dark = theme == "dark") { h, _ ->
+            recovery = androidx.compose.runtime.remember { newModel() }
+            Surface { RecoveryScreen(recovery, h, {}) }
+        }
+        tap("Restore from a file")
+        tap("Recovery copies")
+        node(hasText("These encrypted copies", substring = true)).assertIsDisplayed()
+        icon("Back")
+        node(hasText("Choose a backup")).assertIsDisplayed()
+        icon("Back")
+        tap("Recovery copies")
+        icon("Back")
+        node(hasText("Restore from a file")).performScrollTo().assertIsDisplayed()
+        ui.runOnIdle { recovery.viewModelScope.cancel() }
+    }
+
     @Test fun restoreTheVerifiedCopyAfterStartingFresh() {
         lateinit var recovery: RecoveryModel
         show(Purchase(5200), dark = theme == "dark") { h, _ ->
-            val instance = androidx.compose.runtime.remember { RecoveryModel(context, LedgerBackups(store, clock)) }
+            val instance = androidx.compose.runtime.remember { newModel() }
             recovery = instance
             Surface { RecoveryScreen(instance, h, {}) }
         }
