@@ -62,6 +62,8 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         }
         tap("Edit expense")
         field("Amount (₱)", "65")
+        awaitKeyboardResize()
+        node(hasContentDescription("Amount (₱)") and hasSetTextAction()).assertTextEquals("65")
         tap("Review changes")
         val approve = "Use ₱15.00 from available cash"
         node(hasText(approve)).assertIsEnabled()
