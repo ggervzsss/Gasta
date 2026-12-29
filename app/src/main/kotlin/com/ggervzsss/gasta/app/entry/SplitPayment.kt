@@ -101,53 +101,49 @@ private fun AmountInput(text: String, total: Long, remaining: Long, change: (Str
 
 @Composable
 internal fun SourceEditor(
-    title: String, back: () -> Unit, original: String?, remaining: Long, total: Long, auto: Boolean, canCover: Boolean,
+    original: String?, remaining: Long, total: Long, auto: Boolean, canCover: Boolean,
     remove: (() -> Unit)?, save: (Long, Boolean) -> Unit,
 ) {
     val initial = original ?: if (auto) remaining.coerceAtLeast(0).decimal() else ""
     var amount by rememberSaveable { mutableStateOf(initial) }
-    Panel(title, back) {
-        ProtectSheetChanges(amount != initial)
-        val value = amount.cents() ?: 0L
-        AmountInput(amount, total, remaining) { amount = it }
-        if (canCover && total > 0 && remaining > 0) {
-            Choice("Cover the remainder", money(remaining), auto) { save(remaining, true) }
-        }
-        Primary(if (remove != null) "Save amount" else "Add source", value > 0 && (total == 0L || value <= total)) {
-            save(value, false)
-        }
-        if (remove != null) TextButton(remove) { Text("Remove source") }
+    ProtectSheetChanges(amount != initial)
+    val value = amount.cents() ?: 0L
+    AmountInput(amount, total, remaining) { amount = it }
+    if (canCover && total > 0 && remaining > 0) {
+        Choice("Cover the remainder", money(remaining), auto) { save(remaining, true) }
     }
+    Primary(if (remove != null) "Save amount" else "Add source", value > 0 && (total == 0L || value <= total)) {
+        save(value, false)
+    }
+    if (remove != null) TextButton(remove) { Text("Remove source") }
 }
 
 @Composable
 internal fun FundingPerson(
-    role: Role, back: () -> Unit, original: Part?, split: Boolean, total: Long, remaining: Long, names: List<String>,
+    role: Role, original: Part?, split: Boolean, total: Long, remaining: Long, names: List<String>,
     others: List<Part>, remove: () -> Unit, save: (Part) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(original?.amount.orEmpty()) }
-    Panel(role.label, back) {
-        ProtectSheetChanges(name != original?.name.orEmpty() || amount != original?.amount.orEmpty())
-        Text(when (role) {
-            Role.Borrow -> "You’ll owe this amount."
-            Role.TreatReceived -> "They paid for you. You don’t owe them anything."
-            else -> "They paid directly. No repayment is due."
-        })
-        NameInput(name, names) { name = it }
-        if (split) AmountInput(amount, total, remaining) { amount = it }
-        else Line(role.label, if (total > 0) money(total) else "Full expense")
-        val duplicate = split && others.any { it.role == role && personKey(it.name) == personKey(name) }
-        val value = amount.cents() ?: 0L
-        if (duplicate) Text("Edit the existing source for this person.", color = MaterialTheme.colorScheme.error)
-        val action = when {
-            split -> if (original == null) "Add source" else "Save source"
-            role == Role.TreatReceived -> "Use treat"
-            else -> "Use borrowed money"
-        }
-        Primary(action, !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
-            save((original ?: Part(role)).copy(name = name.trim(), amount = if (split) amount else total.decimal()))
-        }
-        if (split && original != null) TextButton(remove) { Text("Remove source") }
+    ProtectSheetChanges(name != original?.name.orEmpty() || amount != original?.amount.orEmpty())
+    Text(when (role) {
+        Role.Borrow -> "You’ll owe this amount."
+        Role.TreatReceived -> "They paid for you. You don’t owe them anything."
+        else -> "They paid directly. No repayment is due."
+    })
+    NameInput(name, names) { name = it }
+    if (split) AmountInput(amount, total, remaining) { amount = it }
+    else Line(role.label, if (total > 0) money(total) else "Full expense")
+    val duplicate = split && others.any { it.role == role && personKey(it.name) == personKey(name) }
+    val value = amount.cents() ?: 0L
+    if (duplicate) Text("Edit the existing source for this person.", color = MaterialTheme.colorScheme.error)
+    val action = when {
+        split -> if (original == null) "Add source" else "Save source"
+        role == Role.TreatReceived -> "Use treat"
+        else -> "Use borrowed money"
     }
+    Primary(action, !duplicate && name.isNotBlank() && (!split || value > 0 && (total == 0L || value <= total))) {
+        save((original ?: Part(role)).copy(name = name.trim(), amount = if (split) amount else total.decimal()))
+    }
+    if (split && original != null) TextButton(remove) { Text("Remove source") }
 }

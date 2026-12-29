@@ -42,15 +42,21 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
         fixed = locks
         step = RecipientStep.Review
     }
-    val back = { if (parts.isEmpty()) close() else step = RecipientStep.Review }
     fun choose(part: Part?) {
         selected = part?.id
         step = RecipientStep.Name
     }
-    when (step) {
-        RecipientStep.Name -> {
-            var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
-            Panel(if (parts.isEmpty()) "Paid for someone" else "Choose person", back) {
+    val heading = when (step) {
+        RecipientStep.Name -> if (parts.isEmpty()) "Paid for someone" else "Choose person"
+        RecipientStep.Review -> "Paid for someone"
+        RecipientStep.Amount -> "Amount for others"
+        RecipientStep.Edit -> current?.name.orEmpty()
+    }
+    val returnToReview = parts.isNotEmpty() && step != RecipientStep.Review
+    Panel(heading, close, stepBack = if (returnToReview) ({ step = RecipientStep.Review }) else null) {
+        when (step) {
+            RecipientStep.Name -> {
+                var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
                 ProtectSheetChanges(name != current?.name.orEmpty())
                 val names = recentNames(store, plan)
                 val others = parts.filterNot { it == current }
@@ -71,10 +77,8 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                     change(requireNotNull(next), fixed)
                 }
             }
-        }
-        RecipientStep.Amount -> {
-            var text by rememberSaveable { mutableStateOf(sum.decimal()) }
-            Panel("Amount for others", back) {
+            RecipientStep.Amount -> {
+                var text by rememberSaveable { mutableStateOf(sum.decimal()) }
                 ProtectSheetChanges(text != sum.decimal())
                 Input("Amount (₱)", text, { text = it }, true)
                 val value = text.cents() ?: 0L
@@ -89,11 +93,9 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                     change(requireNotNull(next), fixed)
                 }
             }
-        }
-        RecipientStep.Edit -> if (current != null) {
-            var text by rememberSaveable { mutableStateOf(current.amount) }
-            var role by rememberSaveable { mutableStateOf(current.role) }
-            Panel(current.name, back) {
+            RecipientStep.Edit -> if (current != null) {
+                var text by rememberSaveable { mutableStateOf(current.amount) }
+                var role by rememberSaveable { mutableStateOf(current.role) }
                 ProtectSheetChanges(text != current.amount || role != current.role)
                 Input("Amount (₱)", text, { text = it }, true)
                 Treatment(role) { role = it }
@@ -110,50 +112,50 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                     change(rest.divide(pool, fixed) ?: rest, fixed - current.id)
                 }) { Text("Remove person") }
             }
-        }
-        RecipientStep.Review -> Panel("Paid for someone", close) {
-            ProtectSheetChanges(plan != initial)
-            if (parts.size == 1) {
-                val part = parts.single()
-                Choice(part.name, leading = { PersonInitial(part.name) }) { choose(part) }
-                SingleShare(part, limit) {
-                    if (it.amount != part.amount) keepMine = it.amount.cents() == limit / 2
-                    change(listOf(it))
-                }
-            } else {
-                AllocationRow("Amount for others", "Out of " + money(limit), sum,
-                    { Illustration(R.drawable.art_menu_groups) }) { step = RecipientStep.Amount }
-                val active = parts.map { it.role }.distinct().singleOrNull()
-                OptionStrip(listOf("Treat all", "Lend to all"), listOf(Role.Treat, Role.Advance).indexOf(active)) { index ->
-                    change(parts.map { it.copy(role = if (index == 0) Role.Treat else Role.Advance) }, fixed)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${parts.size} people", Modifier.weight(1f))
-                    TextButton({ parts.divide(sum)?.let { change(it) } }) { Text("Divide equally") }
-                }
-                Column {
-                    parts.forEach { part ->
-                        val caption = part.role.label + if (part.id in fixed) " · Fixed" else ""
-                        AllocationRow(part.name, caption, part.amount.cents() ?: 0L) {
-                            selected = part.id
-                            step = RecipientStep.Edit
+            RecipientStep.Review -> {
+                ProtectSheetChanges(plan != initial)
+                if (parts.size == 1) {
+                    val part = parts.single()
+                    Choice(part.name, leading = { PersonInitial(part.name) }) { choose(part) }
+                    SingleShare(part, limit) {
+                        if (it.amount != part.amount) keepMine = it.amount.cents() == limit / 2
+                        change(listOf(it))
+                    }
+                } else {
+                    AllocationRow("Amount for others", "Out of " + money(limit), sum,
+                        { Illustration(R.drawable.art_menu_groups) }) { step = RecipientStep.Amount }
+                    val active = parts.map { it.role }.distinct().singleOrNull()
+                    OptionStrip(listOf("Treat all", "Lend to all"), listOf(Role.Treat, Role.Advance).indexOf(active)) { index ->
+                        change(parts.map { it.copy(role = if (index == 0) Role.Treat else Role.Advance) }, fixed)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${parts.size} people", Modifier.weight(1f))
+                        TextButton({ parts.divide(sum)?.let { change(it) } }) { Text("Divide equally") }
+                    }
+                    Column {
+                        parts.forEach { part ->
+                            val caption = part.role.label + if (part.id in fixed) " · Fixed" else ""
+                            AllocationRow(part.name, caption, part.amount.cents() ?: 0L) {
+                                selected = part.id
+                                step = RecipientStep.Edit
+                            }
                         }
                     }
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton({ choose(null) }) { Text("+ Add another person") }
+                    TextButton({ apply(initial.paymentOnly) }) { Text(if (parts.size == 1) "Remove" else "Clear all") }
+                }
+                val result = runCatching { plan.purchase(total, null) }
+                val purchase = result.getOrNull()
+                if (purchase == null) Text(result.exceptionOrNull()?.message ?: "Check amounts.", color = MaterialTheme.colorScheme.error)
+                else {
+                    if (purchase.advanced.isNotEmpty()) Line("Owed to me", money(purchase.advanced.map { it.cents }.total()))
+                    Line("My spending", money(purchase.personal))
+                    if (purchase.treated.isNotEmpty()) Line("Including treats", money(purchase.treated.map { it.cents }.total()))
+                }
+                Primary("Apply", purchase != null) { apply(plan) }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton({ choose(null) }) { Text("+ Add another person") }
-                TextButton({ apply(initial.paymentOnly) }) { Text(if (parts.size == 1) "Remove" else "Clear all") }
-            }
-            val result = runCatching { plan.purchase(total, null) }
-            val purchase = result.getOrNull()
-            if (purchase == null) Text(result.exceptionOrNull()?.message ?: "Check amounts.", color = MaterialTheme.colorScheme.error)
-            else {
-                if (purchase.advanced.isNotEmpty()) Line("Owed to me", money(purchase.advanced.map { it.cents }.total()))
-                Line("My spending", money(purchase.personal))
-                if (purchase.treated.isNotEmpty()) Line("Including treats", money(purchase.treated.map { it.cents }.total()))
-            }
-            Primary("Apply", purchase != null) { apply(plan) }
         }
     }
 }

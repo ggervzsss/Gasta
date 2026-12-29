@@ -26,6 +26,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     var target by rememberSaveable { mutableStateOf(initialCycle) }
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     var sheet by rememberSaveable { mutableStateOf(if (initialCycle == null) null else PaymentSheet.Detail) }
+    var viaOptions by rememberSaveable { mutableStateOf(false) }
     var paid by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.parse(key)
     val openList = rememberLazyListState()
@@ -65,13 +66,13 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     val selected = (data.items + data.earlier).find { it.key == target }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top("Payments", back) {
-            IconButton({ sheet = PaymentSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Payment options") }
+            IconButton({ viaOptions = true; sheet = PaymentSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Payment options") }
             IconButton({ sheet = PaymentSheet.New }, Modifier.guide(Tour.Dues)) { Icon(painterResource(R.drawable.ic_plus), "New bill") }
         }
         LazyColumn(state = if (paid) paidList else openList, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 MonthBar(month, current, ::choose)
-                MonthSummary(data) { sheet = PaymentSheet.Summary }
+                MonthSummary(data) { viaOptions = false; sheet = PaymentSheet.Summary }
                 UnderlinedTabs(listOf("To pay  ${data.open.size}", "Paid  ${data.paid.size}"), if (paid) 1 else 0) { paid = it == 1 }
                 if (month == current && data.earlier.isNotEmpty() && !paid) {
                     TextButton({ sheet = PaymentSheet.Earlier }) { Text("Earlier unpaid · ${data.earlier.size}") }
@@ -97,28 +98,44 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                 Choice(it.title, selected = filter == it) { filter = it; openList.requestScrollToItem(0); paidList.requestScrollToItem(0); close() }
             }
         }
-        PaymentSheet.Summary -> Panel(month.format(monthLabel), close, details = true) {
-            MoneyTotal("Left to pay", data.remaining)
-            Line("Recurring bills", money(data.leftFor(PaymentKind.Monthly)))
-            Line("One-time bills", money(data.leftFor(PaymentKind.Once)))
-            Line("Loan payments", money(data.leftFor(PaymentKind.Loan)))
-            Line("Already paid", money(data.applied))
-            Line("Known total", money(data.knownTotal))
-            data.open.filter { it.remaining == null }.forEach { Choice(it.name, "Set amount") { inspect(it) } }
-            Text("Early and late payments stay in their due month. Unknown amounts are excluded from totals.")
-            Primary("Done", click = close)
-        }
-        PaymentSheet.Options -> Panel("Payment options", close) {
-            Choice("Archived bills") { sheet = PaymentSheet.Archived }
-            Choice("Monthly breakdown") { sheet = PaymentSheet.Summary }
-            Text("Schedules come from Loans. A repayment recorded from either place updates both.")
-        }
-        PaymentSheet.Archived -> Panel("Archived bills", close) {
-            val archived = bills.values.filter { it.archived }
-            if (archived.isEmpty()) Text("No archived bills.")
-            archived.forEach { bill ->
-                Choice(bill.name, "Restore bill · " + bill.due) {
-                    model.submit(home.command(add = listOf(model.entry(bill.edit().copy(archived = false)))), close)
+        PaymentSheet.Options, PaymentSheet.Archived, PaymentSheet.Summary -> {
+            val page = sheet
+            val heading = when (page) {
+                PaymentSheet.Options -> "Payment options"
+                PaymentSheet.Archived -> "Archived bills"
+                else -> month.format(monthLabel)
+            }
+            val previous: (() -> Unit)? = if (page == PaymentSheet.Archived || page == PaymentSheet.Summary && viaOptions)
+                ({ sheet = PaymentSheet.Options }) else null
+            Panel(heading, close, details = page == PaymentSheet.Summary, stepBack = previous) {
+                when (page) {
+                    PaymentSheet.Options -> {
+                        Choice("Archived bills") { sheet = PaymentSheet.Archived }
+                        Choice("Monthly breakdown") { sheet = PaymentSheet.Summary }
+                        Text("Schedules come from Loans. A repayment recorded from either place updates both.")
+                    }
+                    PaymentSheet.Archived -> {
+                        val archived = bills.values.filter { it.archived }
+                        if (archived.isEmpty()) Text("No archived bills.")
+                        archived.forEach { bill ->
+                            Choice(bill.name, "Restore bill · " + bill.due) {
+                                if (!busy) model.submit(home.command(
+                                    add = listOf(model.entry(bill.edit().copy(archived = false))),
+                                ), close)
+                            }
+                        }
+                    }
+                    else -> {
+                        MoneyTotal("Left to pay", data.remaining)
+                        Line("Recurring bills", money(data.leftFor(PaymentKind.Monthly)))
+                        Line("One-time bills", money(data.leftFor(PaymentKind.Once)))
+                        Line("Loan payments", money(data.leftFor(PaymentKind.Loan)))
+                        Line("Already paid", money(data.applied))
+                        Line("Known total", money(data.knownTotal))
+                        data.open.filter { it.remaining == null }.forEach { Choice(it.name, "Set amount") { inspect(it) } }
+                        Text("Early and late payments stay in their due month. Unknown amounts are excluded from totals.")
+                        Primary("Done", click = close)
+                    }
                 }
             }
         }

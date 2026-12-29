@@ -27,7 +27,7 @@ internal fun AccountSettings(
         return
     }
     val archive = if (account.archived) AccountPage.Restore else AccountPage.Archive
-    Panel(page.title, if (page == AccountPage.Main) close else root) {
+    Panel(page.title, close, stepBack = root.takeUnless { page == AccountPage.Main }) {
         Line(account.name, money(account.balance))
         when (page) {
             AccountPage.Nickname -> {

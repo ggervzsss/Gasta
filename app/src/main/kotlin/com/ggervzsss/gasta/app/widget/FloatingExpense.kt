@@ -88,25 +88,15 @@ class FloatingExpense : ComponentActivity() {
         LaunchedEffect(home.cursor.generation) {
             drafts.startWidget(home, model.clock.millis(), quick)
         }
-        var confirming by remember { mutableStateOf(false) }
         var receipt by remember { mutableStateOf<String?>(null) }
-        val requestClose = {
-            if (!busy) {
-                if (drafts.state.value?.hasInput == true) confirming = true else close()
-            }
-        }
-        BackHandler {
-            if (completed) feedback.state.currentSnackbarData?.dismiss() else requestClose()
-        }
+        BackHandler(completed) { feedback.state.currentSnackbarData?.dismiss() }
         fun go(link: Link, id: String? = null) {
             if (!busy) {
                 startActivity(destination(link, id, generation))
                 finish()
             }
         }
-        if (confirming) DiscardExpense({ confirming = false; receipt = null }) {
-            receipt?.let { go(Link.Receipt, it) } ?: close()
-        }
+        receipt?.let { id -> DiscardExpense({ receipt = null }) { go(Link.Receipt, id) } }
         val buy: (QuickExpense) -> Unit = { expense ->
             val operation = requireNotNull(draft?.quickOperation)
             model.recordQuickExpense(home, expense, operation, { id ->
@@ -114,7 +104,6 @@ class FloatingExpense : ComponentActivity() {
                 if (drafts.state.value?.hasInput == true) {
                     completed = false
                     receipt = id
-                    confirming = true
                 } else go(Link.Receipt, id)
             }) {
                 val current = drafts.state.value
@@ -140,19 +129,19 @@ class FloatingExpense : ComponentActivity() {
                 QuickDetails(position, reserve?.preset ?: preset, reserve, close, buy, busy = busy,
                     start = { go(Link.Home) })
             } else if (draft != null) {
+                var confirming by remember { mutableStateOf(false) }
+                val exit = rememberSheetExit(close, canLeave = {
+                    confirming = drafts.state.value?.hasInput == true
+                    !confirming
+                }, enabled = !busy)
+                if (confirming) DiscardExpense({ confirming = false }) {
+                    confirming = false
+                    exit.approved()
+                }
                 ModalBottomSheet(
-                    onDismissRequest = requestClose,
-                    sheetState = rememberBottomSheetState(
-                        initialValue = SheetValue.Hidden,
-                        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                        confirmValueChange = { target ->
-                            if (target == SheetValue.Hidden && drafts.state.value?.hasInput == true) {
-                                confirming = true
-                                false
-                            } else true
-                        },
-                    ),
-                    sheetGesturesEnabled = !busy,
+                    onDismissRequest = exit.onDismiss,
+                    sheetState = exit.state,
+                    sheetGesturesEnabled = !busy && !exit.closing,
                     dragHandle = null,
                     modifier = Modifier.statusBarsPadding(),
                     shape = GastaSize.sheetShape,
@@ -163,11 +152,11 @@ class FloatingExpense : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)
                         .sheetLight(LocalGastaColors.current.dark, details = false)) {
-                        EntryOverlay(model, drafts, home, busy, preview, close,
+                        EntryOverlay(model, drafts, home, busy || exit.closing, preview, exit.approved,
                             onPin = { go(Link.Presets) }, onBuy = buy,
                             onSetup = { go(Link.Home) }, onReserves = { go(Link.Reserve) },
                             navigate = {}, floating = true)
-                        SheetHandle(requestClose, Modifier.align(Alignment.TopCenter), "Close expense entry", !busy)
+                        SheetHandle(exit.close, Modifier.align(Alignment.TopCenter), "Close expense entry", !busy && !exit.closing)
                     }
                 }
             }

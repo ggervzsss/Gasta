@@ -53,7 +53,7 @@ internal fun GroupLoans(
         else -> "Manage loans"
     }
     val back = { review = false }
-    GastaSheet(heading, if (review) back else close) {
+    GastaSheet(heading, close, stepBack = back.takeIf { review }) {
         ProtectSheetChanges(!review && (title != home.position.loanGroupNames[group].orEmpty() || toggled.isNotEmpty()))
         if (revision != home.cursor.revision) {
             Text("Loans changed. Reopen this sheet to review the new balances.")

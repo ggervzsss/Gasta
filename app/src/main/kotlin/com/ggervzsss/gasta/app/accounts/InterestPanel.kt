@@ -32,7 +32,8 @@ fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaMod
         }
     }
     val pending = review
-    Panel(if (pending != null) "Confirm bank credit" else page, back) {
+    Panel(if (pending != null) "Confirm bank credit" else page, close,
+        stepBack = back.takeIf { pending != null || page != "Interest" && plan != null }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Illustration(R.drawable.art_interest)
             Column(Modifier.weight(1f)) {

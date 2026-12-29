@@ -57,75 +57,84 @@ fun PlanPanel(
         editing = id
         step = Step.Person
     }
-    val up = { step = Step.Payment }
-    val before = {
-        step = if (split && editing == null) Step.Sources else Step.Payment
+    val title = when (step) {
+        Step.Payment -> "Payment"
+        Step.Sources -> "Add source"
+        Step.Accounts -> "Choose account"
+        Step.Amount -> if (balance == CASH) "Daily budget" else pos.label(requireNotNull(balance))
+        Step.Person -> role.label
     }
-    when (step) {
-        Step.Accounts -> Panel("Choose account", { step = if (split) Step.Sources else Step.Payment }) {
-            AccountChoices(available, selected, historical) { if (split) amount(it) else single(it) }
+    val previous = when (step) {
+        Step.Payment -> null
+        Step.Sources -> Step.Payment
+        Step.Accounts -> if (split) Step.Sources else Step.Payment
+        Step.Person -> if (split && editing == null) Step.Sources else Step.Payment
+        Step.Amount -> when (balance) {
+            in used -> Step.Payment
+            CASH -> Step.Sources
+            else -> Step.Accounts
         }
-        Step.Amount -> {
-            val id = requireNotNull(balance)
-            val base = plan.removeSource(id, null)
-            val existing = id in used
-            val remaining = total - (base.fixedTotal() ?: total)
-            val previous = if (existing) Step.Payment else if (id == CASH) Step.Sources else Step.Accounts
-            SourceEditor(if (id == CASH) "Daily budget" else pos.label(id), { step = previous },
-                plan.portions[id], remaining, total, id == plan.primary, base.primary == null,
-                if (existing) ({ update(base) }) else null) { value, auto ->
-                update(plan.setBalance(id, value, auto))
+    }
+    Panel(title, dismiss, stepBack = previous?.let { { step = it } }) {
+        when (step) {
+            Step.Accounts -> AccountChoices(available, selected, historical) {
+                if (split) amount(it) else single(it)
             }
-        }
-        Step.Person -> {
-            val original = if (split) plan.funders.find { it.id == editing } else fullPayer?.takeIf { it.role == role }
-            val base = plan.removeSource(null, editing)
-            FundingPerson(role, before, original, split, total, total - (base.fixedTotal() ?: total),
-                recentNames(store, plan), base.funders, { update(base) }) { part ->
-                if (split) update(base.copy(people = base.people + part))
-                else apply(Plan(null, people = initial.recipients + part, fullAmount = true))
+            Step.Amount -> {
+                val id = requireNotNull(balance)
+                val base = plan.removeSource(id, null)
+                val remaining = total - (base.fixedTotal() ?: total)
+                SourceEditor(plan.portions[id], remaining, total, id == plan.primary, base.primary == null,
+                    if (id in used) ({ update(base) }) else null) { value, auto ->
+                    update(plan.setBalance(id, value, auto))
+                }
             }
-        }
-        Step.Payment, Step.Sources -> {
-            val adding = step == Step.Sources
-            key(adding) {
-                Panel(if (adding) "Add source" else "Payment", if (adding) up else dismiss) {
-                    ProtectSheetChanges(!adding && plan != initial.forSplit(total, active))
-                    if (!adding) {
-                        OptionStrip(listOf("One source", "Split"), if (split) 1 else 0) { split = it == 1 }
-                        if (historical) Text("Balances are checked at the original purchase time.")
+            Step.Person -> {
+                val original = if (split) plan.funders.find { it.id == editing } else fullPayer?.takeIf { it.role == role }
+                val base = plan.removeSource(null, editing)
+                FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
+                    recentNames(store, plan), base.funders, { update(base) }) { part ->
+                    if (split) update(base.copy(people = base.people + part))
+                    else apply(Plan(null, people = initial.recipients + part, fullAmount = true))
+                }
+            }
+            Step.Payment, Step.Sources -> {
+                val adding = step == Step.Sources
+                ProtectSheetChanges(!adding && plan != initial.forSplit(total, active))
+                if (!adding) {
+                    OptionStrip(listOf("One source", "Split"), if (split) 1 else 0) { split = it == 1 }
+                    if (historical) Text("Balances are checked at the original purchase time.")
+                }
+                if (split && !adding) {
+                    SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
+                        { person(it.role, it.id) }, apply)
+                } else {
+                    if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullPayer == null))
+                        Text("Choosing one source replaces the split. Paid for someone stays unchanged.")
+                    if (active && (!adding || CASH !in used)) {
+                        Choice("Daily budget", if (historical) pos.cashDay.orEmpty() else money(pos.available) + " available",
+                            !adding && selected == CASH, leading = { Illustration(R.drawable.art_wallet) }) {
+                            if (adding) amount(CASH) else single(CASH)
+                        }
                     }
-                    if (split && !adding) {
-                        SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
-                            { person(it.role, it.id) }, apply)
-                    } else {
-                        if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullPayer == null))
-                            Text("Choosing one source replaces the split. Paid for someone stays unchanged.")
-                        if (active && (!adding || CASH !in used)) {
-                            Choice("Daily budget", if (historical) pos.cashDay.orEmpty() else money(pos.available) + " available",
-                                !adding && selected == CASH, leading = { Illustration(R.drawable.art_wallet) }) {
-                                if (adding) amount(CASH) else single(CASH)
-                            }
+                    if (available.isNotEmpty()) {
+                        val current = if (adding) null else available[selected]
+                        Choice("Account", current?.name ?: "Bank, e-wallet or cash wallet", current != null,
+                            leading = { if (current != null) AccountPreview(current) else Illustration(R.drawable.art_deposit) }) {
+                            step = Step.Accounts
                         }
-                        if (available.isNotEmpty()) {
-                            val current = if (adding) null else available[selected]
-                            Choice("Account", current?.name ?: "Bank, e-wallet or cash wallet", current != null,
-                                leading = { if (current != null) AccountPreview(current) else Illustration(R.drawable.art_deposit) }) {
-                                step = Step.Accounts
-                            }
-                        }
-                        if (!balancesOnly) {
-                            val payer = fullPayer.takeUnless { adding }
-                            val loan = payer?.takeIf { it.role == Role.Borrow }
-                            val treat = payer?.takeIf { it.role == Role.TreatReceived }
-                            Choice("Borrowed", loan?.name ?: "I’ll pay someone back", loan != null,
-                                leading = { Illustration(R.drawable.art_menu_loans) }) { person(Role.Borrow, null) }
-                            Choice("Treat for me", treat?.name ?: "Someone paid for me", treat != null,
-                                leading = { Illustration(R.drawable.art_treat) }) { person(Role.TreatReceived, null) }
-                        }
-                        if (adding && !balancesOnly) Choice("Contribution", "Someone paid their part",
-                            leading = { Illustration(R.drawable.art_menu_groups) }) { person(Role.Contribution, null) }
                     }
+                    if (!balancesOnly) {
+                        val payer = fullPayer.takeUnless { adding }
+                        val loan = payer?.takeIf { it.role == Role.Borrow }
+                        val treat = payer?.takeIf { it.role == Role.TreatReceived }
+                        Choice("Borrowed", loan?.name ?: "I’ll pay someone back", loan != null,
+                            leading = { Illustration(R.drawable.art_menu_loans) }) { person(Role.Borrow, null) }
+                        Choice("Treat for me", treat?.name ?: "Someone paid for me", treat != null,
+                            leading = { Illustration(R.drawable.art_treat) }) { person(Role.TreatReceived, null) }
+                    }
+                    if (adding && !balancesOnly) Choice("Contribution", "Someone paid their part",
+                        leading = { Illustration(R.drawable.art_menu_groups) }) { person(Role.Contribution, null) }
                 }
             }
         }

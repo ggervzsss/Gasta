@@ -45,10 +45,10 @@ fun Page(
 
 @Composable
 fun Panel(
-    title: String, dismiss: () -> Unit, details: Boolean = false,
+    title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    GastaSheet(title, dismiss, details) {
+    GastaSheet(title, dismiss, details, stepBack) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
@@ -63,33 +63,29 @@ internal val LocalBankHeader = compositionLocalOf { false }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GastaSheet(
-    title: String, dismiss: () -> Unit, details: Boolean = false,
+    title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
     val guard = remember { SheetDismissal() }
-    val currentDismiss by rememberUpdatedState(dismiss)
-    val close = { if (guard.canLeave(currentDismiss)) currentDismiss() }
-    val state = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        // Veto the hide itself so Keep editing never leaves an invisible sheet.
-        confirmValueChange = { it != SheetValue.Hidden || guard.canLeave(currentDismiss) },
-    )
-    var returnToParent by remember { mutableIntStateOf(0) }
-    // Some multi-step forms reuse this window to return to their previous step.
-    LaunchedEffect(returnToParent) {
-        if (returnToParent > 0 && !state.isVisible) state.show()
+    var attempts by remember { mutableIntStateOf(0) }
+    val exit = rememberSheetExit({ dismiss(); attempts++ }, guard::canLeave, stepBack)
+    // A caller can refuse to leave during a save. Recover only if the
+    // same window is still mounted after the dismissal callback.
+    LaunchedEffect(attempts) {
+        if (attempts > 0 && !exit.state.isVisible) exit.state.show()
     }
     ModalBottomSheet(
-        onDismissRequest = { close(); returnToParent++ },
+        onDismissRequest = exit.onDismiss,
+        sheetGesturesEnabled = stepBack == null && !exit.closing,
         // Reserve the top inset on the sheet itself. Its scrim still covers the whole window.
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = !dark && !LocalBankHeader.current,
             isAppearanceLightNavigationBars = !dark,
         ),
-        sheetState = state,
+        sheetState = exit.state,
         shape = GastaSize.sheetShape,
         dragHandle = null,
         containerColor = when {
@@ -101,7 +97,8 @@ internal fun GastaSheet(
         contentColor = colors.onSurface,
         scrimColor = colors.scrim.copy(alpha = if (dark) .41f else .27f),
     ) {
-        Box(Modifier.fillMaxWidth().trackSheet().clipToBounds().sheetLight(dark, details).imePadding()) {
+        Box(Modifier.fillMaxWidth().trackSheet().clipToBounds().sheetLight(dark, details)
+            .stepSwipe(stepBack != null, exit.close).imePadding()) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 36.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -111,7 +108,7 @@ internal fun GastaSheet(
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 CompositionLocalProvider(LocalSheetDismissal provides guard) { content() }
             }
-            SheetHandle(close, Modifier.align(Alignment.TopCenter))
+            SheetHandle(exit.close, Modifier.align(Alignment.TopCenter), enabled = !exit.closing)
             // Notices float over this window. Never remeasure the form or move its heading.
             FeedbackWindow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), sheet = true)
         }
