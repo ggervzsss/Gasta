@@ -4,7 +4,10 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
+import kotlinx.coroutines.CompletableDeferred
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -28,6 +31,46 @@ class WidgetEntryTest {
         val target = matcher and hasClickAction()
         ui.waitUntil(20000) { ui.onAllNodes(target).fetchSemanticsNodes().isNotEmpty() }
         ui.onAllNodes(target).onFirst().performClick()
+    }
+
+    @Test fun previewPairsTheLastBitmapWithItsBoundsAndRejectsFailedRenders() {
+        requireFixtureDevice()
+        val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
+        val first = PreviewRequest(WidgetOptions(), 80, 76, dark)
+        val next = first.copy(width = 160, height = 152)
+        val last = next.copy(width = 320)
+        val current = mutableStateOf(first)
+        val started = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val output = java.util.concurrent.atomic.AtomicReference<PreviewFrame>()
+        ui.setContent {
+            val target = current.value
+            val frame = rememberPreview(target) {
+                if (target == next) {
+                    started.complete(Unit)
+                    gate.await()
+                }
+                if (target.options.style == "Glass") throw java.io.IOException()
+                Panel(context, Kind.Mascot, target.options, target.width, target.height, target.dark)
+            }
+            SideEffect { output.set(frame) }
+        }
+        ui.waitUntil(10000) { output.get()?.readyFor(first) == true }
+        ui.runOnIdle { current.value = next }
+        ui.waitUntil(5000) { started.isCompleted }
+        assertFalse(output.get().readyFor(next))
+        assertEquals(first, output.get().request)
+        assertEquals(first.width, output.get().panel?.width)
+        ui.runOnIdle { current.value = last }
+        ui.waitUntil(5000) { output.get().readyFor(last) }
+        gate.complete(Unit)
+        ui.waitForIdle()
+        assertEquals(last.width, output.get().panel?.width)
+        val failed = last.copy(options = last.options.copy(style = "Glass"))
+        ui.runOnIdle { current.value = failed }
+        ui.waitUntil(5000) { output.get().request == failed }
+        assertFalse(output.get().readyFor(failed))
+        assertNull(output.get().panel)
     }
 
     @Test fun configurationAndReconfigurationPersistOptions() {
@@ -63,8 +106,12 @@ class WidgetEntryTest {
                         click(hasText(appearance))
                         assertEquals(top, control.fetchSemanticsNode().boundsInRoot.top, 1f)
                     }
+                    for (size in listOf("1×1", "2×2", "4×2", "1×1", "4×2")) click(hasText(size))
                     click(hasText(theme))
-                    click(hasText(if (theme == "Glass") "Add widget" else "Save changes"))
+                    val save = hasText(if (theme == "Glass") "Add widget" else "Save changes") and isEnabled()
+                    ui.waitUntil(10000) { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
+                    ui.onNodeWithText("4×2").assertIsSelected()
+                    click(save)
                     ui.waitUntil(20000) { context.widgetSettings(id)?.style == theme }
                     ui.waitUntil(20000) { it.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
                 }

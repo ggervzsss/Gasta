@@ -32,6 +32,28 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 
+internal data class PreviewRequest(val options: WidgetOptions, val width: Int, val height: Int, val dark: Boolean)
+
+internal data class PreviewFrame(val request: PreviewRequest, val panel: Panel?) {
+    fun readyFor(target: PreviewRequest) = request == target && panel != null
+}
+
+// Keep the last complete frame and its dimensions until the newest render
+// finishes. A failed or superseded request must never unlock Save.
+@Composable
+internal fun rememberPreview(request: PreviewRequest, render: suspend () -> Panel): PreviewFrame? {
+    val frame by produceState<PreviewFrame?>(null, request) {
+        val panel = withContext(Dispatchers.Default) {
+            try {
+                render()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+        }
+        value = PreviewFrame(request, panel)
+    }
+    return frame
+}
+
 class WidgetSetup : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,16 +115,12 @@ class WidgetSetup : ComponentActivity() {
         val size = kind.formats[format]
         val width = size.first().digitToInt() * 80
         val height = size.last().digitToInt() * 76
-        // Keep the last complete frame and its layout until the next render is ready.
-        val frame by produceState<Result<Panel>?>(null, options, format, dark) {
-            value = withContext(Dispatchers.Default) {
-                try {
-                    Result.success(Panel(this@WidgetSetup, kind, options, width, height, dark).render(data))
-                } catch (e: CancellationException) { throw e }
-                catch (e: Exception) { Result.failure(e) }
-            }
+        val request = PreviewRequest(options, width, height, dark)
+        val frame = rememberPreview(request) {
+            Panel(this@WidgetSetup, kind, options, width, height, dark).render(data)
         }
-        val preview = frame?.getOrNull()
+        val preview = frame?.panel
+        val ready = frame?.readyFor(request) == true
         val scope = rememberCoroutineScope()
         var saving by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
@@ -132,8 +150,10 @@ class WidgetSetup : ComponentActivity() {
                     else listOf(Color(0xff9dccff), Color(0xff5088ca))
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(sky), MaterialTheme.shapes.extraLarge)
                     .padding(4.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
-                    if (frame?.isFailure == true) Text("Preview unavailable. Try another option.")
-                    val bounds = Modifier.widthIn(max = width.dp).fillMaxWidth().aspectRatio(width.toFloat() / height)
+                    if (frame?.request == request && preview == null) Text("Preview unavailable. Try another option.")
+                    val shown = frame?.request ?: request
+                    val bounds = Modifier.widthIn(max = shown.width.dp).fillMaxWidth()
+                        .aspectRatio(shown.width.toFloat() / shown.height)
                     if (preview == null) Spacer(bounds)
                     else Image(preview.bitmap.asImageBitmap(), preview.targets.joinToString { it.description }, bounds)
                 }
@@ -163,7 +183,7 @@ class WidgetSetup : ComponentActivity() {
                     } catch (e: CancellationException) { throw e }
                     catch (_: Exception) { failed = true; saving = false }
                 }
-            }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = valid && preview != null && !saving) {
+            }, Modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = valid && ready && !saving) {
                 Text(if (original == null) "Add widget" else "Save changes")
             }
         }
