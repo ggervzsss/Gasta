@@ -48,11 +48,24 @@ enum class StarterCatalog(val categories: List<Category>) {
         Category("gifts", "Gifts & Support", "gift"),
         Category("fees", "Transaction Fees", "transfer"),
     )),
+    Illustrated(Everyday.categories.map { category ->
+        val icon = when (category.id) {
+            "fuel" -> "fuel"
+            "date" -> "date"
+            "subscriptions" -> "subscription"
+            "personal-care" -> "care"
+            "shopping" -> "shop_repair"
+            "entertainment" -> "show"
+            "fees" -> "fee"
+            else -> category.icon
+        }
+        category.copy(icon = icon)
+    }),
 }
 
 @Serializable
 data class Catalog(
-    val categories: List<Category> = StarterCatalog.Everyday.categories,
+    val categories: List<Category> = StarterCatalog.Illustrated.categories,
     val presets: List<Preset> = emptyList(),
     val pins: List<String?> = List(12) { null },
 ) {

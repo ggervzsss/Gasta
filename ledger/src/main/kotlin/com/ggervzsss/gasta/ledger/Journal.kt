@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data class Record(val command: Command, val committedAt: Long)
 
 /** The staging validator is also a deterministic reference implementation for repository tests. */
-class Journal(generation: String, starter: StarterCatalog = StarterCatalog.Everyday) : JournalView {
+class Journal(generation: String, starter: StarterCatalog = StarterCatalog.Illustrated) : JournalView {
     var cursor = Cursor(generation, starter)
         private set
     private val records = linkedMapOf<String, Record>()

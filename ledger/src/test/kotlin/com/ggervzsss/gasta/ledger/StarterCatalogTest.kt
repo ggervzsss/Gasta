@@ -22,6 +22,18 @@ class StarterCatalogTest {
         assertNull(ChangeBill("Monthly bill", "2027-01-01").category)
     }
 
+    @Test fun onlyNewLedgersUseIllustratedDefaults() {
+        val old = StarterCatalog.Everyday.categories
+        val fresh = Journal("new").cursor
+        assertEquals(StarterCatalog.Illustrated, fresh.starter)
+        val current = fresh.position.catalog.categories
+        assertEquals(old.map { it.id }, current.map { it.id })
+        assertEquals(listOf("transport", "fuel", "food", "coffee", "date", "phone", "subscription",
+            "health", "care", "shop_repair", "show", "gift", "fee"), current.map { it.icon })
+        assertEquals(listOf("transport", "bike", "food", "coffee", "tickets", "phone", "receipt",
+            "health", "water", "shopping", "music", "gift", "transfer"), old.map { it.icon })
+    }
+
     @Test fun correctionsAndUndoKeepTheLedgerOwnStartingCategories() {
         val now = Instant.parse("2027-01-01T08:00:00Z")
         val custom = Catalog(listOf(Category("class", "School"), Category("project", "Capstone")))

@@ -17,7 +17,7 @@ data class Cursor(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val starter: StarterCatalog = StarterCatalog.Original,
 ) {
-    constructor(generation: String, starter: StarterCatalog = StarterCatalog.Everyday) :
+    constructor(generation: String, starter: StarterCatalog = StarterCatalog.Illustrated) :
         this(generation, position = Position(catalog = Catalog(starter.categories)), starter = starter)
 }
 
