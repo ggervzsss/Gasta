@@ -33,6 +33,10 @@ class FloatingExpense : ComponentActivity() {
     // Undo runs a second ledger operation. Never reopen entry between its two notices.
     private var completed by mutableStateOf(false)
 
+    private fun finishOrResume() {
+        if (drafts.state.value?.working?.dirty == true) completed = false else finish()
+    }
+
     override fun onResume() {
         super.onResume()
         model.resume()
@@ -57,7 +61,10 @@ class FloatingExpense : ComponentActivity() {
                 GastaTheme(dark, style.systemFont) {
                     home?.let { Editor(it) }
                     error?.let {
-                        val close = { model.dismissError(); if (home == null || completed) finish() }
+                        val close = {
+                            model.dismissError()
+                            if (home == null) finish() else if (completed) finishOrResume()
+                        }
                         AlertDialog(onDismissRequest = close, text = { Text(it) },
                             confirmButton = { TextButton(close) { Text("Close") } })
                     }
@@ -75,24 +82,46 @@ class FloatingExpense : ComponentActivity() {
         val generation = intent.getStringExtra("generation")
         val preview = remember { Animatable(0f) }
         val feedback = remember { FeedbackHost() }
-        feedback.Collect(model) { finish() }
+        feedback.Collect(model, ::finishOrResume)
         val close = { if (!busy) finish() }
         val draft by drafts.state.collectAsStateWithLifecycle()
         LaunchedEffect(home.cursor.generation) {
             drafts.startWidget(home, model.clock.millis(), quick)
         }
         var confirming by remember { mutableStateOf(false) }
-        val requestClose = { if (draft?.hasInput == true && !completed) confirming = true else close() }
-        BackHandler { requestClose() }
-        if (confirming) DiscardExpense({ confirming = false }, close)
+        var receipt by remember { mutableStateOf<String?>(null) }
+        val requestClose = {
+            if (!busy) {
+                if (drafts.state.value?.hasInput == true) confirming = true else close()
+            }
+        }
+        BackHandler {
+            if (completed) feedback.state.currentSnackbarData?.dismiss() else requestClose()
+        }
         fun go(link: Link, id: String? = null) {
             if (!busy) {
                 startActivity(destination(link, id, generation))
                 finish()
             }
         }
+        if (confirming) DiscardExpense({ confirming = false; receipt = null }) {
+            receipt?.let { go(Link.Receipt, it) } ?: close()
+        }
         val buy: (QuickExpense) -> Unit = { expense ->
-            model.recordQuickExpense(home, expense, requireNotNull(draft?.quickOperation), { go(Link.Receipt, it) }) {}
+            val operation = requireNotNull(draft?.quickOperation)
+            model.recordQuickExpense(home, expense, operation, { id ->
+                // Undo can fall back to a receipt when another entry depends on the purchase.
+                if (drafts.state.value?.hasInput == true) {
+                    completed = false
+                    receipt = id
+                    confirming = true
+                } else go(Link.Receipt, id)
+            }) {
+                val current = drafts.state.value
+                if (current?.quickOperation == operation) {
+                    drafts.update(current.copy(quick = false, quickTime = null, quickOperation = newId()))
+                }
+            }
         }
         val position = home.position
         val reserve = key?.let { position.setAsideItems().find { "reserve-" + it.id == key && it.reserve.cents > 0 } }
