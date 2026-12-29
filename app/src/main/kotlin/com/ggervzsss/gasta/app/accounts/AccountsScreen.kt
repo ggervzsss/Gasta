@@ -1,5 +1,9 @@
 package com.ggervzsss.gasta.app.accounts
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +37,16 @@ fun AccountsScreen(
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val current = selected?.takeIf { it in active } ?: active.firstOrNull()
     var simple by rememberSaveable { mutableStateOf(false) }
+    val modeAlpha = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    fun changeView() {
+        // Only one account deck should ever supply the statement's shared element.
+        scope.launch {
+            modeAlpha.animateTo(0f, tween(GastaMotion.Fade / 2))
+            simple = !simple
+            modeAlpha.animateTo(1f, tween(GastaMotion.Fade / 2))
+        }
+    }
     var arranging by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var moneyAction by rememberSaveable { mutableStateOf<AccountAction?>(null) }
@@ -45,7 +59,7 @@ fun AccountsScreen(
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Box(gutter) {
                 Top("Accounts", back) {
-                    if (active.isNotEmpty()) IconButton({ simple = !simple }) {
+                    if (active.isNotEmpty()) IconButton(::changeView) {
                         Icon(painterResource(if (simple) R.drawable.ic_cards else R.drawable.ic_list),
                             if (simple) "Card view" else "Simple view", tint = colors.primary)
                     }
@@ -54,7 +68,7 @@ fun AccountsScreen(
                     }
                 }
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 30.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).graphicsLayer { alpha = modeAlpha.value }, contentPadding = PaddingValues(bottom = 30.dp)) {
                 if (ordered.isNotEmpty()) item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center) {

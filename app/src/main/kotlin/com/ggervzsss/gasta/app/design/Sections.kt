@@ -1,5 +1,12 @@
 package com.ggervzsss.gasta.app.design
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +37,24 @@ internal fun UnderlinedTabs(
         val scroll = compact && (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.07f ||
             maxWidth < 310.dp)
         val container = if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
-        Row(container.selectableGroup(), verticalAlignment = Alignment.Bottom) {
+        // Use measured widths, including the scrollable layout for larger type.
+        val widths = remember(labels.size) { mutableStateMapOf<Int, Int>() }
+        val position by animateFloatAsState(active.toFloat(), tween(GastaMotion.Tab), label = "Tab underline")
+        val rule = LocalGastaColors.current.hairline
+        Row(container.selectableGroup().drawBehind {
+            val bottom = size.height
+            drawRect(rule, Offset(0f, bottom - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
+            if (widths.size == labels.size && labels.isNotEmpty()) {
+                val at = position.coerceIn(0f, labels.lastIndex.toFloat())
+                val index = at.toInt()
+                val start = (0 until index).sumOf { widths.getValue(it) }
+                val width = widths.getValue(index)
+                val x = start + width * (at - index)
+                val span = width + ((widths[index + 1] ?: width) - width) * (at - index)
+                val left = if (layoutDirection == LayoutDirection.Ltr) x else size.width - x - span
+                drawRect(accent, Offset(left, bottom - 3.dp.toPx()), Size(span, 3.dp.toPx()))
+            }
+        }, verticalAlignment = Alignment.Bottom) {
             labels.forEachIndexed { i, label ->
                 val selected = i == active
                 val color = if (selected) accent else colors.onSurfaceVariant
@@ -39,7 +63,7 @@ internal fun UnderlinedTabs(
                     compact -> Modifier.weight(label.length.coerceAtLeast(6).toFloat())
                     else -> Modifier.weight(1f)
                 }
-                Column(width.selectable(selected, role = Role.Tab, onClick = { change(i) }),
+                Column(width.onSizeChanged { widths[i] = it.width }.selectable(selected, role = Role.Tab, onClick = { change(i) }),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.heightIn(min = 48.dp).padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -51,8 +75,7 @@ internal fun UnderlinedTabs(
                         if (amounts != null) Text(money(amounts[i]), color = if (selected) color else colors.onSurface,
                             textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
-                    HorizontalDivider(thickness = if (selected) 3.dp else 1.dp,
-                        color = if (selected) accent else LocalGastaColors.current.hairline)
+                    Spacer(Modifier.height(3.dp))
                 }
             }
         }

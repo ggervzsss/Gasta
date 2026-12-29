@@ -1,6 +1,13 @@
 package com.ggervzsss.gasta.app.design
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -88,12 +95,20 @@ internal fun OptionStrip(options: List<String>, selected: Int, onSelect: (Int) -
     val dark = LocalGastaColors.current.dark
     val track = if (dark) colors.surfaceContainer else Color(0xFFE3EFFD)
     val thumb = if (dark) Color(0xFF0F233D) else colors.surfaceContainerLowest
+    val position by animateFloatAsState(selected.toFloat(), tween(GastaMotion.Tab), label = "Selected option")
+    val shape = MaterialTheme.shapes.small
     Row(Modifier.fillMaxWidth().selectableGroup().background(track, MaterialTheme.shapes.medium)
-        .padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(3.dp).drawBehind {
+            if (selected !in options.indices) return@drawBehind
+            val width = size.width / options.size
+            val x = if (layoutDirection == LayoutDirection.Ltr) position else options.lastIndex - position
+            translate(left = x * width) {
+                drawOutline(shape.createOutline(Size(width, size.height), layoutDirection, this), thumb)
+            }
+        }, verticalAlignment = Alignment.CenterVertically) {
         options.forEachIndexed { i, label ->
             val active = i == selected
             Box(Modifier.weight(1f).heightIn(min = GastaSize.touch).clip(MaterialTheme.shapes.small)
-                .background(if (active) thumb else Color.Transparent)
                 .selectable(active, role = Role.RadioButton) { onSelect(i) }.padding(4.dp),
                 contentAlignment = Alignment.Center) {
                 Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
