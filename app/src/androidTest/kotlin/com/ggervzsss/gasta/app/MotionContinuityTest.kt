@@ -46,6 +46,18 @@ class MotionContinuityTest : LedgerScreenFixture() {
         assertEquals(y, node(hasText("Review receipt")).fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 
+    @Test fun daySummaryKeepsTheBudgetWindow() {
+        show(dark = theme == "dark") { home, busy ->
+            com.ggervzsss.gasta.app.budget.BudgetPanel(model, home, busy, {}, {}, {}, {}, {})
+        }
+        val id = handle.fetchSemanticsNode().id
+        tap("Day summary")
+        node(hasText("Transaction log"))
+        assertEquals(id, handle.fetchSemanticsNode().id)
+        handle.performClick()
+        node(hasText("Budget options"))
+        assertEquals(id, handle.fetchSemanticsNode().id)
+    }
 
 
     @Test fun editingASourceKeepsTheSameSheetAndDismissesOnce() {

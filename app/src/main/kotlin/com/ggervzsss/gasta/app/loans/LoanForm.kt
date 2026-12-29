@@ -43,23 +43,30 @@ internal fun LoanForm(
 ) {
     var kind by rememberSaveable { mutableStateOf(direction) }
     var type by rememberSaveable { mutableStateOf<LoanType?>(null) }
+    val step = loanStep(home, model, busy, kind, { kind = it }, type, { type = it }, saved)
+    step.Show(close)
+}
+
+@Composable
+private fun loanStep(
+    home: Dashboard, model: GastaModel, busy: Boolean, kind: Direction, direction: (Direction) -> Unit,
+    selected: LoanType?, choose: (LoanType?) -> Unit, saved: (String, Direction) -> Unit,
+): PanelStep {
     val borrowing = kind == Direction.IOwe
-    val selected = type
     if (selected == null) {
-        Panel("New loan", close) {
+        return PanelStep("New loan", scrollKey = "type") {
             OptionStrip(listOf("I borrowed", "I lent"), if (borrowing) 0 else 1) {
-                kind = if (it == 0) Direction.IOwe else Direction.OwedToMe
+                direction(if (it == 0) Direction.IOwe else Direction.OwedToMe)
             }
             Text("What are you tracking?", style = MaterialTheme.typography.titleMedium)
             ActionRow(LoanType.Cash.art, "Cash loan", if (borrowing)
                 "I received money. Only interest and fees count as spending."
-                else "I gave someone money to pay back.") { type = LoanType.Cash }
+                else "I gave someone money to pay back.") { choose(LoanType.Cash) }
             if (borrowing) ActionRow(LoanType.Purchase.art, "Financed purchase",
-                "I bought something to pay off over time. Count it as I pay.") { type = LoanType.Purchase }
+                "I bought something to pay off over time. Count it as I pay.") { choose(LoanType.Purchase) }
             ActionRow(LoanType.Record.art, "Record only",
-                "Track an existing balance without moving money.") { type = LoanType.Record }
+                "Track an existing balance without moving money.") { choose(LoanType.Record) }
         }
-        return
     }
     var person by rememberSaveable { mutableStateOf("") }
     var reason by rememberSaveable { mutableStateOf("") }
@@ -91,23 +98,22 @@ internal fun LoanForm(
     }
     val invalidDate = (mode != 0 || due.isNotBlank()) && plan == null
     if (reviewing && loan != null && !invalidDate) {
-        ReviewLoan(home.position, loan, plan, reason, busy, { reviewing = false }) { schedule ->
+        return loanReviewStep(home.position, loan, plan, reason, busy, { reviewing = false }) { schedule ->
             val original = model.entry(loan, reason, at ?: model.clock.millis())
             val dates = schedule?.let { model.entry(LoanDates(original.id, it), at = original.at) }
             model.submit(home.command(add = listOfNotNull(original, dates))) { saved(original.id, kind) }
         }
-        return
     }
-    Panel("New loan", close) {
+    return PanelStep("New loan", { choose(null) }, scrollKey = selected) {
         val dirty = person.isNotEmpty() || reason.isNotEmpty() || raw.isNotEmpty() || interest.isNotEmpty() ||
             fees.isNotEmpty() || down.isNotEmpty() || category != null || account != null || at != null ||
             due.isNotEmpty() || count != "12" || mode != 0
         ProtectSheetChanges(dirty)
         var changingType by remember { mutableStateOf(false) }
         ActionRow(selected.art, selected.label, "Change loan type") {
-            if (dirty) changingType = true else type = null
+            if (dirty) changingType = true else choose(null)
         }
-        if (changingType) DiscardChanges({ changingType = false }) { type = null }
+        if (changingType) DiscardChanges({ changingType = false }) { choose(null) }
         if (purchase) Input("What did you buy?", reason, { reason = it })
         Input(if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to", person, { person = it })
         if (purchase) LoanCategory(home.position, category) { category = it }

@@ -12,9 +12,9 @@ import com.ggervzsss.gasta.ledger.*
 
 /** Correct the opening itself. Real transfers made later belong in Move funds. */
 @Composable
-fun OpeningEditor(
+internal fun openingStep(
     home: Dashboard, model: GastaModel, opening: Entry, busy: Boolean, dismiss: () -> Unit, finished: () -> Unit,
-) {
+): PanelStep {
     val original = opening.action as Start
     val amounts = rememberSaveable(saver = stringMapSaver) {
         mutableStateMapOf<String, String>().apply {
@@ -25,7 +25,7 @@ fun OpeningEditor(
     var note by rememberSaveable { mutableStateOf(opening.note) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
     val close = { if (preview == null) dismiss() else preview = null }
-    Panel("Edit starting budget",close) {
+    return PanelStep("Edit starting budget", close, scrollKey = preview != null) {
         val result = preview
         if (result != null) {
             Text("Apply this correction at the original opening time? Later entries and carry stay in place.")
@@ -34,7 +34,7 @@ fun OpeningEditor(
                 model.submit(result.first,finished)
             }
             TextButton(close) { Text("Keep editing") }
-            return@Panel
+            return@PanelStep
         }
         Text("Correct the amounts actually received on ${opening.day}. Record later changes with Add, Decrease or Transfer.")
         Line("Original funding",money(listOf(original.fresh,original.sources.values.total()).total()))

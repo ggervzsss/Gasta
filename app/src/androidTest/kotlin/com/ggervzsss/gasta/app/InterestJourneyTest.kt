@@ -3,7 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.accounts.AccountSettings
-import com.ggervzsss.gasta.app.accounts.InterestPanel
+import com.ggervzsss.gasta.app.accounts.interestStep
 import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
@@ -18,7 +18,7 @@ class InterestJourneyTest : LedgerScreenFixture() {
         val bank = Entry(OpenAccount("GoTyme", 3650000, AccountType.Bank, "GoTyme"), then.toEpochMilli(), clock.zone.id)
         val plan = Entry(SetInterest(bank.id, RateTiers(100, 5000000, 50, 0), true), bank.at, bank.zone)
         show(earlier = listOf(bank, plan), dark = theme == "dark") { home, _ ->
-            InterestPanel(bank.id, home.position.accounts.getValue(bank.id), home, model, {})
+            interestStep(bank.id, home.position.accounts.getValue(bank.id), home, model, {}).Show {}
         }
         return bank.id
     }

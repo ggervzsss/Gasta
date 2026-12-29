@@ -11,10 +11,10 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-internal fun ReviewLoan(
+internal fun loanReviewStep(
     position: Position, loan: Loan, initial: Installments?, purpose: String, busy: Boolean,
     back: () -> Unit, save: (Installments?) -> Unit,
-) {
+): PanelStep {
     val terms = requireNotNull(loan.terms)
     var editing by rememberSaveable { mutableStateOf(false) }
     var amounts by rememberSaveable { mutableStateOf<LongArray?>(null) }
@@ -23,7 +23,7 @@ internal fun ReviewLoan(
     val plan = initial?.copy(amounts = amounts?.toList() ?: initial.amounts,
         charges = costs?.toList() ?: initial.charges, locked = locks.toList())
     val rows = plan?.dates(loan.cents).orEmpty()
-    Panel(if (rows.size > 1) "Review installments" else "Review loan", back) {
+    val step = PanelStep(if (rows.size > 1) "Review installments" else "Review loan", back) {
         ProtectSheetChanges(plan != initial)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Illustration(loan.kind.art, size = 64.dp)
@@ -58,6 +58,7 @@ internal fun ReviewLoan(
             editing = false
         }
     }
+    return step
 }
 
 @Composable

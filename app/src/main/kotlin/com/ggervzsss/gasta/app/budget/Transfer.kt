@@ -44,18 +44,6 @@ internal fun TransferPanel(
     var review by remember { mutableStateOf<MovementReview?>(null) }
     var checking by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
-    if (create) {
-        CreateAccountPanel(model, home, busy, { create = false }) {
-            to = it
-            if (!split) external = false
-            create = false
-        }
-        return
-    }
-    review?.let {
-        ReviewMovement(it, home, model, busy, { review = null }, saved)
-        return
-    }
     val dest = to.takeUnless { outside }
     val starts = dest == CASH && !home.active
     val pending = pos.pending.values.total()
@@ -74,7 +62,8 @@ internal fun TransferPanel(
     }
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
     val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
-    Panel(if (returning) "Record return transfer" else "Transfer", dismiss) {
+    val step = review?.let { movementReviewStep(it, home, model, busy, { review = null }, saved) }
+        ?: PanelStep(if (returning) "Record return transfer" else "Transfer") {
         val splitEntered = splitTo.value != CASH || portions.values.any { it.isNotEmpty() }
         val singleEdited = from != initialFrom || singleTo.value != initialTo || external || amount != initial.amount
         ProtectSheetChanges(singleEdited || splitEntered || actualTime != initial.time || note != initial.note)
@@ -152,5 +141,11 @@ internal fun TransferPanel(
                 } finally { checking = false }
             }
         }
+    }
+    step.Show(dismiss)
+    if (create) CreateAccountPanel(model, home, busy, { create = false }) {
+        to = it
+        if (!split) external = false
+        create = false
     }
 }

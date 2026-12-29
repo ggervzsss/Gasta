@@ -30,10 +30,10 @@ internal fun MovementTime(day: String, time: Long?, model: GastaModel, label: St
 }
 
 @Composable
-internal fun ReviewMovement(
+internal fun movementReviewStep(
     review: MovementReview, home: Dashboard, model: GastaModel, busy: Boolean,
     back: () -> Unit, dismiss: () -> Unit,
-) {
+): PanelStep {
     val item = review.item
     val action = item.action
     val fresh = review.command.revision == home.cursor.revision && review.command.today == home.today
@@ -51,7 +51,7 @@ internal fun ReviewMovement(
     }
     val addsCash = to == CASH
     val label = if (action is Start) "Start budget" else "Record transfer"
-    Panel("Review transfer", back) {
+    return PanelStep("Review transfer", back) {
         val palette = LocalGastaColors.current
         val amount = from.values.total()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,

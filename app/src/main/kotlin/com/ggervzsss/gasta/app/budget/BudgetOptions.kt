@@ -33,10 +33,10 @@ internal fun BudgetPanel(
     }
     val data = summary
     val back = { section = Option.Main }
-    when {
+    val step = when {
         section == Option.Opening && data?.opening != null ->
-            OpeningEditor(home, model, requireNotNull(data.opening), busy, back, dismiss)
-        section == Option.Summary -> Panel("Day summary", back, details = true) {
+            openingStep(home, model, requireNotNull(data.opening), busy, back, dismiss)
+        section == Option.Summary -> PanelStep("Day summary", back, details = true) {
             MoneyHero(R.drawable.art_receipt, displayDay(home.today), pos.available)
             if (data == null) LoadingStatus("Reading daily activity")
             else {
@@ -52,7 +52,7 @@ internal fun BudgetPanel(
                 ActionRow(R.drawable.art_menu_history, "Transaction log", onClick = activity)
             }
         }
-        else -> Panel("Budget options", dismiss) {
+        else -> PanelStep("Budget options") {
             MoneyHero(R.drawable.art_wallet, "Available today", pos.available)
             Line("Daily cash", money(pos.cash))
             if (pos.reserved > 0) Line("Less set aside", money(-pos.reserved))
@@ -77,4 +77,5 @@ internal fun BudgetPanel(
             }
         }
     }
+    step.Show(dismiss)
 }

@@ -22,12 +22,9 @@ internal fun AccountSettings(
     val busy by model.busy.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(AccountPage.Main) }
     val root = { page = AccountPage.Main }
-    if (page == AccountPage.Interest) {
-        InterestPanel(id, account, home, model, root)
-        return
-    }
     val archive = if (account.archived) AccountPage.Restore else AccountPage.Archive
-    Panel(page.title, close, stepBack = root.takeUnless { page == AccountPage.Main }) {
+    val step = if (page == AccountPage.Interest) interestStep(id, account, home, model, root)
+    else PanelStep(page.title, root.takeUnless { page == AccountPage.Main }) {
         Line(account.name, money(account.balance))
         when (page) {
             AccountPage.Nickname -> {
@@ -71,6 +68,7 @@ internal fun AccountSettings(
             }
         }
     }
+    step.Show(close)
 }
 
 @Composable

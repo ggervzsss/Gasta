@@ -14,7 +14,9 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaModel, close: () -> Unit) {
+internal fun interestStep(
+    id: String, account: Account, home: Dashboard, model: GastaModel, close: () -> Unit,
+): PanelStep {
     val today = bankDate(model.clock.millis())
     val through = today.minusDays(1).toString()
     val projection = remember(account, today) { runCatching { account.interest?.until(today, account.balance) } }
@@ -32,8 +34,7 @@ fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaMod
         }
     }
     val pending = review
-    Panel(if (pending != null) "Confirm bank credit" else page, close,
-        stepBack = back.takeIf { pending != null || page != "Interest" && plan != null }) {
+    return PanelStep(if (pending != null) "Confirm bank credit" else page, back) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Illustration(R.drawable.art_interest)
             Column(Modifier.weight(1f)) {
@@ -43,7 +44,7 @@ fun InterestPanel(id: String, account: Account, home: Dashboard, model: GastaMod
         }
         if (projection.isFailure) {
             Text("Couldn’t calculate an estimate for this date. Check the device clock and account history.")
-            return@Panel
+            return@PanelStep
         }
         when {
             pending != null && plan != null -> {
