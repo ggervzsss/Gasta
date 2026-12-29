@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.PendingRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
@@ -66,6 +67,23 @@ private fun ReportSummary(
     LedgerRead(period, previous, home.cursor.generation, home.cursor.revision) {
         data = model.store.report(period) to model.store.report(previous)
     }
+    // Keep the current tab intact until the first People read is ready. A later tap
+    // cancels that switch. Only retain results for this period and ledger version.
+    var people by remember(period, home.cursor.generation, home.cursor.revision) {
+        mutableStateOf<List<PeopleEvent>?>(null)
+    }
+    var pending by remember(period, home.cursor.generation) { mutableStateOf(false) }
+    fun selectTab(next: ReportTab) {
+        pending = next == ReportTab.People && people == null && tab != next
+        if (!pending) tab = next
+    }
+    if ((pending || tab == ReportTab.People) && people == null) {
+        LedgerRead(period, home.cursor.generation, home.cursor.revision, onDismiss = { pending = false }) {
+            val events = model.store.people(period)
+            people = events
+            if (pending) selectTab(ReportTab.People)
+        }
+    }
     val close = { panel = null }
     fun drill(item: Selection) {
         close()
@@ -96,12 +114,14 @@ private fun ReportSummary(
                 }
             }
             Box(Modifier.guide(Tour.Insights)) {
-                UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
+                UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { selectTab(ReportTab.entries[it]) }
+                if (pending) PendingRead()
             }
             PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() })
         }
         val reports = data
-        if (reports == null) LoadingStatus("Preparing Analytics")
+        val events = people
+        if (reports == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
         else {
             val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
                 parents = parents + (unit.name + "/" + day.orEmpty())
@@ -110,11 +130,11 @@ private fun ReportSummary(
             }
             key(tab, period) {
                 if (tab == ReportTab.People) {
-                    PeopleAnalytics(home, model.store, period, unit.label(date, today), person, { person = it }, details)
+                    PeopleAnalytics(home.position.catalog, requireNotNull(events), unit.label(date, today), person, { person = it }, details)
                 } else Column(Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     when (tab) {
-                        ReportTab.Summary -> summary.Overview(home, { insights = true }) { tab = it }
+                        ReportTab.Summary -> summary.Overview(home, { insights = true }, ::selectTab)
                         ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                         ReportTab.Budget -> summary.Budget()
                         ReportTab.CashFlow -> summary.CashFlow(home.position)

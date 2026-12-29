@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.presets.catalogIcon
 import com.ggervzsss.gasta.ledger.*
@@ -32,18 +31,10 @@ private data class Breakdown(val id: String, val label: String, val amount: Long
 
 @Composable
 internal fun PeopleAnalytics(
-    home: Dashboard, store: LedgerStore, period: Period, periodLabel: String,
+    catalog: Catalog, all: List<PeopleEvent>, periodLabel: String,
     person: String?, select: (String?) -> Unit, details: (String) -> Unit,
 ) {
-    var data by remember(home.cursor.generation, period) { mutableStateOf<List<PeopleEvent>?>(null) }
-    LedgerRead(period, home.cursor.revision, home.cursor.generation) { data = store.people(period) }
     val list = rememberLazyListState()
-    val all = data
-    if (all == null) {
-        LoadingStatus("Finding shared expenses")
-        return
-    }
-    val catalog = home.position.catalog
     val byPerson = person == null
     var sort by rememberSaveable { mutableStateOf<ShareKind?>(null) }
     val selectedKind = sort ?: if (all.none { it.kind == ShareKind.Treat } &&

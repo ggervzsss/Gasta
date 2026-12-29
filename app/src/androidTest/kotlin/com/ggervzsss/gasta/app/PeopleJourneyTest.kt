@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.lifecycle.viewModelScope
 import androidx.test.platform.app.InstrumentationRegistry
@@ -203,11 +204,15 @@ class PeopleJourneyTest : LedgerScreenFixture() {
         tap("Edit expense")
         node(hasText("Treat for me · Sam")).assertExists()
         field("Amount (₱)", "65")
-        tap("Review changes")
+        // The IME can still be moving the sheet after text replacement. Invoke the
+        // named button action so a coordinate tap cannot land on the scrim.
+        node(hasText("Review changes") and hasClickAction()).assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         node(hasText("Treat from Sam"))
         val end = save("Confirm")
         assertEquals(50000L, end.available)
         assertEquals(6500L, runBlocking { store.people(day).single().cents })
+        node(hasText("Treats for me") and hasText("₱65.00")).assertIsDisplayed()
     }
 
     @Test fun traceOnePersonAndReturnToTheSameMetric() {
