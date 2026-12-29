@@ -78,7 +78,7 @@ internal fun InstallmentEditor(
         }
         Text(allocation.problem ?: "Edit to lock. Unlocked amounts split the rest.",
             style = MaterialTheme.typography.bodySmall,
-            color = if (allocation.problem == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+            minLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton({
             fixed.clear()
             redistribute = true

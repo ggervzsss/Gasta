@@ -103,7 +103,13 @@ internal fun LoanForm(
         if (purchase) Input("What did you buy?", reason, { reason = it })
         Input(if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to", person, { person = it })
         if (purchase) LoanCategory(home.position, category) { category = it }
-        Input(if (purchase) "Purchase price (₱)" else "Amount (₱)", raw, { raw = it }, true)
+        val problem = when {
+            raw.isBlank() || loan != null -> null
+            terms.down > 0 && source == null -> "Choose where you paid from."
+            else -> "Check the amounts. Leave a positive balance."
+        }
+        GastaField(if (purchase) "Purchase price (₱)" else "Amount (₱)", raw, { raw = it },
+            decimal = true, problem = problem)
         if (purchase) Input("Down payment (₱)", down, { down = it }, true)
         if (selected == LoanType.Cash || terms.down > 0) {
             BalanceField(if (borrowing && !purchase) "Received in" else "Paid from", home.position, account,
@@ -122,9 +128,7 @@ internal fun LoanForm(
         if (mode != 0) Input("Payments", count, { count = it }, true)
         CalendarField(if (mode == 0) "Due date (optional) · YYYY-MM-DD" else "First due date · YYYY-MM-DD",
             due, { due = it }, problem = if (invalidDate && loan != null) "Check the date and number of payments." else null)
-        if (loan != null) MoneyTotal(if (borrowing) "Total to repay" else "To collect", loan.cents)
-        else if (raw.isNotBlank()) Text(if (terms.down > 0 && source == null) "Choose where you paid from."
-            else "Check the amounts. Leave a positive balance.", color = MaterialTheme.colorScheme.error)
+        MoneyTotal(if (borrowing) "Total to repay" else "To collect", loan?.cents)
         Primary(if (mode == 0) "Review loan" else "Review installments", !busy && loan != null &&
             person.isNotBlank() && (selected != LoanType.Cash || account != null) && !invalidDate &&
             (!purchase || reason.isNotBlank())) { reviewing = true }

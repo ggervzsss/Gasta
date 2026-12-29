@@ -125,7 +125,10 @@ private fun ReserveEditor(
                 raw = if (mode == Mode.ReleaseMoney) held.decimal() else preset?.cents?.decimal().orEmpty()
             }
         }
-        Input(if (release) "Amount to release" else "Amount to set aside", raw, { raw = it }, true)
+        val problem = if (plan == null && raw.isNotBlank() && (purpose.isNotBlank() || item != null))
+            result?.exceptionOrNull()?.message ?: "Enter a valid amount." else null
+        GastaField(if (release) "Amount to release" else "Amount to set aside", raw, { raw = it },
+            decimal = true, problem = problem)
         if (release) TextButton({ raw = held.decimal() }) { Text("Release all") }
         else if (preset != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -138,13 +141,10 @@ private fun ReserveEditor(
             }
         }
         Line("Available now", money(position.available))
-        if (plan != null) {
-            Line("Set aside after", money(plan.remaining))
-            if (preset != null) Hint(usesLabel(plan.remaining / preset.cents, plan.remaining % preset.cents))
-            MoneyTotal("Available after", plan.availableAfter)
-        } else if (raw.isNotBlank() && (purpose.isNotBlank() || item != null)) {
-            Text(result?.exceptionOrNull()?.message ?: "Enter a valid amount.", color = MaterialTheme.colorScheme.error)
-        }
+        Line("Set aside after", plan?.remaining?.let(::money) ?: "—")
+        if (preset != null) Hint(if (plan == null) "Enter an amount to see how many uses it covers."
+            else usesLabel(plan.remaining / preset.cents, plan.remaining % preset.cents))
+        MoneyTotal("Available after", plan?.availableAfter)
         Hint(if (release) "Released money becomes available again." else "You can release unused money at any time.")
         val label = when {
             item == null -> "Set aside"

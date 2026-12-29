@@ -124,7 +124,16 @@ internal fun QuickDetails(
             }
             !validTime -> Text("Choose a time in this budget day. For earlier days use History.",
                 color = MaterialTheme.colorScheme.error)
-            quote != null -> {
+            quote == null -> {
+                if (reserve != null) {
+                    Line("Covered by set aside", "—")
+                    Line("Left set aside", "—")
+                }
+                Line("From available cash", "—")
+                MoneyTotal("Available after", null)
+                Primary("Record expense", false) {}
+            }
+            else -> {
                 val covered = quote.purchase.reservedCents
                 if (reserve != null) {
                     Line("Covered by set aside", money(covered))
@@ -140,7 +149,6 @@ internal fun QuickDetails(
                     }
                 }
             }
-            raw.isNotBlank() -> Text("Enter a positive amount with up to two decimal places.", color = MaterialTheme.colorScheme.error)
         }
     }
     if (choosingTime) {

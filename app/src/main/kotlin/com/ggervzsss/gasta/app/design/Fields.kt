@@ -7,11 +7,10 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.res.painterResource
+import com.ggervzsss.gasta.app.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -41,8 +40,8 @@ internal fun GastaField(
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val border = when {
-        problem != null -> colors.error
         focused -> colors.primary
+        problem != null -> colors.outline
         else -> theme.fieldEdge
     }
     val style = if (peso) MaterialTheme.typography.headlineMedium.copy(
@@ -74,16 +73,32 @@ internal fun GastaField(
                         .background(theme.field, shape)
                         .border(if (focused) 2.dp else 1.dp, border, shape)
                         .heightIn(min = if (peso) 55.dp else 50.dp)
-                        .padding(start = 14.dp, end = if (trailing == null) 14.dp else 2.dp),
+                        .padding(start = 14.dp, end = if (trailing == null && problem == null) 14.dp else 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     if (peso) Text("₱", Modifier.clearAndSetSemantics {}, style = style)
                     Box(Modifier.weight(1f).padding(vertical = 8.dp)) { input() }
+                    if (problem != null) FieldHelp(problem)
                     trailing?.invoke()
                 }
             },
         )
-        if (problem != null) Text(problem, color = colors.error, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Keep incomplete input in place and expose the same explanation to touch and TalkBack. */
+@Composable
+private fun FieldHelp(message: String) {
+    var open by remember(message) { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) {
+            Icon(painterResource(R.drawable.ic_info), message, Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(open, { open = false }) {
+            Text(message, Modifier.widthIn(max = 260.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

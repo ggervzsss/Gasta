@@ -108,8 +108,7 @@ private fun RateEditor(rates: RateTiers?, enabled: Boolean, save: (RateTiers) ->
     Input("Withholding (%)", withheld, { withheld = it }, true)
     val tier = RateTiers(first.cents() ?: -1, threshold.cents() ?: -1, excess.cents() ?: -1, withheld.cents() ?: -1)
     val valid = runCatching { tier.validate() }.isSuccess
-    if (!valid && listOf(first, threshold, excess, withheld).all { it.isNotBlank() }) {
-        Text("Use percentages from 0 to 100 and a positive tier limit.", color = MaterialTheme.colorScheme.error)
-    }
+    Text("Use percentages from 0 to 100 and a positive tier limit.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Primary("Use these rates from today", enabled && valid) { save(tier) }
 }

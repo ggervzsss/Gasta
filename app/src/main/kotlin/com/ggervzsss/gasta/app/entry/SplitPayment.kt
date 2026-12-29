@@ -70,7 +70,7 @@ internal fun SplitSummary(
     TextButton(add, Modifier.fillMaxWidth()) { Text("+ Add source") }
     val missing = result?.sources?.keys?.any { if (it == CASH) pos.cashDay == null else it !in pos.accounts } == true
     when {
-        fixed == null -> Text("Check the source amounts.", color = MaterialTheme.colorScheme.error)
+        fixed == null -> Text("Check the source amounts.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         missing -> Text("Replace the unavailable source.", color = MaterialTheme.colorScheme.error)
         rest < 0 -> Line("Over by", money(-rest))
         total > 0 -> Line("Remaining", money(if (plan.primary != null) 0 else rest))

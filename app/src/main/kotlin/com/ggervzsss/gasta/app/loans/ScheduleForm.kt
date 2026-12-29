@@ -75,7 +75,7 @@ internal fun ScheduleForm(
         }
         val valid = preview != null && (!installments || plan.count >= 2)
         if (!valid) Text("Enter a valid date and up to 120 payments of at least ₱0.01 each.",
-            color = MaterialTheme.colorScheme.error)
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else {
             if (installments) TextButton({ editing = true }, Modifier.fillMaxWidth()) { Text("Adjust amounts") }
             preview.orEmpty().forEachIndexed { i, due ->

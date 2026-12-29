@@ -86,8 +86,8 @@ internal fun PlanEditor(
                 Box(Modifier.weight(1f)) { Input("Interest & fees $n", c, { lock(p, it) }, true) }
             }
         }
-        if (!valid) Text("Check both totals or unlock a payment. Each payment must be positive.",
-            color = MaterialTheme.colorScheme.error)
+        Text(if (valid) "Each payment must be positive." else "Check both totals or unlock a payment.",
+            style = MaterialTheme.typography.bodySmall, minLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Primary("Apply amounts", valid) {
             apply(requireNotNull(principal).zip(requireNotNull(charges)) { a, b -> a + b },
                 charges, numbers.filter { fields.containsKey("p$it") })

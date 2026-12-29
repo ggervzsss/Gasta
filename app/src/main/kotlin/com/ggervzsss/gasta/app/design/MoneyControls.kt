@@ -63,9 +63,9 @@ internal fun ActionRow(
 }
 
 @Composable
-internal fun MoneyTotal(label: String, cents: Long) {
+internal fun MoneyTotal(label: String, cents: Long?) {
     HorizontalDivider(color = LocalGastaColors.current.hairline)
-    val amount = money(cents)
+    val amount = cents?.let(::money) ?: "—"
     if (amount.length > 15 || LocalDensity.current.fontScale >= 1.3f) {
         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium)

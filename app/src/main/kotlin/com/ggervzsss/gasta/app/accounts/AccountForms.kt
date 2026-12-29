@@ -48,10 +48,10 @@ fun CreateAccountPanel(
             if (other) Input("Institution", custom, { custom = it })
         }
         Input("Nickname (optional)", nickname, { nickname = it })
-        Input("Opening balance (₱)", opening, { opening = it }, true)
         val cents = if (opening.isBlank()) 0L else opening.cents()
+        GastaField("Opening balance (₱)", opening, { opening = it }, decimal = true,
+            problem = if (cents == null || cents < 0) "Enter zero or a positive amount." else null)
         if (issuer.isNotBlank() && name.isFailure) Text(name.exceptionOrNull()?.message.orEmpty(), color = MaterialTheme.colorScheme.error)
-        if (cents == null || cents < 0) Text("Enter zero or a positive amount.", color = MaterialTheme.colorScheme.error)
         Primary("Create account", !busy && name.isSuccess && cents != null && cents >= 0) {
             val account = model.entry(OpenAccount(name.getOrThrow(), requireNotNull(cents), kind, issuer))
             model.submit(home.command(add = listOf(account))) { created(account.id) }

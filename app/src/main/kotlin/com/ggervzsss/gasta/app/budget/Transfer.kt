@@ -57,6 +57,14 @@ internal fun TransferPanel(
     val request = TransferRequest(sources, dest)
     val result = runCatching { request.validate(home) }
     val total = result.getOrNull()
+    val hasAmount = if (split) portions.values.any(String::isNotBlank) else amount.isNotBlank()
+    val problem = when {
+        !hasAmount -> null
+        dest == null && !outside -> "Choose a destination."
+        total != null -> null
+        result.exceptionOrNull() is ArithmeticException -> "The transfer total is too large."
+        else -> result.exceptionOrNull()?.message ?: "Check the amount."
+    }
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
     val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
     Panel(if (returning) "Record return transfer" else "Transfer", dismiss) {
@@ -119,19 +127,12 @@ internal fun TransferPanel(
                     portions[id] = it
                 }
             }
-        } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true)
+        } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true, problem = problem)
         if (starts && pending > 0) Line("Carried into today", money(pending))
         Input("Note (optional)", note, { note = it })
-        if (total != null && (dest != null || outside)) MoneyTotal("Transfer total", total)
-        else if (if (split) portions.values.any(String::isNotBlank) else amount.isNotBlank()) {
-            val failure = result.exceptionOrNull()
-            val error = when {
-                dest == null && !outside -> "Choose a destination."
-                failure is ArithmeticException -> "The transfer total is too large."
-                else -> failure?.message ?: "Check the amount."
-            }
-            Text(error, color = MaterialTheme.colorScheme.error)
-        }
+        MoneyTotal("Transfer total", total.takeIf { dest != null || outside })
+        if (split) Text(problem ?: "Enter an amount for each account you want to use.",
+            minLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!timed && !returning) Hint("Choose a time in today’s budget day.")
         Primary(if (starts) "Review budget" else "Review transfer", ready && !checking && !busy) {
             if (checking) return@Primary

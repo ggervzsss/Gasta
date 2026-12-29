@@ -33,18 +33,15 @@ internal fun AdjustPanel(
         if (add && home.position.accounts.any { !it.value.archived }) {
             OptionStrip(listOf("New cash", "From account"), 0) { if (it == 1) transfer() }
         }
-        GastaField("Amount", value, { value = it }, decimal = true, peso = true)
+        val problem = if (value.isBlank() || after != null) null else when (val error = result?.exceptionOrNull()) {
+            is ArithmeticException -> "This amount is too large."
+            is IllegalArgumentException -> error.message.orEmpty()
+            else -> "Enter a peso amount with up to two decimal places."
+        }
+        GastaField("Amount", value, { value = it }, decimal = true, peso = true, problem = problem)
         Input("Reason (optional)", note, { note = it })
         if (!add) Text("This lowers your budget without adding an expense.", style = MaterialTheme.typography.bodySmall)
-        if (value.isNotBlank() && after == null) {
-            val error = result?.exceptionOrNull()
-            Text(when (error) {
-                is ArithmeticException -> "This amount is too large."
-                is IllegalArgumentException -> error.message.orEmpty()
-                else -> "Enter a peso amount with up to two decimal places."
-            }, color = MaterialTheme.colorScheme.error)
-        }
-        if (after != null) MoneyTotal("Available after", after)
+        MoneyTotal("Available after", after)
         Primary(if (add) "Add to budget" else "Decrease budget", after != null && !busy) {
             model.launchChecked {
                 val action = External(CASH, requireNotNull(cents), if (add) FlowKind.Increase else FlowKind.Decrease)

@@ -82,12 +82,10 @@ internal fun OffsetSheet(
                     leading = { Illustration(loan.art) }) { targetId = loan.id; raw = null }
             }
             if (limit > 0) {
-                Input("Offset amount (₱)", raw ?: limit.decimal(), { raw = it }, true)
-                if (!valid) Text("Enter up to ${money(limit)}.", color = MaterialTheme.colorScheme.error)
-                else {
-                    Line("Loan remaining", money(target.debt.due - amount))
-                    Line("Still to collect", money(available - amount))
-                }
+                GastaField("Offset amount (₱)", raw ?: limit.decimal(), { raw = it }, decimal = true,
+                    problem = if (valid) null else "Enter up to ${money(limit)}.")
+                Line("Loan remaining", if (valid) money(target.debt.due - amount) else "—")
+                Line("Still to collect", if (valid) money(available - amount) else "—")
             }
             Text("Both balances decrease. No money moves. Partial offsets use the first selected rows in list order.")
             Primary("Review offset", valid && !busy) { reviewing = true }

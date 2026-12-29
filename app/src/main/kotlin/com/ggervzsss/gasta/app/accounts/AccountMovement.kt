@@ -62,11 +62,12 @@ internal fun AccountMovement(id: String, action: AccountAction, model: GastaMode
     val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
     Panel(action.label, close) {
         Line(account.name, money(account.balance))
-        Input("Amount (₱)", amount, { amount = it }, true)
+        val valid = amount.cents() != null && after != null && after >= 0 && cents > 0
+        GastaField("Amount (₱)", amount, { amount = it }, decimal = true,
+            problem = if (valid || amount.isBlank()) null else "Check the amount and available balance.")
         Input("Note (optional)", note, { note = it })
-        if (after != null && after >= 0) MoneyTotal("Balance after", after)
-        else Text("Check the amount and available balance.", color = MaterialTheme.colorScheme.error)
-        Primary(action.label, !busy && cents > 0 && after != null && after >= 0 && !account.archived) {
+        MoneyTotal("Balance after", after.takeIf { valid })
+        Primary(action.label, !busy && valid && !account.archived) {
             val change = External(id, cents, action.kind)
             model.submit(home.command(add = listOf(model.entry(change, note.trim()))), close)
         }
