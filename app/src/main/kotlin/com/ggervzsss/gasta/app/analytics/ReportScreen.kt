@@ -16,139 +16,182 @@ import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.activity.PendingRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
+import com.ggervzsss.gasta.app.settings.LocalPreferences
+import com.ggervzsss.gasta.app.settings.PersonalizationScreen
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
+
+internal enum class ReportTab(val label: String) {
+    Summary("Summary"), Spending("Spending"), Budget("Budget"), CashFlow("Cash flow"), People("People")
+}
+
+private sealed interface ReportPage {
+    data object Tabs : ReportPage
+    data class Person(val id: String) : ReportPage
+    data object Insights : ReportPage
+    data object Preferences : ReportPage
+    data class Entries(val selection: Selection) : ReportPage
+}
+
+private data class ReportWindow(
+    val unit: ReportUnit, val date: LocalDate, val today: LocalDate,
+) {
+    val period = unit.period(date, today)
+    val previous = unit.previous(date, today)
+}
+
+private data class LoadedReport(
+    val window: ReportWindow, val reports: Pair<Report, Report>, val people: List<PeopleEvent>?,
+)
 
 @Composable
 fun ReportScreen(
     home: Dashboard, model: GastaModel, back: () -> Unit, fromReminder: Boolean = false, details: (String) -> Unit,
 ) {
     var selection by rememberSaveable(stateSaver = selectionSaver) { mutableStateOf<Selection?>(null) }
-    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val chosen = selection
-    if (chosen != null) {
-        BackHandler { selection = null }
-        Contributions(model, home, chosen, { selection = null }, details)
-    } else holder.SaveableStateProvider("summary") {
-        ReportSummary(home, model, back, fromReminder, details) { selection = it }
-    }
-}
-
-internal enum class ReportTab(val label: String) {
-    Summary("Summary"), Spending("Spending"), Budget("Budget"), CashFlow("Cash flow"), People("People")
-}
-
-@Composable
-private fun ReportSummary(
-    home: Dashboard, model: GastaModel, back: () -> Unit, fromReminder: Boolean,
-    details: (String) -> Unit, open: (Selection) -> Unit,
-) {
     val today = LocalDate.parse(home.today)
     var day by rememberSaveable { mutableStateOf<String?>(null) }
-    var unit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
+    var requestedUnit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
     // Only Year → Month → Day (or Week → Day) can be drilled into.
     var parents by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val up = {
         if (parents.isEmpty()) back() else {
             val previous = parents.last()
             parents = parents.dropLast(1)
-            unit = ReportUnit.valueOf(previous.substringBefore('/'))
+            requestedUnit = ReportUnit.valueOf(previous.substringBefore('/'))
             day = previous.substringAfter('/').ifEmpty { null }
         }
     }
-    BackHandler(parents.isNotEmpty(), onBack = up)
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var tab by rememberSaveable { mutableStateOf(ReportTab.Summary) }
     var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
-    val date = day?.let { minOf(LocalDate.parse(it), today) } ?: today
-    val period = unit.period(date, today)
-    val previous = unit.previous(date, today)
-    var data by remember(period, previous, home.cursor.generation, home.cursor.revision) { mutableStateOf<Pair<Report, Report>?>(null) }
-    LedgerRead(period, previous, home.cursor.generation, home.cursor.revision) {
-        data = model.store.report(period) to model.store.report(previous)
-    }
-    // Keep the current tab intact until the first People read is ready. A later tap
-    // cancels that switch. Only retain results for this period and ledger version.
-    var people by remember(period, home.cursor.generation, home.cursor.revision) {
-        mutableStateOf<List<PeopleEvent>?>(null)
-    }
-    var pending by remember(period, home.cursor.generation) { mutableStateOf(false) }
+    val target = ReportWindow(requestedUnit, day?.let { minOf(LocalDate.parse(it), today) } ?: today, today)
+    // Keep the old period label, chart and amounts together while navigating.
+    // A changed ledger must never reuse the old financial snapshot.
+    var loaded by remember(home.cursor.generation, home.cursor.revision) { mutableStateOf<LoadedReport?>(null) }
+    var pending by remember { mutableStateOf(false) }
     fun selectTab(next: ReportTab) {
-        pending = next == ReportTab.People && people == null && tab != next
+        pending = next == ReportTab.People && loaded?.people == null && tab != next
         if (!pending) tab = next
     }
-    if ((pending || tab == ReportTab.People) && people == null) {
-        LedgerRead(period, home.cursor.generation, home.cursor.revision, onDismiss = { pending = false }) {
-            val events = model.store.people(period)
-            people = events
-            if (pending) selectTab(ReportTab.People)
+    val needsPeople = pending || tab == ReportTab.People
+    val current = loaded
+    val window = current?.window ?: target
+    val unit = window.unit
+    val date = window.date
+    val period = window.period
+    val waiting = target != window
+    if (current == null || waiting || (needsPeople && current.people == null)) {
+        LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = {
+            pending = false
+            if (waiting) {
+                requestedUnit = unit
+                day = date.takeUnless { it == today }?.toString()
+            }
+        }) {
+            val cache = current?.takeIf { it.window == target }
+            val reports = cache?.reports ?: (model.store.report(target.period) to model.store.report(target.previous))
+            val people = if (needsPeople) model.store.people(target.period) else null
+            loaded = LoadedReport(target, reports, people)
+            if (pending && needsPeople) selectTab(ReportTab.People)
         }
     }
     val close = { panel = null }
     fun drill(item: Selection) {
         close()
-        open(item)
+        selection = item
     }
     fun show(target: ReportPanel) { panel = target }
     fun selectPeriod(selected: ReportUnit, target: LocalDate) {
         parents = emptyList()
-        unit = selected
+        requestedUnit = selected
         day = target.takeUnless { it == today }?.toString()
         close()
     }
     // Keep the selected report and scroll position while insights or a receipt covers it.
-    val scroll = key(tab, period) { rememberScrollState() }
     var insights by rememberSaveable { mutableStateOf(fromReminder) }
-    if (insights) {
-        val closeInsights = { if (fromReminder) back() else insights = false }
-        BackHandler(onBack = closeInsights)
-        SpendingInsights(home, model, data, period, closeInsights, ::drill)
-        return
+    var preferences by rememberSaveable { mutableStateOf(false) }
+    var person by rememberSaveable { mutableStateOf<String?>(null) }
+    var sort by rememberSaveable(period) { mutableStateOf<ShareKind?>(null) }
+    val path = buildList {
+        if (!fromReminder) add(ReportPage.Tabs)
+        person?.let { add(ReportPage.Person(it)) }
+        if (insights) add(ReportPage.Insights)
+        if (preferences) add(ReportPage.Preferences)
+        selection?.let { add(ReportPage.Entries(it)) }
     }
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
-        var person by rememberSaveable { mutableStateOf<String?>(null) }
-        if (person == null) {
-            Top("Analytics", up) {
-                IconButton({ show(ReportPanel.About) }) {
-                    Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
-                }
-            }
-            Box(Modifier.guide(Tour.Insights)) {
-                UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { selectTab(ReportTab.entries[it]) }
-                if (pending) PendingRead()
-            }
-            PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() })
+    BackHandler(path.last() == ReportPage.Tabs && parents.isNotEmpty(), onBack = up)
+    fun exit() {
+        when (path.last()) {
+            is ReportPage.Entries -> selection = null
+            ReportPage.Preferences -> preferences = false
+            ReportPage.Insights -> if (fromReminder) back() else insights = false
+            is ReportPage.Person -> person = null
+            ReportPage.Tabs -> up()
         }
-        val reports = data
-        val events = people
-        if (reports == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
-        else {
-            val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
-                parents = parents + (unit.name + "/" + day.orEmpty())
-                day = target
-                unit = next
+    }
+    NestedPages(path, ::exit) { screen ->
+        when (screen) {
+            is ReportPage.Entries -> {
+                Contributions(model, home, screen.selection, ::exit, details)
+                return@NestedPages
             }
-            key(tab, period) {
-                if (tab == ReportTab.People) {
-                    PeopleAnalytics(home.position.catalog, requireNotNull(events), unit.label(date, today), person, { person = it }, details)
-                } else Column(Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    when (tab) {
-                        ReportTab.Summary -> summary.Overview(home, { insights = true }, ::selectTab)
-                        ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
-                        ReportTab.Budget -> summary.Budget()
-                        ReportTab.CashFlow -> summary.CashFlow(home.position)
-                        ReportTab.People -> Unit
+            ReportPage.Preferences -> {
+                PersonalizationScreen(LocalPreferences.current, ::exit) { model.preferences(it) }
+                return@NestedPages
+            }
+            ReportPage.Insights -> {
+                SpendingInsights(home, model, current?.reports, period, ::exit, ::drill) { preferences = true }
+                return@NestedPages
+            }
+            else -> Unit
+        }
+        val shownPerson = (screen as? ReportPage.Person)?.id
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
+            if (shownPerson == null) {
+                Top("Analytics", up) {
+                    IconButton({ show(ReportPanel.About) }) {
+                        Icon(painterResource(R.drawable.ic_info), "Analytics glossary")
                     }
                 }
+                Box(Modifier.guide(Tour.Insights)) {
+                    UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { selectTab(ReportTab.entries[it]) }
+                    if (pending || waiting) PendingRead()
+                }
+                PeriodBar(unit, date, today, target.date, { show(ReportPanel.Period) }, { day = it.toString() })
             }
-            when (panel) {
-                null -> Unit
-                ReportPanel.Period -> PeriodChooser(unit, date, today, close, ::selectPeriod)
-                ReportPanel.Spending -> summary.SpendingDetails(close)
-                ReportPanel.Average -> summary.AveragePanel(basis, { basis = it }, close)
-                ReportPanel.Loans -> LoanExplanation(close)
-                ReportPanel.About -> summary.Glossary(close)
+            val reports = current?.reports
+            val events = current?.people
+            if (reports == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
+            else {
+                val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
+                    parents = parents + (unit.name + "/" + day.orEmpty())
+                    day = target
+                    requestedUnit = next
+                }
+                key(tab, period) {
+                    if (tab == ReportTab.People) {
+                        PeopleAnalytics(home.position.catalog, requireNotNull(events), unit.label(date, today),
+                            shownPerson, { person = it }, details, sort) { sort = it }
+                    } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        when (tab) {
+                            ReportTab.Summary -> summary.Overview(home, { insights = true }, ::selectTab)
+                            ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
+                            ReportTab.Budget -> summary.Budget()
+                            ReportTab.CashFlow -> summary.CashFlow(home.position)
+                            ReportTab.People -> Unit
+                        }
+                    }
+                }
+                when (panel) {
+                    null -> Unit
+                    ReportPanel.Period -> PeriodChooser(unit, date, today, close, ::selectPeriod)
+                    ReportPanel.Spending -> summary.SpendingDetails(close)
+                    ReportPanel.Average -> summary.AveragePanel(basis, { basis = it }, close)
+                    ReportPanel.Loans -> LoanExplanation(close)
+                    ReportPanel.About -> summary.Glossary(close)
+                }
             }
         }
     }

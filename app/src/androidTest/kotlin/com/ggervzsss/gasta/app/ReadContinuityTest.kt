@@ -60,6 +60,35 @@ class ReadContinuityTest : LedgerScreenFixture() {
         assertEquals(2, reads.get())
     }
 
+    @Test fun pendingMonthKeepsTheLabelAndAmountsTogetherAndAcceptsAnotherStep() {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        show(Purchase(8500), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun report(period: Period): Report {
+                        if (period == Period("2026-12-01", "2026-12-31")) {
+                            started.complete(Unit)
+                            gate.await()
+                        }
+                        return store.report(period)
+                    }
+                }
+            }
+            Surface { ReportScreen(home, reader, {}) {} }
+        }
+        node(hasText("My spending"))
+        node(hasContentDescription("Previous period")).performClick()
+        ui.waitUntil(5000) { started.isCompleted }
+        ui.onNodeWithText("January 2027").assertIsDisplayed()
+        ui.onAllNodesWithText("₱85.00")[0].assertIsDisplayed()
+        ui.onNodeWithText("December 2026").assertDoesNotExist()
+        node(hasContentDescription("Previous period")).performClick()
+        gate.complete(Unit)
+        node(hasText("November 2026")).assertIsDisplayed()
+        ui.onNodeWithText("₱85.00").assertDoesNotExist()
+    }
+
     @Test fun keepTheDateAndRowsTogetherAndHonorRapidWeekChanges() {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()

@@ -1,11 +1,9 @@
 package com.ggervzsss.gasta.app.analytics
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -15,7 +13,6 @@ import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.settings.LocalPreferences
-import com.ggervzsss.gasta.app.settings.PersonalizationScreen
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 import kotlin.math.abs
@@ -23,31 +20,21 @@ import kotlin.math.abs
 @Composable
 internal fun SpendingInsights(
     home: Dashboard, model: GastaModel, reports: Pair<Report, Report>?, period: Period,
-    back: () -> Unit, open: (Selection) -> Unit,
+    back: () -> Unit, open: (Selection) -> Unit, preferences: () -> Unit,
 ) {
     val settings = LocalPreferences.current
-    val holder = rememberSaveableStateHolder()
-    var preferences by rememberSaveable { mutableStateOf(false) }
-    if (preferences) {
-        val close = { preferences = false }
-        BackHandler(onBack = close)
-        PersonalizationScreen(settings, close) { model.preferences(it) }
-        return
-    }
-    holder.SaveableStateProvider("insights") {
-        Page("Spending insights", back, action = {
-            IconButton({ preferences = true }) {
-                Icon(painterResource(R.drawable.ic_settings), "Personalization")
+    Page("Spending insights", back, action = {
+        IconButton(preferences) {
+            Icon(painterResource(R.drawable.ic_settings), "Personalization")
+        }
+    }, gap = 5.dp) {
+        if (!settings.spendingEstimates && !settings.spendingPatterns) {
+            StatusMessage(R.drawable.art_spending_insights, "Spending insights are off",
+                "Turn on patterns or estimates to see your insights here.") {
+                TextButton(preferences) { Text("Open Personalization") }
             }
-        }, gap = 5.dp) {
-            if (!settings.spendingEstimates && !settings.spendingPatterns) {
-                StatusMessage(R.drawable.art_spending_insights, "Spending insights are off",
-                    "Turn on patterns or estimates to see your insights here.") {
-                    TextButton({ preferences = true }) { Text("Open Personalization") }
-                }
-            } else {
-                InsightContent(home, model, reports, period, open)
-            }
+        } else {
+            InsightContent(home, model, reports, period, open)
         }
     }
 }

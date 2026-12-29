@@ -38,7 +38,7 @@ internal fun ReportUnit.label(date: LocalDate, today: LocalDate) = when (this) {
 
 @Composable
 internal fun PeriodBar(
-    unit: ReportUnit, date: LocalDate, today: LocalDate, choose: () -> Unit, move: (LocalDate) -> Unit,
+    unit: ReportUnit, date: LocalDate, today: LocalDate, requested: LocalDate, choose: () -> Unit, move: (LocalDate) -> Unit,
 ) {
     val current = unit.first(date) == unit.first(today)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -49,7 +49,7 @@ internal fun PeriodBar(
                 tint = MaterialTheme.colorScheme.primary)
         }
         if (!current) TextButton({ move(today) }) { Text("Current") }
-        Arrows(unit.move(date, -1).year > 0, !current) { move(unit.move(date, it)) }
+        Arrows(unit.move(requested, -1).year > 0, unit.first(requested) != unit.first(today)) { move(unit.move(requested, it)) }
     }
 }
 

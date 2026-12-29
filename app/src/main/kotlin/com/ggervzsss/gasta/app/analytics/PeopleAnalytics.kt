@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.analytics
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,10 +32,9 @@ private data class Breakdown(val id: String, val label: String, val amount: Long
 internal fun PeopleAnalytics(
     catalog: Catalog, all: List<PeopleEvent>, periodLabel: String,
     person: String?, select: (String?) -> Unit, details: (String) -> Unit,
+    sort: ShareKind?, sortBy: (ShareKind) -> Unit,
 ) {
-    val list = rememberLazyListState()
     val byPerson = person == null
-    var sort by rememberSaveable { mutableStateOf<ShareKind?>(null) }
     val selectedKind = sort ?: if (all.none { it.kind == ShareKind.Treat } &&
         all.any { it.kind == ShareKind.TreatReceived }) ShareKind.TreatReceived else ShareKind.Treat
     key(person) {
@@ -56,7 +54,6 @@ internal fun PeopleAnalytics(
             }.sortedWith(compareByDescending<Breakdown> { it.amount }.thenBy { it.label.lowercase() })
         }
         if (!byPerson) {
-            BackHandler { select(null) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ select(null) }) {
                     Icon(painterResource(R.drawable.ic_back), null, Modifier.size(20.dp))
@@ -66,7 +63,7 @@ internal fun PeopleAnalytics(
                 Text(periodLabel, style = MaterialTheme.typography.labelMedium)
             }
         }
-        val scroll = if (byPerson) list else rememberLazyListState()
+        val scroll = rememberLazyListState()
         LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp)) {
             if (!byPerson) item {
                 Text(events.firstOrNull()?.name ?: person.orEmpty(), style = MaterialTheme.typography.headlineMedium)
@@ -109,7 +106,7 @@ internal fun PeopleAnalytics(
         if (choosing) Panel(if (byPerson) "By person" else "By category", { choosing = false }) {
             ShareKind.entries.forEach { kind ->
                 Choice(kind.title, selected = kind == metric) {
-                    if (byPerson) sort = kind else categorySort = kind
+                    if (byPerson) sortBy(kind) else categorySort = kind
                     choosing = false
                 }
             }
