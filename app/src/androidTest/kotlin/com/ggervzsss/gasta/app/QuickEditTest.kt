@@ -43,8 +43,9 @@ class QuickEditTest {
         ui.onNodeWithText("Set time · ", substring = true).performScrollTo().performClick()
         ui.onNodeWithText("Set time").performScrollTo().performClick()
         ui.onNodeWithText("Record ₱25.00").performScrollTo().performClick()
-        assertEquals(time.toEpochMilli(), requireNotNull(result).at)
-        assertEquals(2500L, requireNotNull(result).quote.purchase.reservedCents)
-        assertEquals(200L, requireNotNull(result).quote.after)
+        val recorded = ui.runOnIdle { requireNotNull(result) }
+        assertEquals(time.toEpochMilli(), recorded.at)
+        assertEquals(2500L, recorded.quote.purchase.reservedCents)
+        assertEquals(200L, recorded.quote.after)
     }
 }
