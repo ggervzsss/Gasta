@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 internal fun ReminderNavigation(
     model: GastaModel, home: Dashboard, notification: AlertRoute?, snacks: SnackbarHostState,
     ready: Boolean, blocked: Boolean, open: (NavKey) -> Unit, details: (String) -> Unit,
-    adjust: (Boolean) -> Unit,
+    adjust: (Boolean) -> Unit, behindSheet: (NavKey) -> Unit = open,
 ) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(notification, ready, blocked, home.cursor.generation) {
@@ -30,13 +30,13 @@ internal fun ReminderNavigation(
         if (!model.consumeRoute(target)) return@LaunchedEffect
         when (route) {
             AlertResult.Missing -> scope.launch { snacks.showSnackbar("This item was removed or rescheduled.") }
-            is AlertResult.Bill -> open(BillReminder(route.cycle))
+            is AlertResult.Bill -> behindSheet(BillReminder(route.cycle))
             is AlertResult.Loan -> {
                 open(LoanReminder(route.id))
                 if (route.paid) scope.launch { snacks.showSnackbar("This installment was already settled.") }
             }
             is AlertResult.Paid -> {
-                open(Bills)
+                behindSheet(Bills)
                 details(route.receipt)
             }
             AlertResult.Overview -> when (target.page) {
@@ -54,8 +54,9 @@ internal fun ReminderNavigation(
                     ?: com.ggervzsss.gasta.ledger.CASH, null))
                 "Statement", "Deposit", "Withdraw" -> {
                     val id = target.id
-                    if (id != null && home.position.accounts[id]?.archived == false) open(Statement(id, target.page))
-                    else open(Accounts)
+                    if (id == null || home.position.accounts[id]?.archived != false) open(Accounts)
+                    else if (target.page == "Statement") open(Statement(id, target.page))
+                    else behindSheet(Statement(id, target.page))
                 }
                 "Receipt" -> target.id?.let { details(it) }
                 else -> Unit

@@ -109,4 +109,28 @@ class PageTransitionsTest {
             ui.onNodeWithContentDescription("Close App Menu").assertDoesNotExist()
         }
     }
+
+    @Test fun leavingEntryThroughTheDockDiscardsOnlyAfterApproval() = inTheme {
+        icon("Manual Expense")
+        icon("Accounts")
+        node(hasText("Accounts")).assertIsDisplayed()
+        icon("Back")
+        ui.onNodeWithText("Add expense").assertDoesNotExist()
+        icon("Manual Expense")
+        tap("7")
+        icon("App Menu")
+        tap("Analytics")
+        tap("Keep editing")
+        node(hasText("Manual Entry")).assertIsSelected()
+        icon("Accounts")
+        node(hasText("Discard")).assertIsDisplayed()
+        ui.mainClock.autoAdvance = false
+        tap("Discard")
+        frame("entry-handoff", 64)
+        ui.mainClock.autoAdvance = true
+        node(hasText("Accounts")).assertIsDisplayed()
+        icon("Back")
+        node(hasContentDescription("Settings")).assertIsDisplayed()
+        ui.onNodeWithText("Add expense").assertDoesNotExist()
+    }
 }

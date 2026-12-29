@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
 
-internal enum class PageOrigin { Parent, Dock, Shortcut, DirectStatement }
+internal enum class PageOrigin { Parent, Dock, Shortcut, DirectStatement, SheetParent }
 
 // A dock launch rises only a little. The outgoing text clears early so the two
 // sets of figures don't read as a single amount in the middle of the fade.
@@ -21,6 +21,9 @@ internal fun PageOrigin.motion(
         return pageSlide(if (back) -direction else direction,
             if (back) GastaMotion.PageBack else GastaMotion.PageOpen, predictive)
     }
+    // The shortcut's sheet supplies the entrance. Back from its parent
+    // still fades to Home like any other external destination.
+    if (this == PageOrigin.SheetParent && !back) return EnterTransition.None togetherWith ExitTransition.None
     val ease = if (predictive) LinearEasing else LinearOutSlowInEasing
     val duration = if (this != PageOrigin.Dock) GastaMotion.Fade
         else if (back) GastaMotion.DockBack else GastaMotion.DockOpen

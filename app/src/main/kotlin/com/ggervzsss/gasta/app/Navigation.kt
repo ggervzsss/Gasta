@@ -111,6 +111,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     ReminderNavigation(model, home, notification, snacks,
         ready = draftState != null && !busy, blocked = editor || sheet != null || stack.last() != Home,
         open = { push(it, if (it is Statement) PageOrigin.DirectStatement else PageOrigin.Shortcut) }, details = ::details,
+        behindSheet = { push(it, PageOrigin.SheetParent) },
         adjust = { add -> if (home.active) show(if (add) Sheet.Add else Sheet.Decrease) })
 
     fun buy(expense: QuickExpense) {
@@ -135,6 +136,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     CompositionLocalProvider(LocalGuide provides guide, LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader,
         LocalHeaderVisibility provides motion?.header) {
         Box(Modifier.fillMaxSize()) {
+            val direct = launch == PageOrigin.DirectStatement || launch == PageOrigin.SheetParent
             val pages = entryProvider<NavKey> {
                 entry<Home> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -163,11 +165,21 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                             entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                         )
                     }
-                    EntryLayer(editor, origin) { preview ->
+                    // EntryOverlay retains its last, inert frame after drafts.close().
+                    // Fade that frame with Home. On an interrupted return, drop it
+                    // immediately instead of starting a second reveal animation.
+                    var handingOff by remember { mutableStateOf(false) }
+                    if (handingOff && stack.last() == Home) {
+                        SideEffect { handingOff = false }
+                    } else EntryLayer(editor || handingOff, origin) { preview ->
                         EntryOverlay(model, drafts, home, busy, preview,
                             onClose = closeEntry, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
-                            navigate = { page -> drafts.close(); dock(page) })
+                            navigate = { page ->
+                                handingOff = true
+                                drafts.close()
+                                dock(page)
+                            })
                     }
                 }
                 entry<SetAside> {
@@ -176,7 +188,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 entry<Accounts> {
                     AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
                 }
-                entry<Statement>(metadata = if (launch == PageOrigin.DirectStatement) emptyMap() else statementTransitions) { page ->
+                entry<Statement>(metadata = if (direct) emptyMap() else statementTransitions) { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
                         headerVisible = { bankHeader = it }, initialAction = page.operation)
                 }
@@ -221,7 +233,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
             val lift = with(LocalDensity.current) { 18.dp.roundToPx() }
             SharedTransitionLayout(Modifier.fillMaxSize()) {
                 CompositionLocalProvider(LocalAccountTransition provides
-                    if (launch == PageOrigin.DirectStatement) null else remember(this) { AccountTransition(this) }) {
+                    if (direct) null else remember(this) { AccountTransition(this) }) {
                     NavDisplay(
                         backStack = stack,
                         sharedTransitionScope = this,
