@@ -68,10 +68,14 @@ class SheetDismissalTest : LedgerScreenFixture() {
             if (open) ExpenseNote("Original", emptyList(), { open = false }) {} else Text("Returned")
         }
         field("Note", "")
-        handle().performClick()
+        node(hasContentDescription("Note")).assertTextEquals("")
+        awaitKeyboardResize()
+        handle().assertIsDisplayed().performClick()
         tap("Keep editing", true)
         field("Note", "Original")
-        handle().performClick()
+        node(hasContentDescription("Note")).assertTextEquals("Original")
+        awaitKeyboardResize()
+        handle().assertIsDisplayed().performClick()
         node(hasText("Returned")).assertIsDisplayed()
     }
 
