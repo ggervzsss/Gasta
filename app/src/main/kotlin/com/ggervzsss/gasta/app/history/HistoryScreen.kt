@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.GastaModel
@@ -25,12 +27,16 @@ import kotlinx.coroutines.delay
 private enum class HistoryPage { Day, Search }
 private enum class HistorySheet { Calendar, Filters, Add, Summary, Missed, Adjustment }
 
+private data class HistoryDay(
+    val date: String, val revision: Long, val sunday: LocalDate, val marks: Set<LocalDate>, val rows: List<Posted>,
+)
+
 @Composable
 internal fun HistoryScreen(
     home: Dashboard, model: GastaModel, back: () -> Unit,
     details: (String) -> Unit, initialDay: String?, onEntry: (String) -> Unit, review: HistoryFilter? = null,
 ) {
-    var selected by rememberSaveable { mutableStateOf(initialDay ?: home.today) }
+    var requested by rememberSaveable { mutableStateOf(initialDay ?: home.today) }
     var page by rememberSaveable { mutableStateOf(if (review == null) HistoryPage.Day else HistoryPage.Search) }
     var sheet by rememberSaveable { mutableStateOf<HistorySheet?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -41,10 +47,13 @@ internal fun HistoryScreen(
     var limit by rememberSaveable { mutableIntStateOf(60) }
     val search = page == HistoryPage.Search
     val today = LocalDate.parse(home.today)
+    var loaded by remember(home.cursor.generation) { mutableStateOf<HistoryDay?>(null) }
+    val selected = loaded?.date ?: requested
+    val changingDay = selected != requested
     val day = LocalDate.parse(selected)
     val close = { sheet = null }
     fun choose(date: LocalDate) {
-        selected = date.toString()
+        requested = date.toString()
         page = HistoryPage.Day
         dayState.requestScrollToItem(0)
         close()
@@ -52,30 +61,36 @@ internal fun HistoryScreen(
     val exit = { if (search && review == null) page = HistoryPage.Day else back() }
     BackHandler(enabled = search && sheet == null, onBack = exit)
     val rev = home.cursor.revision
-    val sunday = day.sunday()
-    var week by remember(sunday, rev) { mutableStateOf(emptySet<LocalDate>()) }
-    var entries by remember(day, home.cursor.generation) { mutableStateOf<List<Posted>?>(null) }
-    LedgerRead(sunday, rev) {
-        week = model.store.activityDays(sunday, sunday.plusDays(6))
+    // Publish the date, week markers and rows together. Reuse the markers within
+    // a week, and never put an old day's balances under a different date.
+    LedgerRead(requested, rev, home.cursor.generation, onDismiss = { requested = selected }) {
+        val target = requested
+        val sunday = LocalDate.parse(target).sunday()
+        val marks = loaded?.takeIf { it.sunday == sunday && it.revision == rev }?.marks
+            ?: model.store.activityDays(sunday, sunday.plusDays(6))
+        val rows = model.store.all(Period(target, target))
+        if (target == requested) loaded = HistoryDay(target, rev, sunday, marks, rows)
     }
-    LedgerRead(selected, rev) { entries = model.store.all(Period(selected, selected)) }
+    val entries = loaded?.rows
     val summary = remember(entries, selected) { entries?.let { historyMoney(selected, it) } }
     val visible = remember(entries, filter) {
         entries.orEmpty().filter { filter.matches(it, home.position, "") }
     }
     val canStart = summary != null && summary.cash.opening == null && day <= today
     val openingLabel = if (day == today) "Start budget" else "Record missed budget"
-    val add = { sheet = HistorySheet.Add }
+    // Ignore actions on the outgoing date without flashing disabled button colors.
+    val dateAction = if (changingDay) Modifier.semantics { disabled() } else Modifier
+    val add = { if (!changingDay) sheet = HistorySheet.Add }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
         Top(if (search) "Search history" else "History", exit) {
             if (!search) {
-                IconButton({ page = HistoryPage.Search }) {
+                IconButton({ requested = selected; page = HistoryPage.Search }) {
                     Icon(painterResource(R.drawable.ic_search), "Search all dates")
                 }
-                IconButton({ sheet = HistorySheet.Calendar }, Modifier.guide(Tour.Activity)) {
+                IconButton({ requested = selected; sheet = HistorySheet.Calendar }, Modifier.guide(Tour.Activity)) {
                     Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
                 }
-                IconButton(add) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
+                IconButton(add, dateAction) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
             }
         }
         if (search) {
@@ -85,13 +100,19 @@ internal fun HistoryScreen(
         } else {
             LazyColumn(Modifier.fillMaxWidth(), dayState, contentPadding = PaddingValues(bottom = GastaSize.gutter)) {
                 item {
-                    Week(day, today, week, { sheet = HistorySheet.Calendar }, ::choose)
+                    Box {
+                        Column {
+                            Week(day, today, loaded?.marks.orEmpty(), LocalDate.parse(requested),
+                                { requested = selected; sheet = HistorySheet.Calendar }, ::choose)
+                        }
+                        if (changingDay) PendingRead()
+                    }
                     if (summary != null && !entries.isNullOrEmpty()) {
-                        DayTotals(summary) { sheet = HistorySheet.Summary }
+                        DayTotals(summary) { if (!changingDay) sheet = HistorySheet.Summary }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(day.caption(today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton({ sheet = HistorySheet.Filters }) { Text("Filters") }
+                        TextButton({ if (!changingDay) sheet = HistorySheet.Filters }, dateAction) { Text("Filters") }
                     }
                     if (filter != HistoryFilter()) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(filter.summary(home.position) + " · Full day totals above", Modifier.weight(1f),
@@ -112,7 +133,7 @@ internal fun HistoryScreen(
                     }
                 }
                 items(visible, key = { it.entry.id }) { row ->
-                    ActivityRow(row, home.position, filter.account) { details(row.entry.id) }
+                    ActivityRow(row, home.position, filter.account) { if (!changingDay) details(row.entry.id) }
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
                 }
             }

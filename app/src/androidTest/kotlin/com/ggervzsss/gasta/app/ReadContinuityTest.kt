@@ -6,7 +6,9 @@ import androidx.compose.ui.test.*
 import androidx.lifecycle.viewModelScope
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.analytics.ReportScreen
+import com.ggervzsss.gasta.app.history.HistoryScreen
 import com.ggervzsss.gasta.ledger.*
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
@@ -56,5 +58,62 @@ class ReadContinuityTest : LedgerScreenFixture() {
         tap("People", true)
         node(hasText("By person")).assertIsDisplayed()
         assertEquals(2, reads.get())
+    }
+
+    @Test fun keepTheDateAndRowsTogetherAndHonorRapidWeekChanges() {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        show(Purchase(8500), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
+                        if (period.from == "2026-12-25") {
+                            started.complete(Unit)
+                            gate.await()
+                        }
+                        return store.read(period, limit, offset)
+                    }
+                }
+            }
+            Surface { HistoryScreen(home, reader, {}, {}, null, {}) }
+        }
+        node(hasText("₱415.00")).assertIsDisplayed()
+        node(hasContentDescription("Previous week")).performClick()
+        ui.waitUntil(5000) { started.isCompleted }
+        ui.onNodeWithText("Today · Jan 1").assertIsDisplayed()
+        ui.onNodeWithText("₱415.00").assertIsDisplayed()
+        ui.onNodeWithText("Loading activity").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Add entry").assertIsNotEnabled()
+        node(hasContentDescription("Previous week")).performClick()
+        node(hasText("Friday · Dec 18, 2026")).assertIsDisplayed()
+        gate.complete(Unit)
+        node(hasText("No entries this day")).assertIsDisplayed()
+        ui.onNodeWithText("₱415.00").assertDoesNotExist()
+        tap("Today", true)
+        node(hasText("₱415.00")).assertIsDisplayed()
+    }
+
+    @Test fun failedDayReadCanBeDismissedOrRetried() {
+        val attempts = AtomicInteger()
+        show(Purchase(8500), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
+                        if (period.from == "2026-12-25" && attempts.incrementAndGet() <= 2) throw IOException()
+                        return store.read(period, limit, offset)
+                    }
+                }
+            }
+            Surface { HistoryScreen(home, reader, {}, {}, null, {}) }
+        }
+        node(hasText("₱415.00"))
+        node(hasContentDescription("Previous week")).performClick()
+        tap("Close", true)
+        node(hasContentDescription("Add entry")).assertIsEnabled()
+        ui.onNodeWithText("Today · Jan 1").assertIsDisplayed()
+        node(hasContentDescription("Previous week")).performClick()
+        tap("Try again", true)
+        node(hasText("Friday · Dec 25, 2026")).assertIsDisplayed()
+        node(hasText("No entries this day")).assertIsDisplayed()
     }
 }

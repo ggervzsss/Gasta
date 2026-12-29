@@ -40,14 +40,16 @@ internal fun LocalDate.caption(today: LocalDate): String {
 
 @Composable
 internal fun Week(
-    day: LocalDate, today: LocalDate, marked: Set<LocalDate>, month: () -> Unit, change: (LocalDate) -> Unit,
+    day: LocalDate, today: LocalDate, marked: Set<LocalDate>, requested: LocalDate,
+    month: () -> Unit, change: (LocalDate) -> Unit,
 ) {
     val start = day.sunday()
     val colors = MaterialTheme.colorScheme
-    val earlier = day.minusWeeks(1)
-    val later = minOf(today, day.plusWeeks(1))
+    // Repeated arrows advance from the last request even while its read is pending.
+    val earlier = requested.minusWeeks(1)
+    val later = minOf(today, requested.plusWeeks(1))
     val canGoBack = earlier.year > 0
-    val canGoForward = start != today.sunday()
+    val canGoForward = requested.sunday() != today.sunday()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         TextButton(month, Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
             Text(day.format(monthTitle), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
@@ -62,7 +64,7 @@ internal fun Week(
             Icon(painterResource(R.drawable.ic_chevron), "Next week", Modifier.size(GastaSize.inlineIcon))
         }
     }
-    Row(Modifier.fillMaxWidth().pointerInput(day, today) {
+    Row(Modifier.fillMaxWidth().pointerInput(requested, today) {
         var moved = 0f
         detectHorizontalDragGestures(
             onDragStart = { moved = 0f },
