@@ -33,9 +33,9 @@ class WidgetHostTest {
             val account = Entry(OpenAccount("MariBank", 123456, AccountType.Bank), now - 9 * 86400000L, zone)
             val presets = listOf(
                 Preset("coffee", "Coffee", 5000, icon = "coffee"),
-                Preset("fare", "Jeep", 1500, icon = "transport"),
+                Preset("fare", "Jeepney", 1500, icon = "jeepney"),
                 Preset("meal", "Lunch", 9500, icon = "food"),
-                Preset("data", "Load", 9900, icon = "phone"),
+                Preset("ride", "Tricycle", 2000, icon = "tricycle"),
             )
             val catalog = Catalog(presets = presets, pins = presets.map { it.id } + List(8) { null })
             val earlier = listOf(85200L, 8000, 13200, 6500, 9500, 22000, 15100).flatMapIndexed { index, cents ->
@@ -44,7 +44,7 @@ class WidgetHostTest {
             }
             val entries = listOf(Start(50000), ChangeCatalog(catalog),
                 ChangeBill("Electricity", initial.today, 97000), ChangeBill("Internet", initial.today, 59900),
-                Purchase(9500, category = "food"), Purchase(1500, category = "transport"))
+                Purchase(9500, category = "fuel"), Purchase(1500, category = "transport"))
                 .mapIndexed { i, action -> Entry(action, now - (5 - i) * 1800000L, zone) }
             store.save(initial.command(add = listOf(account) + earlier + entries))
             val data = WidgetData(store.home(), store)
