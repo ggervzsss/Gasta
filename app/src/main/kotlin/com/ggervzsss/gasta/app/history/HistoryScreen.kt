@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.history
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -59,7 +58,6 @@ internal fun HistoryScreen(
         close()
     }
     val exit = { if (search && review == null) page = HistoryPage.Day else back() }
-    BackHandler(enabled = search && sheet == null, onBack = exit)
     val rev = home.cursor.revision
     // Publish the date, week markers and rows together. Reuse the markers within
     // a week, and never put an old day's balances under a different date.
@@ -81,60 +79,64 @@ internal fun HistoryScreen(
     // Ignore actions on the outgoing date without flashing disabled button colors.
     val dateAction = if (changingDay) Modifier.semantics { disabled() } else Modifier
     val add = { if (!changingDay) sheet = HistorySheet.Add }
-    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
-        Top(if (search) "Search history" else "History", exit) {
-            if (!search) {
-                IconButton({ requested = selected; page = HistoryPage.Search }) {
-                    Icon(painterResource(R.drawable.ic_search), "Search all dates")
+    val path = if (search && review == null) listOf(HistoryPage.Day, HistoryPage.Search) else listOf(page)
+    NestedPages(path, exit) { screen ->
+        val searching = screen == HistoryPage.Search
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
+            Top(if (searching) "Search history" else "History", exit) {
+                if (!searching) {
+                    IconButton({ requested = selected; page = HistoryPage.Search }) {
+                        Icon(painterResource(R.drawable.ic_search), "Search all dates")
+                    }
+                    IconButton({ requested = selected; sheet = HistorySheet.Calendar }, Modifier.guide(Tour.Activity)) {
+                        Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
+                    }
+                    IconButton(add, dateAction) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
                 }
-                IconButton({ requested = selected; sheet = HistorySheet.Calendar }, Modifier.guide(Tour.Activity)) {
-                    Icon(painterResource(R.drawable.ic_calendar), "Choose a day")
-                }
-                IconButton(add, dateAction) { Icon(painterResource(R.drawable.ic_plus), "Add entry") }
             }
-        }
-        if (search) {
-            HistorySearch(home, model, across, query, limit, searchState,
-                update = { query = it; limit = 60; searchState.requestScrollToItem(0) },
-                filter = { sheet = HistorySheet.Filters }, next = { limit += 60 }, select = ::choose, details = details)
-        } else {
-            LazyColumn(Modifier.fillMaxWidth(), dayState, contentPadding = PaddingValues(bottom = GastaSize.gutter)) {
-                item {
-                    Box {
-                        Column {
-                            Week(day, today, loaded?.marks.orEmpty(), LocalDate.parse(requested),
-                                { requested = selected; sheet = HistorySheet.Calendar }, ::choose)
+            if (searching) {
+                HistorySearch(home, model, across, query, limit, searchState,
+                    update = { query = it; limit = 60; searchState.requestScrollToItem(0) },
+                    filter = { sheet = HistorySheet.Filters }, next = { limit += 60 }, select = ::choose, details = details)
+            } else {
+                LazyColumn(Modifier.fillMaxWidth(), dayState, contentPadding = PaddingValues(bottom = GastaSize.gutter)) {
+                    item {
+                        Box {
+                            Column {
+                                Week(day, today, loaded?.marks.orEmpty(), LocalDate.parse(requested),
+                                    { requested = selected; sheet = HistorySheet.Calendar }, ::choose)
+                            }
+                            if (changingDay) PendingRead()
                         }
-                        if (changingDay) PendingRead()
-                    }
-                    if (summary != null && !entries.isNullOrEmpty()) {
-                        DayTotals(summary) { if (!changingDay) sheet = HistorySheet.Summary }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(day.caption(today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton({ if (!changingDay) sheet = HistorySheet.Filters }, dateAction) { Text("Filters") }
-                    }
-                    if (filter != HistoryFilter()) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(filter.summary(home.position) + " · Full day totals above", Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall)
-                        TextButton({ filter = HistoryFilter() }) { Text("Clear") }
-                    }
-                    if (entries == null) LoadingStatus("Loading activity")
-                    else if (visible.isEmpty()) {
-                        val empty = entries.isNullOrEmpty()
-                        StatusMessage(R.drawable.art_receipt, if (empty) "No entries this day" else "No matching entries",
-                            when {
-                                !empty -> "Try a different filter."
-                                canStart && day < today -> "You can still record a missed expense or budget."
-                                else -> "Add an expense to begin tracking this day."
-                            }) {
-                            if (empty) Primary("Add entry", click = add)
+                        if (summary != null && !entries.isNullOrEmpty()) {
+                            DayTotals(summary) { if (!changingDay) sheet = HistorySheet.Summary }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(day.caption(today), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            TextButton({ if (!changingDay) sheet = HistorySheet.Filters }, dateAction) { Text("Filters") }
+                        }
+                        if (filter != HistoryFilter()) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(filter.summary(home.position) + " · Full day totals above", Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton({ filter = HistoryFilter() }) { Text("Clear") }
+                        }
+                        if (entries == null) LoadingStatus("Loading activity")
+                        else if (visible.isEmpty()) {
+                            val empty = entries.isNullOrEmpty()
+                            StatusMessage(R.drawable.art_receipt, if (empty) "No entries this day" else "No matching entries",
+                                when {
+                                    !empty -> "Try a different filter."
+                                    canStart && day < today -> "You can still record a missed expense or budget."
+                                    else -> "Add an expense to begin tracking this day."
+                                }) {
+                                if (empty) Primary("Add entry", click = add)
+                            }
                         }
                     }
-                }
-                items(visible, key = { it.entry.id }) { row ->
-                    ActivityRow(row, home.position, filter.account) { if (!changingDay) details(row.entry.id) }
-                    HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    items(visible, key = { it.entry.id }) { row ->
+                        ActivityRow(row, home.position, filter.account) { if (!changingDay) details(row.entry.id) }
+                        HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    }
                 }
             }
         }

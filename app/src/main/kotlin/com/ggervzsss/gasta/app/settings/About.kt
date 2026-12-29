@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.settings
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +27,6 @@ internal fun About(model: GastaModel, back: () -> Unit, home: () -> Unit) {
         "Version ${info.versionName} · Build ${info.longVersionCode}"
     }
     val progress by model.guides.collectAsStateWithLifecycle()
-    BackHandler(onBack = back)
     GuideBackground {
         Column(Modifier.widthIn(max = 540.dp).fillMaxSize().padding(horizontal = GastaSize.gutter)) {
             Top("About Gasta", back)

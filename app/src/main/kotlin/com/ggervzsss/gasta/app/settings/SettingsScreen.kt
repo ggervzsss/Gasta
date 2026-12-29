@@ -1,12 +1,10 @@
 package com.ggervzsss.gasta.app.settings
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,12 +31,11 @@ internal fun SettingsScreen(
     presets: () -> Unit, recovery: () -> Unit, reminders: () -> Unit,
 ) {
     var page by rememberSaveable { mutableStateOf(PreferencePage.Main) }
-    val pages = rememberSaveableStateHolder()
     val parent = { page = PreferencePage.Main }
-    BackHandler(page != PreferencePage.Main, onBack = parent)
     val update: (Appearance) -> Unit = { model.preferences(it) }
-    pages.SaveableStateProvider(page.name) {
-        when (page) {
+    val path = if (page == PreferencePage.Main) listOf(page) else listOf(PreferencePage.Main, page)
+    NestedPages(path, parent) { entry ->
+        when (entry) {
             PreferencePage.About -> About(model, parent, back)
             PreferencePage.Display -> DisplaySettings(style, parent, update)
             PreferencePage.Personalization -> PersonalizationScreen(style, parent, update)

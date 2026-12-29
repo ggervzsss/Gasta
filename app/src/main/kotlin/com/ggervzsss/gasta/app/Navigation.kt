@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -80,7 +81,10 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
         if (stack.size > 1) stack.removeAt(stack.lastIndex)
         Unit
     }
-    fun open(page: NavKey) {
+    // Only the first destination can launch from the dock or a shortcut. Keep
+    // its origin through deeper pages and until Home finishes returning.
+    var launch by rememberSaveable { mutableStateOf(PageOrigin.Parent) }
+    fun push(page: NavKey, source: PageOrigin) {
         snacks.currentSnackbarData?.dismiss()
         if (page is Funds) {
             transferFrom = page.from
@@ -90,8 +94,11 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
         }
         dismiss()
         if (page == History) { historyDay = null; reviewed = HistoryFilter() }
+        if (stack.last() == Home) launch = source
         stack.add(page)
     }
+    fun open(page: NavKey) = push(page, PageOrigin.Parent)
+    fun dock(page: NavKey) = push(page, PageOrigin.Dock)
     fun show(which: Sheet) {
         snacks.currentSnackbarData?.dismiss()
         sheet = which
@@ -103,7 +110,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     }
     ReminderNavigation(model, home, notification, snacks,
         ready = draftState != null && !busy, blocked = editor || sheet != null || stack.last() != Home,
-        open = ::open, details = ::details,
+        open = { push(it, if (it is Statement) PageOrigin.DirectStatement else PageOrigin.Shortcut) }, details = ::details,
         adjust = { add -> if (home.active) show(if (add) Sheet.Add else Sheet.Decrease) })
 
     fun buy(expense: QuickExpense) {
@@ -134,7 +141,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                         HomeScreen(
                             home, style.budgetMasked,
                             onMask = { model.toggleBudgetAmounts() },
-                            onSettings = { open(Settings) }, budgetForm = { StartBudget(model, home, busy) },
+                            onSettings = { push(Settings, PageOrigin.Shortcut) }, budgetForm = { StartBudget(model, home, busy) },
                             onAdd = { show(Sheet.Add) }, onDecrease = { show(Sheet.Decrease) },
                             onTransfer = { open(Funds(CASH, null)) },
                             onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
@@ -148,10 +155,10 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                                     drafts.open(home, model.clock.millis())
                                 }
                             },
-                            onAccounts = { open(Accounts) },
+                            onAccounts = { dock(Accounts) },
                             onMenu = { show(Sheet.Menu) }, menuOpen = sheet == Sheet.Menu,
                             onDismissMenu = dismiss,
-                            onDestination = ::open,
+                            onDestination = ::dock,
                             motion = motion,
                             entryModifier = Modifier.onGloballyPositioned { origin = it.boundsInRoot() },
                         )
@@ -160,7 +167,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                         EntryOverlay(model, drafts, home, busy, preview,
                             onClose = closeEntry, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
-                            navigate = { page -> drafts.close(); open(page) })
+                            navigate = { page -> drafts.close(); dock(page) })
                     }
                 }
                 entry<SetAside> {
@@ -169,7 +176,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 entry<Accounts> {
                     AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
                 }
-                entry<Statement>(metadata = statementTransitions) { page ->
+                entry<Statement>(metadata = if (launch == PageOrigin.DirectStatement) emptyMap() else statementTransitions) { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
                         headerVisible = { bankHeader = it }, initialAction = page.operation)
                 }
@@ -211,17 +218,19 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 }
             }
             val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            val lift = with(LocalDensity.current) { 18.dp.roundToPx() }
             SharedTransitionLayout(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalAccountTransition provides remember(this) { AccountTransition(this) }) {
+                CompositionLocalProvider(LocalAccountTransition provides
+                    if (launch == PageOrigin.DirectStatement) null else remember(this) { AccountTransition(this) }) {
                     NavDisplay(
                         backStack = stack,
                         sharedTransitionScope = this,
                         modifier = Modifier.fillMaxSize(),
                         onBack = back,
-                        transitionSpec = { pageSlide(forward, GastaMotion.PageOpen) },
-                        popTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack) },
+                        transitionSpec = { launch.motion(targetState.previousEntries.size, forward, lift) },
+                        popTransitionSpec = { launch.motion(initialState.previousEntries.size, forward, lift, back = true) },
                         // Follow Android's gesture progress directly, including reversal on cancellation.
-                        predictivePopTransitionSpec = { pageSlide(-forward, GastaMotion.PageBack, predictive = true) },
+                        predictivePopTransitionSpec = { launch.motion(initialState.previousEntries.size, forward, lift, back = true, predictive = true) },
                         entryProvider = pages,
                     )
                 }

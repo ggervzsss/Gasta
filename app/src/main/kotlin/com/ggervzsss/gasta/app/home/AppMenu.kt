@@ -2,6 +2,8 @@ package com.ggervzsss.gasta.app.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -57,6 +59,11 @@ private val shortcuts = listOf(
 
 /** Kept on Home so an upward drag can continue across the newly visible menu. */
 internal class MenuGesture {
+    var leaving = false
+    fun select(route: NavKey, choose: (NavKey) -> Unit) {
+        leaving = true
+        choose(route)
+    }
     var origin = Offset.Zero
     val bounds = mutableMapOf<NavKey, Rect>()
     var hovered by mutableStateOf<NavKey?>(null)
@@ -104,7 +111,7 @@ internal fun Modifier.menuGesture(
                     state.hovered = state.at(change.position)
                 }
                 val selected = state.hovered
-                if (selected != null) navigate(selected)
+                if (selected != null) state.select(selected, navigate)
                 else if (pointer.position.y !in 0f..size.height.toFloat() ||
                     pointer.position.x !in 0f..size.width.toFloat()) hideNow()
             } finally {
@@ -127,9 +134,16 @@ internal fun BoxScope.AppMenu(
         if (dark) Brush.verticalGradient(listOf(Color(0x25020812), Color(0x82030D1E)))
         else Brush.verticalGradient(listOf(Color(0x12082448), Color(0x26102E53), Color(0x44184678)))
     }
-    if (open) Box(Modifier.fillMaxSize().background(shade)
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
-            onClickLabel = "Close menu", onClick = dismiss))
+    // A destination takes the menu and its shade with the outgoing page.
+    // Only a plain dismissal folds the menu back toward its button.
+    if (open) SideEffect { state.leaving = false }
+    val leaving = !open && state.leaving
+    val fade = fadeOut(tween(GastaMotion.DockOpen / 2))
+    AnimatedVisibility(open, enter = EnterTransition.None, exit = if (leaving) fade else ExitTransition.None) {
+        Box(Modifier.fillMaxSize().background(shade)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                enabled = open, onClickLabel = "Close menu", onClick = dismiss))
+    }
     val radius = 34.dp
     val pivot = TransformOrigin(.73f, 1f)
     AnimatedVisibility(
@@ -137,7 +151,7 @@ internal fun BoxScope.AppMenu(
         modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding()
             .padding(bottom = GastaSize.dockClearance + 12.dp, start = 26.dp, end = 26.dp),
         enter = scaleIn(tween(265), .54f, pivot) + fadeIn(tween(150)),
-        exit = scaleOut(tween(190), .54f, pivot) + fadeOut(tween(150)),
+        exit = if (leaving) fade else scaleOut(tween(190), .54f, pivot) + fadeOut(tween(150)),
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().semantics { paneTitle = "App menu" },
@@ -164,7 +178,7 @@ internal fun BoxScope.AppMenu(
                                         dark -> Color(0x2687BCFF)
                                         else -> Color(0xB0FFFFFF)
                                     })
-                                    .clickable(enabled = open, role = Role.Button) { choose(item.route) }
+                                    .clickable(enabled = open, role = Role.Button) { state.select(item.route, choose) }
                                     .padding(horizontal = 2.dp, vertical = 5.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
