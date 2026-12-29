@@ -18,6 +18,8 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 **Add note** sits between **Payment** and **Paid for someone**. Switching between Manual Entry and Quick Add keeps your work. When you close an unfinished expense, choose **Keep editing** or **Discard**. Discarded entries cannot be resumed.
 
+Tap the small handle at the top of a bottom sheet or swipe down to close it. You can also tap outside or use Android Back. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
+
 Turn on **Edit first** beside Quick Add search to review each purchase before saving. To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
 ## Suggestions and spending estimates
