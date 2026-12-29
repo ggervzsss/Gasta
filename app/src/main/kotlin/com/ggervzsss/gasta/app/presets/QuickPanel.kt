@@ -13,9 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
@@ -38,6 +39,8 @@ fun QuickPanel(
     review: Boolean = false,
 ) {
     val catalog = position.catalog
+    val scale = LocalDensity.current.fontScale
+    val columns = if (scale >= 1.3f) 2 else 3
     var query by rememberSaveable { mutableStateOf("") }
     var editFirst by rememberSaveable { mutableStateOf(review) }
     var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
@@ -93,7 +96,7 @@ fun QuickPanel(
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 320.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+                val stacked = maxWidth < 320.dp || scale >= 1.3f
                 if (review || stacked) Column {
                     SearchField(query, "Search presets and purposes") { query = it }
                     if (!review) EditFirst(editFirst, Modifier.align(Alignment.End)) { editFirst = it }
@@ -109,8 +112,8 @@ fun QuickPanel(
                 SectionLink("Set aside", money(position.reserved) + "  ›", onReserves)
             }
             val visible = if (query.isBlank()) shown.first.take(3) else shown.first
-            items(visible.chunked(3), key = { it.first().key }) { row ->
-                QuickRow(row, ::choose, ::inspect)
+            items(visible.chunked(columns), key = { it.first().key }) { row ->
+                QuickRow(row, columns, ::choose, ::inspect)
             }
             if (visible.size < shown.first.size) item {
                 TextButton(onReserves, Modifier.fillMaxWidth()) { Text("See all ${shown.first.size} purposes") }
@@ -121,8 +124,8 @@ fun QuickPanel(
         item {
             SectionLink(if (query.isBlank()) "Pinned presets" else "Results", "Browse  ›") { onManage(null, null) }
         }
-        items(shown.second.chunked(3), key = { it.first().key }) { row ->
-            QuickRow(row, ::choose, ::inspect)
+        items(shown.second.chunked(columns), key = { it.first().key }) { row ->
+            QuickRow(row, columns, ::choose, ::inspect)
         }
         if (query.isBlank() && null in catalog.pins) {
             item {
@@ -174,15 +177,17 @@ private fun SectionLink(title: String, action: String, click: () -> Unit) {
 }
 
 @Composable
-private fun QuickRow(row: List<QuickItem>, buy: (QuickItem) -> Unit, inspect: (QuickItem) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
+private fun QuickRow(row: List<QuickItem>, columns: Int, buy: (QuickItem) -> Unit, inspect: (QuickItem) -> Unit) {
+    // Measure at the actual column width. An intrinsic estimate can clip a wrapped price.
+    Row(Modifier.fillMaxWidth()) {
         row.forEach { item ->
-            Column(Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.small)
+            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small)
                 .presetClicks({ buy(item) }, { inspect(item) })
                 .semantics { item.slot?.let { contentDescription = "Position ${it + 1}" } }
                 .padding(horizontal = 3.dp, vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Illustration(catalogIcon(item.preset?.icon), size = 39.dp)
-                Text(item.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+                Text(item.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(item.preset?.let { money(it.cents) + if (item.held != null) " each" else "" } ?: "Enter amount",
                     textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
                 item.held?.let {
@@ -191,7 +196,7 @@ private fun QuickRow(row: List<QuickItem>, buy: (QuickItem) -> Unit, inspect: (Q
                 }
             }
         }
-        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
     }
     HorizontalDivider(color = LocalGastaColors.current.hairline)
 }
