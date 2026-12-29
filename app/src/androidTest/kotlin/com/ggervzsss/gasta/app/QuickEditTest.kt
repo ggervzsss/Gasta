@@ -40,9 +40,16 @@ class QuickEditTest {
         ui.onNodeWithText("Short by ₱1.00").assertExists()
         ui.onNodeWithText("Confirm and use free cash").assertDoesNotExist()
         field.performTextReplacement("25")
+        ui.waitForIdle()
+        awaitKeyboardResize()
         ui.onNodeWithText("Set time · ", substring = true).performScrollTo().performClick()
-        ui.onNodeWithText("Set time").performScrollTo().performClick()
-        ui.onNodeWithText("Record ₱25.00").performScrollTo().performClick()
+        awaitKeyboardResize()
+        ui.onNodeWithText("Set time").performScrollTo().assertIsEnabled().performClick()
+        ui.onNodeWithText("Set time").assertDoesNotExist()
+        // Focus returns to the amount field. Wait for Android to finish resizing
+        // the preset sheet before scrolling to the final action.
+        awaitKeyboardResize()
+        ui.onNodeWithText("Record ₱25.00").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         val recorded = ui.runOnIdle { requireNotNull(result) }
         assertEquals(time.toEpochMilli(), recorded.at)
         assertEquals(2500L, recorded.quote.purchase.reservedCents)

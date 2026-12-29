@@ -78,6 +78,7 @@ class AccountWindowTest {
         tap("Bank")
         find(hasText("Choose a bank")).assertIsDisplayed()
         icon("Close")
+        tap("Discard")
         awaitKeyboardResize()
         ui.mainClock.autoAdvance = false
         try {
