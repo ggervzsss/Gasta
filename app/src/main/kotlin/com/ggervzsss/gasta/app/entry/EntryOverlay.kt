@@ -152,7 +152,7 @@ fun EntryOverlay(
             history = history, floating = floating, quick = quick, time = time, onTime = { dialog = Dialog.Time },
             close = exit, navigate = { leave { navigate(it) } },
             selectPage = { index -> scope.launch { pager.animateScrollToPage(index, animationSpec = tween(GastaMotion.PageOpen)) } },
-        ) { reclaimed ->
+        ) { reclaimed, keypad ->
             // A two-page editor always lands at an edge. Stretch after a fling looks like a second swipe.
             HorizontalPager(pager, Modifier.weight(1f), overscrollEffect = null,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = tween(GastaMotion.PageBack)),
@@ -171,7 +171,7 @@ fun EntryOverlay(
                         { dialog = Dialog.People }, suggestions,
                         { change(draft.copy(note = it)) }, { change(draft.copy(category = it)) },
                         { note, kind -> change(draft.copy(note = note, category = kind)) },
-                        reclaimed = reclaimed)
+                        reclaimed = reclaimed, keypadModifier = keypad)
                 }
             }
         }

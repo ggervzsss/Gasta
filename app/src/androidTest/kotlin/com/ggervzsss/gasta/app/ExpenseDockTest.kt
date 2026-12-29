@@ -40,6 +40,36 @@ class ExpenseDockTest : LedgerScreenFixture() {
         }
     }
 
+    @Test fun keypadSwipesMoveOnlyTheKeysAndNeverTypeOrSave() {
+        open()
+        tap("8", true)
+        val initial = key()
+        val button = ui.onNodeWithText("Save expense · ₱8.00")
+        val saveTop = button.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val people = ui.onNodeWithText("Paid for someone").fetchSemanticsNode().boundsInRoot
+        assertTrue(saveTop >= people.bottom && saveTop < initial.top)
+        fun unchanged() {
+            assertEquals(saveTop, button.assertIsEnabled().fetchSemanticsNode().boundsInRoot.top, 1f)
+            assertEquals(initial.height, key().height, 1f)
+        }
+        ui.onNodeWithText("1").performTouchInput { swipeDown() }
+        handle.assertIsDisplayed()
+        assertTrue(key().top > initial.top)
+        unchanged()
+        ui.onNodeWithContentDescription("Backspace").performTouchInput { swipeUp() }
+        close.assertIsDisplayed()
+        assertEquals(initial.top, key().top, 1f)
+        unchanged()
+        down("Plus")
+        handle.assertIsDisplayed()
+        unchanged()
+        ui.onNodeWithText("5").performTouchInput { swipeUp() }
+        close.assertIsDisplayed()
+        unchanged()
+        ui.onNodeWithText("1").performTouchInput { click() }
+        ui.onNodeWithText("Save expense · ₱81.00").assertIsEnabled()
+    }
+
     @Test fun lowerWithoutResizingAndRestoreBySwipeOrTap() {
         open()
         val initial = key()
@@ -72,7 +102,7 @@ class ExpenseDockTest : LedgerScreenFixture() {
     @Test fun switchingPagesAlwaysRestoresDockAndKeepsAmount() {
         open()
         tap("8", true)
-        down()
+        ui.onNodeWithText("1").performTouchInput { swipeDown() }
         handle.assertIsDisplayed()
         ui.onNodeWithText("Category").performTouchInput {
             swipe(center, center.copy(x = center.x + width * .8f), 160)

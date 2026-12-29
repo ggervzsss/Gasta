@@ -46,7 +46,7 @@ import com.ggervzsss.gasta.ledger.ExpenseSuggestions
 import com.ggervzsss.gasta.ledger.calculate
 import com.ggervzsss.gasta.ledger.money
 
-internal val SaveBottomGap = 12.dp
+internal val KeypadBottomGap = 12.dp
 
 @Composable
 fun ManualPanel(
@@ -71,6 +71,7 @@ fun ManualPanel(
     useCategory: (String) -> Unit = {},
     useBoth: (String, String) -> Unit = { _, _ -> },
     reclaimed: Dp = 0.dp,
+    keypadModifier: Modifier = Modifier,
 ) {
     val calculation = remember(expression) {
         try {
@@ -131,7 +132,7 @@ fun ManualPanel(
         val keyHeight = GastaSize.touch + extra / 8
         val pairWidth = maxWidth * .6f
         val readout = (55.dp * fontScale).coerceAtMost(88.dp)
-        val footer = keyHeight * 5 + GastaSize.actionHeight + 28.dp
+        val footer = keyHeight * 5 + GastaSize.actionHeight + 16.dp + KeypadBottomGap
         val pinned = constraints.hasBoundedHeight &&
             expandedHeight >= readout + footer + 110.dp * fontScale
         // On very short windows even the readout and one key may not fit together.
@@ -145,42 +146,48 @@ fun ManualPanel(
                 else -> Modifier.weight(1f).verticalScroll(scroll)
             }
             Column(body) {
-                val fields = if (pinned) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier
-                Column(fields.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    var skipCategory by rememberSaveable(expression) { mutableStateOf(false) }
-                    var skipNote by rememberSaveable(expression) { mutableStateOf(false) }
-                    val suggested = suggestions.category.takeUnless { skipCategory }
-                    val best = suggestions.bestNote.takeUnless { skipNote }
-                    // Keep the combined action in view even when the last field needs scrolling.
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = description,
-                            color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f).padding(top = 2.dp, bottom = 6.dp + extra / 8),
-                        )
-                        if (suggestions.offerBoth && best != null && suggested != null && category == null && note.isEmpty()) {
-                            TextButton({ useBoth(best, suggested.id) }, Modifier.widthIn(max = pairWidth).semantics {
-                                contentDescription = "Use note and category, $best, ${suggested.name}"
-                            }) { Text("Use note and category") }
+                // Save belongs to the form. Spare room stays below it as the keys move.
+                val form = if (pinned) Modifier.weight(1f) else Modifier
+                Column(form) {
+                    val fields = if (pinned) Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()) else Modifier
+                    Column(fields.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        var skipCategory by rememberSaveable(expression) { mutableStateOf(false) }
+                        var skipNote by rememberSaveable(expression) { mutableStateOf(false) }
+                        val suggested = suggestions.category.takeUnless { skipCategory }
+                        val best = suggestions.bestNote.takeUnless { skipNote }
+                        // Keep the combined action in view even when the last field needs scrolling.
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = description,
+                                color = if (issue != null || (complete && !valid)) colors.error else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f).padding(top = 2.dp, bottom = 6.dp + extra / 8),
+                            )
+                            if (suggestions.offerBoth && best != null && suggested != null && category == null && note.isEmpty()) {
+                                TextButton({ useBoth(best, suggested.id) }, Modifier.widthIn(max = pairWidth).semantics {
+                                    contentDescription = "Use note and category, $best, ${suggested.name}"
+                                }) { Text("Use note and category") }
+                            }
                         }
+                        if (category == null && suggested != null) {
+                            SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name,
+                                { useCategory(suggested.id) }, { skipCategory = true })
+                        } else EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
+                        EntryField("Payment", source, R.drawable.ic_wallet, onSource)
+                        if (!skipNote && note.isEmpty() && suggestions.notes.isNotEmpty()) {
+                            SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
+                                best?.let { { useNote(it) } }, { skipNote = true })
+                        } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
+                        EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
+                            detail = plan.recipientDetail)
                     }
-                    if (category == null && suggested != null) {
-                        SuggestedField("Category", R.drawable.ic_category, onCategory, suggested.name,
-                            { useCategory(suggested.id) }, { skipCategory = true })
-                    } else EntryField("Category", category ?: "General", R.drawable.ic_category, onCategory, categoryArt)
-                    EntryField("Payment", source, R.drawable.ic_wallet, onSource)
-                    if (!skipNote && note.isEmpty() && suggestions.notes.isNotEmpty()) {
-                        SuggestedField("Add note", R.drawable.ic_edit, onNote, best ?: "See suggestions",
-                            best?.let { { useNote(it) } }, { skipNote = true })
-                    } else EntryField("Add note", note, R.drawable.ic_edit, onNote)
-                    EntryField("Paid for someone", plan.recipientLabel, R.drawable.ic_treat, onPeople,
-                        detail = plan.recipientDetail)
+                    Spacer(Modifier.height(8.dp))
+                    Primary(if (compactLabel) "Save expense" else label, valid && complete && !busy, onSave)
                 }
+                Spacer(Modifier.height(8.dp + reclaimed))
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
-                    Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)
-                Primary(if (compactLabel) "Save expense" else label, valid && complete && !busy, onSave)
-                Spacer(Modifier.height(SaveBottomGap))
+                    keypadModifier, keyHeight = keyHeight)
+                Spacer(Modifier.height(KeypadBottomGap))
             }
         }
     }

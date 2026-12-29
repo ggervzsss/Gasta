@@ -36,7 +36,7 @@ internal fun EntryFrame(
     close: () -> Unit,
     navigate: (NavKey) -> Unit,
     selectPage: (Int) -> Unit,
-    content: @Composable ColumnScope.(Dp) -> Unit,
+    content: @Composable ColumnScope.(Dp, Modifier) -> Unit,
 ) {
     val gesture = remember { MenuGesture() }
     var menu by remember { mutableStateOf(false) }
@@ -50,7 +50,7 @@ internal fun EntryFrame(
     val progress = if (manual) animateFloatAsState(
         if (collapsed) 1f else 0f, tween(360), label = "Collapse expense dock",
     ).value else 0f
-    val reclaimed = (GastaSize.dockClearance + SaveBottomGap - GastaSize.touch) * progress
+    val reclaimed = (GastaSize.dockClearance + KeypadBottomGap - GastaSize.touch) * progress
     val bottom = if (hasDock) GastaSize.dockClearance - reclaimed else 0.dp
     Box(Modifier.fillMaxSize().imePadding()) {
         Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = bottom)
@@ -74,7 +74,9 @@ internal fun EntryFrame(
                         icons = listOf(R.drawable.ic_quick, R.drawable.ic_edit), change = selectPage)
                 }
             }
-            content(reclaimed)
+            val keypad = if (manual && !menu) Modifier.verticalSwipe { down -> collapsed = down }
+                else Modifier
+            content(reclaimed, keypad)
         }
         if (hasDock) {
             AppMenu(menu, gesture, dismiss, choose)
