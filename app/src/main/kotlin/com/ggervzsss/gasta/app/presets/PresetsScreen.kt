@@ -74,7 +74,10 @@ internal fun PresetsScreen(
             OptionStrip(listOf("Pinned", "Library"), if (tab == "Pinned") 0 else 1) { index ->
                 leave { tab = if (index == 0) "Pinned" else "Library"; query = ""; chosen = null }
             }
-            if (tab != "Pinned") SearchField(query, "Search presets") { query = it }
+            if (tab != "Pinned") {
+                Spacer(Modifier.height(8.dp))
+                SearchField(query, "Search presets") { query = it }
+            }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
                 when (tab) {
                     "Pinned" -> {

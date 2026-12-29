@@ -108,6 +108,8 @@ internal fun PresetRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val pin = catalog.pins.indexOf(item.id)
+    val price = item.cents.price()
+    val stackPrice = price.length > 11 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
     val description = listOfNotNull(
         if (catalog.isArchived(item.category)) "Paused" else null,
         catalog.category(item.category)?.name,
@@ -120,14 +122,16 @@ internal fun PresetRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Illustration(catalogIcon(item.icon))
-        Column(Modifier.weight(1.6f)) {
+        Column(Modifier.weight(1f)) {
             Text(item.name, style = MaterialTheme.typography.titleSmall)
             if (description.isNotBlank()) {
                 Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
+            if (stackPrice) Text(price, Modifier.fillMaxWidth(), textAlign = TextAlign.End,
+                style = MaterialTheme.typography.titleSmall)
         }
-        Text(item.cents.price(), Modifier.weight(1f, fill = false),
+        if (!stackPrice) Text(price, Modifier.widthIn(max = 148.dp),
             textAlign = TextAlign.End, style = MaterialTheme.typography.titleSmall)
         if (onInspect == null) {
             Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp), tint = colors.primary)

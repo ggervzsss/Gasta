@@ -83,22 +83,26 @@ fun QuickPanel(
         contentPadding = PaddingValues(bottom = 20.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                if (position.cashDay == null) TextButton(onSetup, Modifier.weight(1f)) { Text("Start budget") }
-                else Column(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                if (position.cashDay == null) TextButton(onSetup) { Text("Start budget") }
+                else {
                     Hint("Available today")
-                    Text(money(position.available), style = MaterialTheme.typography.titleLarge,
-                        color = LocalGastaColors.current.amount)
-                }
-                if (!review) Row(Modifier.heightIn(min = GastaSize.touch).toggleable(editFirst, role = Role.Switch,
-                    onValueChange = { editFirst = it }), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Edit first", style = MaterialTheme.typography.labelMedium)
-                    Switch(editFirst, onCheckedChange = null)
+                    Text(money(position.available), style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center, color = LocalGastaColors.current.amount)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            SearchField(query, "Search presets and purposes") { query = it }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 320.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+                if (review || stacked) Column {
+                    SearchField(query, "Search presets and purposes") { query = it }
+                    if (!review) EditFirst(editFirst, Modifier.align(Alignment.End)) { editFirst = it }
+                } else Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f)) { SearchField(query, "Search") { query = it } }
+                    EditFirst(editFirst) { editFirst = it }
+                }
+            }
         }
         if (shown.first.isNotEmpty()) {
             item {
@@ -149,6 +153,16 @@ fun QuickPanel(
         }
     }
 
+}
+
+@Composable
+private fun EditFirst(enabled: Boolean, modifier: Modifier = Modifier, change: (Boolean) -> Unit) {
+    Row(modifier.heightIn(min = GastaSize.touch).toggleable(enabled, role = Role.Switch,
+        onValueChange = change), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Edit first", style = MaterialTheme.typography.labelMedium)
+        Switch(enabled, onCheckedChange = null)
+    }
 }
 
 @Composable
