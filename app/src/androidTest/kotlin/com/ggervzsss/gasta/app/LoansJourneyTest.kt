@@ -79,6 +79,15 @@ class LoansJourneyTest : LedgerScreenFixture() {
         capture("settled")
     }
 
+    private fun discardInstallmentEdits() {
+        ui.onAllNodesWithContentDescription("Close").onLast().performClick()
+        click("Discard")
+        // Save schedule is already in the tree behind the exiting editor.
+        ui.waitUntil(8000) { ui.onAllNodesWithText("Split equally").fetchSemanticsNodes().isEmpty() }
+        node(hasContentDescription("Close")).assertIsDisplayed()
+        node(hasText("Save schedule")).assertIsEnabled()
+    }
+
     @Test fun editUnequalInstallmentsReopenAndQuoteTheNextPayment() {
         val loan = entry(Loan("Jo", 300000, Direction.IOwe)).copy(note = "Appliance")
         display(loan)
@@ -121,8 +130,7 @@ class LoansJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription(first)).assertTextEquals("1000.00")
         node(hasContentDescription("Lock installment 1"))
         node(hasContentDescription("Lock installment 2"))
-        ui.onAllNodesWithContentDescription("Close").onLast().performClick()
-        click("Discard")
+        discardInstallmentEdits()
         val scheduled = save("Save schedule")
         assertEquals(listOf(87525L, 112475L, 100000L), scheduled.debts.getValue(loan.id).plan?.amounts)
         assertEquals(listOf(1, 2), scheduled.debts.getValue(loan.id).plan?.locked)
@@ -141,8 +149,7 @@ class LoansJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription(first)).assertTextEquals("937.63")
         node(hasContentDescription("2 · Jan 8, 2027 (₱)")).assertTextEquals("1124.75")
         capture("redistributed-weekly")
-        ui.onAllNodesWithContentDescription("Close").onLast().performClick()
-        click("Discard")
+        discardInstallmentEdits()
         icon("Close")
         click("Record payment")
         node(hasContentDescription("Amount paid (₱)")).assertTextEquals("875.25")
