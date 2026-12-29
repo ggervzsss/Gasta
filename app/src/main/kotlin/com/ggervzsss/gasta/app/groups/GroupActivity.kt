@@ -93,6 +93,7 @@ internal fun ExpenseDetails(
                     if (receipt == null) Text("Personal transactions stay unchanged.")
                     Primary("Confirm removal", !busy) { model.submit(cmd, done) }
                 } else if (error != null) Text(requireNotNull(error)) else LoadingStatus("Checking shares")
+                TextButton(cancel) { Text("Cancel") }
             }
         }
         ExpenseSheet.Details -> Panel(if (refund == null) "Expense details" else "Credit details", close, details = true) {

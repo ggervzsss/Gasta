@@ -138,6 +138,7 @@ internal fun NoteDetails(
         Text(note.displayName())
         Text("Remove the plan and note activity. Recorded transactions, balances and spending stay unchanged.")
         Primary("Confirm delete", !busy && rows != null) { delete(events.map { it.id }) }
+        TextButton({ deleting = false }) { Text("Cancel") }
     }
     val selected = events.find { it.id == target }
     val a = selected?.action as? NoteItem
@@ -175,6 +176,7 @@ internal fun NoteDetails(
             Primary("Confirm removal", !busy) {
                 model.submit(home.command(remove = listOf(target), reason = "Remove note activity"), close)
             }
+            TextButton({ sheet = NoteSheet.Details }) { Text("Cancel") }
         }
         NoteSheet.Details -> if (a != null) Panel("Note transaction", close) {
             MoneyHero(note.art(), a.contributor?.let { "From " + it } ?: catalog.category(a.category)?.name ?: "General", a.cents)

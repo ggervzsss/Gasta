@@ -152,6 +152,7 @@ internal fun LoanDetail(
                     val row = model.entry(CloseDebt(item.id, due, gift))
                     model.submit(home.command(add = listOf(row))) { close(); receipt(row.id) }
                 }
+                TextButton(close) { Text("Cancel") }
             }
         }
         null -> Unit

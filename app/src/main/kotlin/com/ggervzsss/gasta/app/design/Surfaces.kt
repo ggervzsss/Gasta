@@ -10,8 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -70,17 +68,27 @@ internal fun GastaSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
+    val guard = remember { SheetDismissal() }
+    val close = { if (guard.canLeave()) dismiss() }
+    val state = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        // Veto the hide itself so Keep editing never leaves an invisible sheet.
+        confirmValueChange = { it != SheetValue.Hidden || guard.canLeave() },
+    )
+    var returnToParent by remember { mutableIntStateOf(0) }
+    // Some multi-step forms reuse this window to return to their previous step.
+    LaunchedEffect(returnToParent) {
+        if (returnToParent > 0 && !state.isVisible) state.show()
+    }
     ModalBottomSheet(
-        onDismissRequest = dismiss,
+        onDismissRequest = { close(); returnToParent++ },
         // Reserve the top inset on the sheet itself. Its scrim still covers the whole window.
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = !dark && !LocalBankHeader.current,
             isAppearanceLightNavigationBars = !dark,
         ),
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
+        sheetState = state,
         shape = GastaSize.sheetShape,
         dragHandle = null,
         containerColor = when {
@@ -94,24 +102,22 @@ internal fun GastaSheet(
     ) {
         Box(Modifier.fillMaxWidth().trackSheet().clipToBounds().sheetLight(dark, details).imePadding()) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 7.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 36.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 58.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    TextButton(onClick = dismiss, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                        Text("Close", Modifier.clearAndSetSemantics { contentDescription = "Close" })
-                    }
-                }
-                content()
+                Text(title, Modifier.fillMaxWidth().padding(bottom = 10.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                CompositionLocalProvider(LocalSheetDismissal provides guard) { content() }
             }
+            SheetHandle(close, Modifier.align(Alignment.TopCenter))
             // Notices float over this window. Never remeasure the form or move its heading.
             FeedbackWindow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), sheet = true)
         }
+    }
+    if (guard.confirming) DiscardChanges({ guard.confirming = false }) {
+        guard.confirming = false
+        dismiss()
     }
 }
 
