@@ -48,12 +48,14 @@ internal suspend fun LedgerStore.receiptDetails(id: String, position: Position):
 
 @Composable
 internal fun ReceiptHeader(item: Posted, p: Position, zone: String) {
-    val amount = item.activityAmount()
+    val purchase = item.entry.action as? Purchase
+    val amount = if (purchase?.isSimpleExpense() == true) ActivityAmount(purchase.cents, signed = false)
+        else item.activityAmount()
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Illustration(item.activityArt(p), size = 54.dp)
-        Text(item.title(p), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(purchase?.categoryLabel(p) ?: item.title(p), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (amount != null) Text(amount.text(),
             style = MaterialTheme.typography.headlineLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center,
             color = when {

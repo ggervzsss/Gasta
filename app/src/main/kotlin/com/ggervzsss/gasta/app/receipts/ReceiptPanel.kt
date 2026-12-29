@@ -69,7 +69,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
         else model.launchChecked { preview = command to model.store.preview(command) }
     }
     val panelTitle = when (mode) {
-        ReceiptMode.Details -> "Transaction details"
+        ReceiptMode.Details -> if (purchase != null) "Expense details" else "Transaction details"
         ReceiptMode.Expense -> "Edit expense"
         ReceiptMode.Movement -> a.movementEdit ?: "Edit movement"
     }
@@ -116,7 +116,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
                     if (purchase == null) item.effect.changes.forEach { (key, value) ->
                         if (key != CASH) Line(p.label(key), money(value))
                     }
-                    if (entry.note.isNotBlank() && title != entry.note) Line("Note", entry.note)
+                    if (entry.note.isNotBlank() && (purchase != null || title != entry.note)) Line("Note", entry.note)
                     when (val origin = details.origin) {
                         is NoteItem -> Line("Money note", p.sheets[origin.sheet]?.title?.ifBlank { "Untitled" } ?: "Money Notes")
                         is GroupBuy -> Line("Group", p.groups[origin.group]?.definition?.title ?: "Groups")

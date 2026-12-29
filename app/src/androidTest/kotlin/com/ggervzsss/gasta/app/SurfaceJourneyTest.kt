@@ -41,7 +41,7 @@ class SurfaceJourneyTest : LedgerScreenFixture() {
             store.save(store.home().command(add = listOf(purchase)))
         }
         node(hasText("Chicken adobo") and hasClickAction()).performClick()
-        node(hasText("Transaction details")).assertIsDisplayed()
+        node(hasText("Expense details")).assertIsDisplayed()
         node(hasText("Paid from")).performScrollTo().assertIsDisplayed()
         captureFixtureWindow("details-$theme")
         node(hasContentDescription("Close")).performClick()
