@@ -39,14 +39,17 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         paidList.requestScrollToItem(0)
         close()
     }
-    val loans = rememberLoans(model.store, home)
-    val bills = home.position.bills
-    val data = remember(month, filter, bills, loans) {
-        loans?.let { home.position.paymentMonth(it.values, month, filter.types.toSet()) }
-    }
-    if (data == null || loans == null) {
+    val snapshot = rememberLoans(model.store, home, back)
+    if (snapshot == null) {
         Page("Payments", back) { LoadingStatus("Reading payments") }
         return
+    }
+    val blocked = busy || !snapshot.current(home)
+    val shown = snapshot.home
+    val loans = snapshot.history
+    val bills = shown.position.bills
+    val data = remember(month, filter, bills, loans) {
+        shown.position.paymentMonth(loans.values, month, filter.types.toSet())
     }
     fun inspect(item: PaymentItem) {
         target = item.key
@@ -88,7 +91,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             }
             sections.entries.forEachIndexed { index, (label, rows) ->
                 item { PaymentHeading(label, filter.takeIf { index == 0 }) { sheet = PaymentSheet.Filter } }
-                scheduleRows(rows, today, loans, home.position, ::inspect)
+                scheduleRows(rows, today, loans, shown.position, ::inspect)
             }
         }
     }
@@ -119,7 +122,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                         if (archived.isEmpty()) Text("No archived bills.")
                         archived.forEach { bill ->
                             Choice(bill.name, "Restore bill · " + bill.due) {
-                                if (!busy) model.submit(home.command(
+                                if (!blocked) model.submit(shown.command(
                                     add = listOf(model.entry(bill.edit().copy(archived = false))),
                                 ), close)
                             }
@@ -144,7 +147,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         }
         PaymentSheet.Edit, PaymentSheet.New -> {
             val editing = if (sheet == PaymentSheet.Edit) bills[selected?.id] else null
-            BillEditor(editing, if (month == current) today else month.atDay(1), home, model, busy, close) {
+            BillEditor(editing, if (month == current) today else month.atDay(1), shown, model, blocked, close) {
                 filter = Filter.All
                 choose(YearMonth.from(it))
             }
@@ -152,7 +155,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         PaymentSheet.Detail -> if (selected == null) Panel("Schedule changed", close) {
             Text("This item has moved or been removed. Review the updated month.")
             Primary("View month", click = close)
-        } else PaymentDetails(selected, loans[selected.id], home, model, busy, close,
+        } else PaymentDetails(selected, loans[selected.id], shown, model, blocked, close,
             edit = { sheet = PaymentSheet.Edit },
             goTo = { choose(YearMonth.from(it)) },
             receipt = { close(); details(it) },

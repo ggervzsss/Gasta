@@ -3,6 +3,8 @@ package com.ggervzsss.gasta.app
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
+import com.ggervzsss.gasta.app.loans.LoansScreen
+import com.ggervzsss.gasta.app.payments.BillsScreen
 import androidx.lifecycle.viewModelScope
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.analytics.ReportScreen
@@ -144,5 +146,46 @@ class ReadContinuityTest : LedgerScreenFixture() {
         tap("Try again", true)
         node(hasText("Friday · Dec 25, 2026")).assertIsDisplayed()
         node(hasText("No entries this day")).assertIsDisplayed()
+    }
+
+    @Test fun loanTabSurvivesDelayedRepayment() = delayedRepayment(payments = false)
+
+    @Test fun paymentsStayMountedDuringDelayedRepayment() = delayedRepayment(payments = true)
+
+    private fun delayedRepayment(payments: Boolean) {
+        val loan = entry(Loan("Traveler", 30000, Direction.IOwe))
+        val schedule = entry(LoanDates(loan.id, Installments("2027-01-01", 3, 30000)))
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val calls = AtomicInteger()
+        show(earlier = listOf(loan, schedule), dark = dark) { h, b ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun relatedActivity(ids: Set<String>): List<Posted> {
+                        if (calls.incrementAndGet() > 1) {
+                            started.complete(Unit)
+                            gate.await()
+                        }
+                        return store.relatedActivity(ids)
+                    }
+                }
+            }
+            if (payments) BillsScreen(h, reader, b, {}, {})
+            else LoansScreen(h, reader, b, {}, {}, loan.id)
+        }
+        if (payments) tap("Traveler") else tap("Activity", true)
+        ui.runOnIdle {
+            model.submit(requireNotNull(model.home.value).command(add = listOf(entry(Repay(loan.id, 3000))))) {}
+        }
+        ui.waitUntil(10000) { started.isCompleted }
+        node(hasText("Record payment")).assertIsNotEnabled()
+        if (!payments) node(hasText("Activity")).assertIsSelected()
+        gate.complete(Unit)
+        if (payments) node(hasText("View receipt")).assertExists()
+        else {
+            node(hasText("Loan repayment")).assertExists()
+            node(hasText("Activity")).assertIsSelected()
+        }
+        node(hasText("Record payment")).assertIsEnabled()
     }
 }

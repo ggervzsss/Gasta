@@ -14,12 +14,19 @@ internal fun LocalDate.dueLabel(today: LocalDate) = when {
     else -> "Due " + format(shortDate)
 }
 
+// Activity, schedules and positions must refer to the same ledger revision.
+// Keep the last complete pair mounted during a refresh, never across a restore.
+internal data class LoanSnapshot(val home: Dashboard, val history: Map<String, LoanHistory>) {
+    fun current(latest: Dashboard) = home.cursor.revision == latest.cursor.revision && home.today == latest.today
+}
+
 @Composable
-internal fun rememberLoans(store: LedgerStore, home: Dashboard): Map<String, LoanHistory>? {
-    val debts = home.position.debts
-    var loans by remember(home.cursor.generation) { mutableStateOf<Map<String, LoanHistory>?>(null) }
-    LedgerRead(home.cursor.generation, home.cursor.revision) {
-        loans = withContext(Dispatchers.Default) { store.loanHistory(home.position) }
+internal fun rememberLoans(store: LedgerStore, home: Dashboard, onFailure: () -> Unit): LoanSnapshot? {
+    val head = home.cursor
+    var snapshot by remember(store, head.generation) { mutableStateOf<LoanSnapshot?>(null) }
+    LedgerRead(store, head.generation, head.revision, home.today, onDismiss = onFailure) {
+        val rows = withContext(Dispatchers.Default) { store.loanHistory(home.position) }
+        snapshot = LoanSnapshot(home, rows)
     }
-    return loans?.takeIf { indexed -> indexed.size == debts.size && debts.all { (id, debt) -> indexed[id]?.debt == debt } }
+    return snapshot
 }

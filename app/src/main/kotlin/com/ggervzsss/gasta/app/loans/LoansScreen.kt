@@ -29,7 +29,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     var byDate by rememberSaveable { mutableStateOf(true) }
     val list = rememberLazyListState()
     val past = rememberLazyListState()
-    val history = rememberLoans(model.store, home)
+    val snapshot = rememberLoans(model.store, home, back)
     val today = bankDate(model.clock.millis())
     val exit = {
         when {
@@ -39,9 +39,18 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             else -> back()
         }
     }
-    if (history == null) {
+    if (snapshot == null) {
         Page("Loans", exit) { LoadingStatus("Reading loan activity") }
         return
+    }
+    val history = snapshot.history
+    val refreshing = !snapshot.current(home)
+    // A refresh can remove either the current loan or its group. Clear
+    // invalid keys so the next Back never lands on a missing detail.
+    LaunchedEffect(snapshot) {
+        if (selected !in history) selected = null
+        if (selected == null || component !in history ||
+            history[component]?.debt?.bundle != history[selected]?.debt?.bundle) component = null
     }
     val path = recordPath(settled, selected?.takeIf { it in history }, component?.takeIf { it in history })
     NestedPages(path, exit) { entry ->
@@ -49,13 +58,13 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             val loan = history[entry.id] ?: return@NestedPages
             val scope = if (!entry.component && loan.debt.bundle != null)
                 history.values.filter { it.debt.bundle == loan.debt.bundle } else listOf(loan)
-            LoanDetail(scope, history.values, home, model, busy, today, exit, details, { component = it },
+            LoanDetail(scope, history.values, snapshot.home, model, busy || refreshing, today, exit, details, { component = it },
                 { selected = it; component = null })
             return@NestedPages
         }
         val isSettled = entry == RecordPage.Archive
         val query = if (isSettled) settledSearch else search
-        val names = home.position.loanGroupNames
+        val names = snapshot.home.position.loanGroupNames
         val shown = remember(history, kind, query, isSettled, byDate, names) {
             val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
             groups.filter { group ->
@@ -104,7 +113,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             }
         }
     }
-    if (creating) LoanForm(home, model, busy, kind, { creating = false }) { id, direction ->
+    if (creating) LoanForm(snapshot.home, model, busy || refreshing, kind, { creating = false }) { id, direction ->
         creating = false
         kind = direction
         selected = id
