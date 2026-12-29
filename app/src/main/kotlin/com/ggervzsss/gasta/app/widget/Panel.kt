@@ -67,15 +67,16 @@ internal class Panel(
     private val spoken = mutableListOf<String>()
 
     init {
+        // Keep blue labels legible at both ends of dark glass even over white wallpaper.
         val first = when {
             system -> context.getColor(if (dark) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50)
-            glass -> if (dark) 0xde112342.toInt() else 0xe6ffffff.toInt()
+            glass -> if (dark) 0xde0c182a.toInt() else 0xe6ffffff.toInt()
             dark -> 0xff0c182a.toInt()
             else -> Color.WHITE
         }
         val last = when {
             system -> context.getColor(if (dark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
-            glass -> if (dark) 0xc72c4262.toInt() else 0xc8daefff.toInt()
+            glass -> if (dark) 0xe917315a.toInt() else 0xc8daefff.toInt()
             dark -> 0xff193963.toInt()
             else -> 0xffdcedff.toInt()
         }
@@ -134,8 +135,12 @@ internal class Panel(
             val x = 8f + step * i
             val y = (end + top - 6) / 2
             pill(x + 3, top + 3, x + step - 3, end - 9, if (i == 0) accent else wash)
-            text(link.label, x + step / 2, y, step - 13, 13f,
-                if (i == 0) if (dark) Color.BLACK else Color.WHITE else accent, true, Paint.Align.CENTER, true)
+            val label = when {
+                i == 0 -> if (dark) Color.BLACK else Color.WHITE
+                dark && glass -> ink
+                else -> accent
+            }
+            text(link.label, x + step / 2, y, step - 13, 13f, label, true, Paint.Align.CENTER, true)
             target(link, id, top, end, x, x + step)
         }
     }
