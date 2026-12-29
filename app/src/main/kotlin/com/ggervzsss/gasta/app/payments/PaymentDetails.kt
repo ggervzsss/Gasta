@@ -37,7 +37,7 @@ internal fun PaymentDetails(
             if (loan != null) Repayment(listOf(loan), home, model, busy, requireNotNull(item.remaining),
                 back, installment = true, posted = saved, receipt = receipt)
             else if (bill != null && bill.amountDue != null && bill.cycle == item.key)
-                BillPayment(bill, home, model, busy, back, { page = DetailPage.Amount }) { saved(it, true) }
+                BillPayment(bill, home, model, busy, back) { saved(it, true) }
             else Panel("Bill changed", back) { Primary("Review bill", click = back) }
             return
         }

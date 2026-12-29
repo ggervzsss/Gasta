@@ -74,7 +74,7 @@ internal fun BillAmount(
 @Composable
 internal fun BillPayment(
     bill: Bill, home: Dashboard, model: GastaModel, busy: Boolean,
-    close: () -> Unit, change: () -> Unit, saved: (String) -> Unit,
+    close: () -> Unit, saved: (String) -> Unit,
 ) {
     val amount = bill.amountDue ?: return
     val accounts = home.position.orderedAccounts()
@@ -83,7 +83,16 @@ internal fun BillPayment(
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
     var reference by rememberSaveable { mutableStateOf("") }
     var split by rememberSaveable { mutableStateOf(false) }
-    val expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
+    var expected by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
+    var changingAmount by rememberSaveable { mutableStateOf(false) }
+    if (changingAmount) {
+        BillAmount(bill, home, model, busy, { changingAmount = false }) {
+            // Only accept the revision produced by our own amount change.
+            expected = Math.incrementExact(home.cursor.revision)
+            changingAmount = false
+        }
+        return
+    }
     val payment = remember(plan, amount, bill) { runCatching { plan.purchase(amount, bill.category) }.getOrNull() }
     var sharing by rememberSaveable { mutableStateOf(false) }
     if (sharing) PaidForSomeone(plan, amount, model.store, { sharing = false }) { plan = it; sharing = false }
@@ -92,7 +101,9 @@ internal fun BillPayment(
         ProtectSheetChanges(plan != initialPlan || at != null || reference.isNotEmpty())
         Line(bill.name, "Due " + LocalDate.parse(bill.due).format(fullDate))
         MoneyTotal("Bill amount", amount)
-        TextButton(change) { Text("Change this amount") }
+        TextButton({ changingAmount = true }, enabled = !busy && expected == home.cursor.revision) {
+            Text("Change this amount")
+        }
         Choice("Payment", plan.sourceLabel(home.position, payment)) { split = true }
         Choice("Paid for someone", listOfNotNull(plan.recipientLabel, plan.recipientDetail).joinToString(" · ")) { sharing = true }
         if (payment != null) {
@@ -102,7 +113,8 @@ internal fun BillPayment(
         PaymentTime("Payment date and time", at, model.clock) { at = it }
         Input("Reference (optional)", reference, { reference = it })
         Text("Record a payment you’ve already made.", style = MaterialTheme.typography.bodySmall)
-        if (expected != home.cursor.revision) Primary("Review updated bill", click = close)
+        if (payment == null) Text("Review payment sources and shares for this amount.")
+        if (expected != home.cursor.revision) Primary("Review updated bill", !busy, guardedExit(close))
         else Primary("Save payment", !busy && payment != null) {
             val purchase = requireNotNull(payment).copy(billCycle = bill.cycle)
             val note = listOf(bill.name, reference.trim()).filter { it.isNotBlank() }.joinToString(" · ")
