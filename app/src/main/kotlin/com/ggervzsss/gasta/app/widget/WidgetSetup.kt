@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaApplication
+import com.ggervzsss.gasta.app.design.DiscardChanges
 import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
@@ -75,15 +77,16 @@ class WidgetSetup : ComponentActivity() {
     private fun Setup(id: Int, kind: Kind, data: WidgetData, dark: Boolean, done: () -> Unit) {
         val generation = data.home.cursor.generation
         val original = remember { widgetSettings(id) }
-        var json by rememberSaveable {
+        val initial = remember {
             val current = (original ?: WidgetOptions()).forLedger(generation)
             val catalog = data.position.catalog
-            mutableStateOf(Json.encodeToString(current.copy(
+            current.copy(
                 accounts = current.accounts.filter { data.position.accounts[it]?.archived == false },
                 presets = current.presets.filter { id -> catalog.presets.any { it.id == id && !catalog.isArchived(it.category) } },
                 generation = generation,
-            )))
+            )
         }
+        var json by rememberSaveable { mutableStateOf(Json.encodeToString(initial)) }
         val options = remember(json) { Json.decodeFromString<WidgetOptions>(json).forLedger(generation) }
         val change = { next: WidgetOptions -> json = Json.encodeToString(next.copy(generation = generation)) }
         var format by rememberSaveable { mutableIntStateOf(widgetPanel(id, kind, options).format) }
@@ -103,6 +106,15 @@ class WidgetSetup : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var saving by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
+        var confirming by rememberSaveable { mutableStateOf(false) }
+        // Preview size only changes the illustration and is never saved.
+        val cancel = {
+            if (!saving) {
+                if (options != initial) confirming = true else finish()
+            }
+        }
+        BackHandler(onBack = cancel)
+        if (confirming) DiscardChanges({ confirming = false }) { finish() }
         val valid = when (kind) {
             Kind.Actions -> options.actions.isNotEmpty()
             Kind.Balance -> options.accounts.any { data.position.accounts[it]?.archived == false }
@@ -112,7 +124,7 @@ class WidgetSetup : ComponentActivity() {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(kind.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton({ finish() }, enabled = !saving) { Text("Cancel") }
+                TextButton(cancel, enabled = !saving) { Text("Cancel") }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
