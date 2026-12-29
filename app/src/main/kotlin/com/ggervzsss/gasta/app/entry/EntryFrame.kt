@@ -1,5 +1,7 @@
 package com.ggervzsss.gasta.app.entry
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import com.ggervzsss.gasta.app.design.LocalFeedbackHost
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.ggervzsss.gasta.app.Accounts
@@ -33,15 +36,24 @@ internal fun EntryFrame(
     close: () -> Unit,
     navigate: (NavKey) -> Unit,
     selectPage: (Int) -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(Dp) -> Unit,
 ) {
     val gesture = remember { MenuGesture() }
     var menu by remember { mutableStateOf(false) }
     val dismiss = { menu = false }
     val open = { menu = true }
     val choose: (NavKey) -> Unit = { menu = false; navigate(it) }
+    val hasDock = !history && !floating
+    val manual = hasDock && !quick
+    // Leaving Manual Entry drops both the choice and any in-flight animation.
+    var collapsed by remember(manual) { mutableStateOf(false) }
+    val progress = if (manual) animateFloatAsState(
+        if (collapsed) 1f else 0f, tween(360), label = "Collapse expense dock",
+    ).value else 0f
+    val reclaimed = (GastaSize.dockClearance + SaveBottomGap - GastaSize.touch) * progress
+    val bottom = if (hasDock) GastaSize.dockClearance - reclaimed else 0.dp
     Box(Modifier.fillMaxSize().imePadding()) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = if (history || floating) 0.dp else GastaSize.dockClearance)
+        Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().padding(bottom = bottom)
             .then(if (menu) Modifier.clearAndSetSemantics {} else Modifier)) {
             Row(Modifier.fillMaxWidth().padding(start = GastaSize.gutter, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -62,16 +74,24 @@ internal fun EntryFrame(
                         icons = listOf(R.drawable.ic_quick, R.drawable.ic_edit), change = selectPage)
                 }
             }
-            content()
+            content(reclaimed)
         }
-        if (!history && !floating) {
+        if (hasDock) {
             AppMenu(menu, gesture, dismiss, choose)
-            HomeControls(
-                onAccounts = { choose(Accounts) }, onEntry = close, onMenu = if (menu) dismiss else open,
-                modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding().padding(bottom = GastaSize.dockInset),
-                expanded = true, menuOpen = menu,
-                menuModifier = Modifier.menuGesture(gesture, open, dismiss, choose),
-            )
+            Box(Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding(),
+                contentAlignment = Alignment.BottomCenter) {
+                val collapse = { collapsed = true }
+                val enabled = manual && !menu && !collapsed
+                if (progress < 1f) HomeControls(
+                    onAccounts = { choose(Accounts) }, onEntry = close, onMenu = if (menu) dismiss else open,
+                    modifier = Modifier.padding(bottom = GastaSize.dockInset)
+                        .widthIn(max = GastaSize.dockWidth).expenseDock(progress, enabled, collapse),
+                    expanded = true, menuOpen = menu,
+                    entryModifier = if (enabled) Modifier.collapseAction(collapse) else Modifier,
+                    menuModifier = Modifier.menuGesture(gesture, open, dismiss, choose),
+                )
+                if (collapsed) RestoreDock(progress) { collapsed = false }
+            }
         }
     }
 }

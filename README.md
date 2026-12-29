@@ -18,6 +18,8 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 **Add note** sits between **Payment** and **Paid for someone**. Switching between Manual Entry and Quick Add keeps your work. When you close an unfinished expense, choose **Keep editing** or **Discard**. Discarded entries cannot be resumed.
 
+In **Manual Entry**, swipe down on the three-button dock to lower the keypad. Tap the small handle or swipe up on it to bring the dock back. Switching to **Quick Add** restores the dock, and it stays open when you return to Manual Entry.
+
 Tap the small handle at the top of a bottom sheet or swipe down to close it. You can also tap outside or use Android Back. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
 
 If you start a manual expense in a widget and then record a Quick Add preset, you’ll return to your manual entry after the save message or **Undo**. In widget setup, **Cancel** and Android Back ask before discarding changed settings. Trying a preview size alone won’t trigger a warning.

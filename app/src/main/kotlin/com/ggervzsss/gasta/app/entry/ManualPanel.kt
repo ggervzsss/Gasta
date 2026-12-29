@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ggervzsss.gasta.app.R
@@ -44,6 +45,8 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.ExpenseSuggestions
 import com.ggervzsss.gasta.ledger.calculate
 import com.ggervzsss.gasta.ledger.money
+
+internal val SaveBottomGap = 12.dp
 
 @Composable
 fun ManualPanel(
@@ -67,6 +70,7 @@ fun ManualPanel(
     useNote: (String) -> Unit = {},
     useCategory: (String) -> Unit = {},
     useBoth: (String, String) -> Unit = { _, _ -> },
+    reclaimed: Dp = 0.dp,
 ) {
     val calculation = remember(expression) {
         try {
@@ -121,15 +125,17 @@ fun ManualPanel(
         }
         // Keep the amount in its own row. Fields can grow without displacing the keypad.
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val extra = (maxHeight - 613.dp).coerceIn(0.dp, 104.dp)
+        // Spend the dock space on reach, keeping key sizes and scroll mode stable.
+        val expandedHeight = maxHeight - reclaimed
+        val extra = (expandedHeight - 613.dp).coerceIn(0.dp, 104.dp)
         val keyHeight = GastaSize.touch + extra / 8
         val pairWidth = maxWidth * .6f
         val readout = (55.dp * fontScale).coerceAtMost(88.dp)
         val footer = keyHeight * 5 + GastaSize.actionHeight + 28.dp
         val pinned = constraints.hasBoundedHeight &&
-            maxHeight >= readout + footer + 110.dp * fontScale
+            expandedHeight >= readout + footer + 110.dp * fontScale
         // On very short windows even the readout and one key may not fit together.
-        val tiny = !constraints.hasBoundedHeight || maxHeight < readout + GastaSize.touch * 2
+        val tiny = !constraints.hasBoundedHeight || expandedHeight < readout + GastaSize.touch * 2
         val scroll = rememberScrollState()
         Column(Modifier.fillMaxSize().then(if (tiny) Modifier.verticalScroll(scroll) else Modifier)) {
             AmountExpression(current, navigation, Modifier.height(readout + extra / 5))
@@ -174,7 +180,7 @@ fun ManualPanel(
                 MoneyKeypad(navigation, { navigation = !navigation }, ::press,
                     Modifier.padding(top = 8.dp, bottom = 8.dp), keyHeight = keyHeight)
                 Primary(if (compactLabel) "Save expense" else label, valid && complete && !busy, onSave)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(SaveBottomGap))
             }
         }
     }
