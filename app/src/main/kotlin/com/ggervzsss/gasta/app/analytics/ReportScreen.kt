@@ -54,14 +54,7 @@ fun ReportScreen(
     var requestedUnit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
     // Only Year → Month → Day (or Week → Day) can be drilled into.
     var parents by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
-    val up = {
-        if (parents.isEmpty()) back() else {
-            val previous = parents.last()
-            parents = parents.dropLast(1)
-            requestedUnit = ReportUnit.valueOf(previous.substringBefore('/'))
-            day = previous.substringAfter('/').ifEmpty { null }
-        }
-    }
+    var requestedParents by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var tab by rememberSaveable { mutableStateOf(ReportTab.Summary) }
     var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
@@ -81,17 +74,35 @@ fun ReportScreen(
     val date = window.date
     val period = window.period
     val waiting = target != window
+    fun request(next: ReportUnit, at: LocalDate, history: List<String>) {
+        requestedUnit = next
+        day = at.takeUnless { it == today }?.toString()
+        requestedParents = history
+        if (next == unit && at == date) parents = history
+    }
+    fun cancelPeriod() {
+        if (waiting) request(unit, date, parents)
+    }
+    val up = {
+        when {
+            waiting -> cancelPeriod()
+            parents.isEmpty() -> back()
+            else -> {
+                val previous = parents.last()
+                request(ReportUnit.valueOf(previous.substringBefore('/')),
+                    LocalDate.parse(previous.substringAfter('/')), parents.dropLast(1))
+            }
+        }
+    }
     if (current == null || waiting || (needsPeople && current.people == null)) {
         LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = {
             pending = false
-            if (waiting) {
-                requestedUnit = unit
-                day = date.takeUnless { it == today }?.toString()
-            }
+            cancelPeriod()
         }) {
             val cache = current?.takeIf { it.window == target }
             val reports = cache?.reports ?: (model.store.report(target.period) to model.store.report(target.previous))
             val people = if (needsPeople) model.store.people(target.period) else null
+            parents = requestedParents
             loaded = LoadedReport(target, reports, people)
             if (pending && needsPeople) selectTab(ReportTab.People)
         }
@@ -99,13 +110,12 @@ fun ReportScreen(
     val close = { panel = null }
     fun drill(item: Selection) {
         close()
+        cancelPeriod()
         selection = item
     }
     fun show(target: ReportPanel) { panel = target }
     fun selectPeriod(selected: ReportUnit, target: LocalDate) {
-        parents = emptyList()
-        requestedUnit = selected
-        day = target.takeUnless { it == today }?.toString()
+        request(selected, target, emptyList())
         close()
     }
     // Keep the selected report and scroll position while insights or a receipt covers it.
@@ -120,7 +130,8 @@ fun ReportScreen(
         if (preferences) add(ReportPage.Preferences)
         selection?.let { add(ReportPage.Entries(it)) }
     }
-    BackHandler(path.last() == ReportPage.Tabs && parents.isNotEmpty(), onBack = up)
+    val outlook = rememberOutlook(home, model, path.last() == ReportPage.Insights)
+    BackHandler(path.last() == ReportPage.Tabs && (waiting || parents.isNotEmpty()), onBack = up)
     fun exit() {
         when (path.last()) {
             is ReportPage.Entries -> selection = null
@@ -141,7 +152,7 @@ fun ReportScreen(
                 return@NestedPages
             }
             ReportPage.Insights -> {
-                SpendingInsights(home, model, current?.reports, period, ::exit, ::drill) { preferences = true }
+                SpendingInsights(home, model, outlook, current?.reports, period, ::exit, ::drill) { preferences = true }
                 return@NestedPages
             }
             else -> Unit
@@ -158,25 +169,26 @@ fun ReportScreen(
                     UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { selectTab(ReportTab.entries[it]) }
                     if (pending || waiting) PendingRead()
                 }
-                PeriodBar(unit, date, today, target.date, { show(ReportPanel.Period) }, { day = it.toString() })
+                val base = if (target.unit == unit) target.date else date
+                PeriodBar(unit, date, today, base, { show(ReportPanel.Period) }) {
+                    request(unit, minOf(it, today), parents)
+                }
             }
             val reports = current?.reports
             val events = current?.people
             if (reports == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
             else {
                 val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
-                    parents = parents + (unit.name + "/" + day.orEmpty())
-                    day = target
-                    requestedUnit = next
+                    request(next, LocalDate.parse(target), parents + (unit.name + "/" + date))
                 }
                 key(tab, period) {
                     if (tab == ReportTab.People) {
                         PeopleAnalytics(home.position.catalog, requireNotNull(events), unit.label(date, today),
-                            shownPerson, { person = it }, details, sort) { sort = it }
+                            shownPerson, { cancelPeriod(); person = it }, details, sort) { sort = it }
                     } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         when (tab) {
-                            ReportTab.Summary -> summary.Overview(home, { insights = true }, ::selectTab)
+                            ReportTab.Summary -> summary.Overview(home, { cancelPeriod(); insights = true }, ::selectTab)
                             ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                             ReportTab.Budget -> summary.Budget()
                             ReportTab.CashFlow -> summary.CashFlow(home.position)

@@ -19,7 +19,7 @@ import kotlin.math.abs
 
 @Composable
 internal fun SpendingInsights(
-    home: Dashboard, model: GastaModel, reports: Pair<Report, Report>?, period: Period,
+    home: Dashboard, model: GastaModel, outlook: SpendingOutlook?, reports: Pair<Report, Report>?, period: Period,
     back: () -> Unit, open: (Selection) -> Unit, preferences: () -> Unit,
 ) {
     val settings = LocalPreferences.current
@@ -34,28 +34,38 @@ internal fun SpendingInsights(
                 TextButton(preferences) { Text("Open Personalization") }
             }
         } else {
-            InsightContent(home, model, reports, period, open)
+            InsightContent(home, model, outlook, reports, period, open)
         }
     }
 }
 
+// Own the last valid result above the nested page host. Returning from
+// preferences or receipts can refresh it without collapsing the scroll range.
 @Composable
-private fun InsightContent(
-    home: Dashboard, model: GastaModel, reports: Pair<Report, Report>?, period: Period, open: (Selection) -> Unit,
-) {
+internal fun rememberOutlook(home: Dashboard, model: GastaModel, visible: Boolean): SpendingOutlook? {
     val head = home.cursor
     val settings = LocalPreferences.current
-    var asOf by remember { mutableStateOf<Instant?>(null) }
-    LifecycleResumeEffect(head.generation, head.revision, home.today) {
-        asOf = model.clock.instant()
-        onPauseOrDispose { }
+    var data by remember(head.generation, head.revision, home.today) { mutableStateOf<SpendingOutlook?>(null) }
+    if (visible && (settings.spendingEstimates || settings.spendingPatterns)) {
+        var asOf by remember(head.generation, head.revision, home.today) { mutableStateOf<Instant?>(null) }
+        LifecycleResumeEffect(head.generation, head.revision, home.today) {
+            asOf = model.clock.instant()
+            onPauseOrDispose { }
+        }
+        asOf?.let { time ->
+            LedgerRead(head.generation, head.revision, home.today, time) {
+                model.store.spendingOutlook(time, head)?.takeIf { it.today.toString() == home.today }?.let { data = it }
+            }
+        }
     }
-    val time = asOf ?: return
-    var data by remember(head.generation, head.revision, time) { mutableStateOf<SpendingOutlook?>(null) }
-    LedgerRead(head.generation, head.revision, time) {
-        data = model.store.spendingOutlook(time, head)
-    }
-    val outlook = data
+    return data
+}
+
+@Composable
+private fun InsightContent(
+    home: Dashboard, model: GastaModel, outlook: SpendingOutlook?, reports: Pair<Report, Report>?, period: Period, open: (Selection) -> Unit,
+) {
+    val settings = LocalPreferences.current
     if (outlook == null || outlook.today.toString() != home.today) {
         LoadingStatus("Preparing spending insights")
         return

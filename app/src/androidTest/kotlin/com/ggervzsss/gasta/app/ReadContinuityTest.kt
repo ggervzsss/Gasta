@@ -2,6 +2,7 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import com.ggervzsss.gasta.app.loans.LoansScreen
 import com.ggervzsss.gasta.app.payments.BillsScreen
@@ -148,6 +149,47 @@ class ReadContinuityTest : LedgerScreenFixture() {
         node(hasText("No entries this day")).assertIsDisplayed()
     }
 
+    @Test fun drillUsesTheVisibleYearAndFailureRetainsItsParent() {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val date = java.time.LocalDate.of(2026, 4, 12).atStartOfDay(clock.zone).toInstant().toEpochMilli()
+        val bank = Entry(OpenAccount("Bank", 100000), date, clock.zone.id)
+        val expense = Entry(Purchase(5000, mapOf(bank.id to 5000L)), date, clock.zone.id)
+        show(earlier = listOf(bank, expense), dark = dark) { h, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun report(period: Period): Report {
+                        if (period.from == "2024-01-01") {
+                            started.complete(Unit)
+                            gate.await()
+                        }
+                        if (period.from == "2026-02-01") throw IOException()
+                        return store.report(period)
+                    }
+                }
+            }
+            ReportScreen(h, reader, { error("Lost the displayed year") }) {}
+        }
+        fun icon(label: String) = node(hasContentDescription(label)).performClick()
+        icon("Choose period")
+        tap("Year")
+        tap("2026")
+        tap("Show year")
+        node(hasText("2026")).assertIsDisplayed()
+        icon("Previous period")
+        ui.waitUntil(5000) { started.isCompleted }
+        node(hasContentDescription("Monthly net spending")).performTouchInput {
+            click(Offset(width * 3.5f / 12f, center.y))
+        }
+        node(hasText("April 2026")).assertIsDisplayed()
+        gate.complete(Unit)
+        icon("Previous period")
+        tap("Close", true)
+        node(hasText("April 2026")).assertIsDisplayed()
+        icon("Back")
+        node(hasText("2026")).assertIsDisplayed()
+    }
+
     @Test fun loanTabSurvivesDelayedRepayment() = delayedRepayment(payments = false)
 
     @Test fun paymentsStayMountedDuringDelayedRepayment() = delayedRepayment(payments = true)
@@ -187,5 +229,31 @@ class ReadContinuityTest : LedgerScreenFixture() {
             node(hasText("Activity")).assertIsSelected()
         }
         node(hasText("Record payment")).assertIsEnabled()
+    }
+
+    @Test fun returningToInsightsKeepsTheLastOutlookUntilRefresh() {
+        val gate = CompletableDeferred<Unit>()
+        val reads = AtomicInteger()
+        show(Purchase(1500), dark = dark) { h, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor): SpendingOutlook? {
+                        if (reads.incrementAndGet() > 1) gate.await()
+                        return store.spendingOutlook(at, cursor)
+                    }
+                }
+            }
+            ReportScreen(h, reader, {}) {}
+        }
+        tap("Spending insights")
+        val patterns = node(hasText("Spending patterns")).performScrollTo()
+        val top = patterns.fetchSemanticsNode().boundsInRoot.top
+        node(hasContentDescription("Personalization")).performClick()
+        node(hasText("Expense suggestions")).assertExists()
+        node(hasContentDescription("Back")).performClick()
+        ui.waitUntil(5000) { reads.get() == 2 }
+        ui.onNodeWithText("Preparing spending insights").assertDoesNotExist()
+        assertEquals(top, patterns.fetchSemanticsNode().boundsInRoot.top, 1f)
+        gate.complete(Unit)
     }
 }
