@@ -250,11 +250,5 @@ fun EntryOverlay(
 
 @Composable
 internal fun DiscardExpense(keep: () -> Unit, discard: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = keep,
-        title = { Text("Discard expense?") },
-        text = { Text("Closing will discard your unsaved entries.") },
-        confirmButton = { Button(keep) { Text("Keep editing") } },
-        dismissButton = { TextButton(discard) { Text("Discard") } },
-    )
+    DiscardChanges(keep, "Discard expense?", discard)
 }

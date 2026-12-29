@@ -20,7 +20,7 @@ fun ClosedDayPanel(
 ) {
     var current by remember(change) { mutableStateOf(change) }
     key(current.day) {
-        AllocationPanel(model, home, current, cancel) { command ->
+        AllocationPanel(model, home, current, current != change, cancel) { command ->
             val following = current.nextDay
             if (following != null) current = following.copy(command = command)
             else ready(command to model.store.preview(command))
@@ -30,7 +30,7 @@ fun ClosedDayPanel(
 
 @Composable
 private fun AllocationPanel(
-    model: GastaModel, home: Dashboard, change: ClosedDayChange,
+    model: GastaModel, home: Dashboard, change: ClosedDayChange, earlierEdits: Boolean,
     cancel: () -> Unit, ready: suspend (Command) -> Unit,
 ) {
     val p = home.position
@@ -44,16 +44,11 @@ private fun AllocationPanel(
         claims = model.store.claims(change.day)
         summary = dailyCash(change.day, model.store.all(Period(change.day, change.day)))
     }
-    fun choose(name: Allocation) {
-        choice = name
-        values.clear()
-        selected = null
-    }
     fun check(build: () -> Command) {
         model.launchChecked { ready(build()) }
     }
     Panel("Review closed day", cancel) {
-        ProtectSheetChanges(selected != null || values.values.any { it.isNotEmpty() })
+        ProtectSheetChanges(earlierEdits || selected != null || values.values.any { it.isNotEmpty() })
         Text("Budget day · " + change.day.displayDate(), style = MaterialTheme.typography.titleMedium)
         val original = summary
         if (original == null) {
@@ -72,9 +67,9 @@ private fun AllocationPanel(
         if (change.needed > 0) {
             Line("Amount to reconcile", money(change.needed))
             Text("Which amount actually moved?")
-            Choice("I transferred less", "Correct the recorded leftover too", choice == Allocation.ReduceTransfer) { choose(Allocation.ReduceTransfer) }
+            Choice("I transferred less", "Correct the recorded leftover too", choice == Allocation.ReduceTransfer) { choice = Allocation.ReduceTransfer }
             val editingPurchase = (change.command.add + change.command.replace).any { it.action is Purchase }
-            if (editingPurchase) Choice("The transfer was right", "Choose how you paid the difference", choice == Allocation.ChangeSource) { choose(Allocation.ChangeSource) }
+            if (editingPurchase) Choice("The transfer was right", "Choose how you paid the difference", choice == Allocation.ChangeSource) { choice = Allocation.ChangeSource }
             else Text("If the transfer was right, keep editing and correct the original amount or source.")
             if (choice == Allocation.ChangeSource) {
                 BalancePicker(p, selected, { selected = it }, includeCash = false)
@@ -116,7 +111,7 @@ private fun AllocationPanel(
                 check { change.reviseClaims(claims, amounts) }
             }
         }
-        TextButton(cancel) { Text("Keep editing") }
+        TextButton(guardedExit(cancel)) { Text("Back to entry") }
     }
 }
 

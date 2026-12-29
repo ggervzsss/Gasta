@@ -94,7 +94,7 @@ internal fun QuickDetails(
                     Hint(if (slot >= 0) "Pinned · Position ${slot + 1}" else "Preset library")
                 }
             }
-            if (manage != null) TextButton(manage) { Text(if (preset != null) "Edit preset" else "Manage") }
+            if (manage != null) TextButton(guardedExit(manage), enabled = !busy) { Text(if (preset != null) "Edit preset" else "Manage") }
         }
         HorizontalDivider(color = LocalGastaColors.current.hairline)
         if (preset != null) {
@@ -121,7 +121,7 @@ internal fun QuickDetails(
         when {
             position.cashDay == null -> {
                 Text("Start a daily budget before using Quick Add.")
-                if (start != null) Primary("Start budget", click = start)
+                if (start != null) Primary("Start budget", !busy, click = guardedExit(start))
             }
             !validTime -> Text("Choose a time in this budget day. For earlier days use History.",
                 color = MaterialTheme.colorScheme.error)

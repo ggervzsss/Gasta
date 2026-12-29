@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 // Each modal owns its own guard. A picker above an edited form can still close freely.
 internal class SheetDismissal {
     var editors = 0
-    var confirming by mutableStateOf(false)
+    var pending by mutableStateOf<(() -> Unit)?>(null)
 
-    fun canLeave(): Boolean {
+    fun canLeave(action: () -> Unit): Boolean {
         if (editors == 0) return true
-        confirming = true
+        pending = action
         return false
     }
 }
@@ -37,15 +37,21 @@ internal fun ProtectSheetChanges(changed: Boolean) {
 }
 
 @Composable
-internal fun DiscardChanges(keep: () -> Unit, discard: () -> Unit) {
+internal fun guardedExit(action: () -> Unit): () -> Unit {
+    val guard = checkNotNull(LocalSheetDismissal.current)
+    return { if (guard.canLeave(action)) action() }
+}
+
+@Composable
+internal fun DiscardChanges(keep: () -> Unit, title: String = "Discard changes?", discard: () -> Unit) {
     AlertDialog(
         onDismissRequest = keep,
-        title = { Text("Discard changes?") },
+        title = { Text(title) },
         text = { Text("Your unsaved changes will be lost.") },
-        confirmButton = {
+        confirmButton = { Button(keep) { Text("Keep editing") } },
+        dismissButton = {
             TextButton(discard) { Text("Discard", color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(keep) { Text("Keep editing") } },
     )
 }
 

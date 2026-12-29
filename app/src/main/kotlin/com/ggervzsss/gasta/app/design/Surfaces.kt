@@ -69,11 +69,12 @@ internal fun GastaSheet(
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
     val guard = remember { SheetDismissal() }
-    val close = { if (guard.canLeave()) dismiss() }
+    val currentDismiss by rememberUpdatedState(dismiss)
+    val close = { if (guard.canLeave(currentDismiss)) currentDismiss() }
     val state = rememberBottomSheetState(
         initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         // Veto the hide itself so Keep editing never leaves an invisible sheet.
-        confirmValueChange = { it != SheetValue.Hidden || guard.canLeave() },
+        confirmValueChange = { it != SheetValue.Hidden || guard.canLeave(currentDismiss) },
     )
     var returnToParent by remember { mutableIntStateOf(0) }
     // Some multi-step forms reuse this window to return to their previous step.
@@ -115,9 +116,11 @@ internal fun GastaSheet(
             FeedbackWindow(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), sheet = true)
         }
     }
-    if (guard.confirming) DiscardChanges({ guard.confirming = false }) {
-        guard.confirming = false
-        dismiss()
+    guard.pending?.let { leave ->
+        DiscardChanges({ guard.pending = null }) {
+            guard.pending = null
+            leave()
+        }
     }
 }
 
