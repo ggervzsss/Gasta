@@ -24,6 +24,12 @@ If you start a manual expense in a widget and then record a Quick Add preset, yo
 
 Turn on **Edit first** beside Quick Add search to review each purchase before saving. To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
+## Choose category and preset icons
+
+Open **Settings → Categories** or **Settings → Quick Add presets** and edit an item. Choose one of 42 icons, or tap a suggested icon to preview it. Save when the selection looks right. For example, you can keep Transportation as a bus and give individual fares their own tricycle or jeepney icons. For Gas, choose **Fuel pump** or **LPG cylinder**.
+
+Updating Gasta keeps your saved choices. A new ledger starts with revised icons for seven categories. A receipt with a saved category keeps that icon even if you change the preset later. Backups of ledgers started with these new defaults require Gasta 0.15.0 or later.
+
 ## Suggestions and spending estimates
 
 Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap a suggestion to open the category picker or note editor. Only **+** applies that suggestion directly. Tap **×** to dismiss it for this amount. When you often use the two together, tap **Use note and category** to fill both fields. You can still edit them before saving. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
