@@ -69,7 +69,7 @@ internal fun usesLabel(uses: Long, extra: Long): String {
 internal fun QuickDetails(
     position: Position, preset: Preset?, reserve: SetAsideItem?, dismiss: () -> Unit,
     onBuy: (QuickExpense) -> Unit, initialTime: Long? = null, busy: Boolean = false,
-    manage: (() -> Unit)? = null, start: (() -> Unit)? = null,
+    manage: (() -> Unit)? = null, start: (() -> Unit)? = null, hideRequested: Boolean = false,
 ) {
     val name = preset?.name ?: requireNotNull(reserve).name
     var raw by rememberSaveable { mutableStateOf(preset?.cents?.decimal().orEmpty()) }
@@ -87,7 +87,7 @@ internal fun QuickDetails(
         manage == null -> "Review expense"
         else -> "Preset details"
     }
-    Panel(title, dismiss, details = preset != null) {
+    Panel(title, dismiss, details = preset != null, hideRequested = hideRequested) {
         ProtectSheetChanges(raw != preset?.cents?.decimal().orEmpty() || at != initialTime)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

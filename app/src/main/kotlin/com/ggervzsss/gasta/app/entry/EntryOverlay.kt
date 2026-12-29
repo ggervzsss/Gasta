@@ -60,6 +60,11 @@ fun EntryOverlay(
     val accepting = active != null && !busy
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
     val pager = rememberPagerState(initialPage = if (history || state.quick) 0 else 1) { if (history) 1 else 2 }
+    // A widget Quick Add commit changes the operation once. Return to
+    // the unfinished manual page without recreating its sheet or pager.
+    if (floating) LaunchedEffect(state.quickOperation) {
+        if (!state.quick && draft.dirty && pager.currentPage == 0) pager.scrollToPage(1)
+    }
     val scope = rememberCoroutineScope()
     val quick = !history && pager.currentPage == 0
     val focus = androidx.compose.ui.platform.LocalFocusManager.current

@@ -146,8 +146,8 @@ class DraftModel @Inject constructor(
 
     // A launcher session must never overwrite the in-app working draft.
     private var temporary = false
-    fun startWidget(home: Dashboard, now: Long, quick: Boolean) {
-        if (state.value != null) return
+    fun startWidget(home: Dashboard, now: Long, quick: Boolean, replace: Boolean = false) {
+        if (!replace && state.value?.generation == home.cursor.generation) return
         temporary = true
         state.value = Drafts(home.cursor.generation, null)
         open(home, now)

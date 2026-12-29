@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.widget
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -30,11 +31,32 @@ import dagger.hilt.android.AndroidEntryPoint
 class FloatingExpense : ComponentActivity() {
     private val model by viewModels<GastaModel>()
     private val drafts by viewModels<DraftModel>()
-    // Undo runs a second ledger operation. Never reopen entry between its two notices.
+    private var shortcut by mutableStateOf<Intent?>(null)
+    private var incoming by mutableStateOf<Intent?>(null)
     private var completed by mutableStateOf(false)
+    private var nextPage by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incoming = intent
+    }
+
+    private fun openShortcut(home: Dashboard, next: Intent) {
+        incoming = null
+        completed = false
+        setIntent(next)
+        drafts.startWidget(home, model.clock.millis(), next.action == "gasta.widget.Quick", replace = true)
+        shortcut = next
+    }
 
     private fun finishOrResume() {
-        if (drafts.state.value?.working?.dirty == true) completed = false else finish()
+        val next = incoming
+        val home = model.home.value
+        when {
+            drafts.state.value?.working?.dirty == true -> completed = false
+            next != null && home != null -> openShortcut(home, next)
+            else -> finish()
+        }
     }
 
     override fun onResume() {
@@ -44,6 +66,7 @@ class FloatingExpense : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shortcut = intent
         enableEdgeToEdge()
         setRecentsScreenshotEnabled(false)
         setContent {
@@ -59,7 +82,7 @@ class FloatingExpense : ComponentActivity() {
             }
             ApplyPreferences(style) {
                 GastaTheme(dark, style.systemFont) {
-                    home?.let { Editor(it) }
+                    home?.let { key(shortcut) { Editor(it) } }
                     error?.let {
                         val close = {
                             model.dismissError()
@@ -83,8 +106,34 @@ class FloatingExpense : ComponentActivity() {
         val preview = remember { Animatable(0f) }
         val feedback = remember { FeedbackHost() }
         feedback.Collect(model, ::finishOrResume)
-        val close = { if (!busy) finish() }
+        var hidden by remember { mutableStateOf(false) }
+        val close: () -> Unit = {
+            val target = nextPage
+            when {
+                target != null -> { startActivity(target); finish() }
+                completed && drafts.state.value?.working?.dirty != true -> hidden = true
+                !busy -> finish()
+            }
+        }
         val draft by drafts.state.collectAsStateWithLifecycle()
+        val notice = feedback.state.currentSnackbarData != null
+        val returning = draft?.working?.dirty == true
+        // Undo emits another notice. Keep an exiting editor hidden between
+        // the two and keep an unfinished one mounted underneath both.
+        if (notice && !returning) SideEffect { completed = true }
+        val leaving = ((completed || notice) && !returning) || nextPage != null
+        val request = incoming
+        if (request != null && !busy && !notice && !completed && nextPage == null) {
+            val target = request.getStringExtra("notice")
+            val same = request.action == intent.action && target == key &&
+                request.getStringExtra("generation") == generation && (key != null || draft?.quick == quick)
+            when {
+                same -> SideEffect { incoming = null }
+                draft?.hasInput == true || key != null || feedback.windows.isNotEmpty() ->
+                    DiscardExpense({ incoming = null }) { openShortcut(home, request) }
+                else -> LaunchedEffect(request) { openShortcut(home, request) }
+            }
+        }
         LaunchedEffect(home.cursor.generation) {
             drafts.startWidget(home, model.clock.millis(), quick)
         }
@@ -92,8 +141,8 @@ class FloatingExpense : ComponentActivity() {
         BackHandler(completed) { feedback.state.currentSnackbarData?.dismiss() }
         fun go(link: Link, id: String? = null) {
             if (!busy) {
-                startActivity(destination(link, id, generation))
-                finish()
+                nextPage = destination(link, id, generation)
+                if (hidden) close()
             }
         }
         receipt?.let { id -> DiscardExpense({ receipt = null }) { go(Link.Receipt, id) } }
@@ -112,28 +161,32 @@ class FloatingExpense : ComponentActivity() {
                 }
             }
         }
-        val position = home.position
+        // The last use can remove a reserve before its sheet finishes
+        // hiding. Keep that final frame available through the exit.
+        var last by remember { mutableStateOf(home.position) }
+        if (key != null && !busy && !leaving && !hidden) SideEffect { last = home.position }
+        val position = if (busy || leaving || hidden) last else home.position
         val reserve = key?.let { position.setAsideItems().find { "reserve-" + it.id == key && it.reserve.cents > 0 } }
         val preset = key?.let { position.catalog.presets.find { "preset-" + it.id == key } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            if (completed || feedback.state.currentSnackbarData != null) {
-                SideEffect { completed = true }
-                CompositionLocalProvider(LocalFeedbackHost provides feedback) {
-                    FeedbackWindow(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
-                }
-            } else if (generation != null && generation != home.cursor.generation ||
+            if (leaving && nextPage == null) CompositionLocalProvider(LocalFeedbackHost provides feedback) {
+                FeedbackWindow(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
+            }
+            if (hidden) return@Box
+            if (generation != null && generation != home.cursor.generation ||
                 key != null && preset == null && reserve == null) {
                 AlertDialog(onDismissRequest = close, text = { Text("This shortcut changed. Reopen the widget.") },
                     confirmButton = { TextButton(close) { Text("Close") } })
             } else if (key != null && draft != null) {
-                QuickDetails(position, reserve?.preset ?: preset, reserve, close, buy, busy = busy,
+                QuickDetails(position, reserve?.preset ?: preset, reserve, close, buy, busy = busy || leaving, hideRequested = leaving,
                     start = { go(Link.Home) })
             } else if (draft != null) {
                 var confirming by remember { mutableStateOf(false) }
                 val exit = rememberSheetExit(close, canLeave = {
                     confirming = drafts.state.value?.hasInput == true
                     !confirming
-                }, enabled = !busy)
+                }, enabled = !busy || leaving)
+                LaunchedEffect(leaving) { if (leaving) exit.approved() }
                 if (confirming) DiscardExpense({ confirming = false }) {
                     confirming = false
                     exit.approved()
@@ -152,10 +205,13 @@ class FloatingExpense : ComponentActivity() {
                 ) {
                     Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)
                         .sheetLight(LocalGastaColors.current.dark, details = false)) {
-                        EntryOverlay(model, drafts, home, busy || exit.closing, preview, exit.approved,
-                            onPin = { go(Link.Presets) }, onBuy = buy,
-                            onSetup = { go(Link.Home) }, onReserves = { go(Link.Reserve) },
-                            navigate = {}, floating = true)
+                        CompositionLocalProvider(LocalFeedbackHost provides feedback) {
+                            EntryOverlay(model, drafts, home, busy || leaving || exit.closing, preview, exit.approved,
+                                onPin = { go(Link.Presets) }, onBuy = buy,
+                                onSetup = { go(Link.Home) }, onReserves = { go(Link.Reserve) },
+                                navigate = {}, floating = true)
+                            if (!leaving) FeedbackWindow(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+                        }
                         SheetHandle(exit.close, Modifier.align(Alignment.TopCenter), "Close expense entry", !busy && !exit.closing)
                     }
                 }

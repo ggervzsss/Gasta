@@ -106,7 +106,11 @@ class WidgetEntryTest {
                         click(hasText(appearance))
                         assertEquals(top, control.fetchSemanticsNode().boundsInRoot.top, 1f)
                     }
-                    for (size in listOf("1×1", "2×2", "4×2", "1×1", "4×2")) click(hasText(size))
+                    for (size in listOf("1×1", "2×2", "4×2", "1×1", "4×2")) {
+                        click(hasText(size))
+                        ui.waitForIdle()
+                        assertEquals(top, control.fetchSemanticsNode().boundsInRoot.top, 1f)
+                    }
                     click(hasText(theme))
                     val save = hasText(if (theme == "Glass") "Add widget" else "Save changes") and isEnabled()
                     ui.waitUntil(10000) { ui.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
@@ -205,6 +209,29 @@ class WidgetEntryTest {
         }
     }
 
+    @Test fun secondShortcutRespectsUnfinishedInputAndOpensTheRequestedPreset() = withWidgetTheme {
+        val preset = preparePreset()
+        val start = runBlocking { store.home() }
+        // ActivityScenario matches lifecycle events by launch action. Start
+        // on Quick Add and switch to Manual before opening a specific preset.
+        val original = context.destination(Link.Quick, null, start.cursor.generation)
+        val next = context.destination(Link.Quick, "preset-" + preset.id, start.cursor.generation)
+        ActivityScenario.launch<FloatingExpense>(original).use { scenario ->
+            click(hasText("Manual Entry"))
+            click(hasText("2"))
+            scenario.onActivity { it.startActivity(next) }
+            click(hasText("Keep editing"))
+            ui.onNodeWithText("₱2").assertIsDisplayed()
+            scenario.onActivity { it.startActivity(next) }
+            click(hasText("Discard"))
+            ui.waitUntil(8000) { ui.onAllNodesWithText("Sample coffee").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText("Review expense").assertIsDisplayed()
+            click(hasContentDescription("Close"))
+            ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+        }
+        assertEquals(start.cursor, runBlocking { store.home() }.cursor)
+    }
+
     private fun preparePreset(): Preset {
         val initial = runBlocking { store.home() }
         val preset = Preset(newId(), "Sample coffee", 1500)
@@ -223,14 +250,18 @@ class WidgetEntryTest {
         val start = runBlocking { store.home() }
         ActivityScenario.launch<FloatingExpense>(context.destination(Link.Expense, null, start.cursor.generation)).use { scenario ->
             click(hasText("2"))
+            val handle = ui.onNodeWithContentDescription("Close expense entry")
+            val id = handle.fetchSemanticsNode().id
             for (undo in listOf(true, false)) {
                 click(hasText("Quick Add"))
                 click(hasText(preset.name))
                 click(hasText("Record ₱15.00"))
                 ui.waitUntil(8000) { ui.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(id, handle.fetchSemanticsNode().id)
                 if (undo) click(hasText("Undo"))
                 ui.waitUntil(20000) { ui.onAllNodesWithText("₱2").fetchSemanticsNodes().isNotEmpty() }
                 ui.onNodeWithText("Manual Entry").assertIsSelected()
+                assertEquals(id, handle.fetchSemanticsNode().id)
                 val spent = if (undo) 0L else preset.cents
                 assertEquals(start.position.available - spent, runBlocking { store.home() }.position.available)
             }

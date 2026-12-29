@@ -146,10 +146,13 @@ class WidgetSetup : ComponentActivity() {
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Keep the size and style controls stationary even when the
+                // previous bitmap gives way to a taller or failed render.
+                val previewHeight = kind.formats.maxOf { it.last().digitToInt() * 76 }
                 val sky = if (dark) listOf(Color(0xff132d61), Color(0xff52779c))
                     else listOf(Color(0xff9dccff), Color(0xff5088ca))
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(sky), MaterialTheme.shapes.extraLarge)
-                    .padding(4.dp).heightIn(min = 93.dp), contentAlignment = Alignment.Center) {
+                    .padding(4.dp).height(previewHeight.dp), contentAlignment = Alignment.Center) {
                     if (frame?.request == request && preview == null) Text("Preview unavailable. Try another option.")
                     val shown = frame?.request ?: request
                     val bounds = Modifier.widthIn(max = shown.width.dp).fillMaxWidth()
