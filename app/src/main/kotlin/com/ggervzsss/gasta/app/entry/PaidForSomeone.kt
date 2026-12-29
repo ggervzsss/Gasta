@@ -53,7 +53,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
         RecipientStep.Edit -> current?.name.orEmpty()
     }
     val returnToReview = parts.isNotEmpty() && step != RecipientStep.Review
-    Panel(heading, close, stepBack = if (returnToReview) ({ step = RecipientStep.Review }) else null) {
+    Panel(heading, close, scrollKey = step, stepBack = if (returnToReview) ({ step = RecipientStep.Review }) else null) {
         when (step) {
             RecipientStep.Name -> {
                 var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }

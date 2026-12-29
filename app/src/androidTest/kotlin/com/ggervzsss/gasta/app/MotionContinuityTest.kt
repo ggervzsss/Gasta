@@ -25,6 +25,28 @@ import org.junit.Test
 class MotionContinuityTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
     private val handle get() = node(hasContentDescription("Close"))
+    @Test fun longStepsStartAtTheHeadingAndRestoreParentScroll() {
+        show(dark = theme == "dark") { _, _ ->
+            var review by remember { mutableStateOf(false) }
+            val step = if (review) PanelStep("Review", { review = false }) {
+                repeat(35) { Text("Line $it") }
+            } else PanelStep("Details") {
+                repeat(35) { Text("Receipt $it") }
+                Primary("Review receipt") { review = true }
+            }
+            step.Show {}
+        }
+        val id = handle.fetchSemanticsNode().id
+        val action = node(hasText("Review receipt")).performScrollTo()
+        val y = action.fetchSemanticsNode().boundsInRoot.top
+        action.performClick()
+        node(hasText("Line 0")).assertIsDisplayed()
+        handle.performClick()
+        assertEquals(id, handle.fetchSemanticsNode().id)
+        assertEquals(y, node(hasText("Review receipt")).fetchSemanticsNode().boundsInRoot.top, 1f)
+    }
+
+
 
     @Test fun editingASourceKeepsTheSameSheetAndDismissesOnce() {
         var exits = 0

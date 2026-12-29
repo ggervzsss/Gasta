@@ -75,7 +75,7 @@ fun PlanPanel(
             else -> Step.Accounts
         }
     }
-    Panel(title, dismiss, stepBack = previous?.let { { step = it } }) {
+    Panel(title, dismiss, scrollKey = step, stepBack = previous?.let { { step = it } }) {
         when (step) {
             Step.Accounts -> AccountChoices(available, selected, historical) {
                 if (split) amount(it) else single(it)

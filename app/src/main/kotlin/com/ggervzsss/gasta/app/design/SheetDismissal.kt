@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,7 @@ internal fun DiscardChanges(keep: () -> Unit, title: String = "Discard changes?"
 internal fun SheetHandle(close: () -> Unit, modifier: Modifier = Modifier, label: String = "Close", enabled: Boolean = true) {
     val color = if (LocalGastaColors.current.dark) Color(0xFF9BB4CD) else Color(0xFF657E99)
     Box(
-        modifier.size(84.dp, GastaSize.touch).semantics {
+        modifier.size(84.dp, GastaSize.touch).clip(CircleShape).semantics {
             contentDescription = label
             if (enabled) dismiss { close(); true }
         }.clickable(enabled = enabled, role = Role.Button, onClick = close).padding(top = 15.dp),

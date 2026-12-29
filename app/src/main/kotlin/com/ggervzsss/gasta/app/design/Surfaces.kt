@@ -46,13 +46,10 @@ fun Page(
 @Composable
 fun Panel(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    scrollKey: Any? = null, hideRequested: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
-    GastaSheet(title, dismiss, details, stepBack) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp), content = content,
-        )
+    GastaSheet(title, dismiss, details, stepBack, hideRequested) {
+        PanelBody(scrollKey, content)
     }
 }
 
@@ -64,17 +61,18 @@ internal val LocalBankHeader = compositionLocalOf { false }
 @Composable
 internal fun GastaSheet(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    hideRequested: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
     val guard = remember { SheetDismissal() }
     var attempts by remember { mutableIntStateOf(0) }
     val exit = rememberSheetExit({ dismiss(); attempts++ }, guard::canLeave, stepBack)
+    LaunchedEffect(hideRequested) { if (hideRequested) exit.approved() }
     // A caller can refuse to leave during a save. Recover only if the
     // same window is still mounted after the dismissal callback.
     LaunchedEffect(attempts) {
-        if (attempts > 0 && !exit.state.isVisible) exit.state.show()
+        if (!hideRequested && attempts > 0 && !exit.state.isVisible) exit.state.show()
     }
     ModalBottomSheet(
         onDismissRequest = exit.onDismiss,

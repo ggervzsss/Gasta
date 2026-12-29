@@ -19,17 +19,15 @@ private enum class ReceiptMode { Details, Movement, Expense }
 @Composable
 fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
     dismiss: () -> Unit,
-) = ReceiptContent(model, home, id, busy, dismiss, emptySet())
+) {
+    receiptStep(model, home, id, busy, dismiss, emptySet()).Show(dismiss)
+}
 
 @Composable
-private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
+private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
     dismiss: () -> Unit, ancestors: Set<String>,
-) {
+): PanelStep {
     var inspect by rememberSaveable(id) { mutableStateOf<String?>(null) }
-    inspect?.let { next ->
-        key(next) { ReceiptContent(model, home, next, busy, { inspect = null }, ancestors + id) }
-        return
-    }
     val p = home.position
     var mode by rememberSaveable(id) { mutableStateOf(ReceiptMode.Details) }
     var data by remember(home.cursor.revision, id) { mutableStateOf<ReceiptDetails?>(null) }
@@ -59,11 +57,22 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
         else -> null
     }
     val editorState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    if (reconciliation == null) Panel(panelTitle, dismiss, details = stepBack == null, stepBack = stepBack) {
+    val child = inspect
+    if (child != null) return key(child) {
+        receiptStep(model, home, child, busy, { inspect = null }, ancestors + id)
+    }
+    reconciliation?.let {
+        ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
+            reconciliation = null
+            preview = cmd
+        }
+    }
+    return PanelStep(panelTitle, stepBack ?: dismiss.takeIf { ancestors.isNotEmpty() },
+        details = stepBack == null, scrollKey = id to (if (command != null) "review" else mode)) {
         if (details == null) {
             if (missing) Text("This transaction is no longer available.")
             else LoadingStatus("Opening receipt")
-            return@Panel
+            return@PanelStep
         }
         val item = details.item
         val related = details.related
@@ -89,7 +98,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
             ReceiptReview(home, entry, title, zone, change, outcome, busy, { preview = null }) {
                 model.submit(change, dismiss)
             }
-            return@Panel
+            return@PanelStep
         }
         editorState.SaveableStateProvider(id) {
             if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone)
@@ -174,12 +183,7 @@ private fun ReceiptContent(model: GastaModel, home: Dashboard, id: String, busy:
             }
         }
     }
-    reconciliation?.let {
-        ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
-            reconciliation = null
-            preview = cmd
-        }
-    }
+
 }
 
 internal fun Purchase.isSimpleExpense() = noteCredit == 0L && groupShare == null && sources.size == 1 && plainPayment

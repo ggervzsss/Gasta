@@ -110,7 +110,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             }
             val previous: (() -> Unit)? = if (page == PaymentSheet.Archived || page == PaymentSheet.Summary && viaOptions)
                 ({ sheet = PaymentSheet.Options }) else null
-            Panel(heading, close, details = page == PaymentSheet.Summary, stepBack = previous) {
+            Panel(heading, close, details = page == PaymentSheet.Summary, scrollKey = page, stepBack = previous) {
                 when (page) {
                     PaymentSheet.Options -> {
                         Choice("Archived bills") { sheet = PaymentSheet.Archived }

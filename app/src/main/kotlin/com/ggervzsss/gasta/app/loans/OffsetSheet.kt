@@ -34,7 +34,7 @@ internal fun OffsetSheet(
     val valid = amount in 1..limit && target != null
     val portions = if (valid) chosen.associate { it.id to it.debt }.principalParts(amount) else emptyMap()
     val cancel = { if (reviewing) reviewing = false else close() }
-    Panel(if (reviewing) "Review offset" else "Offset balance", close, stepBack = cancel.takeIf { reviewing }) {
+    Panel(if (reviewing) "Review offset" else "Offset balance", close, scrollKey = reviewing, stepBack = cancel.takeIf { reviewing }) {
         ProtectSheetChanges(!reviewing && (targetId != targets.singleOrNull()?.id || selected.isNotEmpty() || raw != null))
         if (revision != home.cursor.revision) {
             Text("Balances changed. Reopen the offset to review them.")
