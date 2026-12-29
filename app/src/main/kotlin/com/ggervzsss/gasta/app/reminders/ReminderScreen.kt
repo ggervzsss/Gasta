@@ -34,7 +34,9 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
     val app = context.applicationContext
     var form by rememberSaveable(stateSaver = alertSaver) { mutableStateOf(Alerts()) }
     var ready by rememberSaveable { mutableStateOf(false) }
-    var allowed by remember { mutableStateOf(false) }
+    val notifications = remember(app) { app.getSystemService(NotificationManager::class.java) }
+    // The screen can draw before ON_RESUME, including during the opening transition.
+    var allowed by remember(notifications) { mutableStateOf(notifications.areNotificationsEnabled()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -48,7 +50,7 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
         }
     }
     LifecycleResumeEffect(Unit) {
-        allowed = app.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        allowed = notifications.areNotificationsEnabled()
         onPauseOrDispose { }
     }
     fun save() {
