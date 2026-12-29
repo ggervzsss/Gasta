@@ -36,7 +36,7 @@ internal val planSaver = androidx.compose.runtime.saveable.Saver<Plan, String>(
     restore = { kotlinx.serialization.json.Json.decodeFromString<Plan>(it) },
 )
 
-private enum class Dialog { Category, Note, Pay, People, Time, Drafts, NewDay, Balance, Offset }
+private enum class Dialog { Category, Note, Pay, People, Time, NewDay, Balance, Offset }
 
 @Composable
 fun EntryOverlay(
@@ -76,10 +76,15 @@ fun EntryOverlay(
         drafts.update(current.copy(working = if (draft.dirty) value else value.reviewBalances(position)))
     }
     val close = { dialog = null }
-    val exit = { if (accepting) onClose() }
-    PredictiveBackHandler(enabled = active != null && dialog == null) { events ->
+    var pendingExit by remember(draft.id) { mutableStateOf<(() -> Unit)?>(null) }
+    fun leave(action: () -> Unit) {
+        if (!accepting) return
+        if (state.hasInput) pendingExit = action else action()
+    }
+    val exit = { leave(onClose) }
+    PredictiveBackHandler(enabled = active != null && dialog == null && pendingExit == null) { events ->
         try {
-            events.collect { if (accepting) backPreview.snapTo(it.progress.coerceIn(0f, 1f)) }
+            events.collect { if (accepting && !state.hasInput) backPreview.snapTo(it.progress.coerceIn(0f, 1f)) }
             exit()
         } catch (cancel: CancellationException) {
             scope.launch { backPreview.animateTo(0f, tween(150)) }
@@ -90,7 +95,7 @@ fun EntryOverlay(
     val suggestions = if (!quick && active != null && LocalPreferences.current.expenseSuggestions)
         entrySuggestions(model, home, draft, cents) else ExpenseSuggestions()
     val source = draft.plan.sourceLabel(position, purchase)
-    var quickTime by rememberSaveable(state.quickOperation) { mutableStateOf<Long?>(null) }
+    val quickTime = state.quickTime
     val time = timeLabel(if (quick) quickTime else draft.at)
     var reconciliation by remember { mutableStateOf<ClosedDayChange?>(null) }
     var preview by remember { mutableStateOf<Pair<Command,Commit>?>(null) }
@@ -140,13 +145,15 @@ fun EntryOverlay(
     Surface(Modifier.fillMaxSize().then(blocking)) {
         EntryFrame(
             history = history, floating = floating, quick = quick, time = time, onTime = { dialog = Dialog.Time },
-            close = exit, navigate = navigate,
+            close = exit, navigate = { leave { navigate(it) } },
             selectPage = { index -> scope.launch { pager.animateScrollToPage(index) } },
-            resume = if (!quick && !draft.dirty && state.saved.isNotEmpty()) ({ dialog = Dialog.Drafts }) else null,
         ) {
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 if (!history && page == 0) {
-                    QuickPanel(position, onBuy, onManage, onSetup, onReserves, busy, Modifier.fillMaxSize(), quickTime, review = floating)
+                    // In the app these destinations cover the editor. A widget finishes its activity.
+                    fun open(action: () -> Unit) = if (floating) leave(action) else action()
+                    QuickPanel(position, onBuy, { slot, id -> open { onManage(slot, id) } },
+                        { open(onSetup) }, { open(onReserves) }, busy, Modifier.fillMaxSize(), quickTime, review = floating)
                 } else key(draft.id) {
                     ManualPanel(draft.expression, { change(draft.copy(expression = it)) }, hint,
                         catalog.category(draft.category)?.name, draft.note, source,
@@ -161,6 +168,12 @@ fun EntryOverlay(
         }
     }
     if (active == null) return
+    pendingExit?.let { action ->
+        DiscardExpense({ pendingExit = null }) {
+            pendingExit = null
+            if (accepting) action()
+        }
+    }
     reconciliation?.let {
         ClosedDayPanel(model, home, it, { reconciliation = null }) { cmd ->
             reconciliation = null
@@ -203,11 +216,11 @@ fun EntryOverlay(
         }
         Dialog.Time -> TimePanel((if (quick) quickTime else draft.at ?: draft.startedAt.takeIf { oldDay })
             ?: model.clock.millis(), model.clock.millis(), close, requiredDay = home.today.takeIf { quick }) {
-            if (quick) quickTime = it else change(draft.copy(at = it, day = home.today).reviewBalances(position))
+            if (quick) drafts.update(state.copy(quickTime = it)) else change(draft.copy(at = it, day = home.today).reviewBalances(position))
             close()
         }
         Dialog.NewDay -> Panel("Your budget day changed", close) {
-            Text("Your expense is still a draft. Choose which day should include it.")
+            Text("Your expense hasn’t been saved. Choose which day should include it.")
             draft.earlierTime(home.today)?.let { earlier ->
                 Choice("Keep earlier time", timeLabel(earlier) + " · " + budgetDay(Instant.ofEpochMilli(earlier))) {
                     change(draft.copy(day = home.today, at = earlier).reviewBalances(position))
@@ -224,18 +237,16 @@ fun EntryOverlay(
             DraftBalances(draft, position)
             Primary("Review expense") { change(draft.reviewBalances(position)); close() }
         }
-        Dialog.Drafts -> Panel("Resume draft", close) {
-            var discard by rememberSaveable { mutableStateOf<String?>(null) }
-            state.saved.forEach { item ->
-                Choice(item.note.ifBlank { "Manual expense" }, item.expression + " · " + item.day.displayDate()) {
-                    drafts.update(state.copy(working = item, saved = state.saved - item)); close()
-                }
-                DraftBalances(item, position)
-                TextButton({
-                    if (discard == item.id) { drafts.update(state.copy(saved = state.saved - item)); close() }
-                    else discard = item.id
-                }) { Text(if (discard == item.id) "Confirm discard" else "Discard") }
-            }
-        }
     }
+}
+
+@Composable
+internal fun DiscardExpense(keep: () -> Unit, discard: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = keep,
+        title = { Text("Discard expense?") },
+        text = { Text("Closing will discard your unsaved entries.") },
+        confirmButton = { Button(keep) { Text("Keep editing") } },
+        dismissButton = { TextButton(discard) { Text("Discard") } },
+    )
 }

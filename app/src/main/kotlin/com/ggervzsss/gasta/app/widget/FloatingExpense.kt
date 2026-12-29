@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.design.*
+import com.ggervzsss.gasta.app.entry.DiscardExpense
 import com.ggervzsss.gasta.app.entry.DraftModel
 import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.presets.*
@@ -80,7 +81,10 @@ class FloatingExpense : ComponentActivity() {
         LaunchedEffect(home.cursor.generation) {
             drafts.startWidget(home, model.clock.millis(), quick)
         }
-        BackHandler { close() }
+        var confirming by remember { mutableStateOf(false) }
+        val requestClose = { if (draft?.hasInput == true && !completed) confirming = true else close() }
+        BackHandler { requestClose() }
+        if (confirming) DiscardExpense({ confirming = false }, close)
         fun go(link: Link, id: String? = null) {
             if (!busy) {
                 startActivity(destination(link, id, generation))
@@ -108,10 +112,16 @@ class FloatingExpense : ComponentActivity() {
                     start = { go(Link.Home) })
             } else if (draft != null) {
                 ModalBottomSheet(
-                    onDismissRequest = close,
+                    onDismissRequest = requestClose,
                     sheetState = rememberBottomSheetState(
                         initialValue = SheetValue.Hidden,
                         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                        confirmValueChange = { target ->
+                            if (target == SheetValue.Hidden && drafts.state.value?.hasInput == true) {
+                                confirming = true
+                                false
+                            } else true
+                        },
                     ),
                     sheetGesturesEnabled = !busy,
                     modifier = Modifier.statusBarsPadding(),

@@ -81,41 +81,42 @@ data class ManualDraft(
     val startedAt: Long? = null,
     val balances: Map<String, Long> = emptyMap(),
 ) {
-    val dirty get() = expression.isNotEmpty() || category != null || note.isNotBlank() || at != null || plan != Plan()
+    val hasDetails get() = expression.isNotEmpty() || category != null || note.isNotBlank() || plan != Plan()
+    val dirty get() = hasDetails || at != null
 }
 
 @Serializable
 data class Drafts(
     val generation: String,
     val working: ManualDraft?,
-    val saved: List<ManualDraft> = emptyList(),
     val quick: Boolean = false,
     val quickOperation: String? = null,
+    val quickTime: Long? = null,
+    val initialTime: Long? = null,
 ) {
-    fun closed(): Drafts = copy(
-        working = null,
-        saved = listOfNotNull(working?.takeIf { it.dirty }) + saved,
-        quick = false,
-        quickOperation = null,
-    )
+    val hasInput get() = quickTime != null || working?.let {
+        it.at != initialTime || it.hasDetails
+    } == true
 
-    /** A committed Quick Add closes only that session. Keep the other, unsaved manual receipt. */
-    suspend fun afterInterruption(committed: suspend (String) -> Boolean): Drafts {
-        val remaining = copy(
-            working = working?.takeUnless { committed(it.id) },
-            saved = saved.filterNot { committed(it.id) },
-        )
-        return when {
-            remaining.working == null -> remaining.closed()
-            quickOperation == null -> remaining.copy(quickOperation = newId())
-            committed(quickOperation) -> remaining.closed()
-            else -> remaining
-        }
+    fun closed() = Drafts(generation, null)
+
+    /** Recover only a still-open editor. A posted Quick Add must not replay or lose manual input. */
+    suspend fun afterInterruption(committed: suspend (String) -> Boolean): Drafts = when {
+        working == null || committed(working.id) -> closed()
+        quickOperation == null || committed(quickOperation) -> copy(quickOperation = newId(), quickTime = null)
+        else -> this
     }
 }
 
+// Older versions included a list of closed drafts. Never restore those into a new editor.
+internal val sessionJson = Json { ignoreUnknownKeys = true }
+
 private val Context.localDrafts by preferencesDataStore("unposted")
 private val draftsKey = stringPreferencesKey("drafts")
+
+private fun androidx.datastore.preferences.core.MutablePreferences.storeSession(next: Drafts) {
+    if (next.working == null) remove(draftsKey) else this[draftsKey] = Json.encodeToString(next)
+}
 
 @HiltViewModel
 class DraftModel @Inject constructor(
@@ -131,10 +132,11 @@ class DraftModel @Inject constructor(
         if (state.value?.generation == generation) return
         try {
             writes.withLock {
-                val old = disk.data.first()[draftsKey]?.let { Json.decodeFromString<Drafts>(it) }
+                val raw = disk.data.first()[draftsKey]
+                val old = raw?.let { sessionJson.decodeFromString<Drafts>(it) }
                 val valid = if (old == null || old.generation != generation) Drafts(generation, null)
                     else old.afterInterruption(store::committed)
-                if (old != null && old != valid) disk.edit { it[draftsKey] = Json.encodeToString(valid) }
+                if (raw != null && raw != Json.encodeToString(valid)) disk.edit { it.storeSession(valid) }
                 state.value = valid
                 failed.value = false
             }
@@ -159,7 +161,7 @@ class DraftModel @Inject constructor(
         viewModelScope.launch {
             try {
                 writes.withLock {
-                    if (state.value == next) disk.edit { it[draftsKey] = Json.encodeToString(next) }
+                    if (state.value == next) disk.edit { it.storeSession(next) }
                 }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { failed.value = true }
@@ -169,7 +171,7 @@ class DraftModel @Inject constructor(
     fun open(home: Dashboard, now: Long, at: Long? = null) {
         state.value?.takeIf { it.working == null && it.generation == home.cursor.generation }?.let {
             val draft = ManualDraft(home.today, at = at, startedAt = now).reviewBalances(home.position)
-            update(it.copy(working = draft, quick = false, quickOperation = newId()))
+            update(it.copy(working = draft, quick = false, quickOperation = newId(), initialTime = at))
         }
     }
     fun close() {

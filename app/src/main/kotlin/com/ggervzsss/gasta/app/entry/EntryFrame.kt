@@ -33,7 +33,6 @@ internal fun EntryFrame(
     close: () -> Unit,
     navigate: (NavKey) -> Unit,
     selectPage: (Int) -> Unit,
-    resume: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val gesture = remember { MenuGesture() }
@@ -63,7 +62,6 @@ internal fun EntryFrame(
                         icons = listOf(R.drawable.ic_quick, R.drawable.ic_edit), change = selectPage)
                 }
             }
-            if (resume != null) TextButton(resume, Modifier.fillMaxWidth()) { Text("Resume draft") }
             content()
         }
         if (!history && !floating) {

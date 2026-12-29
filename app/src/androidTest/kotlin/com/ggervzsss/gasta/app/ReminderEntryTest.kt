@@ -26,7 +26,7 @@ class ReminderEntryTest {
         return nodes.onLast()
     }
 
-    @Test fun waitForTheEditorToCloseAndKeepTheUnfinishedAmount() {
+    @Test fun waitForExplicitDiscardBeforeOpeningReminder() {
         val activity = ui.activity
         val ledger = (activity.application as GastaApplication).ledger.get()
         await(hasText("Set budget"))
@@ -52,13 +52,15 @@ class ReminderEntryTest {
         await(hasText("Reminder waiting.", substring = true))
         await(save).assertIsEnabled()
         icon("Close expense entry")
+        tap("Keep editing")
+        await(save).assertIsEnabled()
+        icon("Close expense entry")
+        tap("Discard")
         await(hasText("Analytics")).assertIsDisplayed()
         icon("Back")
         await(hasText("₱500.00"))
         icon("Manual Expense")
-        tap("Resume draft")
-        tap("Manual expense")
-        await(save).assertIsEnabled()
+        await(hasText("Save expense")).assertIsNotEnabled()
         assertEquals(before, runBlocking { ledger.home().cursor })
     }
 }

@@ -112,7 +112,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
             if (stack.last() is Presets || stack.last() is SetAside) back()
             val current = drafts.state.value
             if (editor && current?.quickOperation == operation) {
-                drafts.update(current.copy(quickOperation = newId()))
+                drafts.update(current.copy(quickOperation = newId(), quickTime = null))
             }
         }
     }
