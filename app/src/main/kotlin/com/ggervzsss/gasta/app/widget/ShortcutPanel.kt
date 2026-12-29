@@ -8,7 +8,7 @@ import com.ggervzsss.gasta.ledger.setAsideItems
 
 internal val Link.icon get() = when (this) {
     Link.Expense -> R.drawable.art_receipt
-    Link.Quick -> R.drawable.art_bolt
+    Link.Quick -> R.drawable.art_setting_presets
     Link.Transfer -> R.drawable.art_transfer
     Link.History -> R.drawable.art_menu_history
     Link.Bills -> R.drawable.art_menu_payments

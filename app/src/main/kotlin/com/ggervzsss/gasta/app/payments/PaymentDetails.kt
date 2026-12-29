@@ -66,7 +66,7 @@ internal fun PaymentDetails(
     Panel(if (bill == null) "Loan payment" else "Bill details", close, details = true) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Illustration(item.art(loan), size = 58.dp)
+            Illustration(item.art(home.position, loan), size = 58.dp)
             Text(item.name, style = MaterialTheme.typography.titleMedium)
             val amount = if (item.paid) item.applied else item.remaining
             Text(amount?.let(::money) ?: "Amount pending", style = MaterialTheme.typography.headlineMedium,

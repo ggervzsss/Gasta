@@ -87,7 +87,7 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             }
             sections.entries.forEachIndexed { index, (label, rows) ->
                 item { PaymentHeading(label, filter.takeIf { index == 0 }) { sheet = PaymentSheet.Filter } }
-                scheduleRows(rows, today, loans, ::inspect)
+                scheduleRows(rows, today, loans, home.position, ::inspect)
             }
         }
     }

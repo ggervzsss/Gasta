@@ -85,7 +85,7 @@ internal fun Panel.payments(data: WidgetData) {
             text(value, inset, start + step * .45f, w - inset * 2, 21f, amountColor, fit = true)
             text(whenDue, inset, start + step * .78f, w - inset * 2, 12f, if (late) red else muted)
             target(link, key, start)
-        } else lineRow(start + step * i, step, if (loan) Link.Loans.icon else item.art(null),
+        } else lineRow(start + step * i, step, item.art(data.position),
             item.name, whenDue, value, if (late) red else ink, link, key)
     }
 }

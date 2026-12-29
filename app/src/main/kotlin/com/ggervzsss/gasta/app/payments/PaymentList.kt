@@ -32,15 +32,15 @@ internal enum class Filter(val title: String, vararg val types: PaymentKind) {
     Monthly("Recurring bills", PaymentKind.Monthly),
 }
 
-internal fun PaymentItem.art(loan: LoanHistory?) = when {
-    loan != null -> purposeArt(loan.description)
-    name.contains("water", true) -> R.drawable.art_water
-    name.contains("electric", true) -> R.drawable.art_bolt
-    name.contains("internet", true) -> R.drawable.art_wifi
-    name.contains("music", true) -> R.drawable.art_music
-    name.contains("phone", true) -> R.drawable.art_phone
-    name.contains("rent", true) -> R.drawable.art_home
-    else -> R.drawable.art_receipt
+internal fun PaymentItem.art(position: Position, loan: LoanHistory? = null): Int {
+    if (kind == PaymentKind.Loan) {
+        // The widget has the outstanding debt without the full loan history.
+        val debt = position.debts[id]
+        return debt?.terms?.type?.art ?: debt?.purpose?.let { catalogArt[purposeIcon(it)] }
+            ?: loan?.art ?: R.drawable.art_menu_loans
+    }
+    val category = position.bills[id]?.category
+    return catalogArt[position.catalog.category(category)?.icon] ?: billArt(name)
 }
 
 internal fun PaymentItem.label() = when (kind) {
@@ -137,16 +137,17 @@ internal fun PaymentHeading(label: String, filter: Filter? = null, choose: () ->
 }
 
 internal fun LazyListScope.scheduleRows(
-    items: List<PaymentItem>, today: LocalDate, loans: Map<String, LoanHistory>, select: (PaymentItem) -> Unit,
+    items: List<PaymentItem>, today: LocalDate, loans: Map<String, LoanHistory>,
+    position: Position, select: (PaymentItem) -> Unit,
 ) {
     items(items, key = { it.key }) { payment ->
-        PaymentRow(payment, today, loans[payment.id]) { select(payment) }
+        PaymentRow(payment, today, payment.art(position, loans[payment.id])) { select(payment) }
         HorizontalDivider(color = LocalGastaColors.current.hairline)
     }
 }
 
 @Composable
-private fun PaymentRow(item: PaymentItem, today: LocalDate, loan: LoanHistory?, select: () -> Unit) {
+private fun PaymentRow(item: PaymentItem, today: LocalDate, art: Int, select: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dateColor = when {
         item.paid || item.date == today -> colors.primary
@@ -163,7 +164,7 @@ private fun PaymentRow(item: PaymentItem, today: LocalDate, loan: LoanHistory?, 
                     Text(item.date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = dateColor)
                 }
             }
-            Illustration(item.art(loan), size = 34.dp)
+            Illustration(art, size = 34.dp)
             Column(Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.titleSmall)
                 Text(item.label(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

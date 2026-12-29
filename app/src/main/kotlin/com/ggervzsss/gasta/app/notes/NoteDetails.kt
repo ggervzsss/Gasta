@@ -27,7 +27,7 @@ internal fun OpenSheet.categoryLabel(catalog: Catalog) = catalog.category(catego
 internal fun OpenSheet.art() = when (category?.lowercase()) {
     "gifts" -> R.drawable.art_note_gifts
     "home" -> R.drawable.art_note_home
-    "repairs" -> R.drawable.art_note_repairs
+    "repairs" -> R.drawable.art_repair
     "shopping" -> R.drawable.art_note_shopping
     "travel" -> R.drawable.art_note_travel
     else -> R.drawable.art_note_general

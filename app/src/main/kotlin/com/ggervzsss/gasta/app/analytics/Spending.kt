@@ -53,7 +53,7 @@ internal fun Summary.Categories(catalog: Catalog, compact: Boolean = false) {
     visible.forEach { (key, amount) ->
         val category = (key as? SpendingCategory.Custom)?.let { catalog.category(it.id) }
         val (name, line, art) = when (key) {
-            SpendingCategory.Fees -> Triple("Financing fees", ReportLine.FinancingFees, R.drawable.art_receipt)
+            SpendingCategory.Fees -> Triple("Financing fees", ReportLine.FinancingFees, R.drawable.art_fee)
             SpendingCategory.Interest -> Triple("Interest paid", ReportLine.InterestPaid, R.drawable.art_interest)
             SpendingCategory.Gifts -> Triple("Gifts", ReportLine.Gifts, R.drawable.art_gift)
             SpendingCategory.General -> Triple("General", ReportLine.General, R.drawable.art_receipt)

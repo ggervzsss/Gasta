@@ -184,9 +184,12 @@ internal fun Posted.activityTitle(position: Position, account: String?): String 
 
 internal fun Posted.activityArt(position: Position) = when (val action = entry.action) {
         is Purchase -> {
-            val category = action.categorySnapshot ?: position.catalog.category(action.category)
-            val preset = position.catalog.presets.firstOrNull { it.id == action.preset }
-            catalogArt[preset?.icon] ?: catalogArt[category?.icon] ?: R.drawable.art_receipt
+            // Category-led rows must survive later changes to the shortcut that recorded them.
+            val catalog = position.catalog
+            catalogArt[action.categorySnapshot?.icon]
+                ?: catalogArt[catalog.category(action.category)?.icon]
+                ?: action.preset?.let { id -> catalogArt[catalog.presets.find { it.id == id }?.icon] }
+                ?: R.drawable.art_receipt
         }
         is Claim, is Start -> R.drawable.art_deposit
         is Refund -> R.drawable.art_refund

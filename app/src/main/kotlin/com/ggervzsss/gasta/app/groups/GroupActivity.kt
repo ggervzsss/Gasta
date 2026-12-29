@@ -13,12 +13,7 @@ import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
-private fun GroupBuy.art() = when {
-    "taxi" in label.lowercase() -> R.drawable.art_taxi
-    "coffee" in label.lowercase() -> R.drawable.art_coffee
-    "cabin" in label.lowercase() -> R.drawable.art_home
-    else -> purposeArt(label)
-}
+private fun GroupBuy.art() = purposeArt(label)
 
 internal fun LazyListScope.groupActivity(
     book: GroupBook, events: List<Posted>, today: String, inspect: (Posted) -> Unit,
