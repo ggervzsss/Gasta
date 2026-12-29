@@ -98,8 +98,7 @@ private fun ReportSummary(
             Box(Modifier.guide(Tour.Insights)) {
                 UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { tab = ReportTab.entries[it] }
             }
-            PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() },
-                if (tab == ReportTab.Summary || tab == ReportTab.People) ::selectPeriod else null)
+            PeriodBar(unit, date, today, { show(ReportPanel.Period) }, { day = it.toString() })
         }
         val reports = data
         if (reports == null) LoadingStatus("Preparing Analytics")
