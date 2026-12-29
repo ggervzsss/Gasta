@@ -23,7 +23,7 @@ class SurfaceJourneyTest : LedgerScreenFixture() {
             var receipt by remember { mutableStateOf<String?>(null) }
             HomeScreen(home, false, {}, {}, { StartBudget(model, home, busy) },
                 {}, { add = true }, {}, {}, {}, { receipt = it }, {}, {}, {})
-            if (add) AdjustPanel(model, home, true, busy, { add = false }, {})
+            if (add) AdjustPanel(model, home, true, busy) { add = false }
             receipt?.let { ReceiptPanel(model, home, it, busy, { receipt = null }) }
         }
         node(hasText("₱200") and hasClickAction()).performClick()

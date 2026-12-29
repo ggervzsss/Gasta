@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.ggervzsss.gasta.app.Funds
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
@@ -14,11 +15,16 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 internal fun AdjustPanel(
     model: GastaModel, home: Dashboard, add: Boolean, busy: Boolean, dismiss: () -> Unit,
-    transfer: () -> Unit,
 ) {
     var value by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var at by rememberSaveable { mutableStateOf<Long?>(null) }
+    var transferring by rememberSaveable { mutableStateOf(false) }
+    if (transferring) {
+        TransferPanel(home, model, Funds(null, CASH), busy, { transferring = false },
+            initial = BudgetAddition(value, note, at), saved = dismiss)
+        return
+    }
     val cents = value.cents()
     val result = cents?.let { runCatching { home.adjustedAvailable(it, add) } }
     val after = result?.getOrNull()
@@ -32,7 +38,7 @@ internal fun AdjustPanel(
             MovementTime(home.today, at, model, "Adjustment time") { at = it }
         }
         if (add && home.position.accounts.any { !it.value.archived }) {
-            OptionStrip(listOf("New cash", "From account"), 0) { if (it == 1) transfer() }
+            OptionStrip(listOf("New cash", "From account"), 0) { if (it == 1 && !busy) transferring = true }
         }
         val problem = if (value.isBlank() || after != null) null else when (val error = result?.exceptionOrNull()) {
             is ArithmeticException -> "This amount is too large."

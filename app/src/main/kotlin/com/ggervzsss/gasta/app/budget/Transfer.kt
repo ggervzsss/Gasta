@@ -18,10 +18,12 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 import java.time.ZoneId
 
+internal data class BudgetAddition(val amount: String = "", val note: String = "", val time: Long? = null)
+
 @Composable
 internal fun TransferPanel(
     home: Dashboard, model: GastaModel, page: Funds, busy: Boolean,
-    dismiss: () -> Unit,
+    dismiss: () -> Unit, initial: BudgetAddition = BudgetAddition(), saved: () -> Unit = dismiss,
 ) {
     val pos = home.position
     val accounts = pos.orderedAccounts().filterValues { !it.archived }
@@ -29,12 +31,15 @@ internal fun TransferPanel(
     val initialFrom by rememberSaveable { mutableStateOf(page.from ?: accounts.keys.firstOrNull()) }
     val initialTo by rememberSaveable { mutableStateOf(page.to ?: if (initialFrom == CASH) accounts.keys.firstOrNull() else CASH) }
     var from by rememberSaveable { mutableStateOf(initialFrom) }
-    var to by rememberSaveable { mutableStateOf(initialTo) }
-    var amount by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
     var split by rememberSaveable { mutableStateOf(false) }
-    var outside by rememberSaveable { mutableStateOf(false) }
-    var actualTime by rememberSaveable { mutableStateOf<Long?>(null) }
+    val singleTo = rememberSaveable { mutableStateOf(initialTo) }
+    val splitTo = rememberSaveable { mutableStateOf<String?>(CASH) }
+    var to by if (split) splitTo else singleTo
+    var amount by rememberSaveable { mutableStateOf(initial.amount) }
+    var note by rememberSaveable { mutableStateOf(initial.note) }
+    var external by rememberSaveable { mutableStateOf(false) }
+    val outside = !split && external
+    var actualTime by rememberSaveable { mutableStateOf(initial.time) }
     val portions = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
     var review by remember { mutableStateOf<MovementReview?>(null) }
     var checking by remember { mutableStateOf(false) }
@@ -42,24 +47,24 @@ internal fun TransferPanel(
     if (create) {
         CreateAccountPanel(model, home, busy, { create = false }) {
             to = it
-            outside = false
+            if (!split) external = false
             create = false
         }
         return
     }
     review?.let {
-        ReviewMovement(it, home, model, busy, { review = null }, dismiss)
+        ReviewMovement(it, home, model, busy, { review = null }, saved)
         return
     }
     val dest = to.takeUnless { outside }
     val starts = dest == CASH && !home.active
     val pending = pos.pending.values.total()
-    val sources = if (split) portions.filterValues { it.isNotBlank() }.mapValues { it.value.cents() ?: 0L }
+    val sources = if (split) portions.filter { (id, value) -> id != dest && value.isNotBlank() }.mapValues { it.value.cents() ?: 0L }
         else from?.let { mapOf(it to (amount.cents() ?: 0L)) }.orEmpty()
     val request = TransferRequest(sources, dest)
     val result = runCatching { request.validate(home) }
     val total = result.getOrNull()
-    val hasAmount = if (split) portions.values.any(String::isNotBlank) else amount.isNotBlank()
+    val hasAmount = if (split) sources.isNotEmpty() else amount.isNotBlank()
     val problem = when {
         !hasAmount -> null
         dest == null && !outside -> "Choose a destination."
@@ -70,8 +75,9 @@ internal fun TransferPanel(
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
     val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
     Panel(if (returning) "Record return transfer" else "Transfer", dismiss) {
-        ProtectSheetChanges(from != initialFrom || to != initialTo || outside || actualTime != null ||
-            amount.isNotEmpty() || note.isNotEmpty() || portions.values.any { it.isNotEmpty() })
+        val splitEntered = splitTo.value != CASH || portions.values.any { it.isNotEmpty() }
+        val singleEdited = from != initialFrom || singleTo.value != initialTo || external || amount != initial.amount
+        ProtectSheetChanges(singleEdited || splitEntered || actualTime != initial.time || note != initial.note)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MoneyHero(R.drawable.art_transfer, if (home.active) "Available today" else "Carry-over",
@@ -88,7 +94,7 @@ internal fun TransferPanel(
             if (!split) {
                 BalanceField("From", pos, from, {
                     from = it
-                    if (it == CASH) outside = false
+                    if (it == CASH) external = false
                 }, includeCash = true, except = dest)
                 if (!outside && home.active && page.to == null && from != null && to != null) {
                     TextButton({
@@ -102,27 +108,24 @@ internal fun TransferPanel(
                 if (!outside) {
                     if (!home.active && to == CASH) {
                         Choice("Start budget", "Fund today from the selected accounts", selected = true) { to = null }
-                    } else BalanceField("To", pos, to, { id ->
-                        to = id
-                        if (id != null) portions.remove(id)
-                    }, includeCash = true, except = from.takeUnless { split }, create = { create = true })
+                    } else BalanceField("To", pos, to, { to = it }, includeCash = true, except = from.takeUnless { split }, create = { create = true })
                     if (!home.active && to != CASH) TextButton({ to = CASH }) { Text("Start budget") }
                 }
                 if (!split && from != CASH && from != null) {
                     Choice("Outside Gasta", "Money leaves tracked balances without recording an expense.",
-                        selected = outside) { outside = !outside }
+                        selected = outside) { external = !outside }
                 }
             } else Line("To", pos.label(page.to))
             if (accounts.size > 1) {
                 TextButton({
+                    if (!split && portions.isEmpty() && from != CASH && from != splitTo.value && amount.isNotBlank()) {
+                        from?.let { portions[it] = amount }
+                    }
                     split = !split
-                    outside = false
-                    if (split) {
-                        to = CASH
-                        portions.clear()
-                        from?.takeIf { it != CASH && amount.isNotBlank() }?.let { portions[it] = amount }
-                    } else if (from == to) from = accounts.keys.firstOrNull { it != to }
                 }) { Text(if (split) "Use one source" else "Use several accounts") }
+                if (!split && splitEntered) Hint("Switch back to see your split amounts.")
+                if (split && singleEdited) Hint("Switch back to see your single-source transfer.")
+                if (split && !portions[dest].isNullOrEmpty()) Hint("The destination account’s amount is excluded.")
             }
         }
         if (split) {

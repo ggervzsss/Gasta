@@ -95,13 +95,16 @@ private fun ReserveEditor(
 ) {
     var mode by rememberSaveable { mutableStateOf(Mode.TopUp) }
     var purpose by rememberSaveable { mutableStateOf(preset?.name.orEmpty()) }
-    var raw by rememberSaveable { mutableStateOf(preset?.cents?.decimal().orEmpty()) }
     val held = item?.reserve?.cents ?: 0L
+    val usual = preset?.cents?.decimal().orEmpty()
+    val topUp = rememberSaveable { mutableStateOf(usual) }
+    val releaseAmount = rememberSaveable { mutableStateOf(held.decimal()) }
     if (mode == Mode.Spend && item != null && held > 0) {
         QuickDetails(position, preset, item, dismiss, buy, busy = busy)
         return
     }
     val release = mode == Mode.ReleaseMoney
+    var raw by if (release) releaseAmount else topUp
     val cents = raw.cents()
     val result = cents?.let {
         val action = when {
@@ -114,7 +117,7 @@ private fun ReserveEditor(
     val plan = result?.getOrNull()
     Panel(if (item == null) "Set aside" else "Manage money", dismiss) {
         ProtectSheetChanges(purpose != preset?.name.orEmpty() ||
-            raw != (if (release) held.decimal() else preset?.cents?.decimal().orEmpty()))
+            topUp.value != usual || releaseAmount.value != held.decimal())
         if (preset != null) {
             Line(preset.name, money(preset.cents) + " each")
         } else if (item == null) Input("Purpose", purpose, { purpose = it })
@@ -122,9 +125,9 @@ private fun ReserveEditor(
         if (item != null) {
             Line("Set aside now", money(held))
             val modes = if (held > 0) Mode.entries.toList() else listOf(Mode.TopUp, Mode.ReleaseMoney)
+            val spend = guardedExit { mode = Mode.Spend }
             OptionStrip(modes.map { it.label }, mode.ordinal) {
-                mode = modes[it]
-                raw = if (mode == Mode.ReleaseMoney) held.decimal() else preset?.cents?.decimal().orEmpty()
+                if (modes[it] == Mode.Spend) spend() else mode = modes[it]
             }
         }
         val problem = if (plan == null && raw.isNotBlank() && (purpose.isNotBlank() || item != null))

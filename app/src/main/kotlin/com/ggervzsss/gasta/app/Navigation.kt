@@ -248,8 +248,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 reserve = { open(SetAside) }, cancel = { show(Sheet.Cancel) },
                 setup = { show(Sheet.Setup) }, activity = { show(Sheet.Log) })
             Sheet.Setup -> SetupPanel(model, home, busy, dismiss)
-            Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss,
-                transfer = { open(Funds(null, CASH)) })
+            Sheet.Add, Sheet.Decrease -> AdjustPanel(model, home, sheet == Sheet.Add, busy, dismiss)
             Sheet.Transfer -> TransferPanel(home, model, Funds(transferFrom, transferTo), busy, dismiss)
             Sheet.Cancel -> CancelPanel(model, home, busy, dismiss) { open(it) }
             Sheet.Receipt -> ReceiptPanel(model, home, receipt, busy, dismiss)
