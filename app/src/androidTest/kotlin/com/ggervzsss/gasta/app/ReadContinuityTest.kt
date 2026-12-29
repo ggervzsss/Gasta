@@ -21,6 +21,123 @@ import org.junit.Test
 /** Hold a real read open so even a single loading frame becomes observable. */
 class ReadContinuityTest : LedgerScreenFixture() {
     private val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
+    @Test fun statementUpdatesBalanceAndActivityInOneFrame() {
+        val gate = CompletableDeferred<Unit>()
+        val blocked = CompletableDeferred<Unit>()
+        val reads = AtomicInteger()
+        show(dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
+                        if (period.account == wallet.id && reads.incrementAndGet() > 1) {
+                            blocked.complete(Unit)
+                            gate.await()
+                        }
+                        return store.read(period, limit, offset)
+                    }
+                }
+            }
+            Surface {
+                com.ggervzsss.gasta.app.accounts.StatementScreen(wallet.id, home, reader, {}, {}, {})
+            }
+        }
+        node(hasText("Balance ₱1,000.00"))
+        ui.runOnIdle {
+            val home = requireNotNull(model.home.value)
+            model.submit(home.command(add = listOf(entry(External(wallet.id, 2300, FlowKind.Deposit))))) {}
+        }
+        ui.waitUntil(10000) { blocked.isCompleted }
+        ui.onNodeWithText("₱1,023.00").assertDoesNotExist()
+        ui.onNodeWithText("Balance ₱1,000.00").assertExists()
+        gate.complete(Unit)
+        node(hasText("Balance ₱1,023.00"))
+        ui.onAllNodesWithText("₱1,023.00").onFirst().assertIsDisplayed()
+    }
+
+    @Test fun linkPickerKeepsOldCandidatesDisabledDuringSearch() {
+        val gate = CompletableDeferred<Unit>()
+        val blocked = CompletableDeferred<Unit>()
+        val reads = AtomicInteger()
+        show(Purchase(8500), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun linkCandidates(
+                        incoming: Boolean, amount: Long?, offset: Int, matches: (Posted) -> Boolean,
+                    ): List<Posted> {
+                        if (reads.incrementAndGet() > 1) {
+                            blocked.complete(Unit)
+                            gate.await()
+                        }
+                        return store.linkCandidates(incoming, amount, offset, matches)
+                    }
+                }
+            }
+            com.ggervzsss.gasta.app.shared.LinkPicker(home, reader, {}) {}
+        }
+        node(hasText("₱85.00")).assertIsEnabled()
+        node(hasSetTextAction()).performTextReplacement("absent")
+        ui.waitUntil(5000) { blocked.isCompleted }
+        ui.onNodeWithText("₱85.00").assertIsNotEnabled()
+        ui.onNodeWithText("No matching transactions.").assertDoesNotExist()
+        gate.complete(Unit)
+        node(hasText("No matching transactions."))
+    }
+
+    @Test fun openingInsightsWithdrawsAPendingPeopleSelection() {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        show(Purchase(2000), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun people(period: Period): List<PeopleEvent> {
+                        started.complete(Unit)
+                        gate.await()
+                        return store.people(period)
+                    }
+                }
+            }
+            Surface { ReportScreen(home, reader, {}) {} }
+        }
+        node(hasText("My spending"))
+        tap("People", true)
+        ui.waitUntil(5000) { started.isCompleted }
+        tap("Spending insights")
+        node(hasContentDescription("Personalization"))
+        gate.complete(Unit)
+        node(hasContentDescription("Back")).performClick()
+        node(hasText("Summary")).assertIsSelected()
+    }
+
+    @Test fun noteNeverPresentsAReadFailureAsZeroSpending() {
+        val gate = CompletableDeferred<Unit>()
+        val attempts = AtomicInteger()
+        val note = entry(OpenSheet("Trip", amount = 5000))
+        val cost = entry(NoteItem(note.id, 8500, occurredAt = clock.millis()))
+        show(earlier = listOf(note, cost), dark = dark) { home, busy ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun dependents(id: String): List<Posted> {
+                        gate.await()
+                        if (attempts.incrementAndGet() == 1) throw IOException()
+                        return store.dependents(id)
+                    }
+                }
+            }
+            Surface {
+                com.ggervzsss.gasta.app.notes.NoteDetails(note.id, home.position.sheets.getValue(note.id),
+                    home, reader, busy, {}, {}, {}, {}, {})
+            }
+        }
+        node(hasText("Reading transactions"))
+        ui.onNodeWithText("₱0.00 of ₱50.00").assertDoesNotExist()
+        gate.complete(Unit)
+        tap("Close", true)
+        ui.onNodeWithText("+ Add transaction").assertIsNotEnabled()
+        tap("Couldn’t refresh · Try again", true)
+        node(hasText("₱85.00 of ₱50.00")).assertIsDisplayed()
+        ui.onNodeWithText("Over target").assertIsDisplayed()
+    }
+
 
     @Composable
     private fun reading(wrap: () -> LedgerStore): GastaModel {

@@ -49,10 +49,11 @@ internal fun ActionRow(
     detail: String = "",
     value: String? = null,
     valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(MaterialTheme.shapes.small)
-        .clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         val stack = value != null && (value.length > 15 || LocalDensity.current.fontScale >= 1.3f)
         Illustration(art)

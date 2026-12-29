@@ -19,37 +19,39 @@ internal fun LinkPicker(
     var query by rememberSaveable { mutableStateOf("") }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val pos = home.position
-    var rows by remember(home.cursor.revision, incoming, amount, query, offset) { mutableStateOf<List<Posted>?>(null) }
-    LedgerRead(home.cursor.revision, incoming, amount, query, offset) {
+    val snapshot = readSnapshot<List<Posted>>(home, incoming to amount, query to offset) {
         if (query.isNotEmpty()) delay(180)
         val search = query.trim()
-        rows = model.store.linkCandidates(incoming, amount, offset) { row ->
+        model.store.linkCandidates(incoming, amount, offset) { row ->
             search.isEmpty() || (row.entry.note + " " + row.activityTitle(pos, null) + " " +
                 row.effect.changes.keys.joinToString { pos.label(it) } + " " + money(row.effect.inflow + row.effect.outflow))
                 .contains(search, true)
         }
     }
     Panel("Link existing", close) {
-        SearchField(query, "Search transactions") { query = it; offset = 0 }
+        Box {
+            SearchField(query, "Search transactions") { query = it; offset = 0 }
+            if (!snapshot.failed && !snapshot.current) PendingRead()
+        }
+        if (snapshot.failed) snapshot.Status()
         if (contributions) OptionStrip(listOf("Expenses", "Contributions"), if (incoming) 1 else 0) {
             incoming = it == 1; offset = 0
         }
         Text(if (incoming) "Choose a deposit received for this note." else
             "Only unused purchases paid directly from your balances appear here.",
             style = MaterialTheme.typography.bodySmall)
-        val page = rows
-        if (page == null) LoadingStatus("Reading History")
-        else {
-            if (page.isEmpty()) Text("No matching transactions.")
+        val page = snapshot.value
+        if (page != null) {
+            if (page.isEmpty() && snapshot.current) Text("No matching transactions.")
             page.take(20).forEach { row ->
                 val source = row.effect.changes.keys.joinToString { pos.label(it) }
                 ActionRow(row.activityArt(pos), row.activityTitle(pos, null),
                     listOf(row.entry.note, source, timeLabel(row.entry.at)).filter { it.isNotBlank() }.joinToString(" · "),
-                    money(if (incoming) row.effect.inflow else row.effect.outflow)) { select(row) }
+                    money(if (incoming) row.effect.inflow else row.effect.outflow), enabled = snapshot.current) { select(row) }
             }
             Row {
-                if (offset > 0) TextButton({ offset -= 20 }) { Text("Newer entries") }
-                if (page.size > 20) TextButton({ offset += 20 }) { Text("Earlier entries") }
+                if (offset > 0) TextButton({ offset -= 20 }, enabled = snapshot.current) { Text("Newer entries") }
+                if (page.size > 20) TextButton({ offset += 20 }, enabled = snapshot.current) { Text("Earlier entries") }
             }
         }
     }

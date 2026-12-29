@@ -75,17 +75,19 @@ fun ReportScreen(
     val period = window.period
     val waiting = target != window
     fun request(next: ReportUnit, at: LocalDate, history: List<String>) {
+        pending = false
         requestedUnit = next
         day = at.takeUnless { it == today }?.toString()
         requestedParents = history
         if (next == unit && at == date) parents = history
     }
-    fun cancelPeriod() {
+    fun cancelNavigation() {
+        pending = false
         if (waiting) request(unit, date, parents)
     }
     val up = {
         when {
-            waiting -> cancelPeriod()
+            waiting -> cancelNavigation()
             parents.isEmpty() -> back()
             else -> {
                 val previous = parents.last()
@@ -95,10 +97,7 @@ fun ReportScreen(
         }
     }
     if (current == null || waiting || (needsPeople && current.people == null)) {
-        LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = {
-            pending = false
-            cancelPeriod()
-        }) {
+        LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = ::cancelNavigation) {
             val cache = current?.takeIf { it.window == target }
             val reports = cache?.reports ?: (model.store.report(target.period) to model.store.report(target.previous))
             val people = if (needsPeople) model.store.people(target.period) else null
@@ -110,10 +109,10 @@ fun ReportScreen(
     val close = { panel = null }
     fun drill(item: Selection) {
         close()
-        cancelPeriod()
+        cancelNavigation()
         selection = item
     }
-    fun show(target: ReportPanel) { panel = target }
+    fun show(target: ReportPanel) { pending = false; panel = target }
     fun selectPeriod(selected: ReportUnit, target: LocalDate) {
         request(selected, target, emptyList())
         close()
@@ -184,11 +183,11 @@ fun ReportScreen(
                 key(tab, period) {
                     if (tab == ReportTab.People) {
                         PeopleAnalytics(home.position.catalog, requireNotNull(events), unit.label(date, today),
-                            shownPerson, { cancelPeriod(); person = it }, details, sort) { sort = it }
+                            shownPerson, { cancelNavigation(); person = it }, details, sort) { sort = it }
                     } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         when (tab) {
-                            ReportTab.Summary -> summary.Overview(home, { cancelPeriod(); insights = true }, ::selectTab)
+                            ReportTab.Summary -> summary.Overview(home, { cancelNavigation(); insights = true }, ::selectTab)
                             ReportTab.Spending -> summary.Spending(home.position.catalog, basis)
                             ReportTab.Budget -> summary.Budget()
                             ReportTab.CashFlow -> summary.CashFlow(home.position)

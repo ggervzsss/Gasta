@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.ActivityRow
-import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.readSnapshot
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.ledger.*
@@ -26,11 +26,27 @@ fun StatementScreen(
     id: String, home: Dashboard, model: GastaModel, back: () -> Unit, transfer: () -> Unit,
     details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {}, initialAction: String? = null,
 ) {
-    val account = home.position.accounts[id]
-    if (account == null) {
+    val latest = home.position.accounts[id]
+    if (latest == null) {
         Page("Accounts", back) { Text("This account is no longer available.") }
         return
     }
+    var pages by rememberSaveable(home.cursor.generation, id) { mutableIntStateOf(1) }
+    val snapshot = readSnapshot<Pair<List<StatementLine>, Boolean>>(home, id, limit = pages * 50) { previous ->
+        val period = Period("0001-01-01", home.today, id)
+        val rows = previous?.first.orEmpty().map { it.posted }.toMutableList()
+        var more = previous?.second ?: true
+        while (rows.size < pages * 50 && more) {
+            val count = minOf(250, pages * 50 - rows.size)
+            val next = model.store.read(period, count + 1, rows.size)
+            rows.addAll(next.take(count))
+            more = next.size > count
+        }
+        statementLines(id, latest.balance, rows) to more
+    }
+    val lines = snapshot.value?.first.orEmpty()
+    val more = snapshot.value?.second == true
+    val account = snapshot.home.position.accounts[id] ?: latest
     var movement by rememberSaveable { mutableStateOf(AccountAction.entries.find { it.name == initialAction }) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val ink = remember(account) { account.ink() }
@@ -51,26 +67,6 @@ fun StatementScreen(
         headerVisible(true)
         onDispose { headerVisible(false) }
     }
-    var pages by rememberSaveable(id) { mutableIntStateOf(1) }
-    var loadedRevision by remember(id) { mutableLongStateOf(-1L) }
-    var lines by remember(home.cursor.generation, id) { mutableStateOf<List<StatementLine>>(emptyList()) }
-    var more by remember(home.cursor.revision, id) { mutableStateOf(true) }
-    var loading by remember(home.cursor.revision, id) { mutableStateOf(true) }
-    LedgerRead(home.cursor.revision, pages, id, home.today) {
-        loading = true
-        val period = Period("0001-01-01", home.today, id)
-        val previous = lines.takeIf { loadedRevision == home.cursor.revision }.orEmpty()
-        val rows = previous.map { it.posted }.toMutableList()
-        while (rows.size < pages * 50 && more) {
-            val count = minOf(250, pages * 50 - rows.size)
-            val next = model.store.read(period, count + 1, rows.size)
-            rows.addAll(next.take(count))
-            more = next.size > count
-        }
-        lines = statementLines(id, account.balance, rows)
-        loadedRevision = home.cursor.revision
-        loading = false
-    }
     val shown = remember(lines, filter) {
         when (filter) {
             1 -> lines.filter { it.delta > 0 }
@@ -83,13 +79,14 @@ fun StatementScreen(
     Surface(background, color = Color.Transparent, contentColor = scheme.onSurface) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            snapshot.Status()
             LazyColumn(Modifier.fillMaxSize(), state) {
                 item {
                     CompositionLocalProvider(LocalContentColor provides Color.White) {
                         Column(Modifier.fillMaxWidth().then(gutter)) {
                             Box(motion.title) {
                                 Top(account.name, back) {
-                                    IconButton({ settings = true }) {
+                                    IconButton({ settings = true }, enabled = snapshot.current) {
                                         Icon(painterResource(R.drawable.ic_more), "Account settings")
                                     }
                                 }
@@ -107,7 +104,7 @@ fun StatementScreen(
                             if (!account.archived) Column(motion.actions.guide(Tour.Account)) {
                                 HorizontalDivider(color = Color.White.copy(alpha = .25f))
                                 MaterialTheme(colorScheme = scheme.copy(primary = Color.White)) {
-                                    AccountActions({ movement = it }, transfer)
+                                    AccountActions({ movement = it }, transfer, snapshot.current)
                                 }
                             }
                             Spacer(Modifier.height(9.dp))
@@ -129,7 +126,7 @@ fun StatementScreen(
                 items(shown, key = { it.posted.entry.id }) { line ->
                     Column(activity.then(gutter)) {
                         MaterialTheme(colorScheme = scheme.copy(primary = accent)) {
-                            ActivityRow(line.posted, home.position, account = id) { details(line.posted.entry.id) }
+                            ActivityRow(line.posted, snapshot.home.position, account = id, enabled = snapshot.current) { details(line.posted.entry.id) }
                         }
                         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -141,8 +138,7 @@ fun StatementScreen(
                 }
                 item {
                     Column(activity) {
-                        if (loading) LoadingStatus("Loading statement", gutter)
-                        else {
+                        if (snapshot.current) {
                             if (shown.isEmpty()) Text(if (more) "No matches in these entries." else "No matching activity.", gutter)
                             if (more) TextButton({ pages++ }, gutter) { Text("Earlier activity") }
                         }

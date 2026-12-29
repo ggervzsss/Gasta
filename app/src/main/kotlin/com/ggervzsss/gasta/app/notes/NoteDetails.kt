@@ -13,7 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.GastaModel
-import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.readSnapshot
 import com.ggervzsss.gasta.app.presets.catalogIcon
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.app.shared.*
@@ -37,18 +37,20 @@ private enum class NoteSheet { Add, Expense, Receive, Funds, Link, Review, Detai
 
 @Composable
 internal fun NoteDetails(
-    id: String, note: OpenSheet, home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit,
+    id: String, latest: OpenSheet, home: Dashboard, model: GastaModel, saving: Boolean, back: () -> Unit,
     edit: () -> Unit, pin: () -> Unit, archive: () -> Unit, delete: (List<String>) -> Unit,
 ) {
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val catalog = home.position.catalog
     var sheet by rememberSaveable { mutableStateOf<NoteSheet?>(null) }
     var target by rememberSaveable { mutableStateOf("") }
-    var rows by remember(id, home.cursor.revision) { mutableStateOf<List<Entry>?>(null) }
-    LedgerRead(id, home.cursor.revision) {
-        rows = model.store.dependents(id).map { it.entry }.filter { it.action is NoteItem }
+    val snapshot = readSnapshot<List<Entry>>(home, id) {
+        model.store.dependents(id).map { it.entry }.filter { it.action is NoteItem }
             .sortedByDescending { (it.action as NoteItem).occurredAt }
     }
+    val rows = snapshot.value
+    val note = snapshot.home.position.sheets[id] ?: latest
+    val catalog = snapshot.home.position.catalog
+    val busy = saving || !snapshot.current
     val events = rows.orEmpty()
     val items = remember(events) { events.map { it.action as NoteItem } }
     val totals = remember(items) { items.noteTotals() }
@@ -66,6 +68,7 @@ internal fun NoteDetails(
                 Icon(painterResource(R.drawable.ic_archive), "Archive", tint = colors.primary)
             }
         }
+        snapshot.Status()
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(vertical = 15.dp)) {
             item {
@@ -78,6 +81,12 @@ internal fun NoteDetails(
                 }
             }
             item {
+                if (rows == null) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 130.dp), contentAlignment = Alignment.Center) {
+                        if (!snapshot.failed) LoadingStatus("Reading transactions")
+                    }
+                    return@item
+                }
                 val over = totals.spent > note.cents
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1.2f)) {
@@ -93,7 +102,7 @@ internal fun NoteDetails(
                 }
                 LinearProgressIndicator(progress = { (totals.spent.toFloat() / note.cents).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                DetailField("Contributions received", money(totals.received)) { sheet = NoteSheet.Funds }
+                DetailField("Contributions received", money(totals.received)) { if (!busy) sheet = NoteSheet.Funds }
             }
             if (note.description.isNotBlank()) item { Text(note.description) }
             if (note.portions.isNotEmpty()) {
@@ -110,10 +119,9 @@ internal fun NoteDetails(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Activity", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (!note.archived) TextButton({ sheet = NoteSheet.Link }) { Text("Link existing") }
+                    if (!note.archived) TextButton({ sheet = NoteSheet.Link }, enabled = !busy) { Text("Link existing") }
                 }
-                if (rows == null) LoadingStatus("Reading transactions")
-                else if (events.isEmpty()) Text("No transactions yet.", color = colors.onSurfaceVariant)
+                if (rows != null && events.isEmpty()) Text("No transactions yet.", color = colors.onSurfaceVariant)
             }
             items(events, key = { it.id }) { entry ->
                 val a = entry.action as NoteItem
@@ -123,21 +131,21 @@ internal fun NoteDetails(
                     listOfNotNull(entry.note.ifBlank { null }, if (a.receipt == null) "Note only" else null,
                         timeLabel(a.occurredAt)).joinToString(" · "),
                     (if (a.incoming) "+" else "−") + money(a.cents),
-                    if (a.incoming) colors.tertiary else LocalGastaColors.current.debit) {
+                    if (a.incoming) colors.tertiary else LocalGastaColors.current.debit, enabled = !busy) {
                     target = entry.id
                     sheet = NoteSheet.Details
                 }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
-            item { TextButton({ deleting = true }) { Text("Delete note", color = colors.error) } }
+            item { TextButton({ deleting = true }, enabled = !busy) { Text("Delete note", color = colors.error) } }
         }
-        if (!note.archived) Primary("+ Add transaction", !busy && rows != null) { sheet = NoteSheet.Add }
+        if (!note.archived) Primary("+ Add transaction", !busy) { sheet = NoteSheet.Add }
         Spacer(Modifier.height(12.dp))
     }
     if (deleting) Panel("Delete this note?", { deleting = false }) {
         Text(note.displayName())
         Text("Remove the plan and note activity. Recorded transactions, balances and spending stay unchanged.")
-        Primary("Confirm delete", !busy && rows != null) { delete(events.map { it.id }) }
+        Primary("Confirm delete", !busy) { delete(events.map { it.id }) }
         TextButton({ deleting = false }) { Text("Cancel") }
     }
     val selected = events.find { it.id == target }

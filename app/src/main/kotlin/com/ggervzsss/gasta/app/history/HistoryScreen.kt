@@ -172,45 +172,43 @@ private fun HistorySearch(
     state: LazyListState, update: (String) -> Unit, filter: () -> Unit, next: () -> Unit,
     select: (LocalDate) -> Unit, details: (String) -> Unit,
 ) {
-    var result by remember(selection, query, home.cursor.generation) { mutableStateOf(SearchPage()) }
-    var loadedRevision by remember { mutableLongStateOf(-1L) }
-    var loading by remember(selection, query, limit, home.cursor.revision) { mutableStateOf(true) }
-    LedgerRead(home.cursor.revision, query, selection, limit) {
-        if (query.isNotEmpty() && result.rows.isEmpty()) delay(175)
-        val previous = if (loadedRevision == home.cursor.revision) result else SearchPage()
+    val snapshot = readSnapshot<SearchPage>(home, selection, query, limit) { previous ->
+        if (query.isNotEmpty() && previous == null) delay(175)
         val position = home.position
-        result = model.store.activityPage(selection.period(home.today), previous, limit) { row ->
+        model.store.activityPage(selection.period(home.today), previous ?: SearchPage(), limit) { row ->
             selection.matches(row, position, query)
         }
-        loadedRevision = home.cursor.revision
-        loading = false
     }
+    val result = snapshot.value ?: SearchPage()
     val matches = result.rows
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { SearchField(query, "Search history", update) }
+        Box(Modifier.weight(1f)) {
+            SearchField(query, "Search history", update)
+            if (!snapshot.failed && !snapshot.current) PendingRead()
+        }
         TextButton(filter) { Text("Filters") }
     }
     val range = if (selection.from.isBlank() && selection.through.isBlank()) "All dates"
         else selection.from.ifBlank { "Start" } + " – " + selection.through.ifBlank { "Today" }
     val count = when {
-        loading -> ""
+        snapshot.value == null -> ""
         result.more -> "${matches.size}+ entries"
         matches.size == 1 -> "1 entry"
         else -> "${matches.size} entries"
     }
     Text(listOf(range, selection.summary(home.position), count).filter(String::isNotBlank).joinToString(" · "),
         Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+    if (snapshot.failed) snapshot.Status()
     LazyColumn(Modifier.fillMaxWidth(), state) {
-        if (!loading && matches.isEmpty()) item { Text("No matching entries.") }
+        if (snapshot.current && matches.isEmpty()) item { Text("No matching entries.") }
         matches.groupBy { it.entry.day }.forEach { (date, rows) ->
             val day = LocalDate.parse(date)
-            item("heading-$date") { TextButton({ select(day) }) { Text(day.caption(LocalDate.parse(home.today))) } }
+            item("heading-$date") { TextButton({ select(day) }, enabled = snapshot.current) { Text(day.caption(LocalDate.parse(home.today))) } }
             items(rows, key = { it.entry.id }) { item ->
-                ActivityRow(item, home.position, selection.account) { details(item.entry.id) }
+                ActivityRow(item, snapshot.home.position, selection.account, enabled = snapshot.current) { details(item.entry.id) }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
         }
-        if (loading) item { LoadingStatus("Searching activity") }
-        else if (result.more) item { TextButton(next) { Text("Show earlier entries") } }
+        if (result.more) item { TextButton(next, enabled = snapshot.current) { Text("Show earlier entries") } }
     }
 }

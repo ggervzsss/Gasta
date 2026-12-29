@@ -12,7 +12,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
-import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.*
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
@@ -20,7 +20,7 @@ import com.ggervzsss.gasta.ledger.*
 private enum class GroupSheet { Options, Edit, Link, Review, Expense, Summary, Member, Settle, Inspect, Settlement }
 
 @Composable
-internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit) {
+internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: GastaModel, saving: Boolean, back: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by rememberSaveable { mutableStateOf<GroupSheet?>(null) }
     var target by rememberSaveable { mutableStateOf("") }
@@ -28,21 +28,25 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
     var receiver by rememberSaveable { mutableStateOf<String?>(null) }
     val activity = rememberLazyListState()
     val balances = rememberLazyListState()
+    val snapshot = readSnapshot<List<Posted>>(home, id) {
+        model.store.dependents(id).sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
+    }
+    val book = snapshot.home.position.groups[id] ?: latest
+    val rows = snapshot.value
+    val busy = saving || !snapshot.current
     val group = book.definition
     val shares = remember(book) { book.share() }
     val net = remember(book) { book.balances() }
     val suggestions = remember(book) { book.suggestions() }
-    var rows by remember(id) { mutableStateOf<List<Posted>?>(null) }
-    LedgerRead(id, home.cursor.revision) {
-        rows = model.store.dependents(id).sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
-    }
     val close = { sheet = null }
     fun settle(pair: Suggestion?) {
+        if (busy) return
         payer = pair?.from
         receiver = pair?.to
         sheet = GroupSheet.Settle
     }
     fun inspect(row: Posted) {
+        if (busy) return
         target = row.entry.id
         sheet = if (row.entry.action is Settlement) GroupSheet.Settlement else GroupSheet.Inspect
     }
@@ -54,8 +58,9 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         androidx.activity.compose.BackHandler(tab != 0) { tab = 0 }
         Top(group.title, { if (tab != 0) tab = 0 else back() }) {
-            IconButton({ sheet = GroupSheet.Options }) { Icon(painterResource(R.drawable.ic_more), "Group options") }
+            IconButton({ sheet = GroupSheet.Options }, enabled = !busy) { Icon(painterResource(R.drawable.ic_more), "Group options") }
         }
+        snapshot.Status()
         LazyColumn(Modifier.weight(1f), state = if (tab == 0) activity else balances,
             contentPadding = PaddingValues(bottom = 12.dp)) {
             item {
@@ -98,11 +103,11 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) { Section("Activity") }
-                        if (!group.archived && book.owner != null) TextButton({ sheet = GroupSheet.Link }) { Text("Link existing") }
+                        if (!group.archived && book.owner != null) TextButton({ sheet = GroupSheet.Link }, enabled = !busy) { Text("Link existing") }
                     }
                 }
                 val events = rows
-                if (events == null) item { LoadingStatus("Reading group activity") }
+                if (events == null) item { if (!snapshot.failed) LoadingStatus("Reading group activity") }
                 else if (events.isEmpty()) item {
                     StatusMessage(group.icon.art, "No group activity", "Each expense can have a different set of participants.")
                 }
@@ -125,7 +130,7 @@ internal fun GroupPage(id: String, book: GroupBook, home: Dashboard, model: Gast
             }
         }
         if (!group.archived) Box(Modifier.padding(bottom = 12.dp)) {
-            Primary("+ Add expense") { sheet = GroupSheet.Expense }
+            Primary("+ Add expense", !busy) { sheet = GroupSheet.Expense }
         } else Primary("Restore group", !busy) { model.changeGroup(home, id, group.copy(archived = false), back) }
     }
     when (sheet) {

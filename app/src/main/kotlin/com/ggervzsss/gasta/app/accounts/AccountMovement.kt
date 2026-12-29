@@ -21,11 +21,11 @@ internal enum class AccountAction(val label: String, val kind: FlowKind) {
 }
 
 @Composable
-internal fun AccountActions(action: (AccountAction) -> Unit, transfer: () -> Unit) {
+internal fun AccountActions(action: (AccountAction) -> Unit, transfer: () -> Unit, enabled: Boolean = true) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically) {
         @Composable fun tool(label: String, icon: Int, click: () -> Unit) {
-            TextButton(click, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) {
+            TextButton(click, Modifier.weight(1f), enabled = enabled, contentPadding = PaddingValues(horizontal = 2.dp)) {
                 Icon(painterResource(icon), null, Modifier.size(GastaSize.inlineIcon))
                 Spacer(Modifier.width(4.dp))
                 Text(label, style = MaterialTheme.typography.labelLarge)

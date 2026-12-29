@@ -46,25 +46,23 @@ internal fun Contributions(
     model: GastaModel, home: Dashboard, selection: Selection, back: () -> Unit, details: (String) -> Unit,
 ) {
     val period = selection.period
-    var source by remember(home.cursor.revision, selection) { mutableStateOf<SourceTotals?>(null) }
     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-    var page by remember(selection, home.cursor.generation) { mutableStateOf<SearchPage?>(null) }
-    var loadedRevision by remember { mutableLongStateOf(-1L) }
     var limit by rememberSaveable(selection) { mutableIntStateOf(60) }
-    var reading by remember(home.cursor.revision, selection, limit) { mutableStateOf(true) }
-    LedgerRead(home.cursor.revision, selection, limit) {
-        val refresh = loadedRevision != home.cursor.revision
-        if (period.account != null && refresh) source = model.store.report(period).sources[period.account]
-        val previous = page?.takeUnless { refresh } ?: SearchPage()
-        page = model.store.activityPage(period, previous, limit) { selection.portion(it) != null }
-        loadedRevision = home.cursor.revision
-        reading = false
+    val snapshot = readSnapshot<Pair<SourceTotals?, SearchPage>>(home, selection, limit = limit) { previous ->
+        val source = if (previous == null && period.account != null) model.store.report(period).sources[period.account]
+            else previous?.first
+        source to model.store.activityPage(period, previous?.second ?: SearchPage(), limit) { selection.portion(it) != null }
     }
+    val source = snapshot.value?.first
+    val page = snapshot.value?.second
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
         Top(selection.title, back)
+        snapshot.Status()
         val loaded = page?.rows
         val further = page?.more == true
-        if (loaded == null) LoadingStatus("Finding receipts")
+        if (loaded == null) {
+            if (!snapshot.failed) LoadingStatus("Finding receipts")
+        }
         else LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 14.dp),
@@ -99,7 +97,7 @@ internal fun Contributions(
                 StatusMessage(R.drawable.art_receipt, "No matching entries", "Try another period.")
             }
             items(loaded, key = { it.entry.id }) { row ->
-                ActivityRow(row, home.position, account = period.account) { details(row.entry.id) }
+                ActivityRow(row, snapshot.home.position, account = period.account, enabled = snapshot.current) { details(row.entry.id) }
                 val portion = selection.portion(row)
                 if (portion != null && selection.line !in setOf(ReportLine.Movements, ReportLine.Source)) {
                     val caption = when (selection.line) {
@@ -114,7 +112,7 @@ internal fun Contributions(
                 HorizontalDivider(Modifier.padding(top = 9.dp), color = LocalGastaColors.current.hairline)
             }
             if (further) item {
-                TextButton({ limit += 60 }, Modifier.fillMaxWidth(), enabled = !reading) {
+                TextButton({ limit += 60 }, Modifier.fillMaxWidth(), enabled = snapshot.current) {
                     Text("Earlier entries")
                 }
             }

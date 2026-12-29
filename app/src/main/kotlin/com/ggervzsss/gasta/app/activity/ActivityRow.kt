@@ -207,7 +207,7 @@ internal fun Posted.activityArt(position: Position) = when (val action = entry.a
 
 @Composable
 fun ActivityRow(
-    row: Posted, position: Position, account: String? = null, onClick: () -> Unit,
+    row: Posted, position: Position, account: String? = null, enabled: Boolean = true, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = row.activityTitle(position, account)
@@ -221,7 +221,7 @@ fun ActivityRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 71.dp)
             .padding(horizontal = 3.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
