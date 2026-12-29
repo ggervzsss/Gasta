@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.notes
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -22,7 +21,8 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var archived by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var currentSearch by rememberSaveable { mutableStateOf("") }
+    var archiveSearch by rememberSaveable { mutableStateOf("") }
     val notes = home.position.sheets
     val note = notes[selected]
     val activeList = rememberLazyListState()
@@ -34,7 +34,6 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
             else -> back()
         }
     }
-    BackHandler(selected != null || archived, onBack = exit)
     fun persist(revised: OpenSheet, after: (String) -> Unit) {
         val id = selected
         if (id == null) {
@@ -46,47 +45,52 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
             model.submit(home.command(replace = listOf(updated), reason = "Update money note")) { after(id) }
         }
     }
-    if (note != null) {
-        NoteDetails(requireNotNull(selected), note, home, model, busy, exit, { editing = true },
-            pin = { persist(note.copy(pinned = !note.pinned)) {} },
-            archive = { persist(note.copy(archived = !note.archived)) { selected = null } },
-            delete = { entries ->
-                model.submit(home.command(remove = entries + requireNotNull(selected), reason = "Delete money note")) { selected = null }
-            })
-    } else {
-        val found = remember(notes, query, archived) {
-            notes.entries.reversed().filter { (_, item) ->
-                item.archived == archived && (listOfNotNull(item.title, item.description, item.category, item.date) +
-                    item.portions.flatMap { listOf(it.person, it.source) }).any { it.contains(query.trim(), ignoreCase = true) }
-            }
-        }
-        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
-            Top(if (archived) "Archived notes" else "Money Notes", exit) {
-                if (!archived) IconButton({ editing = true }, Modifier.guide(Tour.Notes)) { Icon(painterResource(R.drawable.ic_plus), "New note") }
-            }
-            LazyColumn(state = if (archived) archiveList else activeList, contentPadding = PaddingValues(bottom = 20.dp)) {
-                item {
-                    SearchField(query, "Search notes, people or sources") { query = it }
-                    if (found.isEmpty()) StatusMessage(R.drawable.art_menu_money_notes,
-                        if (query.isNotBlank()) "No matching notes" else if (archived) "No archived notes" else "Keep a money note",
-                        if (query.isNotBlank()) "Try a different name or source." else noteHint) {
-                        if (!archived) Primary("Create a note") { editing = true }
-                    }
+    NestedPages(recordPath(archived, selected?.takeIf { it in notes }), exit) { entry ->
+        val inArchive = entry == RecordPage.Archive
+        val query = if (inArchive) archiveSearch else currentSearch
+        if (entry is RecordPage.Detail) {
+            val shown = notes[entry.id] ?: return@NestedPages
+            NoteDetails(entry.id, shown, home, model, busy, exit, { editing = true },
+                pin = { persist(shown.copy(pinned = !shown.pinned)) {} },
+                archive = { persist(shown.copy(archived = !shown.archived)) { selected = null } },
+                delete = { entries ->
+                    model.submit(home.command(remove = entries + requireNotNull(selected), reason = "Delete money note")) { selected = null }
+                })
+        } else {
+            val found = remember(notes, query, inArchive) {
+                notes.entries.reversed().filter { (_, item) ->
+                    item.archived == inArchive && (listOfNotNull(item.title, item.description, item.category, item.date) +
+                        item.portions.flatMap { listOf(it.person, it.source) }).any { it.contains(query.trim(), ignoreCase = true) }
                 }
-                for (pin in listOf(true, false)) {
-                    val rows = found.filter { it.value.pinned == pin }
-                    if (rows.isEmpty()) continue
+            }
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
+                Top(if (inArchive) "Archived notes" else "Money Notes", exit) {
+                    if (!inArchive) IconButton({ editing = true }, Modifier.guide(Tour.Notes)) { Icon(painterResource(R.drawable.ic_plus), "New note") }
+                }
+                LazyColumn(state = if (inArchive) archiveList else activeList, contentPadding = PaddingValues(bottom = 20.dp)) {
                     item {
-                        Text(if (pin) "Pinned" else "Recent", Modifier.padding(vertical = 18.dp),
-                            style = MaterialTheme.typography.titleMedium)
+                        SearchField(query, "Search notes, people or sources") { if (inArchive) archiveSearch = it else currentSearch = it }
+                        if (found.isEmpty()) StatusMessage(R.drawable.art_menu_money_notes,
+                            if (query.isNotBlank()) "No matching notes" else if (inArchive) "No archived notes" else "Keep a money note",
+                            if (query.isNotBlank()) "Try a different name or source." else noteHint) {
+                            if (!inArchive) Primary("Create a note") { editing = true }
+                        }
                     }
-                    items(rows, key = { it.key }) { (id, item) ->
-                        NoteRow(item, home.position.catalog) { selected = id }
-                        HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    for (pin in listOf(true, false)) {
+                        val rows = found.filter { it.value.pinned == pin }
+                        if (rows.isEmpty()) continue
+                        item {
+                            Text(if (pin) "Pinned" else "Recent", Modifier.padding(vertical = 18.dp),
+                                style = MaterialTheme.typography.titleMedium)
+                        }
+                        items(rows, key = { it.key }) { (id, item) ->
+                            NoteRow(item, home.position.catalog) { selected = id }
+                            HorizontalDivider(color = LocalGastaColors.current.hairline)
+                        }
                     }
-                }
-                if (!archived) item {
-                    ArchiveLink("Archived notes") { archived = true; query = "" }
+                    if (!inArchive) item {
+                        ArchiveLink("Archived notes") { archived = true; archiveSearch = "" }
+                    }
                 }
             }
         }

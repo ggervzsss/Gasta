@@ -1,6 +1,5 @@
 package com.ggervzsss.gasta.app.loans
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -40,67 +39,68 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
             else -> back()
         }
     }
-    BackHandler(!creating && (selected != null || settled), onBack = exit)
     if (history == null) {
         Page("Loans", exit) { LoadingStatus("Reading loan activity") }
         return
     }
-    val loan = history[component ?: selected]
-    if (loan != null) {
-        val scope = if (component == null && loan.debt.bundle != null)
-            history.values.filter { it.debt.bundle == loan.debt.bundle } else listOf(loan)
-        key(loan.id, component) {
+    val path = recordPath(settled, selected?.takeIf { it in history }, component?.takeIf { it in history })
+    NestedPages(path, exit) { entry ->
+        if (entry is RecordPage.Detail) {
+            val loan = history[entry.id] ?: return@NestedPages
+            val scope = if (!entry.component && loan.debt.bundle != null)
+                history.values.filter { it.debt.bundle == loan.debt.bundle } else listOf(loan)
             LoanDetail(scope, history.values, home, model, busy, today, exit, details, { component = it },
                 { selected = it; component = null })
+            return@NestedPages
         }
-        return
-    }
-    val query = if (settled) settledSearch else search
-    val names = home.position.loanGroupNames
-    val shown = remember(history, kind, query, settled, byDate, names) {
-        val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
-        groups.filter { group ->
-            (settled || group.first().debt.direction == kind) && settled == group.all { it.debt.due == 0L } &&
-                group.any { ("${it.debt.person} ${it.description} ${names[it.debt.bundle].orEmpty()}").contains(query.trim(), true) }
-        }.let { matches ->
-            if (settled) matches.sortedByDescending { group ->
-                group.maxOf { it.activity.lastOrNull()?.entry?.at ?: it.origin.entry.at }
+        val isSettled = entry == RecordPage.Archive
+        val query = if (isSettled) settledSearch else search
+        val names = home.position.loanGroupNames
+        val shown = remember(history, kind, query, isSettled, byDate, names) {
+            val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
+            groups.filter { group ->
+                (isSettled || group.first().debt.direction == kind) && isSettled == group.all { it.debt.due == 0L } &&
+                    group.any { ("${it.debt.person} ${it.description} ${names[it.debt.bundle].orEmpty()}").contains(query.trim(), true) }
+            }.let { matches ->
+                if (isSettled) matches.sortedByDescending { group ->
+                    group.maxOf { it.activity.lastOrNull()?.entry?.at ?: it.origin.entry.at }
+                }
+                else if (byDate) matches.sortedBy { it.nextDate() ?: LocalDate.MAX }
+                else matches.sortedBy { it.first().debt.person.lowercase() }
             }
-            else if (byDate) matches.sortedBy { it.nextDate() ?: LocalDate.MAX }
-            else matches.sortedBy { it.first().debt.person.lowercase() }
         }
-    }
-    val totals = remember(history) {
-        listOf(Direction.IOwe, Direction.OwedToMe).map { d -> history.values.filter { it.debt.direction == d }.map { it.debt.due }.total() }
-    }
-    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
-        Top(if (settled) "Settled loans" else "Loans", exit) {
-            if (!settled) IconButton({ creating = true }, Modifier.guide(Tour.Debt)) { Icon(painterResource(R.drawable.ic_plus), "New loan") }
+        val totals = remember(history) {
+            listOf(Direction.IOwe, Direction.OwedToMe).map { d -> history.values.filter { it.debt.direction == d }.map { it.debt.due }.total() }
         }
-        LazyColumn(state = if (settled) past else list, contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                if (!settled) UnderlinedTabs(listOf("I owe", "Owed to me"), if (kind == Direction.IOwe) 0 else 1, totals) {
-                    kind = if (it == 0) Direction.IOwe else Direction.OwedToMe
-                }
-                Spacer(Modifier.height(14.dp))
-                SearchField(query, "Search people or loans") { if (settled) settledSearch = it else search = it }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(if (settled) "History" else "Open loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    if (!settled) TextButton({ byDate = !byDate }) { Text(if (byDate) "↓ Due date" else "↓ Name") }
-                }
-                if (shown.isEmpty()) StatusMessage(R.drawable.art_menu_loans,
-                    if (query.isNotBlank()) "No matching loans" else if (settled) "No settled loans" else "No open loans",
-                    if (query.isNotBlank()) "Try a different name or purpose." else if (settled) "Fully paid loans will appear here."
-                    else "Track money you borrow or lend and schedule each repayment.") {
-                    if (!settled && query.isBlank()) Primary("Record a loan") { creating = true }
-                }
+        Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
+            Top(if (isSettled) "Settled loans" else "Loans", exit) {
+                if (!isSettled) IconButton({ creating = true }, Modifier.guide(Tour.Debt)) { Icon(painterResource(R.drawable.ic_plus), "New loan") }
             }
-            items(shown, key = { it.first().id }) { group ->
-                LoanRow(group, names[group.first().debt.bundle], today, settled) { selected = group.first().id }
-                HorizontalDivider(color = LocalGastaColors.current.hairline)
-            }
-            if (!settled) item {
-                ArchiveLink("Settled loans") { settled = true }
+            LazyColumn(state = if (isSettled) past else list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                item {
+                    if (!isSettled) UnderlinedTabs(listOf("I owe", "Owed to me"), if (kind == Direction.IOwe) 0 else 1, totals) {
+                        kind = if (it == 0) Direction.IOwe else Direction.OwedToMe
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    SearchField(query, "Search people or loans") { if (isSettled) settledSearch = it else search = it }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(if (isSettled) "History" else "Open loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (!isSettled) TextButton({ byDate = !byDate }) { Text(if (byDate) "↓ Due date" else "↓ Name") }
+                    }
+                    if (shown.isEmpty()) StatusMessage(R.drawable.art_menu_loans,
+                        if (query.isNotBlank()) "No matching loans" else if (isSettled) "No settled loans" else "No open loans",
+                        if (query.isNotBlank()) "Try a different name or purpose." else if (isSettled) "Fully paid loans will appear here."
+                        else "Track money you borrow or lend and schedule each repayment.") {
+                        if (!isSettled && query.isBlank()) Primary("Record a loan") { creating = true }
+                    }
+                }
+                items(shown, key = { it.first().id }) { group ->
+                    LoanRow(group, names[group.first().debt.bundle], today, isSettled) { selected = group.first().id }
+                    HorizontalDivider(color = LocalGastaColors.current.hairline)
+                }
+                if (!isSettled) item {
+                    ArchiveLink("Settled loans") { settled = true }
+                }
             }
         }
     }

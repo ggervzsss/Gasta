@@ -70,6 +70,8 @@ For a longer trip with friends, use **Groups** to record who paid for each meal 
 
 ## Beyond today’s budget
 
+Open **Accounts** from the dock or choose a page from the **App Menu**. The page lifts into view. Back takes you straight to Home. Open a group, loan or note and its details slide in. Back returns you to the same list.
+
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
 - Use **Money Notes** to plan purchases. You can link an expense you’ve already recorded so you only count it once.
