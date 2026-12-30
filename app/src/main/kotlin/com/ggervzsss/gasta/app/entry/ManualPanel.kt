@@ -188,18 +188,29 @@ fun ManualPanel(
 }
 
 @Composable
-internal fun Timestamp(time: String, onClick: () -> Unit) {
+private fun TimeIcon() {
     val color = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(16.dp)) {
+        val stroke = 1.6.dp.toPx()
+        drawCircle(color, radius = size.width * 0.43f, style = Stroke(stroke))
+        drawLine(color, center, center - Offset(0f, size.height * 0.24f), stroke, StrokeCap.Round)
+        drawLine(color, center, center + Offset(size.width * 0.16f, size.height * 0.1f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+internal fun Timestamp(time: String, compact: Boolean = false, onClick: () -> Unit) {
+    if (compact) {
+        androidx.compose.material3.IconButton(onClick, Modifier.semantics { contentDescription = "Change date and time" }) {
+            TimeIcon()
+        }
+        return
+    }
     TextButton(
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = "Change date and time" },
     ) {
-        Canvas(Modifier.size(16.dp)) {
-            val stroke = 1.6.dp.toPx()
-            drawCircle(color, radius = size.width * 0.43f, style = Stroke(stroke))
-            drawLine(color, center, center - Offset(0f, size.height * 0.24f), stroke, StrokeCap.Round)
-            drawLine(color, center, center + Offset(size.width * 0.16f, size.height * 0.1f), stroke, StrokeCap.Round)
-        }
+        TimeIcon()
         Text(time, modifier = Modifier.padding(horizontal = 5.dp), style = MaterialTheme.typography.labelMedium)
         Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(14.dp).rotate(90f))
     }

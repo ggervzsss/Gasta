@@ -59,10 +59,11 @@ internal fun EntryFrame(
                 verticalAlignment = Alignment.CenterVertically) {
                 // The notice temporarily occupies the title space without moving the keypad.
                 val feedback = LocalFeedbackHost.current
+                val notice = !floating && feedback?.state?.currentSnackbarData != null && feedback.windows.isEmpty()
                 Text("Add expense", Modifier.weight(1f).semantics { heading() }.graphicsLayer {
-                    alpha = if (feedback?.state?.currentSnackbarData == null || feedback.windows.isNotEmpty()) 1f else 0f
+                    alpha = if (notice) 0f else 1f
                 }, style = MaterialTheme.typography.titleLarge)
-                Timestamp(time, onTime)
+                Timestamp(time, compact = notice && hasDock, onClick = onTime)
                 // The historical editor has no dock, so it needs its own close control.
                 if (history) IconButton(onClick = close) {
                     Icon(painterResource(R.drawable.ic_close), "Close expense entry")
