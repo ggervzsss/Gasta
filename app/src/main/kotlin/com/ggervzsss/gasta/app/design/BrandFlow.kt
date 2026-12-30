@@ -14,6 +14,21 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sin
 
+private val dayWave by lazy { colorWave(false) }
+private val nightWave by lazy { colorWave(true) }
+
+private fun colorWave(dark: Boolean): List<Color> {
+    val ink = if (dark) listOf(Color(0xff619ffb), NightAccent, NightAmount, Color.White)
+        else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff38bdf8))
+    val base = if (dark) .93f else .84f
+    return List(500) { i ->
+        val wave = ((sin(2 * PI * i / 500) + 1) / 2).pow(2.4).toFloat()
+        val position = wave * 3
+        val index = position.toInt().coerceAtMost(2)
+        lerp(ink[index], ink[index + 1], position - index).copy(alpha = base + (1 - base) * wave)
+    }
+}
+
 /** Mask the cached wave with shaped text to avoid laying out spans on every frame. */
 internal fun Modifier.wordmarkFlow(
     dark: Boolean, motion: HomeMotion?, layout: () -> TextLayoutResult?,
@@ -28,15 +43,7 @@ internal fun Modifier.wordmarkFlow(
                 else -> text?.getBoundingBox(i)?.left?.let { kotlin.math.round(it) } ?: size.width * i / 5
             }
         }
-        val ink = if (dark) listOf(Color(0xff619ffb), NightAccent, NightAmount, Color.White)
-            else listOf(Color(0xff084298), Color(0xff0d63c8), Color(0xff1070e0), Color(0xff38bdf8))
-        val base = if (dark) .93f else .84f
-        val cycle = List(500) { i ->
-            val wave = ((sin(2 * PI * i / 500) + 1) / 2).pow(2.4).toFloat()
-            val position = wave * 3
-            val index = position.toInt().coerceAtMost(2)
-            lerp(ink[index], ink[index + 1], position - index).copy(alpha = base + (1 - base) * wave)
-        }
+        val cycle = if (dark) nightWave else dayWave
         onDrawWithContent {
             drawContent()
             val sample = motion.phaseMillis / 5

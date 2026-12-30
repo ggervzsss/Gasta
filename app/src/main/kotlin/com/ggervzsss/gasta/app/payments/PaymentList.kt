@@ -53,6 +53,8 @@ internal fun PaymentItem.label() = when (kind) {
 
 @Composable
 internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) -> Unit) {
+    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val shortMonth = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = GastaSize.touch).clickable { choosing = true },
@@ -85,7 +87,7 @@ internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) 
             for (n in 1..3) {
                 val value = YearMonth.of(year, row * 3 + n)
                 TextButton({ finish { change(value); choosing = false } }, Modifier.weight(1f)) {
-                    Text(value.format(DateTimeFormatter.ofPattern("MMM")))
+                    Text(value.format(shortMonth))
                 }
             }
         }

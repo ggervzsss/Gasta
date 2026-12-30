@@ -24,16 +24,21 @@ import kotlin.math.abs
 
 private data class Interval(val label: String, val tick: String, val period: Period, val totals: Totals)
 
-private fun Report.samples(unit: ReportUnit): List<Interval> {
+private fun Report.samples(unit: ReportUnit, locale: java.util.Locale): List<Interval> {
+    val labels = when (unit) {
+        ReportUnit.Year -> DateTimeFormatter.ofPattern("MMMM", locale)
+        ReportUnit.Week -> DateTimeFormatter.ofPattern("EEE", locale)
+        else -> null
+    }
     if (unit == ReportUnit.Year) return List(through.monthValue) { index ->
         val month = YearMonth.from(from).plusMonths(index.toLong())
-        val label = month.format(DateTimeFormatter.ofPattern("MMMM"))
+        val label = month.format(requireNotNull(labels))
         Interval(label, label.take(1), Period(month.atDay(1).toString(), minOf(month.atEndOfMonth(), through).toString()),
             monthly[month] ?: Totals())
     }
     return List(dayCount(AverageBasis.Calendar).toInt()) { index ->
         val date = from.plusDays(index.toLong())
-        val tick = if (unit == ReportUnit.Week) date.format(DateTimeFormatter.ofPattern("EEE")) else date.dayOfMonth.toString()
+        val tick = if (unit == ReportUnit.Week) date.format(requireNotNull(labels)) else date.dayOfMonth.toString()
         Interval(date.format(shortDate), tick, Period(date.toString(), date.toString()), daily[date]?.totals ?: Totals())
     }
 }
@@ -41,7 +46,8 @@ private fun Report.samples(unit: ReportUnit): List<Interval> {
 @Composable
 internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
     if (unit == ReportUnit.Day) return
-    val bars = remember(report, unit) { report.samples(unit) }
+    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val bars = remember(report, unit, locale) { report.samples(unit, locale) }
     if (bars.isEmpty()) return
     val peak = bars.maxOf { if (flow) maxOf(it.totals.inflow, it.totals.outflow) else abs(it.totals.net) }
     if (peak == 0L) return

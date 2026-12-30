@@ -67,6 +67,8 @@ private fun Arrows(earlier: Boolean, later: Boolean, move: (Long) -> Unit) {
 internal fun PeriodChooser(
     unit: ReportUnit, date: LocalDate, today: LocalDate, close: () -> Unit, confirm: (ReportUnit, LocalDate) -> Unit,
 ) {
+    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val shortMonth = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
     var selected by rememberSaveable { mutableStateOf(unit) }
     var raw by rememberSaveable { mutableStateOf(date.toString()) }
     val target = LocalDate.parse(raw)
@@ -115,7 +117,7 @@ internal fun PeriodChooser(
                     val n = (i * 3 + j).toLong()
                     val candidate = if (yearly) first.plusYears(n) else first.withDayOfYear(1).plusMonths(n)
                     CalendarOption(Modifier.weight(1f),
-                        if (yearly) candidate.year.toString() else candidate.format(DateTimeFormatter.ofPattern("MMM")),
+                        if (yearly) candidate.year.toString() else candidate.format(shortMonth),
                         candidate <= today, selected.first(target) == candidate) { raw = candidate.toString() }
                 }
             }

@@ -210,13 +210,13 @@ fun ActivityRow(
     row: Posted, position: Position, account: String? = null, enabled: Boolean = true, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val title = row.activityTitle(position, account)
+    val title = remember(row, position, account) { row.activityTitle(position, account) }
     val caption = remember(row, position, title) { row.activityCaption(position, title) }
     val time = remember(row.entry.localTime, row.entry.day) { row.timestamp() }
-    val amount = row.activityAmount(account)
-    val amountText = amount?.text()
+    val amount = remember(row, account) { row.activityAmount(account) }
+    val amountText = remember(amount) { amount?.text() }
     val palette = LocalGastaColors.current
-    val icon = row.activityArt(position)
+    val icon = remember(row, position) { row.activityArt(position) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
