@@ -57,6 +57,11 @@ class RoomLedger internal constructor(
         return Dashboard(cursor, day, dailyLog(day, 40))
     }
 
+    override suspend fun examples(kind: HistoryKind, before: java.time.Instant) = withContext(Dispatchers.IO) {
+        val day = budgetDay(before)
+        dao.examples(kind.tag, day.minusDays(89).toString(), day.toString(), before.toEpochMilli()).map { it.decode() }
+    }
+
     override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
         require(limit in 1..500 && offset >= 0)
         return withContext(Dispatchers.IO) {
@@ -92,11 +97,12 @@ class RoomLedger internal constructor(
         current().generation == command.generation && dao.intent(command.id)?.record()?.command == command
     }
 
-    override suspend fun recentPeople() = withContext(Dispatchers.IO) {
-        dao.sharedPurchases().flatMap {
-            val a = it.decode().entry.action as Purchase
-            a.treated + a.advanced + a.paidByOthers + a.borrowed
-        }.map { it.person.trim() }.distinctBy(::personKey).take(20)
+    override suspend fun recentPeople(
+        before: Long, preferred: (Purchase) -> List<PersonAmount>,
+    ) = withContext(Dispatchers.IO) {
+        val purchases = dao.sharedPurchases(before).map { it.decode().entry.action as Purchase }
+        val all = purchases.flatMap { it.treated + it.advanced + it.paidByOthers + it.borrowed }
+        (purchases.flatMap(preferred) + all).map { it.person.trim() }.distinctBy(::personKey).take(20)
     }
 
     override suspend fun people(period: Period) = db.withReadTransaction {

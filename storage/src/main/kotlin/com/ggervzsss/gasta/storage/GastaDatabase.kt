@@ -87,7 +87,7 @@ internal interface JournalDao {
         AND (:includeLinked OR e.entry IS NULL)
         ORDER BY a.at DESC, a.seq DESC LIMIT 50 OFFSET :offset""")
     suspend fun movementChoices(amount: Long, offset: Int, includeLinked: Boolean, kinds: List<String>): List<MovementLinkRow>
-    @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND
+    @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND at < :before AND
         json_extract(payload, '$.entry.action.type') = 'buy' AND (
         json_array_length(payload, '$.entry.action.treated') > 0 OR
         json_array_length(payload, '$.entry.action.treatsReceived') > 0 OR
@@ -95,7 +95,14 @@ internal interface JournalDao {
         json_array_length(payload, '$.entry.action.contributions') > 0 OR
         json_array_length(payload, '$.entry.action.borrowed') > 0)
         ORDER BY at DESC, seq DESC LIMIT 64""")
-    suspend fun sharedPurchases(): List<ActivityRow>
+    suspend fun sharedPurchases(before: Long): List<ActivityRow>
+    @Query("""SELECT a.* FROM ActivityRow a
+        WHERE a.day BETWEEN :start AND :end AND a.at < :before
+        AND (a.visible = 1 OR :tag = 'groupBuy')
+        AND json_extract(a.payload, '$.entry.action.type') = :tag
+        AND (:tag != 'external' OR NOT EXISTS (SELECT 1 FROM EdgeRow e WHERE e.parent = a.id))
+        ORDER BY a.at DESC, a.seq DESC LIMIT 500""")
+    suspend fun examples(tag: String, start: String, end: String, before: Long): List<ActivityRow>
     @Query("SELECT * FROM ActivityRow ORDER BY at, seq") suspend fun timeline(): List<ActivityRow>
     @Query("SELECT DISTINCT day FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end")
     suspend fun activityDays(start: String, end: String): List<String>

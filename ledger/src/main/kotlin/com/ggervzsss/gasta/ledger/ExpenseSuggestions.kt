@@ -15,6 +15,7 @@ class ExpenseExample private constructor(
     val note: String?,
     val category: String?,
     val source: String?,
+    internal val simple: Boolean,
 ) {
     // Compare formatting variants without rewriting receipts or reversing a route.
     internal val key = note?.noteKey()
@@ -28,7 +29,7 @@ class ExpenseExample private constructor(
             return ExpenseExample(
                 buy.cents, entry.at, LocalDate.parse(entry.day), Instant.ofEpochMilli(entry.at).atZone(MANILA).hour,
                 entry.note.takeIf { it.length <= 160 }?.trim()?.takeIf { it.isNotEmpty() },
-                buy.category, buy.sources.keys.singleOrNull(),
+                buy.category, buy.sources.keys.singleOrNull(), buy.plainPayment,
             )
         }
     }
@@ -43,7 +44,7 @@ data class ExpenseSuggestions(
 
 private val spaces = Regex("\\s+")
 private val separator = Regex(" *[-–—] *")
-private fun String.noteKey() = lowercase().replace(spaces, " ").replace(separator, "-")
+internal fun String.noteKey() = trim().lowercase().replace(spaces, " ").replace(separator, "-")
 
 private data class Pairing(val note: String, val category: String)
 

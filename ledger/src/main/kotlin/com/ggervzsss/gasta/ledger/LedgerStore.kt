@@ -24,6 +24,7 @@ interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
+    suspend fun examples(kind: HistoryKind, before: java.time.Instant): List<Posted>
     suspend fun activityDays(from: LocalDate, through: LocalDate): Set<LocalDate>
     suspend fun claims(fromDay: String): List<Entry>
     suspend fun dependents(id: String): List<Posted>
@@ -42,7 +43,9 @@ interface LedgerStore {
     suspend fun report(period: Period): Report
     suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor): SpendingOutlook?
     suspend fun people(period: Period): List<PeopleEvent>
-    suspend fun recentPeople(): List<String>
+    suspend fun recentPeople(
+        before: Long = Long.MAX_VALUE, preferred: (Purchase) -> List<PersonAmount> = { emptyList() },
+    ): List<String>
 }
 
 /** Keep administrative entries and bank-only adjustments in History and statements.
