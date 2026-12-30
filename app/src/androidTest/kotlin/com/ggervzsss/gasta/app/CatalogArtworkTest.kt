@@ -49,6 +49,7 @@ class CatalogArtworkTest : LedgerScreenFixture() {
         node(hasText("Icon · Bus"))
         tap("Use Tricycle")
         node(hasText("Icon · Tricycle"))
+        captureFixtureWindow("tricycle-$theme")
         assertEquals(old.copy(presets = listOf(old.presets.single().copy(icon = "tricycle"))),
             save("Save preset").catalog)
     }
