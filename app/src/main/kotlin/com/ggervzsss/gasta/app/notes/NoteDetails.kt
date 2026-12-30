@@ -65,9 +65,21 @@ internal fun NoteDetails(
                 Icon(painterResource(R.drawable.ic_note_pin), if (note.pinned) "Unpin note" else "Pin note",
                     tint = if (note.pinned) colors.primary else colors.onSurfaceVariant)
             }
-            if (note.archived) TextButton(archive, enabled = !busy) { Text("Restore") }
-            else IconButton(archive, enabled = !busy) {
-                Icon(painterResource(R.drawable.ic_archive), "Archive", tint = colors.primary)
+            Box {
+                var options by remember(id, busy) { mutableStateOf(false) }
+                IconButton({ options = true }, enabled = !busy) {
+                    Icon(painterResource(R.drawable.ic_more), "Note options")
+                }
+                DropdownMenu(options, { options = false }) {
+                    DropdownMenuItem({ Text(if (note.archived) "Restore" else "Archive") }, {
+                        options = false
+                        archive()
+                    })
+                    DropdownMenuItem({ Text("Delete note", color = colors.error) }, {
+                        options = false
+                        deleting = true
+                    })
+                }
             }
         }
         snapshot.Status()
@@ -119,7 +131,6 @@ internal fun NoteDetails(
                 }
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
-            item { TextButton({ deleting = true }, enabled = !busy) { Text("Delete note", color = colors.error) } }
         }
         Primary("Edit note", !busy, edit)
         Spacer(Modifier.height(12.dp))

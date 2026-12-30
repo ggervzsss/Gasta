@@ -100,14 +100,14 @@ class ReadContinuityTest : LedgerScreenFixture() {
             }
         }
         node(hasText("₱50.00"))
-        ui.onNodeWithText("Delete note").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Note options").assertIsNotEnabled()
         gate.complete(Unit)
         tap("Close", true)
-        ui.onNodeWithText("Delete note").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Note options").assertIsNotEnabled()
         tap("Couldn’t refresh · Try again", true)
         node(hasText("Previous entries")).assertIsDisplayed()
         node(hasText("−₱85.00")).assertIsDisplayed()
-        ui.onNodeWithText("Delete note").assertIsEnabled()
+        ui.onNodeWithContentDescription("Note options").assertIsEnabled()
     }
 
     @Composable
