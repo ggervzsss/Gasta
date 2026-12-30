@@ -2,6 +2,8 @@ package com.ggervzsss.gasta.app.notes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,8 +46,10 @@ internal fun NoteDetails(
     var sheet by rememberSaveable { mutableStateOf<NoteSheet?>(null) }
     var target by rememberSaveable { mutableStateOf("") }
     val snapshot = readSnapshot<List<Entry>>(home, id) {
-        model.store.dependents(id).map { it.entry }.filter { it.action is NoteItem }
-            .sortedByDescending { (it.action as NoteItem).occurredAt }
+        withContext(Dispatchers.Default) {
+            model.store.dependents(id).map { it.entry }.filter { it.action is NoteItem }
+                .sortedByDescending { (it.action as NoteItem).occurredAt }
+        }
     }
     val rows = snapshot.value
     val note = snapshot.home.position.sheets[id] ?: latest

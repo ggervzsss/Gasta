@@ -58,24 +58,24 @@ internal fun MemberRow(member: Member, share: Long, balance: Long, show: () -> U
 
 @Composable
 internal fun MemberSummary(
-    book: GroupBook, selected: String?, close: () -> Unit, view: () -> Unit, settle: (Suggestion?) -> Unit,
+    book: GroupBook, summary: GroupSummary, selected: String?, close: () -> Unit, view: () -> Unit, settle: (Suggestion?) -> Unit,
 ) {
     val id = selected ?: book.owner
     val payments = book.settlements.values
     Panel(if (selected == null) "Group summary" else "Member balance", close, details = true) {
         MoneyHero(book.definition.icon.art, book.definition.title, book.total)
         if (id != null) {
-            val net = book.balances().getValue(id)
+            val net = summary.balances.getValue(id)
             Text(book.name(id), style = MaterialTheme.typography.titleMedium)
             Line("Paid for expenses", money(book.purchases.values.mapNotNull { it.paidBy[id] }.total()))
-            Line("Share", money(book.share().getValue(id)))
+            Line("Share", money(summary.shares.getValue(id)))
             Line("Settlements sent", money(payments.filter { it.from == id }.map { it.cents }.total()))
             Line("Settlements received", money(payments.filter { it.to == id }.map { it.cents }.total()))
             val refunds = book.refunds.values.filter { it.receiver == id }.map { it.cents }.total()
             if (refunds > 0) Line("Prior credits", money(refunds))
             MoneyTotal(if (net < 0) "Owes" else if (net > 0) "Is owed" else "Settled", abs(net))
             if (selected != null && !book.definition.archived) {
-                book.suggestions().filter { it.from == id || it.to == id }.forEach {
+                summary.suggestions.filter { it.from == id || it.to == id }.forEach {
                     Choice(book.pairLabel(it), money(it.cents)) { settle(it) }
                 }
             }

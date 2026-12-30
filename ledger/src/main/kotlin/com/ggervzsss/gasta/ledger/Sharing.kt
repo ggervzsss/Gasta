@@ -55,8 +55,10 @@ data class GroupBook(
         require(parts.values.all { it >= 0 } && parts.values.total() == total) { "Review the affected group shares." }
         return parts
     }
-    fun balances(): Map<String, Long> {
-        val net = share().mapValues { -it.value }.toMutableMap()
+    fun balances(): Map<String, Long> = balances(share())
+
+    private fun balances(shares: Map<String, Long>): Map<String, Long> {
+        val net = shares.mapValues { -it.value }.toMutableMap()
         fun adjust(id: String, amount: Long) { net[id] = Math.addExact(net.getValue(id), amount) }
         purchases.values.forEach { it.paidBy.forEach(::adjust) }
         refunds.values.forEach { adjust(it.receiver, -it.cents) }
@@ -64,8 +66,16 @@ data class GroupBook(
         require(net.values.total() == 0L)
         return net
     }
-    fun suggestions(): List<Suggestion> = buildList {
-        val net = balances().toMutableMap()
+    fun suggestions(): List<Suggestion> = suggestions(balances())
+
+    fun summary(): GroupSummary {
+        val shares = share()
+        val net = balances(shares)
+        return GroupSummary(shares, net, suggestions(net))
+    }
+
+    private fun suggestions(balances: Map<String, Long>): List<Suggestion> = buildList {
+        val net = balances.toMutableMap()
         val paying = net.keys.filter { net.getValue(it) < 0 }.sortedBy { net[it] }
         val receiving = net.keys.filter { net.getValue(it) > 0 }.sortedByDescending { net[it] }.iterator()
         var to = receiving.asSequence().firstOrNull()
@@ -81,6 +91,8 @@ data class GroupBook(
         }
     }
 }
+
+data class GroupSummary(val shares: Map<String, Long>, val balances: Map<String, Long>, val suggestions: List<Suggestion>)
 
 internal fun Posting.shared(action: Action): Effect {
     fun put(id: String, group: GroupBook) {

@@ -1,6 +1,8 @@
 package com.ggervzsss.gasta.app.groups
 
 import androidx.compose.foundation.layout.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,15 +30,16 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
     val activity = rememberLazyListState()
     val balances = rememberLazyListState()
     val snapshot = readSnapshot<List<Posted>>(home, id) {
-        model.store.dependents(id).sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
+        withContext(Dispatchers.Default) {
+            model.store.dependents(id).sortedWith(compareByDescending<Posted> { it.entry.at }.thenByDescending { it.sequence })
+        }
     }
     val book = snapshot.home.position.groups[id] ?: latest
     val rows = snapshot.value
     val busy = saving || !snapshot.current
     val group = book.definition
-    val shares = remember(book) { book.share() }
-    val net = remember(book) { book.balances() }
-    val suggestions = remember(book) { book.suggestions() }
+    val summary = remember(book) { book.summary() }
+    val (shares, net, suggestions) = summary
     val close = { sheet = null }
     fun settle(pair: Suggestion?) {
         if (busy) return
@@ -140,7 +143,7 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
         }
         GroupSheet.Edit -> GroupEditor(id, home, model, busy, close) { close() }
         GroupSheet.Expense -> ExpenseEditor(id, book, null, home, model, busy, close, ::finish)
-        GroupSheet.Summary, GroupSheet.Member -> MemberSummary(book,
+        GroupSheet.Summary, GroupSheet.Member -> MemberSummary(book, summary,
             if (sheet == GroupSheet.Member) target else null, close,
             { tab = 1; close() }, { settle(it) })
         GroupSheet.Settle -> {
