@@ -10,7 +10,7 @@ Gasta is an Android app that tracks your daily budget in Philippine pesos. Each 
 
 Want to practice first? Try the introduction when you open Gasta or replay it from **Settings → About Gasta → Replay introduction**. Practice expenses won’t affect your balance.
 
-1. **Set your budget.** On Home, enter what you want to spend today. Let’s say you start with ₱500.
+1. **Set your budget.** On Home, enter what you want to add today. **Set budget** shows the total, including any carry-over. To use just the carry-over, leave the field blank. Let’s say you start with ₱500.
 2. **Tap the bird** at the bottom of the screen. Enter ₱30 for a jeepney ride, choose a category and select **Daily budget** under **Payment**. Save the expense, then do the same for a ₱120 lunch.
 3. **Check Home.** You have **₱350 left**. Whatever you don’t spend carries over when you start your next budget. A new budget day starts at 4 AM in Manila.
 
@@ -88,10 +88,12 @@ Open **Accounts** from the dock or choose a page from the **App Menu**. The page
 
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
-- Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Notes leave your budget, accounts and spending unchanged.
+- Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Open a note’s **⋯** menu to archive, restore or delete it. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.
 - **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Use the arrows to move between periods or tap the date to change the period.
 
 ## Keeping your records safe
+
+Android can show the current Gasta screen in Recent Apps. Anyone who can open Recent Apps on your unlocked phone may see the amounts on that screen.
 
 Your records stay on your phone. Before switching phones or uninstalling Gasta, go to **Settings → Backup & recovery** and save a copy in a private location you can access from another device. Anyone with the backup file can read your records. Use Gasta 0.12.0 or later to restore a backup containing treats for you.
 
