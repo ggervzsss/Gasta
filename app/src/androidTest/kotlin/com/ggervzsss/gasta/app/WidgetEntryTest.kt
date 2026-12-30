@@ -281,7 +281,11 @@ class WidgetEntryTest {
                 click(hasText("Record ₱15.00"))
                 ui.waitUntil(8000) { ui.onAllNodesWithText("Undo").fetchSemanticsNodes().isNotEmpty() }
                 assertEquals(id, handle.fetchSemanticsNode().id)
-                if (undo) click(hasText("Undo"))
+                if (undo) {
+                    click(hasText("Undo"))
+                    // The draft can already be visible while Room is still reversing the purchase.
+                    ui.waitUntil(8000) { ui.onAllNodesWithText("Transaction removed").fetchSemanticsNodes().isNotEmpty() }
+                }
                 ui.waitUntil(20000) { ui.onAllNodesWithText("₱2").fetchSemanticsNodes().isNotEmpty() }
                 ui.onNodeWithText("Manual Entry").assertIsSelected()
                 assertEquals(id, handle.fetchSemanticsNode().id)
