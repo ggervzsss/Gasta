@@ -70,12 +70,9 @@ internal fun ExpenseEditor(
             raw != old?.cents?.decimal().orEmpty() || exact != (old?.exact ?: false) ||
             payers.toMap() != originalPayers || amounts.splitChanged(originalShares, exact))
         Input("Total amount (₱)", raw, { raw = it }, true)
-        Input("Description", label, { label = it })
-        if (old == null) {
-            val history = formHistory(model, home, HistoryKind.GroupExpense, at)
-            val options = remember(history, id, label) { history?.groupDescriptions(id, label).orEmpty() }
-            Suggestions("description", options) { label = it }
-        }
+        val history = if (old == null) formHistory(model, home, HistoryKind.GroupExpense, at) else null
+        val options = remember(history, id, label) { history?.groupDescriptions(id, label).orEmpty() }
+        SuggestingField("Description", label, { label = it }, "description", options)
         DetailField("Paid by", payments.keys.joinToString(" & ") { book.name(it) }) { field = Field.Payers }
         DetailField("Split between", if (legacy) "Original members · Equal" else
             "${amounts.size} people · " + if (exact) "Exact" else "Equal") { field = Field.Shares }

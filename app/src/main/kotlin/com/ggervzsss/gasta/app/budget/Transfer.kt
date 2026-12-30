@@ -107,7 +107,7 @@ internal fun TransferPanel(
                     val target = hints?.destination
                     if (!choseDestination && target != null && target != dest && target != from &&
                         (target in accounts || target == CASH && home.active)) {
-                        Suggestions("destination", listOf(pos.label(target))) {
+                        AccountSuggestion("destination", pos.label(target)) {
                             to = target
                             choseDestination = true
                         }
@@ -137,10 +137,12 @@ internal fun TransferPanel(
                     portions[id] = it
                 }
             }
-        } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true, problem = problem)
+        } else {
+            val available = from?.let { if (it == CASH) pos.available else accounts[it]?.balance } ?: 0L
+            MovementAmount(hints, amount, available, problem) { amount = it }
+        }
         if (starts && pending > 0) Line("Carried into today", money(pending))
-        MovementHints(hints, amount, from?.let { if (it == CASH) pos.available else accounts[it]?.balance } ?: 0L,
-            { amount = it }, note, { note = it })
+        MovementNote(hints, amount, note) { note = it }
         if (total != null && !split && from == CASH && !outside) Line("Available after", money(pos.available - total))
         MoneyTotal("Transfer total", total.takeIf { dest != null || outside })
         if (split) Text(problem ?: "Enter an amount for each account you want to use.",

@@ -83,13 +83,7 @@ internal fun SuggestedField(
                 Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(15.dp).rotate(90f), tint = colors.primary)
             }
         }
-        if (accept != null) FilledTonalIconButton(accept) {
-            Icon(painterResource(R.drawable.ic_plus), "Use suggested $kind, $suggestion", Modifier.size(19.dp))
-        }
-        IconButton(dismiss) {
-            Icon(painterResource(R.drawable.ic_close), "Dismiss suggested $kind", Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant)
-        }
+        SuggestionActions(kind, suggestion, accept, dismiss)
     }
     HorizontalDivider(color = LocalGastaColors.current.hairline)
 }
@@ -100,15 +94,16 @@ internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> U
         val finish = sheetFinish()
         var value by rememberSaveable { mutableStateOf(note) }
         ProtectSheetChanges(value != note)
-        Input("Note", value, { value = it })
-        if (value.isEmpty() && suggestions.isNotEmpty()) {
-            Text("Suggested from your expenses", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            for (text in suggestions) Choice(text) { value = text }
+        var picked by rememberSaveable { mutableStateOf(false) }
+        Input("Note", value, { picked = false; value = it })
+        val options = when {
+            picked -> emptyList()
+            value.isEmpty() -> suggestions
+            else -> remember(value, complete) { complete(value) }
         }
-        if (value.isNotBlank()) {
-            val matches = remember(value, complete) { complete(value) }
-            Suggestions("note", matches) { value = it }
+        SuggestionList("Suggested from your expenses", options) {
+            value = it
+            picked = true
         }
         Primary("Done") { finish { apply(value) } }
     }

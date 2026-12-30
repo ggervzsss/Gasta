@@ -82,11 +82,13 @@ internal fun SplitSummary(
 
 @Composable
 internal fun NameInput(value: String, names: List<String>, change: (String) -> Unit) {
-    Input("Name", value, change)
+    var picked by rememberSaveable { mutableStateOf(false) }
+    Input("Name", value, { picked = false; change(it) })
+    if (picked) return
     val matches = names.filter { it.contains(value.trim(), ignoreCase = true) && personKey(it) != personKey(value) }
-    if (matches.isNotEmpty()) {
-        Text("Recent", style = MaterialTheme.typography.labelMedium)
-        matches.take(4).forEach { Choice(it, leading = { PersonInitial(it) }) { change(it) } }
+    SuggestionList("Recent", matches.take(4), people = true) {
+        change(it)
+        picked = true
     }
 }
 

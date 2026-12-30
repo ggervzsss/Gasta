@@ -104,7 +104,7 @@ internal fun repaymentStep(
                     else home.position.accounts[usual]?.archived == false)) {
                     val balance = home.position.balance(usual)
                     if (if (incoming) total <= Long.MAX_VALUE - balance else total <= balance) {
-                        Suggestions("account", listOf(home.position.label(usual))) { account = usual }
+                        AccountSuggestion("account", home.position.label(usual)) { account = usual }
                     }
                 }
             }

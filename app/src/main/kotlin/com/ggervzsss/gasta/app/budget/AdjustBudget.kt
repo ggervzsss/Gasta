@@ -48,9 +48,9 @@ internal fun AdjustPanel(
             is IllegalArgumentException -> error.message.orEmpty()
             else -> "Enter a peso amount with up to two decimal places."
         }
-        GastaField("Amount", value, { value = it }, decimal = true, peso = true, problem = problem)
-        MovementHints(hints, value, if (add) Long.MAX_VALUE - home.position.holdings else home.position.available,
-            { value = it }, note, { note = it }, "Reason (optional)")
+        val maximum = if (add) Long.MAX_VALUE - home.position.holdings else home.position.available
+        MovementAmount(hints, value, maximum, problem) { value = it }
+        MovementNote(hints, value, note, "Reason (optional)") { note = it }
         if (!add) Text("This lowers your budget without adding an expense.", style = MaterialTheme.typography.bodySmall)
         MoneyTotal("Available after", after)
         Primary(if (add) "Add to budget" else "Decrease budget", after != null && !busy) {

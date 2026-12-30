@@ -13,15 +13,26 @@ import androidx.compose.ui.res.painterResource
 import com.ggervzsss.gasta.app.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun fieldStyle(peso: Boolean) = if (peso) MaterialTheme.typography.headlineMedium.copy(
+    fontSize = 24.sp, lineHeight = 31.sp, color = LocalGastaColors.current.amount, fontFeatureSettings = "tnum",
+) else MaterialTheme.typography.titleMedium.copy(
+    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+)
 
 @Composable
 internal fun GastaField(
@@ -32,6 +43,8 @@ internal fun GastaField(
     peso: Boolean = decimal && "₱" in label,
     problem: String? = null,
     multiline: Boolean = false,
+    preview: String? = null,
+    caption: String? = null,
     labelIcon: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -44,13 +57,16 @@ internal fun GastaField(
         problem != null -> colors.outline
         else -> theme.fieldEdge
     }
-    val style = if (peso) MaterialTheme.typography.headlineMedium.copy(
-        fontSize = 24.sp, lineHeight = 31.sp, color = theme.amount, fontFeatureSettings = "tnum",
-    ) else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+    val style = fieldStyle(peso)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             labelIcon?.invoke()
             Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+            if (caption != null) {
+                Spacer(Modifier.weight(1f))
+                Text(caption, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, color = colors.onSurfaceVariant)
+            }
         }
         BasicTextField(
             value = value,
@@ -78,7 +94,19 @@ internal fun GastaField(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     if (peso) Text("₱", Modifier.clearAndSetSemantics {}, style = style)
-                    Box(Modifier.weight(1f).padding(vertical = 8.dp)) { input() }
+                    Box(Modifier.weight(1f).padding(vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+                        // Keep the completion out of the IME, selection, clipboard and editable semantics.
+                        if (preview != null) {
+                            val hint = buildAnnotatedString {
+                                append(value)
+                                if (value.isNotEmpty()) addStyle(SpanStyle(color = Color.Transparent), 0, value.length)
+                                append(preview.drop(value.length))
+                            }
+                            Text(hint, Modifier.clearAndSetSemantics {}, style = style,
+                                color = colors.onSurfaceVariant, maxLines = 1)
+                        }
+                        input()
+                    }
                     if (problem != null) FieldHelp(problem)
                     trailing?.invoke()
                 }

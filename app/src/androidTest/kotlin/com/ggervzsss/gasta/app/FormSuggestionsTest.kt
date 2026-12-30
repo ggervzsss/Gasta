@@ -32,9 +32,12 @@ class FormSuggestionsTest : LedgerScreenFixture() {
     @Test fun chooseTransferDetailsThenReviewBeforePosting() {
         show(dark = dark, earlier = transfers) { h, busy -> TransferPanel(h, model, Funds(CASH, null), busy, {}) }
         use("Use suggested destination, Savings")
-        node(hasText("January 1 Savings")).performScrollTo()
+        node(hasContentDescription("Use suggested note, January 1 Savings")).performScrollTo()
+        node(hasContentDescription("Amount")).assertTextEquals("")
+        node(hasContentDescription("Note (optional)")).assertTextEquals("")
+        node(hasText("Review transfer") and hasClickAction()).assertIsNotEnabled()
         captureFixtureWindow("transfer-hints-$theme")
-        tap("₱100")
+        use("Use suggested amount, ₱100")
         use("Use suggested note, January 1 Savings")
         node(hasText("₱400.00")).performScrollTo()
         tap("Review transfer")
@@ -53,16 +56,55 @@ class FormSuggestionsTest : LedgerScreenFixture() {
                 AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
             }
         }
-        node(hasText("Debit cashback")).performScrollTo()
+        node(hasContentDescription("Use suggested amount, ₱20")).performScrollTo()
         captureFixtureWindow("deposit-hints-$theme")
+        use("Dismiss suggested amount")
+        node(hasContentDescription("Amount (₱)")).assertTextEquals("")
+        node(hasText("Deposit") and hasClickAction()).assertIsNotEnabled()
         field("Amount (₱)", "7.50")
-        field("Note (optional)", "De")
-        use("Dismiss note suggestions")
-        ui.onNodeWithText("Debit cashback").assertDoesNotExist()
         field("Note (optional)", "Deposit adjustment")
         assertEquals(6750L, save("Deposit").balance(bank.id))
         val deposit = runBlocking { store.read(day, 20) }.single { it.entry.action is External }
         assertEquals("Deposit adjustment", deposit.entry.note)
+    }
+
+    @Test fun typingOverAPreviewDoesNotCombineValuesOrReviveTheOffer() {
+        show(dark = dark, earlier = deposits) { h, _ ->
+            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+        }
+        node(hasContentDescription("Use suggested note, Debit cashback")).performScrollTo()
+        // Stay within the deposit range that actually offers this note.
+        field("Amount (₱)", "25")
+        node(hasContentDescription("Use suggested note, Debit cashback")).assertExists()
+        field("Note (optional)", "De")
+        node(hasContentDescription("Note (optional)")).assertTextEquals("De")
+        ui.onNodeWithContentDescription("Use suggested note, Debit cashback").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Use suggested amount, ₱20").assertDoesNotExist()
+        assertEquals(8500L, save("Deposit").balance(bank.id))
+        assertEquals("De", runBlocking { store.read(day, 20) }.single { it.entry.action is External }.entry.note)
+    }
+
+    @Test fun unacceptedNoteDoesNotReachTheLedger() {
+        show(dark = dark, earlier = deposits) { h, _ ->
+            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+        }
+        use("Use suggested amount, ₱20")
+        node(hasContentDescription("Use suggested note, Debit cashback")).assertExists()
+        assertEquals(8000L, save("Deposit").balance(bank.id))
+        assertEquals("", runBlocking { store.read(day, 20) }.single { it.entry.action is External }.entry.note)
+    }
+
+    @Test fun competingAmountsStayAsShortcuts() {
+        val mixed = deposits + (4..5).map {
+            prior(it, External(bank.id, 1500, FlowKind.Deposit), "Rebate")
+        }
+        show(dark = dark, earlier = mixed) { h, _ ->
+            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+        }
+        node(hasText("₱15") and hasClickAction()).assertExists()
+        ui.onNodeWithContentDescription("Dismiss suggested amount").assertDoesNotExist()
+        tap("₱20")
+        node(hasContentDescription("Amount (₱)")).assertTextEquals("20")
     }
 
     @Test fun disabledAssistanceLeavesManualEntryAvailable() {
@@ -73,6 +115,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
         }
         field("Amount (₱)", "20")
         field("Note (optional)", "De")
+        ui.onNodeWithContentDescription("Use suggested note, Debit cashback").assertDoesNotExist()
         ui.onNodeWithText("Debit cashback").assertDoesNotExist()
         node(hasText("Deposit") and hasClickAction()).assertIsEnabled()
     }
@@ -91,7 +134,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
                 prior(it, Purchase(2000), "Other", 2000))
         }
         show(dark = dark, earlier = history) { h, busy -> AdjustPanel(model, h, true, busy, {}) }
-        tap("₱20")
+        use("Use suggested amount, ₱20")
         use("Use suggested note, Travel")
         assertEquals(52000L, save("Add to budget").available)
     }
@@ -103,6 +146,9 @@ class FormSuggestionsTest : LedgerScreenFixture() {
         tap("Record only")
         field("Borrowed from", "Sa")
         node(hasContentDescription("Borrowed from")).assertTextEquals("Sa")
+        node(hasContentDescription("Use suggested name, Sam")).performScrollTo()
+        awaitKeyboardResize()
+        captureFixtureWindow("name-completion-$theme")
         use("Use suggested name, Sam")
         field("What was it for? (optional)", "Bu")
         use("Use suggested purpose, Bus fare")

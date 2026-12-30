@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
-import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.settings.LocalPreferences
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
@@ -44,61 +40,36 @@ internal fun formHistory(
 }
 
 @Composable
-internal fun Suggestions(field: String, options: List<String>, apply: (String) -> Unit) {
-    var dismissed by rememberSaveable { mutableStateOf(false) }
-    if (dismissed || options.isEmpty()) return
-    Column {
-        options.forEach { text ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FilledTonalIconButton({ apply(text) }) {
-                    Icon(painterResource(R.drawable.ic_plus), "Use suggested $field, $text", Modifier.size(19.dp))
-                }
-                if (text == options.first()) DismissSuggestions(field) { dismissed = true }
-                else Spacer(Modifier.width(GastaSize.touch))
+internal fun FrequentAmounts(values: List<String>, apply: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (value in values) {
+            OutlinedButton({ apply(value) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Text("₱$value")
             }
         }
     }
 }
 
 @Composable
-private fun DismissSuggestions(field: String, dismiss: () -> Unit) {
-    IconButton(dismiss) {
-        Icon(painterResource(R.drawable.ic_close), "Dismiss $field suggestions", Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-internal fun FrequentAmounts(values: List<Long>, apply: (String) -> Unit) {
-    var dismissed by rememberSaveable { mutableStateOf(false) }
-    if (dismissed || values.isEmpty()) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (amount in values) {
-                OutlinedButton({ apply(amount.decimal()) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text(money(amount).removeSuffix(".00"))
-                }
-            }
-        }
-        DismissSuggestions("amount") { dismissed = true }
-    }
-}
-
-@Composable
-internal fun MovementHints(
-    history: MovementHistory?, amount: String, maximum: Long, setAmount: (String) -> Unit,
-    note: String, setNote: (String) -> Unit, label: String = "Note (optional)",
+internal fun MovementAmount(
+    history: MovementHistory?, amount: String, maximum: Long, problem: String?,
+    label: String = "Amount", setAmount: (String) -> Unit,
 ) {
-    val choices = remember(history, maximum) { history?.amounts.orEmpty().filter { it <= maximum } }
-    if (amount.isEmpty()) FrequentAmounts(choices, setAmount)
-    val days = remember(history, amount) { amount.cents()?.let { history?.recurringDays(it) } ?: 0 }
-    if (days >= 3) {
-        Text("Same amount on $days of the last 28 days", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val usual = history?.usualAmount?.takeIf { it <= maximum }
+    val choices = remember(history, maximum) {
+        val amounts = if (usual == null) history?.amounts.orEmpty().filter { it <= maximum } else listOf(usual)
+        amounts.map { it.decimal().removeSuffix(".00") }
     }
-    Input(label, note, setNote)
-    val notes = remember(history, amount, note) { history?.notes(amount.cents(), note).orEmpty() }
-    Suggestions("note", notes, setNote)
+    val days = remember(history, amount) { amount.cents()?.let { history?.recurringDays(it) } ?: 0 }
+    SuggestingField(label, amount, setAmount, "amount", if (amount.isEmpty()) choices else emptyList(),
+        peso = true, inlineAllowed = usual != null, problem = problem,
+        caption = if (days >= 3) "Used on $days of 28 days" else null)
+}
+
+@Composable
+internal fun MovementNote(
+    history: MovementHistory?, amount: String, note: String, label: String = "Note (optional)", setNote: (String) -> Unit,
+) {
+    val options = remember(history, amount, note) { history?.notes(amount.cents(), note).orEmpty() }
+    SuggestingField(label, note, setNote, "note", options)
 }

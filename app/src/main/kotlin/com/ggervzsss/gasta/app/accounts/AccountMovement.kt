@@ -66,10 +66,10 @@ internal fun AccountMovement(id: String, action: AccountAction, model: GastaMode
         ProtectSheetChanges(amount.isNotEmpty() || note.isNotEmpty())
         Line(account.name, money(account.balance))
         val valid = amount.cents() != null && after != null && after >= 0 && cents > 0
-        GastaField("Amount (₱)", amount, { amount = it }, decimal = true,
-            problem = if (valid || amount.isBlank()) null else "Check the amount and available balance.")
-        MovementHints(hints, amount, if (incoming) Long.MAX_VALUE - account.balance else account.balance,
-            { amount = it }, note, { note = it })
+        val maximum = if (incoming) Long.MAX_VALUE - account.balance else account.balance
+        val problem = if (valid || amount.isBlank()) null else "Check the amount and available balance."
+        MovementAmount(hints, amount, maximum, problem, "Amount (₱)") { amount = it }
+        MovementNote(hints, amount, note) { note = it }
         MoneyTotal("Balance after", after.takeIf { valid })
         Primary(action.label, !busy && valid && !account.archived) {
             val change = External(id, cents, action.kind)

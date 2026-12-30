@@ -124,12 +124,9 @@ private fun loanStep(
             if (prefs.transactionSuggestions && reason.isNotBlank())
                 history?.loanPurposes(kind, person, reason).orEmpty() else emptyList()
         }
-        if (purchase) {
-            Input("What did you buy?", reason, { reason = it })
-            Suggestions("purpose", purposes) { reason = it }
-        }
-        Input(if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to", person, { person = it })
-        Suggestions("name", names) { person = it }
+        if (purchase) SuggestingField("What did you buy?", reason, { reason = it }, "purpose", purposes)
+        val nameLabel = if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to"
+        SuggestingField(nameLabel, person, { person = it }, "name", names)
         if (purchase) LoanCategory(home.position, category) { category = it }
         val problem = when {
             raw.isBlank() || loan != null -> null
@@ -150,8 +147,7 @@ private fun loanStep(
             }
         }
         if (!purchase) {
-            Input("What was it for? (optional)", reason, { reason = it })
-            Suggestions("purpose", purposes) { reason = it }
+            SuggestingField("What was it for? (optional)", reason, { reason = it }, "purpose", purposes)
         }
         PaymentTime("Loan date and time", at, model.clock) { at = it }
         Text("Repayment plan", style = MaterialTheme.typography.labelLarge)

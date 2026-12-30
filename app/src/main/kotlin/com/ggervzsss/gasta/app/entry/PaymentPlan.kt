@@ -148,7 +148,7 @@ fun PlanPanel(
                     if (!adding && !split && !historical && suggestedAccount != null &&
                         suggestedAccount != selected && suggestedAccount in available &&
                         initial.portions.isEmpty() && initial.funders.isEmpty()) {
-                        Suggestions("payment account", listOf(pos.label(suggestedAccount))) { single(suggestedAccount) }
+                        AccountSuggestion("payment account", pos.label(suggestedAccount)) { single(suggestedAccount) }
                     }
                     if (!balancesOnly) {
                         val payer = fullPayer.takeUnless { adding }

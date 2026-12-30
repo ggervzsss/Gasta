@@ -67,8 +67,10 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
         tap("Add note")
         field("Note", "Tri")
         awaitKeyboardResize()
-        // The same note can also be offered on the covered Manual Entry page.
-        ui.onAllNodesWithContentDescription("Use suggested note, $ride").onLast().performScrollTo().performClick()
+        // The covered Manual Entry preview also contains the same description.
+        node(hasText("Suggested from your expenses")).assertExists()
+        ui.onAllNodes(hasText(ride) and hasClickAction()).onLast().performScrollTo().performClick()
+        ui.onNodeWithText("Suggested from your expenses").assertDoesNotExist()
         node(hasContentDescription("Note")).assertTextEquals(ride)
         tap("Done")
         tap("Payment")

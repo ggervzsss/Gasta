@@ -71,6 +71,25 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         assertEquals(0L, runBlocking { store.report(day) }.spending)
     }
 
+    @Test fun suggestedDescriptionStaysOutOfTheExpenseUntilChosen() {
+        val earlier = Entry(group, clock.millis() - 5 * 86400000L, clock.zone.id)
+        val shares = group.split(9000, listOf(me.id, jo.id, pat.id))
+        val meals = (1..3).map {
+            Entry(GroupBuy(earlier.id, me.id, 9000, shares, label = "Lunch"),
+                clock.millis() - it * 86400000L, clock.zone.id)
+        }
+        display(earlier, *meals.toTypedArray())
+        click("Baguio weekend")
+        click("+ Add expense")
+        val accept = node(hasContentDescription("Use suggested description, Lunch"))
+        node(hasContentDescription("Description")).assertTextEquals("")
+        accept.performScrollTo().performClick()
+        node(hasContentDescription("Description")).assertTextEquals("Lunch")
+        field("Description", "Lunch and snacks")
+        node(hasContentDescription("Description")).assertTextEquals("Lunch and snacks")
+        assertEquals(1L, runBlocking { store.home() }.cursor.revision)
+    }
+
     @Test fun settleWithoutOfferingMerchantReturns() {
         display(trip)
         click("Baguio weekend")
