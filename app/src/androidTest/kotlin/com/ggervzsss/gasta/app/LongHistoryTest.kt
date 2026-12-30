@@ -5,6 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ggervzsss.gasta.app.activity.SearchPage
+import com.ggervzsss.gasta.app.activity.activityPage
+import com.ggervzsss.gasta.app.history.HistoryFilter
+import com.ggervzsss.gasta.app.widget.*
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.storage.RoomLedger
 import java.time.Clock
@@ -94,6 +98,26 @@ class LongHistoryTest {
                 assertEquals(last,store.read(all,40))
                 assertEquals(expected - 1,store.report(all).spending)
                 assertEquals(100000001L - expected,store.home().position.balance(opening.id))
+
+                val filter = HistoryFilter()
+                val position = store.home().position
+                timed("Search all purchases by category", measureTimeMillis {
+                    val matches = store.activityPage(all, SearchPage(), 5000) {
+                        filter.matches(it, position, "food")
+                    }
+                    assertEquals(4384, matches.rows.size)
+                    assertEquals(4384, matches.rows.distinctBy { it.entry.id }.size)
+                })
+                // A sparse filter must exhaust the history without admitting
+                // ordinary purchases. Automatic appearance draws two panels.
+                timed("Render both Recent payment panels", measureTimeMillis {
+                    val data = WidgetData(store.summary(), store)
+                    val options = WidgetOptions(filter = "Payments")
+                    for (dark in listOf(false, true)) {
+                        val panel = Panel(context, Kind.Recent, options, 320, 228, dark).render(data)
+                        assertEquals(Link.History, panel.targets.single().link)
+                    }
+                })
             }
         } finally { context.deleteDatabase(db) }
     }
