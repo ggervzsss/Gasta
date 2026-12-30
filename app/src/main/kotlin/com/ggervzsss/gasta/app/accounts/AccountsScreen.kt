@@ -49,6 +49,7 @@ fun AccountsScreen(
     }
     var arranging by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    var movementAccount by rememberSaveable { mutableStateOf<String?>(null) }
     var moneyAction by rememberSaveable { mutableStateOf<AccountAction?>(null) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var holdings by rememberSaveable { mutableStateOf(false) }
@@ -98,22 +99,25 @@ fun AccountsScreen(
                         Box(gutter) { AccountRow(account, account.kind.display, money(account.balance), id) { view(id) } }
                     }
                 } else item {
-                    val account = p.accounts.getValue(current)
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        key(active) { AccountDeck(active, p.accounts, current, { selected = it }, view) }
-                        Column(gutter.clickable { view(current) }.padding(vertical = 5.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(account.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-                            Text(money(account.balance), textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
-                        }
-                        AccountActions({ moneyAction = it }, { transfer(current) })
-                        Column(gutter) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Recent activity", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                TextButton({ view(current) }) { Text("View all") }
+                        key(active) {
+                            AccountDeck(active, p.accounts, current, { selected = it }, view) { visible ->
+                                val account = p.accounts.getValue(visible)
+                                Column(gutter.clickable { view(visible) }.padding(vertical = 5.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(account.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                                    Text(money(account.balance), textAlign = TextAlign.Center,
+                                        style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
+                                }
+                                AccountActions({ movementAccount = visible; moneyAction = it }, { transfer(visible) })
+                                Column(gutter) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Recent activity", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                        TextButton({ view(visible) }) { Text("View all") }
+                                    }
+                                    RecentStatement(active, visible, home, model, details)
+                                }
                             }
-                            RecentStatement(current, home, model, details)
                         }
                     }
                 }
@@ -135,7 +139,9 @@ fun AccountsScreen(
         selected = it
         creating = false
     }
-    if (current != null) moneyAction?.let { AccountMovement(current, it, model, home) { moneyAction = null } }
+    movementAccount?.takeIf { it in active }?.let { id ->
+        moneyAction?.let { AccountMovement(id, it, model, home) { moneyAction = null } }
+    }
     if (holdings) Panel("Total holdings", { holdings = false }, details = true) {
         Line("Accounts", money(total))
         if (archived.isNotEmpty()) Text("Includes archived account balances.")

@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 internal fun AccountDeck(
     ids: List<String>, accounts: Map<String, Account>, current: String,
     select: (String) -> Unit, open: (String) -> Unit,
+    content: @Composable (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val size = ids.size
@@ -29,11 +30,12 @@ internal fun AccountDeck(
     val pager = rememberPagerState(initialPage = start + ids.indexOf(current).coerceAtLeast(0)) {
         if (size > 1) size * 5 else 1
     }
-    val latestSelect by rememberUpdatedState(select)
+    // The nearest card owns the whole summary, even during a drag that reverses.
+    val visible = ids[pager.currentPage % size]
+    LaunchedEffect(visible) { select(visible) }
     LaunchedEffect(pager, ids) {
         snapshotFlow { pager.settledPage }.collect { page ->
             val index = page % size
-            latestSelect(ids[index])
             if (size > 1 && (page < size || page >= size * 4)) pager.scrollToPage(start + index)
         }
     }
@@ -58,7 +60,13 @@ internal fun AccountDeck(
             }
         })
     }
-    if (size == 1) return
+    if (size > 1) DeckControls(ids, visible, ::change)
+    content(visible)
+}
+
+@Composable
+private fun DeckControls(ids: List<String>, current: String, change: (Int) -> Unit) {
+    val size = ids.size
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center) {
         IconButton({ change(-1) }) {

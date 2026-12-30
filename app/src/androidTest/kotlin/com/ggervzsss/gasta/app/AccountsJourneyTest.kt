@@ -16,6 +16,10 @@ import com.ggervzsss.gasta.app.design.LocalFeedbackHost
 import com.ggervzsss.gasta.app.design.Primary
 import com.ggervzsss.gasta.app.design.SaveNotice
 import com.ggervzsss.gasta.ledger.*
+import androidx.lifecycle.viewModelScope
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -27,6 +31,45 @@ class AccountsJourneyTest : LedgerScreenFixture() {
     private fun capture(name: String) {
         ui.waitForIdle()
         captureFixtureWindow("$name-$theme")
+    }
+
+    @Test fun neighboringCardsLoadOnceAndNeverShowAnotherAccountsRows() {
+        val reads = AtomicInteger()
+        val gate = CompletableDeferred<Unit>()
+        show(OpenAccount("Bank", 2500), dark = theme == "dark") { home, _ ->
+            val reader = remember {
+                GastaModel(object : LedgerStore by store {
+                    override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
+                        if (limit == 4 && period.account != wallet.id) {
+                            reads.incrementAndGet()
+                            gate.await()
+                        }
+                        return store.read(period, limit, offset)
+                    }
+                }, clock, context)
+            }
+            DisposableEffect(reader) { onDispose { reader.viewModelScope.cancel() } }
+            AccountsScreen(home, reader, {}, {}, {}, {})
+        }
+        node(hasText("Opened Wallet")).assertIsDisplayed()
+        ui.waitUntil(5000) { reads.get() == 1 }
+        icon("Next account")
+        node(hasText("Bank") and hasClickAction()).assertIsDisplayed()
+        ui.onNodeWithText("Opened Wallet").assertDoesNotExist()
+        ui.onNodeWithText("Loading activity").assertDoesNotExist()
+        icon("Previous account")
+        node(hasText("Opened Wallet")).assertIsDisplayed()
+        gate.complete(Unit)
+        icon("Next account")
+        node(hasText("Opened Bank")).assertIsDisplayed()
+        assertEquals(1, reads.get())
+        ui.runOnIdle {
+            val home = requireNotNull(model.home.value)
+            val bank = home.position.accounts.keys.single { it != wallet.id }
+            model.submit(home.command(add = listOf(entry(External(bank, 1000, FlowKind.Deposit))))) {}
+        }
+        node(hasText("Deposit to Bank")).assertIsDisplayed()
+        assertEquals(2, reads.get())
     }
 
     @Test fun openingAnotherAccountFormDoesNotMoveThePreviousNoticeIntoIt() {

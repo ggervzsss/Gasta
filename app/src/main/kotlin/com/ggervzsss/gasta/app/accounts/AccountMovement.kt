@@ -12,7 +12,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.ActivityRow
-import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.activity.PendingRead
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.CancellationException
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
@@ -38,16 +41,42 @@ internal fun AccountActions(action: (AccountAction) -> Unit, transfer: () -> Uni
 }
 
 @Composable
-internal fun RecentStatement(id: String, home: Dashboard, model: GastaModel, details: (String) -> Unit) {
-    var rows by remember(id, home.cursor.revision) { mutableStateOf<List<Posted>?>(null) }
-    LedgerRead(id, home.cursor.revision, home.today) {
-        rows = model.store.read(Period("0001-01-01", home.today, id), 4)
-    }
-    val data = rows
-    if (data == null) LoadingStatus("Loading activity")
-    else data.forEach { row ->
-        ActivityRow(row, home.position, account = id) { details(row.entry.id) }
-        HorizontalDivider(color = LocalGastaColors.current.hairline)
+internal fun RecentStatement(
+    ids: List<String>, id: String, home: Dashboard, model: GastaModel, details: (String) -> Unit,
+) {
+    val index = ids.indexOf(id)
+    val neighbors = setOf(id, ids[(index + 1) % ids.size], ids[(index + ids.lastIndex) % ids.size])
+    var height by remember { mutableIntStateOf(0) }
+    // Keyed reads follow the card from neighbor to center. Leaving this three-card
+    // window cancels work and drops the rows, including after a restore or a save.
+    for (candidate in neighbors) key(candidate, home.cursor.generation, home.cursor.revision, home.today) {
+        var rows by remember { mutableStateOf<List<Posted>?>(null) }
+        var failed by remember { mutableStateOf(false) }
+        var retry by remember { mutableIntStateOf(0) }
+        LaunchedEffect(retry) {
+            try {
+                rows = model.store.read(Period("0001-01-01", home.today, candidate), 4)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+        if (candidate == id) {
+            val data = rows
+            when {
+                failed -> TextButton({ failed = false; retry++ }) { Text("Couldn’t refresh · Try again") }
+                data == null -> Box(Modifier.fillMaxWidth().height(with(LocalDensity.current) {
+                    height.toDp().coerceAtLeast(2.dp)
+                })) { PendingRead() }
+                else -> Column(Modifier.onSizeChanged { height = it.height }) {
+                    data.forEach { row ->
+                        ActivityRow(row, home.position, account = id) { details(row.entry.id) }
+                        HorizontalDivider(color = LocalGastaColors.current.hairline)
+                    }
+                }
+            }
+        }
     }
 }
 
