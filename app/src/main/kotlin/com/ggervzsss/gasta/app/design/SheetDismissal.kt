@@ -25,6 +25,15 @@ internal class SheetDismissal {
     }
 }
 
+internal val LocalSheetFinish = staticCompositionLocalOf<(() -> Unit) -> Unit> {
+    error("A sheet result needs a sheet host")
+}
+
+/** Deliver a selection once the sheet has closed. Navigation inside the
+ * same window and financial writes stay on their own state paths. */
+@Composable
+internal fun sheetFinish(): (() -> Unit) -> Unit = LocalSheetFinish.current
+
 internal val LocalSheetDismissal = staticCompositionLocalOf<SheetDismissal?> { null }
 
 /** Register only while this editor has changes that closing the current sheet would lose. */

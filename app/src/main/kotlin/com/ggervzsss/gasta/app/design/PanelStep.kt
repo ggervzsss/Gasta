@@ -17,7 +17,7 @@ internal class PanelStep(
 ) {
     @Composable
     fun Show(close: () -> Unit) {
-        GastaSheet(title, close, details, back) {
+        GastaSheet(title, close, details, back, stepKey = scrollKey) {
             if (lazy) content() else PanelBody(scrollKey, content)
         }
     }

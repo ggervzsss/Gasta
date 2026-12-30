@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -48,7 +49,7 @@ fun Panel(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
     scrollKey: Any? = null, hideRequested: Boolean = false, content: @Composable ColumnScope.() -> Unit,
 ) {
-    GastaSheet(title, dismiss, details, stepBack, hideRequested) {
+    GastaSheet(title, dismiss, details, stepBack, hideRequested, scrollKey ?: title) {
         PanelBody(scrollKey, content)
     }
 }
@@ -61,13 +62,19 @@ internal val LocalBankHeader = compositionLocalOf { false }
 @Composable
 internal fun GastaSheet(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
-    hideRequested: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+    hideRequested: Boolean = false, stepKey: Any = title, content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
+    // The modal has a separate Android window. Save the live form with
+    // its host across recreation, without caching steps the user left.
+    val editor = rememberSaveableStateHolder()
     val guard = remember { SheetDismissal() }
     var attempts by remember { mutableIntStateOf(0) }
     val exit = rememberSheetExit({ dismiss(); attempts++ }, guard::canLeave, stepBack)
+    val drag = rememberStepDrag(exit.close)
+    val commit by rememberUpdatedState(exit.finishWith)
+    val finish = remember<(() -> Unit) -> Unit> { { action -> commit { action(); attempts++ } } }
     LaunchedEffect(hideRequested) { if (hideRequested) exit.approved() }
     // A caller can refuse to leave during a save. Recover only if the
     // same window is still mounted after the dismissal callback.
@@ -78,7 +85,8 @@ internal fun GastaSheet(
         onDismissRequest = exit.onDismiss,
         sheetGesturesEnabled = stepBack == null && !exit.closing,
         // Reserve the top inset on the sheet itself. Its scrim still covers the whole window.
-        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .stepOffset(drag),
         properties = ModalBottomSheetProperties(
             isAppearanceLightStatusBars = !dark && !LocalBankHeader.current,
             isAppearanceLightNavigationBars = !dark,
@@ -95,16 +103,20 @@ internal fun GastaSheet(
         contentColor = colors.onSurface,
         scrimColor = colors.scrim.copy(alpha = if (dark) .41f else .27f),
     ) {
-        Box(Modifier.fillMaxWidth().trackSheet().clipToBounds().sheetLight(dark, details)
-            .stepSwipe(stepBack != null, exit.close).imePadding()) {
+        Box(Modifier.fillMaxWidth().stepInput(drag, stepBack != null && !exit.closing)
+            .trackSheet().clipToBounds().sheetLight(dark, details)
+            .imePadding()) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = GastaSize.gutter).padding(top = 36.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth().sheetTransition(stepKey, stepBack != null)
+                    .padding(horizontal = GastaSize.gutter).padding(top = 36.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(title, Modifier.fillMaxWidth().padding(bottom = 10.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                CompositionLocalProvider(LocalSheetDismissal provides guard) { content() }
+                CompositionLocalProvider(LocalSheetDismissal provides guard, LocalSheetFinish provides finish) {
+                    editor.SaveableStateProvider("form") { content() }
+                }
             }
             SheetHandle(exit.close, Modifier.align(Alignment.TopCenter), enabled = !exit.closing)
             // Notices float over this window. Never remeasure the form or move its heading.

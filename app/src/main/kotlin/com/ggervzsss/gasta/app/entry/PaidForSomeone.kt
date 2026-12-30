@@ -20,12 +20,13 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
     val limit = funding?.personal ?: 0L
     if (limit <= 0) {
         Panel("Paid for someone", close) {
+            val finish = sheetFinish()
             Text(when {
                 total <= 0 -> "Enter the expense amount first."
                 funding == null -> "Finish choosing your payment sources first."
                 else -> "Someone else covered the full amount."
             })
-            if (initial.recipients.isNotEmpty()) TextButton({ apply(initial.paymentOnly) }) { Text("Remove everyone") }
+            if (initial.recipients.isNotEmpty()) TextButton({ finish { apply(initial.paymentOnly) } }) { Text("Remove everyone") }
         }
         return
     }
@@ -54,6 +55,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
     }
     val returnToReview = parts.isNotEmpty() && step != RecipientStep.Review
     Panel(heading, close, scrollKey = step, stepBack = if (returnToReview) ({ step = RecipientStep.Review }) else null) {
+        val finish = sheetFinish()
         when (step) {
             RecipientStep.Name -> {
                 var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
@@ -144,7 +146,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton({ choose(null) }) { Text("+ Add another person") }
-                    TextButton({ apply(initial.paymentOnly) }) { Text(if (parts.size == 1) "Remove" else "Clear all") }
+                    TextButton({ finish { apply(initial.paymentOnly) } }) { Text(if (parts.size == 1) "Remove" else "Clear all") }
                 }
                 val result = runCatching { plan.purchase(total, null) }
                 val purchase = result.getOrNull()
@@ -154,7 +156,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
                     Line("My spending", money(purchase.personal))
                     if (purchase.treated.isNotEmpty()) Line("Including treats", money(purchase.treated.map { it.cents }.total()))
                 }
-                Primary("Apply", purchase != null) { apply(plan) }
+                Primary("Apply", purchase != null) { finish { apply(plan) } }
             }
         }
     }

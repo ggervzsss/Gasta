@@ -135,6 +135,29 @@ class WidgetEntryTest {
         }
     }
 
+    @Test fun paymentBodySwipeKeepsTheWidgetAndUnfinishedAmount() = withWidgetTheme {
+        val start = runBlocking { store.home() }
+        val intent = context.destination(Link.Expense, null, start.cursor.generation)
+        ActivityScenario.launch<FloatingExpense>(intent).use { scenario ->
+            click(hasText("2"))
+            click(hasText("Payment"))
+            click(hasText("Borrowed"))
+            val grip = ui.onNodeWithContentDescription("Close")
+            grip.performTouchInput {
+                swipe(center.copy(y = height * 2.1f), center.copy(y = height * 4f), 300)
+            }
+            ui.onNodeWithText("One source").assertIsDisplayed()
+            grip.performClick()
+            click(hasContentDescription("Close expense entry"))
+            click(hasText("Keep editing"))
+            ui.onNodeWithText("Save expense · ₱2.00").assertExists()
+            click(hasContentDescription("Close expense entry"))
+            click(hasText("Discard"))
+            ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
+            assertEquals(start.cursor, runBlocking { store.home() }.cursor)
+        }
+    }
+
     @Test fun swipingDownDismissesBothTabsWithoutRecording() = withWidgetTheme(::exerciseTabs)
 
     private fun withWidgetTheme(test: (String) -> Unit) {

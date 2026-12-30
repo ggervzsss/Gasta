@@ -43,7 +43,6 @@ fun PlanPanel(
     val used = plan.portions.keys + listOfNotNull(plan.primary)
     val available = if (split) accounts.filterKeys { it !in used } else accounts
     val selected = initial.primary.takeIf { fullPayer == null && initial.portions.isEmpty() && initial.funders.isEmpty() }
-    fun single(id: String) = apply(Plan(id, people = initial.recipients))
     fun update(next: Plan) {
         plan = next
         step = Step.Payment
@@ -75,7 +74,10 @@ fun PlanPanel(
             else -> Step.Accounts
         }
     }
-    Panel(title, dismiss, scrollKey = step, stepBack = previous?.let { { step = it } }) {
+    Panel(title, dismiss, scrollKey = step to split, stepBack = previous?.let { { step = it } }) {
+        val finish = sheetFinish()
+        fun select(value: Plan) = finish { apply(value) }
+        fun single(id: String) = select(Plan(id, people = initial.recipients))
         when (step) {
             Step.Accounts -> AccountChoices(available, selected, historical) {
                 if (split) amount(it) else single(it)
@@ -95,7 +97,7 @@ fun PlanPanel(
                 FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
                     recentNames(store, plan), base.funders, { update(base) }) { part ->
                     if (split) update(base.copy(people = base.people + part))
-                    else apply(Plan(null, people = initial.recipients + part, fullAmount = true))
+                    else select(Plan(null, people = initial.recipients + part, fullAmount = true))
                 }
             }
             Step.Payment, Step.Sources -> {
@@ -107,7 +109,7 @@ fun PlanPanel(
                 }
                 if (split && !adding) {
                     SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
-                        { person(it.role, it.id) }, apply)
+                        { person(it.role, it.id) }, ::select)
                 } else {
                     if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullPayer == null))
                         Text("Choosing one source replaces the split. Paid for someone stays unchanged.")

@@ -20,7 +20,7 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 In **Manual Entry**, swipe down on the keypad or the three-button dock to lower the keys. **Save expense** stays under **Paid for someone**. To restore the dock, swipe up on the keypad or handle. You can also tap the handle. Switching to **Quick Add** restores the dock, and it stays open when you return to Manual Entry.
 
-Tap the small handle at the top of a bottom sheet or swipe down to close it. You can also tap outside or use Android Back. In a split payment or receipt editor, Back takes you one step up. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
+Swipe down from the heading or body of a bottom sheet to close it. In a long list, scroll to the top first. A short pull lets the sheet settle back into place. You can also tap the handle, tap outside or use Android Back. In a split payment or receipt editor, each gesture takes you back one step. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
 
 If you start a manual expense in a widget and then record a Quick Add preset, you’ll return to your manual entry after the save message or **Undo**. In widget setup, **Cancel** and Android Back ask before discarding changed settings. You can save once the new preview is ready. Trying a preview size alone won’t trigger a warning.
 

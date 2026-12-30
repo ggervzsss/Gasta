@@ -53,6 +53,7 @@ class AccountPickerTest {
         awaitKeyboardResize()
         ui.onNodeWithText("GoTyme").assertDoesNotExist()
         choice("MariBank · Savings").performTouchInput { click(center.copy(x = inset / 2)) }
+        ui.waitForIdle()
         assertEquals("savings", result?.primary)
     }
 
