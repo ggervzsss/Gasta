@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
-internal const val noteHint = "Notes don’t affect your budget or account balances."
 private val categories = listOf("General", "Gifts", "Travel", "Home", "Shopping", "Repairs")
 
 @Composable
@@ -33,7 +32,7 @@ internal fun NoteEditor(
         GastaField("Amount (₱)", raw, { raw = it }, decimal = true,
             problem = if (raw.isNotEmpty() && cents == 0L) "Enter a positive amount." else null)
         Input("Title (optional)", title, { title = it })
-        GastaField("Note (optional)", description, { description = it }, multiline = true)
+        GastaField("Description (optional)", description, { description = it }, multiline = true)
         Choice("Category", category) { choosing = true }
         val validDate = date.isBlank() || date.calendarDay() != null
         CalendarField("Date (optional) · YYYY-MM-DD", date, { date = it },
@@ -50,7 +49,6 @@ internal fun NoteEditor(
             Text(if (left > 0) "${money(left)} left to assign" else "${money(-left)} over the note amount",
                 color = MaterialTheme.colorScheme.error)
         }
-        Text(noteHint, style = MaterialTheme.typography.bodySmall)
         Primary("Save note", !busy && cents > 0 && validDate && (portions.isEmpty() || left == 0L)) {
             save(OpenSheet(title.trim(), portions.toList(), date.ifBlank { null }, category,
                 existing?.archived ?: false, cents, description.trim(), existing?.pinned ?: false))

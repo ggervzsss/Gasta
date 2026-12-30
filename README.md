@@ -74,7 +74,7 @@ Open **Accounts** from the dock or choose a page from the **App Menu**. The page
 
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
-- Use **Money Notes** to remember an amount or a possible purchase. Add a title, date or breakdown if useful. Notes leave your budget, accounts and spending unchanged.
+- Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Notes leave your budget, accounts and spending unchanged.
 - **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Use the arrows to move between periods or tap the date to change the period.
 
 ## Keeping your records safe

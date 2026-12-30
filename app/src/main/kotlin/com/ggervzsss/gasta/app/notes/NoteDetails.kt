@@ -84,7 +84,10 @@ internal fun NoteDetails(
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (note.description.isNotBlank()) item { Text(note.description) }
+            if (note.description.isNotBlank()) item {
+                Text(note.description, Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyLarge)
+            }
             if (note.portions.isNotEmpty()) {
                 item { Text("Breakdown", style = MaterialTheme.typography.titleMedium) }
                 items(note.portions) { part ->
@@ -96,7 +99,6 @@ internal fun NoteDetails(
                     Line("Others", money(note.cents - note.mine))
                 }
             }
-            item { Text(noteHint, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             // Earlier versions stored activity separately. Keep it accessible only on notes that have it.
             if (events.isNotEmpty()) item { Text("Previous entries", style = MaterialTheme.typography.titleMedium) }
             items(events, key = { it.id }) { entry ->

@@ -72,7 +72,12 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
                         SearchField(query, "Search notes, people or sources") { if (inArchive) archiveSearch = it else currentSearch = it }
                         if (found.isEmpty()) StatusMessage(R.drawable.art_menu_money_notes,
                             if (query.isNotBlank()) "No matching notes" else if (inArchive) "No archived notes" else "Keep a money note",
-                            if (query.isNotBlank()) "Try a different name or source." else noteHint) {
+                            when {
+                                query.isNotBlank() -> "Try a different name or source."
+                                inArchive -> "Notes you archive will appear here."
+                                notes.isNotEmpty() -> "You can restore a note from Archived notes."
+                                else -> "Notes don’t affect your budget or account balances."
+                            }) {
                             if (!inArchive) Primary("Create a note") { editing = true }
                         }
                     }

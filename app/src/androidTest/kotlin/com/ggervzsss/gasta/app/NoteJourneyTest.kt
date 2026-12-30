@@ -15,11 +15,36 @@ import org.junit.Test
 
 class NoteJourneyTest : LedgerScreenFixture() {
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+    private val reminder = "Notes don’t affect your budget or account balances."
     private fun icon(label: String) = node(hasContentDescription(label)).performClick()
     private fun click(label: String) = node(hasText(label) and hasClickAction()).performClick()
     private fun capture(label: String) {
         ui.waitForIdle()
         captureFixtureWindow("$label-$theme")
+    }
+
+    @Test fun existingDescriptionCanBeFoundEditedAndCleared() {
+        val text = "Ask for a repair quote.\nCheck the warranty first."
+        show(OpenSheet("Laptop", amount = 750000, description = text), dark = theme == "dark") { h, busy ->
+            Surface { SheetsScreen(h, model, busy, {}) }
+        }
+        click("Archived notes")
+        node(hasText("No archived notes"))
+        ui.onNodeWithText(reminder).assertDoesNotExist()
+        icon("Back")
+        node(hasSetTextAction()).performTextReplacement("warranty")
+        click("Laptop")
+        node(hasText(text)).assertIsDisplayed()
+        capture("description")
+        click("Edit note")
+        node(hasContentDescription("Description (optional)")).assertTextEquals(text)
+        field("Description (optional)", "")
+        val cleared = save("Save note")
+        assertEquals("", cleared.sheets.values.single().description)
+        node(hasText("Edit note")).assertIsDisplayed()
+        ui.onNodeWithText(text).assertDoesNotExist()
+        ui.onNodeWithText(reminder).assertDoesNotExist()
+        assertEquals(150000L, cleared.holdings)
     }
 
     @Test fun largeNoteStaysIndependentAtLargeTextSize() {
@@ -33,13 +58,17 @@ class NoteJourneyTest : LedgerScreenFixture() {
         node(hasText("₱123,456,789.01")).assertIsDisplayed()
         node(hasText("Edit note")).assertIsDisplayed()
         ui.onNodeWithText("Previous entries").assertDoesNotExist()
+        ui.onNodeWithText(reminder).assertDoesNotExist()
         capture("large-note")
         assertEquals(150000L, runBlocking { store.home() }.position.holdings)
     }
 
     @Test fun pinAnAmountOnlyNoteAndAddABreakdownWithAnOptionalSource() {
         show(dark = theme == "dark") { h, busy -> Surface { SheetsScreen(h, model, busy, {}) } }
+        node(hasText(reminder)).assertIsDisplayed()
         click("Create a note")
+        node(hasContentDescription("Description (optional)")).assertIsDisplayed()
+        ui.onNodeWithContentDescription("Note (optional)").assertDoesNotExist()
         field("Amount (₱)", "0")
         node(hasText("Save note")).assertIsNotEnabled()
         field("Amount (₱)", "1800")
@@ -53,7 +82,8 @@ class NoteJourneyTest : LedgerScreenFixture() {
         ui.onNodeWithText("Spent").assertDoesNotExist()
         click("Edit note")
         field("Title (optional)", "Team gift")
-        field("Note (optional)", "For Sam’s farewell")
+        field("Description (optional)", "For Sam’s farewell")
+        ui.onNodeWithText(reminder).assertDoesNotExist()
         tap("Category")
         tap("Gifts")
         field("Date (optional) · YYYY-MM-DD", "2028-02-29")
@@ -80,7 +110,11 @@ class NoteJourneyTest : LedgerScreenFixture() {
         assertEquals("2028-02-29", updated.sheets.values.single().date)
         assertEquals(60000L, updated.sheets.values.single().mine)
         assertEquals("", updated.sheets.values.single().portions.first().source)
+        assertEquals("For Sam’s farewell", updated.sheets.values.single().description)
         node(hasText("My part"))
+        node(hasText("For Sam’s farewell")).assertIsDisplayed()
+        ui.onNodeWithText("Description").assertDoesNotExist()
+        ui.onNodeWithText(reminder).assertDoesNotExist()
         capture("detail")
         icon("Back")
         node(hasText("Pinned"))
