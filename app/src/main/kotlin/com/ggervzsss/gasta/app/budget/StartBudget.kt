@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -47,8 +49,7 @@ internal fun StartBudget(model: GastaModel, home: Dashboard, busy: Boolean, dism
 /** Shared by the Home card and entry points that need to stay on their own screen. */
 @Composable
 internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> Unit, usual: Long? = null) {
-    val balances = home.position
-    val left = balances.pending.values.total()
+    val left = home.position.pending.values.total()
     var originalDay by rememberSaveable { mutableStateOf(home.today) }
     var funding by rememberSaveable { mutableStateOf("") }
     ProtectSheetChanges(funding.isNotEmpty())
@@ -75,22 +76,23 @@ internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> 
             suggested = shortcuts.indexOfFirst { funding.isEmpty() && it * 100L == usual }) {
             funding = shortcuts[it].toString()
         }
-        if (left > 0) {
-            val days = balances.pending
-            val caption = days.keys.singleOrNull()?.let { "Left from " + displayDay(it) } ?: "Left from earlier days"
-            Line(caption, money(left))
-            if (days.size > 1) days.toSortedMap().forEach { (day, value) -> Line(day, money(value)) }
-        }
-        if (plan != null && (left > 0 || funding.any { it in "+-−*/×÷" })) {
-            MoneyTotal("Available today", plan.available)
-        }
         val failure = result?.exceptionOrNull()
         if (failure != null) {
             Text(if (failure is ArithmeticException) "This amount is too large." else failure.message.orEmpty(),
                 color = MaterialTheme.colorScheme.error)
         }
-        Primary("Set budget", !busy && plan != null && (funding.isNotBlank() || carrying)) {
-            start(requireNotNull(plan))
+        val enabled = !busy && plan != null && (funding.isNotBlank() || carrying)
+        PrimaryAction(enabled, { start(requireNotNull(plan)) }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    Text("Set budget", style = MaterialTheme.typography.titleMedium)
+                    if (plan != null && (carrying || funding.isNotBlank())) {
+                        Text(money(plan.available), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    }
+                }
+                if (carrying) Text("Includes ${money(left)} carry-over",
+                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
         }
     }
 }

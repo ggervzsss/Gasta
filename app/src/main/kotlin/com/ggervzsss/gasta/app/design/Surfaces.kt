@@ -178,14 +178,20 @@ fun Input(label: String, text: String, change: (String) -> Unit, amount: Boolean
 
 @Composable
 fun Primary(label: String, enabled: Boolean = true, click: () -> Unit) {
+    PrimaryAction(enabled, click) {
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+internal fun PrimaryAction(enabled: Boolean, click: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Button(
         onClick = click, enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = GastaSize.actionHeight),
         shape = GastaSize.actionShape,
         colors = ButtonDefaults.buttonColors(containerColor = LocalGastaColors.current.button, contentColor = Color.White),
-    ) {
-        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
+        content = content,
+    )
 }
 
 internal val stringMapSaver = androidx.compose.runtime.saveable.mapSaver<androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>>(
