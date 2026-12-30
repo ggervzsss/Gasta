@@ -95,8 +95,19 @@ internal fun repaymentStep(
             link = null
         }
         when (method) {
-            Method.Balance -> BalanceField(if (incoming) "Received in" else "Paid from", home.position, account,
-                { account = it }, includeCash = true)
+            Method.Balance -> {
+                val history = if (account == null && valid) formHistory(model, home, HistoryKind.Repayment, time) else null
+                val usual = remember(history, incoming) { history?.repaymentAccount(incoming) }
+                BalanceField(if (incoming) "Received in" else "Paid from", home.position, account,
+                    { account = it }, includeCash = true)
+                if (usual != null && total != null && (if (usual == CASH) home.active
+                    else home.position.accounts[usual]?.archived == false)) {
+                    val balance = home.position.balance(usual)
+                    if (if (incoming) total <= Long.MAX_VALUE - balance else total <= balance) {
+                        Suggestions("account", listOf(home.position.label(usual))) { account = usual }
+                    }
+                }
+            }
             Method.Link -> if (valid)
                 MovementPicker(home, model, if (incoming) total else -total, link) { link = it }
             Method.Outside -> Text("Paid outside Gasta. No account movement will be created.")

@@ -62,6 +62,10 @@ internal fun TransferPanel(
     }
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
     val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
+    var choseDestination by rememberSaveable { mutableStateOf(false) }
+    val history = if (!returning && !outside && !split && home.active && timed)
+        formHistory(model, home, HistoryKind.Transfer, actualTime) else null
+    val hints = remember(history, from, dest) { history?.movements(from, dest) }
     val step = review?.let { movementReviewStep(it, home, model, busy, { review = null }, saved) }
         ?: PanelStep(if (returning) "Record return transfer" else "Transfer") {
         val splitEntered = splitTo.value != CASH || portions.values.any { it.isNotEmpty() }
@@ -82,11 +86,13 @@ internal fun TransferPanel(
         } else {
             if (!split) {
                 BalanceField("From", pos, from, {
+                    choseDestination = false
                     from = it
                     if (it == CASH) external = false
                 }, includeCash = true, except = dest)
                 if (!outside && home.active && page.to == null && from != null && to != null) {
                     TextButton({
+                        choseDestination = true
                         val before = from
                         from = to
                         to = before
@@ -97,7 +103,15 @@ internal fun TransferPanel(
                 if (!outside) {
                     if (!home.active && to == CASH) {
                         Choice("Start budget", "Fund today from the selected accounts", selected = true) { to = null }
-                    } else BalanceField("To", pos, to, { to = it }, includeCash = true, except = from.takeUnless { split }, create = { create = true })
+                    } else BalanceField("To", pos, to, { to = it; choseDestination = true }, includeCash = true, except = from.takeUnless { split }, create = { create = true })
+                    val target = hints?.destination
+                    if (!choseDestination && target != null && target != dest && target != from &&
+                        (target in accounts || target == CASH && home.active)) {
+                        Suggestions("destination", listOf(pos.label(target))) {
+                            to = target
+                            choseDestination = true
+                        }
+                    }
                     if (!home.active && to != CASH) TextButton({ to = CASH }) { Text("Start budget") }
                 }
                 if (!split && from != CASH && from != null) {
@@ -125,7 +139,9 @@ internal fun TransferPanel(
             }
         } else GastaField("Amount", amount, { amount = it }, decimal = true, peso = true, problem = problem)
         if (starts && pending > 0) Line("Carried into today", money(pending))
-        Input("Note (optional)", note, { note = it })
+        MovementHints(hints, amount, from?.let { if (it == CASH) pos.available else accounts[it]?.balance } ?: 0L,
+            { amount = it }, note, { note = it })
+        if (total != null && !split && from == CASH && !outside) Line("Available after", money(pos.available - total))
         MoneyTotal("Transfer total", total.takeIf { dest != null || outside })
         if (split) Text(problem ?: "Enter an amount for each account you want to use.",
             minLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,6 +161,7 @@ internal fun TransferPanel(
     step.Show(dismiss)
     if (create) CreateAccountPanel(model, home, busy, { create = false }) {
         to = it
+        choseDestination = true
         if (!split) external = false
         create = false
     }

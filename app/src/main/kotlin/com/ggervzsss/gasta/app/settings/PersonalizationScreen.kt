@@ -11,19 +11,29 @@ import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.app.design.Page
 
 internal val Appearance.personalizationSummary: String
-    get() = when (val count = listOf(expenseSuggestions, spendingPatterns, spendingEstimates).count { it }) {
-        3 -> "Suggestions, patterns and estimates"
+    get() = when (val count = listOf(expenseSuggestions, transactionSuggestions, peopleSuggestions, spendingPatterns, spendingEstimates).count { it }) {
+        5 -> "Suggestions, patterns and estimates"
         0 -> "Off"
-        else -> "$count of 3 features on"
+        else -> "$count of 5 features on"
     }
 
 @Composable
 internal fun PersonalizationScreen(style: Appearance, back: () -> Unit, update: (Appearance) -> Unit) {
     Page("Personalization", back, gap = 12.dp) {
-        SettingsHeading("Expense entry")
+        SettingsHeading("Entry assistance")
         ToggleRow("Expense suggestions", style.expenseSuggestions,
-            "Suggest notes and categories from your past purchases.") {
+            "Suggest expense notes, categories and payment accounts.") {
             update(style.copy(expenseSuggestions = it))
+        }
+        DividerLine()
+        ToggleRow("Transaction suggestions", style.transactionSuggestions,
+            "Suggest accounts, amounts and descriptions in other forms.") {
+            update(style.copy(transactionSuggestions = it))
+        }
+        DividerLine()
+        ToggleRow("People suggestions", style.peopleSuggestions,
+            "Show familiar names for loans and shared expenses.") {
+            update(style.copy(peopleSuggestions = it))
         }
         SettingsHeading("Analytics")
         ToggleRow("Spending patterns", style.spendingPatterns,

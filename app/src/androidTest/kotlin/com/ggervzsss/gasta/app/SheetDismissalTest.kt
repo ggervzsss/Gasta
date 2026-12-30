@@ -65,7 +65,7 @@ class SheetDismissalTest : LedgerScreenFixture() {
     @Test fun restoredTextNeedsNoPrompt() {
         show(dark = dark) { _, _ ->
             var open by remember { mutableStateOf(true) }
-            if (open) ExpenseNote("Original", emptyList(), { open = false }) {} else Text("Returned")
+            if (open) ExpenseNote("Original", emptyList(), { open = false }, { emptyList() }) {} else Text("Returned")
         }
         field("Note", "")
         node(hasContentDescription("Note")).assertTextEquals("")

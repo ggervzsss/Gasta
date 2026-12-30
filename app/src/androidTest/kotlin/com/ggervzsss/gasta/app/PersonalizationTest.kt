@@ -31,6 +31,8 @@ class PersonalizationTest : LedgerScreenFixture() {
         }
         try {
             toggle("Expense suggestions") { it.expenseSuggestions }
+            toggle("Transaction suggestions") { it.transactionSuggestions }
+            toggle("People suggestions") { it.peopleSuggestions }
             toggle("Spending patterns") { it.spendingPatterns }
             toggle("Spending estimates") { it.spendingEstimates }
             node(hasContentDescription("Back")).performClick()

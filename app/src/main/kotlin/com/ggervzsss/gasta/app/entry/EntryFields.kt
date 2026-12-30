@@ -25,19 +25,24 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal class EntryAssistance(
+    val fields: ExpenseSuggestions = ExpenseSuggestions(),
+    val account: String? = null,
+    val complete: (String) -> List<String> = { emptyList() },
+)
+
 /** Read one bounded page per open editor and ledger revision, never once per keypad tap. */
 @Composable
-internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualDraft, cents: Long?): ExpenseSuggestions {
+internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualDraft, cents: Long?): EntryAssistance {
     val at = remember(draft.id, draft.at, home.today) {
         draft.at?.let(Instant::ofEpochMilli) ?: model.clock.instant()
     }
-    val day = budgetDay(at)
     val head = home.cursor
-    var examples by remember(head.generation, head.revision, day) { mutableStateOf(emptyList<ExpenseExample>()) }
-    LaunchedEffect(head.generation, head.revision, day) {
+    var examples by remember(head.generation, head.revision, at) { mutableStateOf(emptyList<ExpenseExample>()) }
+    LaunchedEffect(head.generation, head.revision, at) {
         try {
             examples = withContext(Dispatchers.Default) {
-                model.store.read(Period(day.minusDays(89).toString(), day.toString()), 500)
+                model.store.examples(HistoryKind.Expense, at)
                     .mapNotNull(ExpenseExample::from)
             }
         } catch (cancel: CancellationException) {
@@ -48,9 +53,13 @@ internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualD
     }
     val source = draft.plan.primary.takeIf { draft.plan.portions.isEmpty() && !draft.plan.fullAmount }
     return remember(examples, cents, at, draft.category, draft.note, source) {
-        if (cents == null) ExpenseSuggestions() else examples.suggestExpense(
-            cents, at, home.position.catalog, draft.category, draft.note, source,
-        )
+        if (cents == null) EntryAssistance() else {
+            val catalog = home.position.catalog
+            EntryAssistance(
+                examples.suggestExpense(cents, at, catalog, draft.category, draft.note, source),
+                examples.suggestAccount(cents, at, home.position, draft.category, draft.note),
+            ) { text -> examples.completeNote(cents, at, catalog, draft.category, text) }
+        }
     }
 }
 
@@ -86,7 +95,7 @@ internal fun SuggestedField(
 }
 
 @Composable
-internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> Unit, apply: (String) -> Unit) {
+internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> Unit, complete: (String) -> List<String>, apply: (String) -> Unit) {
     Panel("Expense note", close) {
         val finish = sheetFinish()
         var value by rememberSaveable { mutableStateOf(note) }
@@ -96,6 +105,10 @@ internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> U
             Text("Suggested from your expenses", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             for (text in suggestions) Choice(text) { value = text }
+        }
+        if (value.isNotBlank()) {
+            val matches = remember(value, complete) { complete(value) }
+            Suggestions("note", matches) { value = it }
         }
         Primary("Done") { finish { apply(value) } }
     }

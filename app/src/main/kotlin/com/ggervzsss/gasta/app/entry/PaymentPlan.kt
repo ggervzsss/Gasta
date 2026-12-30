@@ -8,23 +8,42 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.accounts.AccountChoice
 import com.ggervzsss.gasta.app.accounts.AccountPreview
-import com.ggervzsss.gasta.app.activity.LedgerRead
+import com.ggervzsss.gasta.app.settings.LocalPreferences
+import kotlinx.coroutines.CancellationException
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 private enum class Step { Payment, Sources, Accounts, Amount, Person }
 
 @Composable
-internal fun recentNames(store: LedgerStore?, plan: Plan): List<String> {
-    var names by remember(store) { mutableStateOf(emptyList<String>()) }
-    if (store != null) LedgerRead(store) { names = store.recentPeople() }
+internal fun recentNames(store: LedgerStore?, plan: Plan, role: Role, before: Long?): List<String> {
+    if (!LocalPreferences.current.peopleSuggestions) return emptyList()
+    var names by remember(store, role, before) { mutableStateOf(emptyList<String>()) }
+    if (store != null) LaunchedEffect(store, role, before) {
+        try {
+            names = store.recentPeople(before ?: Long.MAX_VALUE) {
+                when (role) {
+                    Role.Treat -> it.treated
+                    Role.Advance -> it.advanced
+                    Role.Contribution -> it.contributions
+                    Role.Borrow -> it.borrowed
+                    Role.TreatReceived -> it.treatsReceived
+                }
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Name entry is still available without history.
+        }
+    }
     return (plan.people.map { it.name } + names).distinctBy(::personKey)
 }
 
 @Composable
 fun PlanPanel(
     pos: Position, cents: Long, initial: Plan, dismiss: () -> Unit,
-    historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false, apply: (Plan) -> Unit,
+    historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false,
+    suggestedAccount: String? = null, before: Long? = null, apply: (Plan) -> Unit,
 ) {
     val active = pos.cashDay != null
     val accounts = pos.orderedAccounts().filterValues { historical || !it.archived }
@@ -95,7 +114,7 @@ fun PlanPanel(
                 val original = if (split) plan.funders.find { it.id == editing } else fullPayer?.takeIf { it.role == role }
                 val base = plan.removeSource(null, editing)
                 FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
-                    recentNames(store, plan), base.funders, { update(base) }) { part ->
+                    recentNames(store, plan, role, before), base.funders, { update(base) }) { part ->
                     if (split) update(base.copy(people = base.people + part))
                     else select(Plan(null, people = initial.recipients + part, fullAmount = true))
                 }
@@ -125,6 +144,11 @@ fun PlanPanel(
                             leading = { if (current != null) AccountPreview(current) else Illustration(R.drawable.art_deposit) }) {
                             step = Step.Accounts
                         }
+                    }
+                    if (!adding && !split && !historical && suggestedAccount != null &&
+                        suggestedAccount != selected && suggestedAccount in available &&
+                        initial.portions.isEmpty() && initial.funders.isEmpty()) {
+                        Suggestions("payment account", listOf(pos.label(suggestedAccount))) { single(suggestedAccount) }
                     }
                     if (!balancesOnly) {
                         val payer = fullPayer.takeUnless { adding }

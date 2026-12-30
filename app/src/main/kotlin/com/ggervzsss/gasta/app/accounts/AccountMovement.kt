@@ -60,13 +60,16 @@ internal fun AccountMovement(id: String, action: AccountAction, model: GastaMode
     val incoming = action == AccountAction.Deposit
     val cents = amount.cents() ?: 0
     val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
+    val history = formHistory(model, home, HistoryKind.Adjustment)
+    val hints = remember(history, id, action) { history?.movements(id, null, action.kind) }
     Panel(action.label, close) {
         ProtectSheetChanges(amount.isNotEmpty() || note.isNotEmpty())
         Line(account.name, money(account.balance))
         val valid = amount.cents() != null && after != null && after >= 0 && cents > 0
         GastaField("Amount (₱)", amount, { amount = it }, decimal = true,
             problem = if (valid || amount.isBlank()) null else "Check the amount and available balance.")
-        Input("Note (optional)", note, { note = it })
+        MovementHints(hints, amount, if (incoming) Long.MAX_VALUE - account.balance else account.balance,
+            { amount = it }, note, { note = it })
         MoneyTotal("Balance after", after.takeIf { valid })
         Primary(action.label, !busy && valid && !account.archived) {
             val change = External(id, cents, action.kind)

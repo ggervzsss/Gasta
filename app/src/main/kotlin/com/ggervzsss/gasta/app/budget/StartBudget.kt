@@ -34,7 +34,9 @@ internal fun SetupPanel(model: GastaModel, home: Dashboard, busy: Boolean, dismi
 @Composable
 internal fun StartBudget(model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit = {}) {
     val focus = LocalFocusManager.current
-    BudgetForm(home, busy, start = { plan ->
+    val history = formHistory(model, home, HistoryKind.Opening)
+    val usual = remember(history) { history?.usualOpening() }
+    BudgetForm(home, busy, usual = usual, start = { plan ->
         focus.clearFocus()
         model.launchChecked {
             model.submit(plan.command(home, model.clock.instant(), ZoneId.systemDefault()), dismiss)
@@ -44,7 +46,7 @@ internal fun StartBudget(model: GastaModel, home: Dashboard, busy: Boolean, dism
 
 /** Shared by the Home card and entry points that need to stay on their own screen. */
 @Composable
-internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> Unit) {
+internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> Unit, usual: Long? = null) {
     val balances = home.position
     val left = balances.pending.values.total()
     var originalDay by rememberSaveable { mutableStateOf(home.today) }
@@ -69,7 +71,8 @@ internal fun BudgetForm(home: Dashboard, busy: Boolean, start: (OpeningPlan) -> 
             trailing = if (funding.isEmpty()) null else ({
                 IconButton({ funding = "" }) { Icon(painterResource(R.drawable.ic_close), "Clear amount") }
             }))
-        OptionStrip(shortcuts.map { "₱$it" }, shortcuts.indexOfFirst { it * 100L == fresh }) {
+        OptionStrip(shortcuts.map { "₱$it" }, shortcuts.indexOfFirst { it * 100L == fresh },
+            suggested = shortcuts.indexOfFirst { funding.isEmpty() && it * 100L == usual }) {
             funding = shortcuts[it].toString()
         }
         if (left > 0) {

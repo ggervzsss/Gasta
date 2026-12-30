@@ -25,6 +25,8 @@ data class Appearance(
     val spendingPatterns: Boolean = true, val spendingEstimates: Boolean = true,
     val feedback: Set<Feedback> = Feedback.entries.toSet() - Feedback.Keypad,
     val accountOrder: List<String> = emptyList(),
+    val transactionSuggestions: Boolean = expenseSuggestions,
+    val peopleSuggestions: Boolean = expenseSuggestions,
 ) {
     fun darkAt(now: LocalTime): Boolean {
         val from = LocalTime.parse(darkStart)
@@ -66,6 +68,8 @@ internal object DisplayPreferences {
     private val size = stringPreferencesKey("textSize")
     private val swipe = booleanPreferencesKey("swipeTheme")
     private val suggestions = booleanPreferencesKey("expenseSuggestions")
+    private val transactions = booleanPreferencesKey("transactionSuggestions")
+    private val people = booleanPreferencesKey("peopleSuggestions")
     private val patterns = booleanPreferencesKey("spendingPatterns")
     private val estimates = booleanPreferencesKey("spendingEstimates")
     private val feedback = stringSetPreferencesKey("feedbackActions")
@@ -79,6 +83,8 @@ internal object DisplayPreferences {
         p[orderKey]?.let { raw ->
             runCatching { kotlinx.serialization.json.Json.decodeFromString<List<String>>(raw) }.getOrNull()
         }.orEmpty(),
+        p[transactions] ?: p[suggestions] ?: true,
+        p[people] ?: p[suggestions] ?: true,
     )
 
     fun write(p: MutablePreferences, value: Appearance) {
@@ -90,6 +96,8 @@ internal object DisplayPreferences {
         p[size] = value.textSize.name
         p[swipe] = value.swipe
         p[suggestions] = value.expenseSuggestions
+        p[transactions] = value.transactionSuggestions
+        p[people] = value.peopleSuggestions
         p[patterns] = value.spendingPatterns
         p[estimates] = value.spendingEstimates
         p[feedback] = value.feedback.map { it.name }.toSet()

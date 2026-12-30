@@ -63,11 +63,14 @@ internal fun SetAsideScreen(
             choosing = false
             creating = true
         }
+        val history = formHistory(model, home, HistoryKind.Reserve)
+        val usual = remember(history) { history?.reservedPresets().orEmpty() }
         val options = pos.catalog.presets.filterNot { pos.catalog.isArchived(it.category) }
         if (options.isNotEmpty()) Text("Quick Add presets", style = MaterialTheme.typography.titleMedium)
         options.forEach { p ->
             val current = items.find { it.preset?.id == p.id }
-            ActionRow(catalogIcon(p.icon), p.name, current?.let { money(it.reserve.cents) + " set aside" }.orEmpty(),
+            ActionRow(catalogIcon(p.icon), p.name, current?.let { money(it.reserve.cents) + " set aside" }
+                ?: if (p.id in usual) "Frequently set aside" else "",
                 money(p.cents)) {
                 choosing = false
                 if (current != null) selected = current.id

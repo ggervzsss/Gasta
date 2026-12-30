@@ -100,8 +100,9 @@ fun EntryOverlay(
         }
     }
     val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) { draft.review(home) }
-    val suggestions = if (!quick && active != null && LocalPreferences.current.expenseSuggestions)
-        entrySuggestions(model, home, draft, cents) else ExpenseSuggestions()
+    val assistance = if (!quick && active != null && LocalPreferences.current.expenseSuggestions)
+        entrySuggestions(model, home, draft, cents) else EntryAssistance()
+    val suggestions = assistance.fields
     val source = draft.plan.sourceLabel(position, purchase)
     val quickTime = state.quickTime
     val time = timeLabel(if (quick) quickTime else draft.at)
@@ -216,15 +217,16 @@ fun EntryOverlay(
         }
         Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category },
             draft.category, { change(draft.copy(category = it)); close() }, close)
-        Dialog.Note -> ExpenseNote(draft.note, suggestions.notes, close) {
+        Dialog.Note -> ExpenseNote(draft.note, suggestions.notes, close, assistance.complete) {
             change(draft.copy(note = it))
             close()
         }
-        Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close) {
+        Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close, draft.at) {
             change(draft.copy(plan = it))
             close()
         }
-        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null, store = model.store) {
+        Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null,
+            store = model.store, suggestedAccount = assistance.account, before = draft.at) {
             change(draft.withPayment(it).reviewBalances(position))
             close()
         }

@@ -114,8 +114,22 @@ private fun loanStep(
             if (dirty) changingType = true else choose(null)
         }
         if (changingType) DiscardChanges({ changingType = false }) { choose(null) }
-        if (purchase) Input("What did you buy?", reason, { reason = it })
+        val prefs = com.ggervzsss.gasta.app.settings.LocalPreferences.current
+        val history = formHistory(model, home, HistoryKind.LoanEntry, at,
+            enabled = prefs.peopleSuggestions || prefs.transactionSuggestions)
+        val names = remember(history, person, kind, prefs.peopleSuggestions) {
+            if (prefs.peopleSuggestions && person.isNotBlank()) history?.loanNames(kind, person).orEmpty() else emptyList()
+        }
+        val purposes = remember(history, person, kind, reason, prefs.transactionSuggestions) {
+            if (prefs.transactionSuggestions && reason.isNotBlank())
+                history?.loanPurposes(kind, person, reason).orEmpty() else emptyList()
+        }
+        if (purchase) {
+            Input("What did you buy?", reason, { reason = it })
+            Suggestions("purpose", purposes) { reason = it }
+        }
         Input(if (purchase) "Who paid for it?" else if (borrowing) "Borrowed from" else "Lent to", person, { person = it })
+        Suggestions("name", names) { person = it }
         if (purchase) LoanCategory(home.position, category) { category = it }
         val problem = when {
             raw.isBlank() || loan != null -> null
@@ -135,7 +149,10 @@ private fun loanStep(
                 Box(Modifier.weight(1f)) { Input("Fees (₱)", fees, { fees = it }, true) }
             }
         }
-        if (!purchase) Input("What was it for? (optional)", reason, { reason = it })
+        if (!purchase) {
+            Input("What was it for? (optional)", reason, { reason = it })
+            Suggestions("purpose", purposes) { reason = it }
+        }
         PaymentTime("Loan date and time", at, model.clock) { at = it }
         Text("Repayment plan", style = MaterialTheme.typography.labelLarge)
         OptionStrip(listOf("Once", "Monthly", "Weekly"), mode) { mode = it }

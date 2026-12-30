@@ -25,6 +25,9 @@ internal fun AdjustPanel(
             initial = BudgetAddition(value, note, at), saved = dismiss)
         return
     }
+    val history = formHistory(model, home, HistoryKind.Adjustment, at)
+    val kind = if (add) FlowKind.Increase else FlowKind.Decrease
+    val hints = remember(history, kind) { history?.movements(CASH, null, kind) }
     val cents = value.cents()
     val result = cents?.let { runCatching { home.adjustedAvailable(it, add) } }
     val after = result?.getOrNull()
@@ -46,12 +49,13 @@ internal fun AdjustPanel(
             else -> "Enter a peso amount with up to two decimal places."
         }
         GastaField("Amount", value, { value = it }, decimal = true, peso = true, problem = problem)
-        Input("Reason (optional)", note, { note = it })
+        MovementHints(hints, value, if (add) Long.MAX_VALUE - home.position.holdings else home.position.available,
+            { value = it }, note, { note = it }, "Reason (optional)")
         if (!add) Text("This lowers your budget without adding an expense.", style = MaterialTheme.typography.bodySmall)
         MoneyTotal("Available after", after)
         Primary(if (add) "Add to budget" else "Decrease budget", after != null && !busy) {
             model.launchChecked {
-                val action = External(CASH, requireNotNull(cents), if (add) FlowKind.Increase else FlowKind.Decrease)
+                val action = External(CASH, requireNotNull(cents), kind)
                 val item = model.entry(action, note, at ?: model.clock.millis())
                 require(item.day == home.today) { "Choose a time in today’s budget day." }
                 model.submit(home.command(add = listOf(item)), dismiss)

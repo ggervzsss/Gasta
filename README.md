@@ -38,7 +38,7 @@ Updating Gasta keeps your saved choices. A new ledger starts with revised icons 
 
 Enter a familiar amount in **Manual Entry**. If you often record a ₱20 tricycle fare, Gasta can suggest the note and category you used before. Tap a suggestion to open the category picker or note editor. Only **+** applies that suggestion directly. Tap **×** to dismiss it for this amount. When you often use the two together, tap **Use note and category** to fill both fields. You can still edit them before saving. Tap **Add note** to see alternatives or write your own. Saving without choosing a suggestion leaves it out.
 
-Suggestions come from up to 500 recent records in the past 90 days. Gasta gives more weight to exact amounts, recent purchases, similar times of day and weekday or weekend routines. If two trips cost the same, the previous purchase can help tell them apart. A suggestion needs examples on at least two different days, or three if the amounts are only close.
+Expense suggestions come from up to 500 recent purchases in the past 90 budget days. Gasta gives more weight to exact amounts, recent purchases, similar times of day and weekday or weekend routines. If two trips cost the same, the previous purchase can help tell them apart. A suggestion needs examples on at least two different days, or three if the amounts are only close.
 
 Gasta groups notes that differ only in capitalization, spacing or dash style and shows the most recent spelling. If the timing is unusual or several notes fit, check **Add note** for alternatives. **Use note and category** appears only when the pair has a consistent history together. Your saved receipts stay as you entered them.
 
@@ -56,7 +56,19 @@ Tap a weekly comparison to see how many spending receipts you recorded. Open a c
 
 For a regular fare or a purchase you make on the same day each week, tap **Create Quick Add preset** to review and save it. Gasta uses the first free position. If all 12 are taken, the preset goes into your library.
 
-Open **Settings → Personalization** below **Appearance**, or tap the gear in **Spending insights**, to turn suggestions, patterns and estimates on or off separately. All three are on by default and work offline without a download.
+## Suggestions in forms
+
+In **Manual Entry → Add note**, type part of a familiar description. Gasta narrows the choices using your amount, category and timing. Tap **+** to complete the note, then **Done** to use it. With a familiar note or category, **Payment** can suggest an account that covers the expense. The same controls work when you open Manual Entry from a widget.
+
+In **Transfer**, choose a source and destination. A familiar destination may appear below **To** if it differs from the default. Tap an amount shortcut or enter your own. For a recurring note like “May 2 Savings”, Gasta can offer the selected budget date in the same format. Date ranges stay out of these suggestions. Check **Available after** for a transfer from daily cash, then review and record it as usual.
+
+Deposits, withdrawals and budget adjustments keep their own histories. Repeated amounts can show how many days you used them in the last 28 budget days. An underline marks a familiar starting budget without selecting it. **Set aside** labels frequently reserved presets. Account and preset orders stay the same.
+
+In **New loan**, begin typing a name or purpose. Suggestions depend on whether you borrowed or lent money. Repayments can suggest a familiar balance. Shared expenses show recent names for the selected role first. Group expense descriptions come only from the same group.
+
+Tap **+** to accept a suggestion or **×** to dismiss it. Accepting a suggestion only changes the form. Gasta reads up to 500 earlier records of the relevant type within 90 budget days. It gives more weight to recent activity and looks for repeats across different dates. Shared expense name pickers use the latest 64 shared purchases.
+
+Open **Settings → Personalization** below **Appearance**, or tap the gear in **Spending insights**. You can control expense suggestions, transaction suggestions, people suggestions, spending patterns and spending estimates separately. All five work offline without a download. If expense suggestions were off before the update, transaction and people suggestions start off too.
 
 ## When you share a bill
 

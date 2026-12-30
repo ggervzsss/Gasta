@@ -62,6 +62,24 @@ class ExpenseSuggestionsTest : LedgerScreenFixture() {
         assertEquals(1L, runBlocking { store.home() }.cursor.revision)
     }
 
+    @Test fun widgetCompletesTypedNotesAndOffersAFundedPaymentAccount() {
+        editor(floating = true)
+        tap("Add note")
+        field("Note", "Tri")
+        awaitKeyboardResize()
+        // The same note can also be offered on the covered Manual Entry page.
+        ui.onAllNodesWithContentDescription("Use suggested note, $ride").onLast().performScrollTo().performClick()
+        node(hasContentDescription("Note")).assertTextEquals(ride)
+        tap("Done")
+        tap("Payment")
+        node(hasContentDescription("Use suggested payment account, Cash")).performScrollTo().performClick()
+        assertEquals(1L, runBlocking { store.home() }.cursor.revision)
+        save("Save expense · ₱20.00", true)
+        val row = runBlocking { store.read(day, 20) }.single { it.entry.action is Purchase }
+        assertEquals(ride, row.entry.note)
+        assertFalse(CASH in (row.entry.action as Purchase).sources)
+    }
+
     @Test fun applyPairOnceAndStillRequireSave() {
         editor(floating = false)
         node(hasText("Use note and category")).assertIsDisplayed()

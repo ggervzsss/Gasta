@@ -15,7 +15,7 @@ import com.ggervzsss.gasta.ledger.*
 private enum class RecipientStep { Name, Review, Amount, Edit }
 
 @Composable
-internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, close: () -> Unit, apply: (Plan) -> Unit) {
+internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, close: () -> Unit, before: Long? = null, apply: (Plan) -> Unit) {
     val funding = runCatching { initial.paymentOnly.purchase(total, null) }.getOrNull()
     val limit = funding?.personal ?: 0L
     if (limit <= 0) {
@@ -60,7 +60,7 @@ internal fun PaidForSomeone(initial: Plan, total: Long, store: LedgerStore?, clo
             RecipientStep.Name -> {
                 var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
                 ProtectSheetChanges(name != current?.name.orEmpty())
-                val names = recentNames(store, plan)
+                val names = recentNames(store, plan, current?.role ?: parts.lastOrNull()?.role ?: Role.Treat, before)
                 val others = parts.filterNot { it == current }
                 val duplicate = others.any { personKey(it.name) == personKey(name) }
                 NameInput(name, names.filter { n -> others.none { personKey(it.name) == personKey(n) } }) { name = it }

@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -91,7 +93,7 @@ internal fun MoneyTotal(label: String, cents: Long?) {
 }
 
 @Composable
-internal fun OptionStrip(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun OptionStrip(options: List<String>, selected: Int, suggested: Int = -1, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
     val track = if (dark) colors.surfaceContainer else Color(0xFFE3EFFD)
@@ -115,6 +117,10 @@ internal fun OptionStrip(options: List<String>, selected: Int, onSelect: (Int) -
             Box(Modifier.weight(1f).heightIn(min = GastaSize.touch).clip(MaterialTheme.shapes.small)
                 .selectable(active, role = Role.RadioButton) { onSelect(i) }.padding(4.dp),
                 contentAlignment = Alignment.Center) {
+                if (i == suggested) {
+                    Box(Modifier.align(Alignment.BottomCenter).width(18.dp).height(2.dp).background(colors.primary)
+                        .semantics { contentDescription = "Frequently used" })
+                }
                 Text(label, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                     color = if (active) LocalGastaColors.current.amount else colors.onSurface)

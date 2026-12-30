@@ -53,6 +53,16 @@ class PreferenceTest {
         assertTrue(updated.darkAt(LocalTime.MIDNIGHT))
     }
 
+    @Test fun olderOptOutAlsoDisablesNewSuggestionsUntilExplicitlyEnabled() {
+        val saved = mutablePreferencesOf(booleanPreferencesKey("expenseSuggestions") to false)
+        val old = DisplayPreferences.read(saved)
+        assertFalse(old.transactionSuggestions)
+        assertFalse(old.peopleSuggestions)
+        val updated = old.copy(transactionSuggestions = true)
+        DisplayPreferences.write(saved, updated)
+        assertEquals(updated, DisplayPreferences.read(saved))
+    }
+
     @Test fun groupCarryWithBudgetFeedbackAndIgnoreConfigurationEdits() {
         fun kind(vararg actions: Action) =
             Command("test", 0, "2027-01-01", add = actions.map { Entry(it, 123456, "Asia/Manila") }).feedback()
