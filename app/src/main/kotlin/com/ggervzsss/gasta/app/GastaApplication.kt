@@ -25,7 +25,7 @@ val Context.preferences by preferencesDataStore(
     name = "appearance",
     produceMigrations = { listOf(
         com.ggervzsss.gasta.app.guide.GuideProgress.initialize,
-        com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration,
+        com.ggervzsss.gasta.app.settings.DisplayPreferencesMigration,
     ) },
 )
 

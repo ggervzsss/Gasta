@@ -15,8 +15,6 @@ import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
-import com.ggervzsss.gasta.app.settings.Feedback
-import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
@@ -29,7 +27,6 @@ internal fun PresetsScreen(
     if (categories) return CategoryLibrary(home, model, busy, onBack, onSave, history)
     val catalog = position.catalog
     val startInGrid = initialSlot != null && catalog.presets.isNotEmpty()
-    val pulse = interactionFeedback(Feedback.Reorder)
     var tab by rememberSaveable { mutableStateOf(if (catalog.presets.isNotEmpty()) "Pinned" else "Library") }
     var query by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf(initialPreset ?: if (initialSlot != null && !startInGrid) "" else null) }
@@ -84,7 +81,6 @@ internal fun PresetsScreen(
                                 if (previous == null) chosen = slot
                                 else {
                                     if (pins[slot] != pins[previous]) {
-                                        pulse()
                                         pins = pins.toMutableList().apply { this[slot] = pins[previous]; this[previous] = pins[slot] }
                                     }
                                     chosen = null
@@ -97,14 +93,12 @@ internal fun PresetsScreen(
                             }
                             if (pins[slot] != null) item {
                                 Choice("Unpin from position " + (slot + 1)) {
-                                    pulse()
                                     pins = pins.toMutableList().apply { this[slot] = null }
                                     chosen = null
                                 }
                             }
                             items(catalog.presets.filterNot { it.id in pins || catalog.isArchived(it.category) }) { p ->
                                 PresetRow(p, catalog, onClick = {
-                                    pulse()
                                     pins = pins.toMutableList().apply { this[slot] = p.id }
                                     chosen = null
                                 })

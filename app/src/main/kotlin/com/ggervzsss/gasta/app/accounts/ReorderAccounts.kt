@@ -24,8 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ggervzsss.gasta.app.design.GastaSheet
 import com.ggervzsss.gasta.app.design.Primary
-import com.ggervzsss.gasta.app.settings.Feedback
-import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.Account
 import kotlin.math.roundToInt
 
@@ -36,7 +34,6 @@ internal fun ReorderAccounts(
     GastaSheet("Reorder accounts", close) {
         var ids by rememberSaveable(ordered) { mutableStateOf(ordered) }
         ProtectSheetChanges(ids != ordered)
-        val feedback = interactionFeedback(Feedback.Reorder)
         val scroll = rememberScrollState()
         val height = 68.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         val step = with(LocalDensity.current) { height.roundToPx() }
@@ -47,7 +44,6 @@ internal fun ReorderAccounts(
         fun move(from: Int, to: Int) {
             if (from == to) return
             ids = ArrayList(ids).apply { add(to, removeAt(from)) }
-            feedback()
         }
         fun range(index: Int) = if (index < boundary) 0 until boundary else boundary until ids.size
         fun update(id: String) {

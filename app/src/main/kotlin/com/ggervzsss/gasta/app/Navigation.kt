@@ -127,8 +127,6 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
 
     // Home leaves composition on page changes. Its current trip belongs to this stack.
     val motion = rememberHomeMotion(visible = !editor && stack.last() == Home, enabled = !flying)
-    val entryFeedback = interactionFeedback(Feedback.Entry)
-    val closeEntry = { entryFeedback(); drafts.close() }
     val tour = tourFor(stack.last(), editor)?.takeIf {
         progress.pending(it) && !flying && notification == null && sheet == null && draftState != null
     }
@@ -149,7 +147,6 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                             onHistory = { open(History) }, onLog = { show(Sheet.Log) }, onReceipt = ::details,
                             onBudget = { show(Sheet.Budget) }, onReserves = { open(SetAside) },
                             onEntry = {
-                                entryFeedback()
                                 dismiss()
                                 if (draftState?.generation == home.cursor.generation) drafts.open(home, model.clock.millis())
                                 else model.launchChecked {
@@ -173,11 +170,11 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                         SideEffect { handingOff = false }
                     } else EntryLayer(editor || handingOff, origin) { preview ->
                         EntryOverlay(model, drafts, home, busy, preview,
-                            onClose = closeEntry, onPin = { slot -> open(Presets(slot)) },
+                            onClose = drafts::close, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = { page ->
                                 handingOff = true
-                                closeEntry()
+                                drafts.close()
                                 dock(page)
                             })
                     }
@@ -197,13 +194,12 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                         HistoryScreen(home, model, back, ::details, historyDay, { day ->
                             val at = if (day == home.today) null else java.time.LocalDate.parse(day)
                                 .atTime(12,0).atZone(MANILA).toInstant().toEpochMilli()
-                            entryFeedback()
                             drafts.open(home, model.clock.millis(), at)
                         }, review = reviewed.takeIf { it.receiptIds.isNotEmpty() })
                     }
                     EntryLayer(editor, Rect.Zero) { preview ->
                         EntryOverlay(model, drafts, home, busy, preview,
-                            onClose = closeEntry, onPin = { slot -> open(Presets(slot)) },
+                            onClose = drafts::close, onPin = { slot -> open(Presets(slot)) },
                             onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
                             navigate = ::open, history = true)
                     }

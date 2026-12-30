@@ -12,7 +12,6 @@ import com.ggervzsss.gasta.app.reminders.AlertRoute
 import com.ggervzsss.gasta.app.reminders.markVisible
 import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
-import com.ggervzsss.gasta.app.settings.feedback
 import com.ggervzsss.gasta.ledger.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -166,7 +165,7 @@ class GastaModel @Inject constructor(
                     refresh()
                     if (!notified || !cleared) error.value =
                         "Saved. Reopen Gasta to review the updated activity. Do not enter it again."
-                    else saved.emit(notice.copy(feedback = command.feedback()))
+                    else saved.emit(notice)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

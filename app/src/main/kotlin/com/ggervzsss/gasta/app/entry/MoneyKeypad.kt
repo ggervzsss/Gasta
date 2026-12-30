@@ -25,8 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ggervzsss.gasta.app.settings.Feedback
-import com.ggervzsss.gasta.app.settings.interactionFeedback
 
 private fun spokenLabel(key: Char): String? = when (key) {
     ERASE -> "Backspace"
@@ -74,10 +72,7 @@ internal fun MoneyKeypad(
     keyHeight: Dp = 48.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val pulse = interactionFeedback(Feedback.Keypad)
-    val hold = interactionFeedback(Feedback.HoldMenu)
     fun tap(key: Char) {
-        pulse()
         if (key == '±' || key == '↔') toggle() else press(key)
     }
     Column(modifier.fillMaxWidth()) {
@@ -98,7 +93,7 @@ internal fun MoneyKeypad(
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 PadButton('C', Modifier.fillMaxWidth().heightIn(min = keyHeight), ::tap)
-                PadButton(ERASE, Modifier.fillMaxWidth().heightIn(min = keyHeight), ::tap) { hold(); press('C') }
+                PadButton(ERASE, Modifier.fillMaxWidth().heightIn(min = keyHeight), ::tap) { press('C') }
                 PadButton('=', Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.medium)
                     .background(scheme.surfaceContainer), ::tap)
             }
@@ -115,7 +110,7 @@ private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit, clea
         modifier = modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium)
             .semantics { if (label != null) contentDescription = label }
             .combinedClickable(role = Role.Button, onLongClick = clear,
-                onLongClickLabel = if (clear == null) null else "Clear amount", hapticFeedbackEnabled = false) {
+                onLongClickLabel = if (clear == null) null else "Clear amount") {
                 press(key)
             }.padding(vertical = 3.dp),
     ) {

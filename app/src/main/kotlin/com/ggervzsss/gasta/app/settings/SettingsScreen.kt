@@ -23,7 +23,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.first
 
-private enum class PreferencePage { Main, Display, Personalization, Vibration, About }
+private enum class PreferencePage { Main, Display, Personalization, About }
 
 @Composable
 internal fun SettingsScreen(
@@ -39,7 +39,6 @@ internal fun SettingsScreen(
             PreferencePage.About -> About(model, parent, back)
             PreferencePage.Display -> DisplaySettings(style, parent, update)
             PreferencePage.Personalization -> PersonalizationScreen(style, parent, update)
-            PreferencePage.Vibration -> HapticSettings(style, parent, update)
             PreferencePage.Main -> {
                 val context = LocalContext.current.applicationContext
                 var verified by remember { mutableStateOf<Long?>(null) }
@@ -63,9 +62,6 @@ internal fun SettingsScreen(
                     }
                     DividerLine()
                     ActionRow(R.drawable.art_setting_reminders, "Reminders", "Payments, loans and insights", onClick = reminders)
-                    DividerLine()
-                    ActionRow(R.drawable.art_setting_haptics, "Haptic feedback",
-                        if (style.haptic) "On · Customize vibrations" else "Off") { page = PreferencePage.Vibration }
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
                         ?: "Portable backups and local recovery", onClick = recovery)
@@ -103,45 +99,5 @@ internal fun ToggleRow(
                 style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun HapticSettings(style: Appearance, back: () -> Unit, update: (Appearance) -> Unit) {
-    val haptics = rememberHaptics()
-    var choose by rememberSaveable { mutableStateOf(false) }
-    fun change(actions: Collection<Feedback>, yes: Boolean) = update(style.copy(
-        feedback = if (yes) style.feedback + actions else style.feedback - actions.toSet()))
-    Page("Haptic feedback", back, gap = 6.dp) {
-        ToggleRow("Haptic feedback", style.haptic,
-            if (haptics.available) "Use short vibrations in Gasta" else "No vibrator detected on this device") {
-            update(style.copy(haptic = it))
-        }
-        if (style.haptic) {
-            SettingsHeading("Interactions")
-            Text("Taps and gestures follow Android’s touch vibration setting.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Feedback.interactions.forEach { kind ->
-                ToggleRow(kind.label, style.allows(kind)) {
-                    change(listOf(kind), it)
-                    if (it) haptics.interaction(kind)
-                }
-                DividerLine()
-            }
-            SettingsHeading("When you save")
-            val n = Feedback.saves.count(style::allows)
-            ToggleRow("Transactions", n > 0, "Save confirmations use Android’s notification vibration setting.") { change(Feedback.saves, it) }
-            Choice("Choose actions", "$n of ${Feedback.saves.size} enabled") { choose = true }
-            if (haptics.available && n > 0) {
-                TextButton(onClick = haptics::saveNotice) { Text("Test save vibration") }
-            }
-        }
-    }
-    if (choose) Panel("Choose actions", { choose = false }) {
-        val finish = sheetFinish()
-        Feedback.saves.forEach { kind ->
-            ToggleRow(kind.label, style.allows(kind)) { change(listOf(kind), it) }
-        }
-        Primary("Done") { finish { choose = false } }
     }
 }

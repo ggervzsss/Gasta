@@ -2,7 +2,7 @@ package com.ggervzsss.gasta.app
 
 import androidx.datastore.preferences.core.*
 import com.ggervzsss.gasta.app.guide.*
-import com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration
+import com.ggervzsss.gasta.app.settings.DisplayPreferencesMigration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -11,10 +11,10 @@ class GuideProgressTest {
     @Test fun onlyFreshPreferencesStartTheIntroduction() = runBlocking {
         val migration = GuideProgress.initialize
         val empty = emptyPreferences()
-        val fresh = BudgetVisibilityMigration.migrate(migration.migrate(empty))
+        val fresh = DisplayPreferencesMigration.migrate(migration.migrate(empty))
         assertTrue(GuideProgress.read(fresh).welcome)
         assertFalse(migration.shouldMigrate(fresh))
-        val existing = BudgetVisibilityMigration.migrate(empty)
+        val existing = DisplayPreferencesMigration.migrate(empty)
         val upgraded = migration.migrate(existing)
         assertEquals(GuideProgress(), GuideProgress.read(upgraded))
         existing.asMap().forEach { (key, value) -> assertEquals(value, upgraded.asMap()[key]) }

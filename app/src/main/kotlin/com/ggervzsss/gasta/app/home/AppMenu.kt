@@ -85,8 +85,7 @@ internal fun Modifier.menuGesture(
     dismiss: () -> Unit,
     choose: (NavKey) -> Unit,
 ): Modifier {
-    val pulse = com.ggervzsss.gasta.app.settings.interactionFeedback(com.ggervzsss.gasta.app.settings.Feedback.HoldMenu)
-    val showNow by rememberUpdatedState { pulse(); show() }
+    val showNow by rememberUpdatedState(show)
     val hideNow by rememberUpdatedState(dismiss)
     val navigate by rememberUpdatedState(choose)
     return onGloballyPositioned { state.origin = it.positionInRoot() }.pointerInput(state) {

@@ -28,12 +28,6 @@ In **Quick Add**, tap a preset to record it or hold it to review the amount and 
 
 To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
-## Test vibration
-
-In **Settings → Haptic feedback**, turn on **Transactions** and tap **Test save vibration**. The test leaves your balance unchanged. Under **Choose actions**, select which saves should vibrate. Gasta uses Android’s notification vibration for in-app save confirmations, including in the expense widget. These can work with touch feedback off. Silent mode, Do Not Disturb and device vibration settings can still mute them.
-
-Taps, long presses, rearranging items and opening or closing Add expense follow Android’s touch vibration setting. **Amount keypad** starts off. Turn it on separately if you want feedback on each key. Holding Backspace to clear the amount uses **Long press**.
-
 ## Choose category and preset icons
 
 Open **Settings → Categories** or **Settings → Quick Add presets** and edit an item. Choose one of 42 icons, or tap a suggested icon to preview it. Save when the selection looks right. For example, you can keep Transportation as a bus and give individual fares their own tricycle or jeepney icons. For Gas, choose **Fuel pump** or **LPG cylinder**.

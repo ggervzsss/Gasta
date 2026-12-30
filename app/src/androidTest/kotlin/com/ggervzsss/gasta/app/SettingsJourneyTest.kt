@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.presets.PresetsScreen
 import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.ApplyPreferences
-import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.SettingsScreen
 import com.ggervzsss.gasta.app.settings.TextSize
 import com.ggervzsss.gasta.ledger.*
@@ -27,7 +26,7 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$label-$theme")
     }
 
-    @Test fun displayHapticsAndEditorPreferencesPersist() {
+    @Test fun displayAndEditorPreferencesPersist() {
         val original = runBlocking { DisplayPreferences.read(context.preferences.data.first()) }
         try {
             runBlocking { context.preferences.edit { DisplayPreferences.write(it, Appearance()) } }
@@ -53,6 +52,8 @@ class SettingsJourneyTest : LedgerScreenFixture() {
             }
         }
         node(hasText("Appearance"))
+        node(hasText("Reminders"))
+        ui.onNodeWithText("Haptic feedback").assertDoesNotExist()
         capture("settings")
         tap("Appearance")
         node(hasText("Text size"))
@@ -74,30 +75,6 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         ui.waitUntil(10000) { model.appearance.value?.textSize == TextSize.Large }
         capture("text")
         tap("Done")
-        icon("Back")
-        tap("Haptic feedback")
-        tap("Amount keypad")
-        ui.waitUntil(10000) { model.appearance.value?.allows(Feedback.Keypad) == true }
-        val preview = "Test save vibration"
-        val hasMotor = context.getSystemService(android.os.VibratorManager::class.java).defaultVibrator.hasVibrator()
-        if (hasMotor) tap(preview)
-        capture("feedback")
-        tap("Transactions")
-        ui.waitUntil(10000) { Feedback.saves.none(requireNotNull(model.appearance.value)::allows) }
-        ui.onNodeWithText(preview).assertDoesNotExist()
-        tap("Transactions")
-        ui.waitUntil(10000) { Feedback.saves.all(requireNotNull(model.appearance.value)::allows) }
-        tap("Choose actions")
-        tap("Manual expenses")
-        ui.waitUntil(10000) { model.appearance.value?.allows(Feedback.Manual) == false }
-        tap("Done")
-        tap("Haptic feedback")
-        ui.waitUntil(10000) { model.appearance.value?.haptic == false }
-        ui.onNodeWithText(preview).assertDoesNotExist()
-        tap("Haptic feedback")
-        ui.waitUntil(10000) { model.appearance.value?.haptic == true }
-        assertTrue(requireNotNull(model.appearance.value).allows(Feedback.Keypad))
-        assertFalse(requireNotNull(model.appearance.value).allows(Feedback.Manual))
         icon("Back")
         tap("Categories")
         node(hasText("Food"))
@@ -123,6 +100,14 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         click("Pinned")
         node(hasText("Bus"))
         capture("pins")
+        icon("Position 2")
+        icon("Position 2")
+        node(hasText("Save pins")).assertIsNotEnabled()
+        icon("Position 2")
+        icon("Position 1")
+        val moved = save("Save pins", true).catalog
+        assertEquals(catalog.presets.single().id, moved.pins[0])
+        assertNull(moved.pins[1])
         assertEquals(0L, runBlocking { store.report(day) }.spending)
     }
 }

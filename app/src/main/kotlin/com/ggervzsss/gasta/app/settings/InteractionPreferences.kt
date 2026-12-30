@@ -22,15 +22,6 @@ internal fun ApplyPreferences(style: Appearance, content: @Composable () -> Unit
     CompositionLocalProvider(LocalDensity provides adjusted, LocalPreferences provides style, content = content)
 }
 
-@Composable
-internal fun interactionFeedback(kind: Feedback): () -> Unit {
-    val enabled by rememberUpdatedState(LocalPreferences.current.allows(kind))
-    val haptics = rememberHaptics()
-    return remember(haptics, kind) {
-        { if (enabled) haptics.interaction(kind) }
-    }
-}
-
 /** Observe one deliberate, parallel drag. Leave one-finger scrolling and system gestures alone. */
 @Composable
 internal fun Modifier.themeSwipe(enabled: Boolean, toggle: () -> Unit): Modifier {

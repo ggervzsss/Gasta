@@ -12,7 +12,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,8 +24,6 @@ import com.ggervzsss.gasta.app.entry.DraftModel
 import com.ggervzsss.gasta.app.entry.EntryOverlay
 import com.ggervzsss.gasta.app.presets.*
 import com.ggervzsss.gasta.app.settings.ApplyPreferences
-import com.ggervzsss.gasta.app.settings.Feedback
-import com.ggervzsss.gasta.app.settings.interactionFeedback
 import com.ggervzsss.gasta.ledger.*
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -107,8 +104,6 @@ class FloatingExpense : ComponentActivity() {
         val key = intent.getStringExtra("notice")
         val generation = intent.getStringExtra("generation")
         val preview = remember { Animatable(0f) }
-        val entryFeedback = interactionFeedback(Feedback.Entry)
-        var opened by rememberSaveable { mutableStateOf(false) }
         val feedback = remember { FeedbackHost() }
         feedback.Collect(model, ::finishOrResume)
         var hidden by remember { mutableStateOf(false) }
@@ -117,10 +112,7 @@ class FloatingExpense : ComponentActivity() {
             when {
                 target != null -> { startActivity(target); finish() }
                 completed && drafts.state.value?.working?.dirty != true -> hidden = true
-                !busy -> {
-                    if (opened) entryFeedback()
-                    finish()
-                }
+                !busy -> finish()
             }
         }
         val draft by drafts.state.collectAsStateWithLifecycle()
@@ -189,12 +181,6 @@ class FloatingExpense : ComponentActivity() {
                 QuickDetails(position, reserve?.preset ?: preset, reserve, close, buy, busy = busy || leaving, hideRequested = leaving,
                     start = { go(Link.Home) })
             } else if (draft != null) {
-                LaunchedEffect(Unit) {
-                    if (!opened) {
-                        opened = true
-                        entryFeedback()
-                    }
-                }
                 var confirming by remember { mutableStateOf(false) }
                 val exit = rememberSheetExit(close, canLeave = {
                     confirming = drafts.state.value?.hasInput == true

@@ -24,9 +24,7 @@ import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.app.design.LocalGastaColors
 import com.ggervzsss.gasta.ledger.*
 
-@Composable
 internal fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?): Modifier {
-    val pulse = com.ggervzsss.gasta.app.settings.interactionFeedback(com.ggervzsss.gasta.app.settings.Feedback.HoldMenu)
     return onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (inspect != null && key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&
@@ -38,8 +36,7 @@ internal fun Modifier.presetClicks(onClick: () -> Unit, inspect: (() -> Unit)?):
         role = Role.Button,
         onClickLabel = if (inspect != null) "Record expense" else null,
         onLongClickLabel = if (inspect != null) "Review expense" else null,
-        onLongClick = inspect?.let { { pulse(); it() } }, onClick = onClick,
-        hapticFeedbackEnabled = false,
+        onLongClick = inspect, onClick = onClick,
     )
 }
 

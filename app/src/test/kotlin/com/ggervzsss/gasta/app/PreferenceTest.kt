@@ -3,14 +3,11 @@ package com.ggervzsss.gasta.app
 import androidx.datastore.preferences.core.*
 import com.ggervzsss.gasta.app.reminders.Alerts
 import com.ggervzsss.gasta.app.reminders.alertKey
-import com.ggervzsss.gasta.app.settings.BudgetVisibilityMigration
+import com.ggervzsss.gasta.app.settings.DisplayPreferencesMigration
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
-import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.app.settings.TextSize
-import com.ggervzsss.gasta.app.settings.feedback
-import com.ggervzsss.gasta.ledger.*
 import java.time.LocalTime
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,9 +18,9 @@ class PreferenceTest {
             val alerts = Alerts(enabled = true, loans = true, details = details)
             val old = mutablePreferencesOf(alertKey to Json.encodeToString(alerts))
             if (legacy != null) old[booleanPreferencesKey("mask")] = legacy
-            assertTrue(BudgetVisibilityMigration.shouldMigrate(old))
-            val saved = BudgetVisibilityMigration.migrate(old).toMutablePreferences()
-            assertFalse(BudgetVisibilityMigration.shouldMigrate(saved))
+            assertTrue(DisplayPreferencesMigration.shouldMigrate(old))
+            val saved = DisplayPreferencesMigration.migrate(old).toMutablePreferences()
+            assertFalse(DisplayPreferencesMigration.shouldMigrate(saved))
             assertEquals(legacy == true, DisplayPreferences.read(saved).budgetMasked)
             saved[DisplayPreferences.budgetMask] = legacy != true
             assertEquals(alerts.copy(details = details && legacy == false),
@@ -31,23 +28,20 @@ class PreferenceTest {
         }
     }
 
-    @Test fun readOldKeysAndKeepNewHapticSettingsAcrossRestart() {
+    @Test fun readOldKeysAndKeepDisplaySettingsAcrossRestart() {
         val saved = mutablePreferencesOf(booleanPreferencesKey("mask") to true, booleanPreferencesKey("haptic") to false)
-        val migrated = runBlocking { BudgetVisibilityMigration.migrate(saved) }.toMutablePreferences()
+        val migrated = runBlocking { DisplayPreferencesMigration.migrate(saved) }.toMutablePreferences()
+        assertFalse(booleanPreferencesKey("haptic") in migrated)
         val before = DisplayPreferences.read(migrated)
         assertTrue(before.budgetMasked)
         assertTrue(before.expenseSuggestions)
         assertTrue(before.spendingPatterns)
         assertTrue(before.spendingEstimates)
-        assertFalse(before.allows(Feedback.Payment))
         assertEquals(TextSize.Default, before.textSize)
-        val updated = before.copy(haptic = true, expenseSuggestions = false, textSize = TextSize.Large, swipe = true,
-            spendingPatterns = false, spendingEstimates = false,
-            feedback = setOf(Feedback.Payment, Feedback.HoldMenu))
+        val updated = before.copy(expenseSuggestions = false, textSize = TextSize.Large, swipe = true,
+            spendingPatterns = false, spendingEstimates = false)
         DisplayPreferences.write(migrated, updated)
         assertEquals(updated, DisplayPreferences.read(migrated))
-        assertFalse(updated.allows(Feedback.Keypad))
-        assertTrue(updated.allows(Feedback.Payment))
         assertFalse(updated.darkAt(LocalTime.parse("06:00")))
         assertTrue(updated.darkAt(LocalTime.parse("18:00")))
         assertTrue(updated.darkAt(LocalTime.MIDNIGHT))
@@ -63,36 +57,26 @@ class PreferenceTest {
         assertEquals(updated, DisplayPreferences.read(saved))
     }
 
-    @Test fun masterSwitchAndIndividualActionsGateAllFeedbackIndependently() {
-        val saved = mutablePreferencesOf()
-        val defaults = DisplayPreferences.read(saved)
-        assertFalse(defaults.allows(Feedback.Keypad))
-        assertEquals(Feedback.entries.toSet() - Feedback.Keypad, Feedback.entries.filter(defaults::allows).toSet())
-        for (action in Feedback.entries) {
-            val only = defaults.copy(feedback = setOf(action))
-            DisplayPreferences.write(saved, only.copy(haptic = false))
-            val muted = DisplayPreferences.read(saved)
-            assertTrue(Feedback.entries.none(muted::allows))
-            assertEquals(listOf(action), Feedback.entries.filter(muted.copy(haptic = true)::allows))
+    @Test fun removeOnlyRetiredKeysWithoutReapplyingReminderPrivacy() = runBlocking {
+        val current = mutablePreferencesOf(
+            DisplayPreferences.budgetMask to true,
+            DisplayPreferences.orderKey to """["bank","cash"]""",
+            alertKey to Json.encodeToString(Alerts(enabled = true, details = true)),
+        )
+        val enabled = booleanPreferencesKey("haptic")
+        val actions = stringSetPreferencesKey("feedbackActions")
+        for (old in listOf(
+            current.toMutablePreferences().apply { this[enabled] = false },
+            current.toMutablePreferences().apply { this[actions] = emptySet() },
+            current.toMutablePreferences().apply {
+                this[enabled] = true
+                this[actions] = setOf("Payment", "Manual")
+            },
+        )) {
+            assertTrue(DisplayPreferencesMigration.shouldMigrate(old))
+            val migrated = DisplayPreferencesMigration.migrate(old)
+            assertEquals(current, migrated)
+            assertFalse(DisplayPreferencesMigration.shouldMigrate(migrated))
         }
-        DisplayPreferences.write(saved, defaults.copy(feedback = emptySet()))
-        assertTrue(Feedback.entries.none(DisplayPreferences.read(saved)::allows))
-    }
-
-    @Test fun groupCarryWithBudgetFeedbackAndIgnoreConfigurationEdits() {
-        fun kind(vararg actions: Action) =
-            Command("test", 0, "2027-01-01", add = actions.map { Entry(it, 123456, "Asia/Manila") }).feedback()
-        assertEquals(Feedback.Manual, kind(Purchase(1)))
-        assertEquals(Feedback.Quick, kind(Purchase(1, preset = "quick")))
-        assertEquals(Feedback.Payment, kind(Purchase(1, billCycle = "bill")))
-        assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "savings", 1), Start(100)))
-        assertEquals(Feedback.Transfer, kind(Move(mapOf(CASH to 5L), "bank")))
-        assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "bank", 10)))
-        assertEquals(Feedback.Quick, kind(Purchase(1, reserve = "fare")))
-        assertEquals(Feedback.Payment, kind(Repay("loan", 10)))
-        assertEquals(Feedback.Transfer, kind(External("bank", 10, FlowKind.Deposit)))
-        assertEquals(Feedback.Budget, kind(External(CASH, 10, FlowKind.Increase)))
-        assertNull(Command("test", 1, "2027-01-01", remove = listOf("undo")).feedback())
-        assertNull(kind(ChangeCatalog(Catalog())))
     }
 }
