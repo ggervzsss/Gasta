@@ -67,7 +67,7 @@ private fun Arrows(earlier: Boolean, later: Boolean, move: (Long) -> Unit) {
 internal fun PeriodChooser(
     unit: ReportUnit, date: LocalDate, today: LocalDate, close: () -> Unit, confirm: (ReportUnit, LocalDate) -> Unit,
 ) {
-    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val shortMonth = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
     var selected by rememberSaveable { mutableStateOf(unit) }
     var raw by rememberSaveable { mutableStateOf(date.toString()) }

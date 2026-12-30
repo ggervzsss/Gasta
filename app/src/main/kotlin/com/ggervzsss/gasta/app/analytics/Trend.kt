@@ -46,7 +46,7 @@ private fun Report.samples(unit: ReportUnit, locale: java.util.Locale): List<Int
 @Composable
 internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
     if (unit == ReportUnit.Day) return
-    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val bars = remember(report, unit, locale) { report.samples(unit, locale) }
     if (bars.isEmpty()) return
     val peak = bars.maxOf { if (flow) maxOf(it.totals.inflow, it.totals.outflow) else abs(it.totals.net) }

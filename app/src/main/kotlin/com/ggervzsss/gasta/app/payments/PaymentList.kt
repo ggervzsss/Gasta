@@ -53,7 +53,7 @@ internal fun PaymentItem.label() = when (kind) {
 
 @Composable
 internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) -> Unit) {
-    val locale = java.util.Locale.getDefault(java.util.Locale.Category.FORMAT)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val shortMonth = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
