@@ -102,6 +102,9 @@ class GastaModel @Inject constructor(
 
     private suspend fun refresh() = reads.withLock {
         val old = snapshot.value
+        // A save and its Room invalidation often arrive together. Check inside
+        // the lock, including restores at an equal revision and the 4 AM rollover.
+        if (old != null && store.current(old)) return@withLock
         val next = store.home()
         snapshot.value = next
         if (old?.cursor?.revision != next.cursor.revision || old.cursor.generation != next.cursor.generation ||

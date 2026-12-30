@@ -70,7 +70,7 @@ class WidgetSetup : ComponentActivity() {
                 try {
                     val store = (application as GastaApplication).ledger.get()
                     preferences = DisplayPreferences.read(application.preferences.data.first())
-                    value = WidgetData(store.home(), store)
+                    value = WidgetData(store.summary(), store)
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { error = true }
             }

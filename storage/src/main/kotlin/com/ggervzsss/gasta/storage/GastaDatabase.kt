@@ -35,6 +35,9 @@ internal data class MovementLinkRow(val payload: String, val attached: String?)
 internal interface JournalDao {
     @Query("SELECT * FROM Head WHERE singleton = 1") suspend fun head(): Head?
     @Query("SELECT revision FROM Head WHERE singleton = 1") fun revisions(): Flow<Long?>
+    @Query("""SELECT EXISTS(SELECT 1 FROM Head WHERE singleton = 1 AND revision = :revision
+        AND json_extract(cursor, '$.generation') = :generation)""")
+    suspend fun matches(revision: Long, generation: String): Boolean
     @Upsert suspend fun advance(head: Head)
     @Insert suspend fun remember(row: IntentRow)
     @Insert suspend fun index(rows: List<AuditRow>)

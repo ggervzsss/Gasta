@@ -28,7 +28,13 @@ class SaveRecoveryTest {
         val saved = AtomicInteger()
         try {
             RoomLedger.open(app, clock, db).use { store ->
+                val loads = AtomicInteger()
                 val interrupted = object : LedgerStore by store {
+                    override suspend fun home(): Dashboard {
+                        loads.incrementAndGet()
+                        return store.home()
+                    }
+
                     override suspend fun save(command: Command) {
                         gate.await()
                         if (count.incrementAndGet() == 1) throw IOException("Interrupted before write")
@@ -65,6 +71,14 @@ class SaveRecoveryTest {
                     assertEquals(1, saved.get())
                     withContext(Dispatchers.Main) { assertEquals(listOf("Budget started"), notices) }
                     assertTrue(store.confirmed(cmd))
+                    withContext(Dispatchers.Main) { model.resume() }.join()
+                    assertEquals(2, loads.get())
+                    assertFalse(store.current(home))
+                    val snapshot = store.summary()
+                    assertTrue(snapshot.recent.isEmpty())
+                    assertTrue(store.current(snapshot))
+                    assertFalse(store.current(snapshot.copy(today = "2026-12-31")))
+                    assertFalse(store.current(snapshot.copy(cursor = snapshot.cursor.copy(generation = newId()))))
                     assertFalse(store.confirmed(cmd.copy(add = listOf(model.entry(Start(20000))))))
                     assertEquals(1L, store.home().cursor.revision)
                 } finally { model.viewModelScope.cancel() }

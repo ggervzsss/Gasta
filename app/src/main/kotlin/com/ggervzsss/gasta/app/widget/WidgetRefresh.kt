@@ -69,7 +69,7 @@ internal suspend fun Context.publishWidgets() = publishing.withLock {
     val ids = widgets.all.keys.mapNotNull { it.toIntOrNull() }
     if (ids.isEmpty()) return@withLock
     val store = (applicationContext as GastaApplication).ledger.get()
-    val data = WidgetData(store.home(), store)
+    val data = WidgetData(store.summary(), store)
     val generation = data.home.cursor.generation
     for (id in ids) {
         val kind = widgetKind(id) ?: continue

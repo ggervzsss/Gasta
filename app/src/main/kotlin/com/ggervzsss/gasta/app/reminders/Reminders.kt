@@ -57,12 +57,26 @@ private val last = longPreferencesKey("reminder-last")
 private val activity = longPreferencesKey("last-foreground")
 private const val work = "local-alerts"
 
+private val Alerts.tracksIdle get() = enabled && idle
+
+private fun Preferences.tracksIdle() = this[alertKey]?.let { raw ->
+    try { Json.decodeFromString<Alerts>(raw).tracksIdle } catch (_: IllegalArgumentException) { false }
+} == true
+
 suspend fun Context.markVisible() {
-    preferences.edit { it[activity] = System.currentTimeMillis() }
+    preferences.edit { prefs ->
+        if (prefs.tracksIdle())
+            prefs[activity] = System.currentTimeMillis()
+    }
 }
 
 suspend fun Context.configure(alerts: Alerts) {
-    preferences.edit { it[alertKey] = Json.encodeToString(alerts) }
+    preferences.edit { prefs ->
+        // Start counting from opt-in, never from a stale session before reminders were on.
+        if (alerts.tracksIdle && !prefs.tracksIdle())
+            prefs[activity] = System.currentTimeMillis()
+        prefs[alertKey] = Json.encodeToString(alerts)
+    }
     val manager = WorkManager.getInstance(this)
     getSystemService(NotificationManager::class.java).cancelAll()
     if (alerts.enabled) {
@@ -92,7 +106,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val now = LocalDateTime.ofInstant(instant, ZoneId.systemDefault())
         if (alerts.quiet(now.toLocalTime())) return
         val ledger = app.ledger.get()
-        val home = ledger.home()
+        val home = ledger.summary()
         val delivered = prefs[delivery].orEmpty()
         val prefix = "${home.cursor.generation}:${now.toLocalDate()}:"
         val patterns = DisplayPreferences.read(prefs).spendingPatterns
@@ -110,9 +124,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             spendingSummary(amount, change)
         } ?: return
         val key = prefix + item.id
-        val current = ledger.home()
         val latest = app.preferences.data.first()
-        if (current.cursor != home.cursor || current.today != home.today || !manager.areNotificationsEnabled() ||
+        if (!ledger.current(home) || !manager.areNotificationsEnabled() ||
             DisplayPreferences.read(latest).spendingPatterns != patterns ||
             latest[alertKey] != prefs[alertKey] || latest[activity] != prefs[activity] ||
             key in latest[delivery].orEmpty()) return
@@ -134,7 +147,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             .setOnlyAlertOnce(true).setAutoCancel(true).build()
         manager.notify(key,0,notification)
         val sent = app.preferences.data.first()
-        if (app.ledger.get().home().cursor != home.cursor || sent[alertKey] != prefs[alertKey]) {
+        if (!ledger.current(home) || sent[alertKey] != prefs[alertKey]) {
             manager.cancel(key,0)
             return
         }

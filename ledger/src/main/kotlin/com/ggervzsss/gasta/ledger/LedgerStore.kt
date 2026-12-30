@@ -23,6 +23,9 @@ data class MovementCandidate(val movement: Posted, val linked: Posted?)
 interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
+    /** Position and date only. Background work does not display Home's receipt list. */
+    suspend fun summary(): Dashboard
+    suspend fun current(snapshot: Dashboard): Boolean
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
     suspend fun examples(kind: HistoryKind, before: java.time.Instant): List<Posted>
     suspend fun activityDays(from: LocalDate, through: LocalDate): Set<LocalDate>

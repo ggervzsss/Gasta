@@ -120,7 +120,7 @@ internal object Automatic {
 
     private suspend fun export(app: GastaApplication, prefs: Preferences, folderUri: Uri) {
         if (prefs[portable] == true) {
-            app.ledger.get().home()
+            app.ledger.get().summary()
             app.writeBackup(folderUri, app.backups.get().exportPortable())
             return
         }
@@ -133,7 +133,7 @@ internal object Automatic {
         chars.clear()
         while (chars.hasRemaining()) chars.put(0.toChar())
         try {
-            app.ledger.get().home()
+            app.ledger.get().summary()
             val file = app.backups.get().export(phrase)
             app.writeBackup(folderUri, file)
         } finally { phrase.fill(0.toChar()) }

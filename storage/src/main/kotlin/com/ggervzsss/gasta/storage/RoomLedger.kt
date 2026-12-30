@@ -39,22 +39,29 @@ class RoomLedger internal constructor(
     internal suspend fun current() = dao.head()?.let { codec.decodeFromString<Cursor>(it.cursor) }
         ?: error("The ledger could not be opened.")
 
-    override suspend fun home(): Dashboard {
+    override suspend fun home() = load(includeRecent = true)
+    override suspend fun summary() = load(includeRecent = false)
+
+    override suspend fun current(snapshot: Dashboard) =
+        snapshot.today == budgetDay(clock.instant()).toString() &&
+            dao.matches(snapshot.cursor.revision, snapshot.cursor.generation)
+
+    private suspend fun load(includeRecent: Boolean): Dashboard {
         val existing = db.withReadTransaction {
-            dao.head()?.let { dashboard(codec.decodeFromString<Cursor>(it.cursor)) }
+            dao.head()?.let { dashboard(codec.decodeFromString<Cursor>(it.cursor), includeRecent) }
         }
         return existing ?: db.withWriteTransaction {
             val cursor = dao.head()?.let { codec.decodeFromString<Cursor>(it.cursor) } ?: run {
                 check(dao.hasHistory().not()) { "Ledger header missing. Recovery required." }
                 Cursor(newId()).also { dao.advance(Head(revision = 0, cursor = codec.encodeToString(it))) }
             }
-            dashboard(cursor)
+            dashboard(cursor, includeRecent)
         }
     }
 
-    private suspend fun dashboard(cursor: Cursor): Dashboard {
+    private suspend fun dashboard(cursor: Cursor, includeRecent: Boolean): Dashboard {
         val day = budgetDay(clock.instant()).toString()
-        return Dashboard(cursor, day, dailyLog(day, 40))
+        return Dashboard(cursor, day, if (includeRecent) dailyLog(day, 40) else emptyList())
     }
 
     override suspend fun examples(kind: HistoryKind, before: java.time.Instant) = withContext(Dispatchers.IO) {
@@ -73,7 +80,9 @@ class RoomLedger internal constructor(
         dao.activityDays(from.toString(), through.toString()).mapTo(mutableSetOf(), LocalDate::parse)
 
     override suspend fun claims(fromDay: String) = dao.claims(fromDay).map { it.decode().entry }
-    override suspend fun dependents(id: String) = dao.children(id).map { it.decode() }
+    override suspend fun dependents(id: String) = withContext(Dispatchers.Default) {
+        dao.children(id).map { it.decode() }
+    }
     override suspend fun relatedActivity(ids: Set<String>): List<Posted> = withContext(Dispatchers.Default) {
         // Each ID is bound twice. Keep the query below the older SQLite variable limit.
         val rows = db.withReadTransaction {
