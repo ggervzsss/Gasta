@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
-internal const val noteHint = "Planning a note leaves balances unchanged. Add a transaction when money moves."
+internal const val noteHint = "Notes don’t affect your budget or account balances."
 private val categories = listOf("General", "Gifts", "Travel", "Home", "Shopping", "Repairs")
 
 @Composable
@@ -26,32 +26,6 @@ internal fun NoteEditor(
     val portions = rememberSaveable(saver = draftItems<Portion>()) { existing?.portions.orEmpty().toMutableStateList() }
     val cents = raw.cents() ?: 0L
     val left = cents - portions.map { it.cents }.total()
-    val current = index
-    if (current != null) {
-        val part = portions.getOrNull(current)
-        Contribution(part, cents, left + (part?.cents ?: 0L), { index = null }) { changed ->
-            if (changed == null) portions.removeAt(current)
-            else if (part == null) portions.add(changed)
-            else portions[current] = changed
-            index = null
-        }
-        return
-    }
-    if (choosing) {
-        var value by rememberSaveable { mutableStateOf(category.takeUnless { it in categories }.orEmpty()) }
-        Panel("Note category", { choosing = false }) {
-            ProtectSheetChanges(value != category.takeUnless { it in categories }.orEmpty())
-            categories.forEach { option ->
-                Choice(option, selected = category == option) { category = option; choosing = false; custom = false }
-            }
-            Choice("Custom category") { custom = true }
-            if (custom) {
-                Input("Category name", value, { value = it })
-                Primary("Use category", value.isNotBlank()) { category = value.trim(); choosing = false; custom = false }
-            }
-        }
-        return
-    }
     Panel(if (existing == null) "New note" else "Edit note", close) {
         ProtectSheetChanges(raw != existing?.cents?.decimal().orEmpty() || title != existing?.title.orEmpty() ||
             description != existing?.description.orEmpty() || date != existing?.date.orEmpty() ||
@@ -62,7 +36,7 @@ internal fun NoteEditor(
         GastaField("Note (optional)", description, { description = it }, multiline = true)
         Choice("Category", category) { choosing = true }
         val validDate = date.isBlank() || date.calendarDay() != null
-        CalendarField("Target date (optional) · YYYY-MM-DD", date, { date = it },
+        CalendarField("Date (optional) · YYYY-MM-DD", date, { date = it },
             problem = if (validDate) null else "Enter a valid date.")
         HorizontalDivider(color = LocalGastaColors.current.hairline)
         if (portions.isNotEmpty()) Text("Breakdown", style = MaterialTheme.typography.titleMedium)
@@ -80,6 +54,30 @@ internal fun NoteEditor(
         Primary("Save note", !busy && cents > 0 && validDate && (portions.isEmpty() || left == 0L)) {
             save(OpenSheet(title.trim(), portions.toList(), date.ifBlank { null }, category,
                 existing?.archived ?: false, cents, description.trim(), existing?.pinned ?: false))
+        }
+    }
+    val current = index
+    if (current != null) {
+        val part = portions.getOrNull(current)
+        Contribution(part, cents, left + (part?.cents ?: 0L), { index = null }) { changed ->
+            if (changed == null) portions.removeAt(current)
+            else if (part == null) portions.add(changed)
+            else portions[current] = changed
+            index = null
+        }
+    }
+    if (choosing) {
+        var value by rememberSaveable { mutableStateOf(category.takeUnless { it in categories }.orEmpty()) }
+        Panel("Note category", { choosing = false }) {
+            ProtectSheetChanges(value != category.takeUnless { it in categories }.orEmpty())
+            categories.forEach { option ->
+                Choice(option, selected = category == option) { category = option; choosing = false; custom = false }
+            }
+            Choice("Custom category") { custom = true }
+            if (custom) {
+                Input("Category name", value, { value = it })
+                Primary("Use category", value.isNotBlank()) { category = value.trim(); choosing = false; custom = false }
+            }
         }
     }
 }

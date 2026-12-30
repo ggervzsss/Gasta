@@ -108,7 +108,7 @@ class ReadContinuityTest : LedgerScreenFixture() {
         node(hasText("Summary")).assertIsSelected()
     }
 
-    @Test fun noteNeverPresentsAReadFailureAsZeroSpending() {
+    @Test fun noteProtectsPreviousEntriesUntilTheReadSucceeds() {
         val gate = CompletableDeferred<Unit>()
         val attempts = AtomicInteger()
         val note = entry(OpenSheet("Trip", amount = 5000))
@@ -128,16 +128,16 @@ class ReadContinuityTest : LedgerScreenFixture() {
                     home, reader, busy, {}, {}, {}, {}, {})
             }
         }
-        node(hasText("Reading transactions"))
-        ui.onNodeWithText("₱0.00 of ₱50.00").assertDoesNotExist()
+        node(hasText("₱50.00"))
+        ui.onNodeWithText("Delete note").assertIsNotEnabled()
         gate.complete(Unit)
         tap("Close", true)
-        ui.onNodeWithText("+ Add transaction").assertIsNotEnabled()
+        ui.onNodeWithText("Delete note").assertIsNotEnabled()
         tap("Couldn’t refresh · Try again", true)
-        node(hasText("₱85.00 of ₱50.00")).assertIsDisplayed()
-        ui.onNodeWithText("Over target").assertIsDisplayed()
+        node(hasText("Previous entries")).assertIsDisplayed()
+        node(hasText("−₱85.00")).assertIsDisplayed()
+        ui.onNodeWithText("Delete note").assertIsEnabled()
     }
-
 
     @Composable
     private fun reading(wrap: () -> LedgerStore): GastaModel {

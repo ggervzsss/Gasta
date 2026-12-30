@@ -30,49 +30,24 @@ class SharedMoneyJourneyTest : LedgerScreenFixture() {
         assertEquals(expected, backups.preview(backups.exportPortable()).position)
     }
 
-    @Test fun applyReceivedFundsToTheFullWalletPayment() {
-        show(note, dark = dark) { h, busy -> Surface { SheetsScreen(h, model, busy, {}) } }
+    @Test fun olderNoteActivityStaysReadableAndDeletionKeepsTheReceipts() {
+        val sheet = entry(note)
+        val funds = entry(External(CASH, 70000, FlowKind.Increase, "Jamie"))
+        val buy = entry(Purchase(85000, noteCredit = 70000))
+        val received = entry(NoteItem(sheet.id, 70000, "Jamie", receipt = funds.id, occurredAt = funds.at))
+        val spent = entry(NoteItem(sheet.id, 85000, receipt = buy.id, used = 70000, occurredAt = buy.at))
+        show(earlier = listOf(entry(Start(50000)), sheet, funds, received, buy, spent),
+            openBudget = false, dark = dark) { h, busy -> Surface { SheetsScreen(h, model, busy, {}) } }
         tap("Team gift")
-        tap("+ Add transaction", fixed = true)
-        tap("Receive contribution")
-        field("Amount (₱)", "700")
-        field("Received from", "Jamie")
-        tap("Received in")
-        tap("Wallet")
-        capture("receive")
-        assertEquals(220000L, save("Save contribution").holdings)
-        tap("+ Add transaction", fixed = true)
-        tap("Record expense")
-        field("Amount (₱)", "850")
-        tap("Payment")
-        tap("Wallet")
-        tap("Use contributions")
-        field("Covered amount (₱)", "700")
-        tap("Apply amount")
-        capture("funded")
-        val result = save("Save expense")
+        node(hasText("Previous entries"))
+        tap("From Jamie")
+        node(hasText("This contribution is in use."))
+        ui.onNodeWithContentDescription("Close").performClick()
+        tap("Delete note")
+        val result = save("Confirm delete")
+        assertTrue(result.sheets.isEmpty())
         assertEquals(135000L, result.holdings)
         checkJournal(result, 15000L)
-        node(hasText("From Jamie"))
-        capture("journal")
-        tap("Contributions received")
-        node(hasText("Available to use"))
-    }
-
-    @Test fun linkAndDetachAPreviousPurchaseWithoutChangingSpending() {
-        show(Purchase(4500), note, dark = dark) { h, busy -> Surface { SheetsScreen(h, model, busy, {}) } }
-        tap("Team gift")
-        tap("Link existing")
-        tap(money(4500))
-        node(hasText("Review link"))
-        capture("review")
-        val linked = save("Link transaction")
-        assertEquals(145500L, linked.holdings)
-        assertTrue(runBlocking { store.linkCandidates(false, null, 0) { true }.isEmpty() })
-        tap("−" + money(4500))
-        tap("Unlink transaction")
-        assertEquals(linked, save("Confirm removal"))
-        checkJournal(linked, 4500L)
     }
 
     @Test fun payWithTwoMembersAndReceiveAPartialSettlement() {
@@ -144,29 +119,6 @@ class SharedMoneyJourneyTest : LedgerScreenFixture() {
         val paid = save("Save payment")
         assertEquals(46000L, paid.available)
         checkJournal(paid, 4000L)
-    }
-
-    @Test fun linkAnExistingDepositAndKeepASeparateNoteOnlyPurchase() {
-        show(External(wallet.id, 25000, FlowKind.Deposit), note, dark = dark) { h, busy ->
-            Surface { SheetsScreen(h, model, busy, {}) }
-        }
-        tap("Team gift")
-        tap("Link existing")
-        tap("Contributions")
-        tap(money(25000))
-        field("Received from", "Alex")
-        val received = save("Link transaction")
-        assertEquals(175000L, received.holdings)
-        tap("+ Add transaction", fixed = true)
-        tap("Record expense")
-        field("Amount (₱)", "100")
-        val saved = save("Save to note")
-        assertEquals(received, saved)
-        checkJournal(saved, 0L)
-        val rows = runBlocking { store.dependents(saved.sheets.keys.single()) }
-        val totals = rows.map { it.entry.action as NoteItem }.noteTotals()
-        assertEquals(10000L, totals.spent)
-        assertEquals(25000L, totals.available)
     }
 
     @Test fun splitPaymentAcrossCashAndWalletAndReverseBothDebits() {

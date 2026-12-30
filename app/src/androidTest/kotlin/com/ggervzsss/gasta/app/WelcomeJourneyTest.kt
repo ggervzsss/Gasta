@@ -104,7 +104,7 @@ class WelcomeJourneyTest {
         tip("Add an account", "accounts")
         icon("Back")
         listOf("History" to "Find a day", "Analytics" to "See where it went", "Payments" to "Plan a payment",
-            "Loans" to "Keep track of loans", "Groups" to "Split a bill", "Money Notes" to "Plan in a note"
+            "Loans" to "Keep track of loans", "Groups" to "Split a bill", "Money Notes" to "Remember an amount"
         ).forEach { (page, title) ->
             icon("App Menu")
             tap(page)

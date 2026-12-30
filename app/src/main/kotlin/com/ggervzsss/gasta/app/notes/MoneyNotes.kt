@@ -104,6 +104,8 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
 private fun NoteRow(note: OpenSheet, catalog: Catalog, select: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val n = note.portions.size
+    val amount = money(note.cents)
+    val stack = amount.length > 15 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
     Surface(select, Modifier.fillMaxWidth(), color = colors.surface) {
         Row(Modifier.heightIn(min = 80.dp).padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -112,9 +114,13 @@ private fun NoteRow(note: OpenSheet, catalog: Catalog, select: () -> Unit) {
                 Text(note.displayName(), style = MaterialTheme.typography.titleMedium)
                 Text(note.categoryLabel(catalog) + when (n) { 0 -> ""; 1 -> " · 1 entry"; else -> " · $n entries" },
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (stack) {
+                    Text(amount, style = MaterialTheme.typography.titleSmall)
+                    note.date?.calendarDay()?.let { Text(it.format(shortDate), style = MaterialTheme.typography.bodySmall) }
+                }
             }
-            Column(Modifier.widthIn(max = 124.dp), horizontalAlignment = Alignment.End) {
-                Text(money(note.cents), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
+            if (!stack) Column(Modifier.widthIn(max = 124.dp), horizontalAlignment = Alignment.End) {
+                Text(amount, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.End)
                 note.date?.calendarDay()?.let { Text(it.format(shortDate), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
             }
         }

@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.activity.all
@@ -19,6 +22,21 @@ class NoteJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$label-$theme")
     }
 
+    @Test fun largeNoteStaysIndependentAtLargeTextSize() {
+        val title = "Replacement parts and installation for the family computer"
+        show(OpenSheet(title, amount = 12345678901L), dark = theme == "dark") { h, busy ->
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.4f)) {
+                Surface { SheetsScreen(h, model, busy, {}) }
+            }
+        }
+        click(title)
+        node(hasText("₱123,456,789.01")).assertIsDisplayed()
+        node(hasText("Edit note")).assertIsDisplayed()
+        ui.onNodeWithText("Previous entries").assertDoesNotExist()
+        capture("large-note")
+        assertEquals(150000L, runBlocking { store.home() }.position.holdings)
+    }
+
     @Test fun pinAnAmountOnlyNoteAndAddABreakdownWithAnOptionalSource() {
         show(dark = theme == "dark") { h, busy -> Surface { SheetsScreen(h, model, busy, {}) } }
         click("Create a note")
@@ -30,13 +48,16 @@ class NoteJourneyTest : LedgerScreenFixture() {
         assertEquals(180000L, saved.sheets.values.single().cents)
         icon("Pin note")
         node(hasContentDescription("Unpin note"))
-        icon("Edit note")
+        ui.onNodeWithText("+ Add transaction").assertDoesNotExist()
+        ui.onNodeWithText("Link existing").assertDoesNotExist()
+        ui.onNodeWithText("Spent").assertDoesNotExist()
+        click("Edit note")
         field("Title (optional)", "Team gift")
         field("Note (optional)", "For Sam’s farewell")
         tap("Category")
         tap("Gifts")
-        field("Target date (optional) · YYYY-MM-DD", "2028-02-29")
-        node(hasContentDescription("Choose date for Target date")).performScrollTo().performClick()
+        field("Date (optional) · YYYY-MM-DD", "2028-02-29")
+        node(hasContentDescription("Choose date for Date")).performScrollTo().performClick()
         node(hasText("Use date")).assertIsDisplayed()
         capture("target")
         click("Use date")

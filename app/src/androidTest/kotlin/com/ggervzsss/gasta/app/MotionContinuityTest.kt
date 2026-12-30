@@ -45,20 +45,19 @@ class MotionContinuityTest : LedgerScreenFixture() {
         assertEquals(50000L, requireNotNull(model.home.value).position.available)
     }
 
-    @Test fun choosingACategoryKeepsTheNoteTransactionAndItsAmount() {
-        val note = entry(OpenSheet("New bike", amount = 999999900L))
-        show(earlier = listOf(note), dark = theme == "dark") { home, busy ->
-            com.ggervzsss.gasta.app.notes.NoteTransaction(note.id, false, emptyList(), home, model, busy, {}, {})
+    @Test fun noteCategoryKeepsTheAmountAndProtectsTheDraft() {
+        show(dark = theme == "dark") { _, busy ->
+            com.ggervzsss.gasta.app.notes.NoteEditor(null, busy, {}) {}
         }
         val id = handle.fetchSemanticsNode().id
         field("Amount (₱)", "725000")
         tap("Category")
-        tap("Coffee & Drinks")
+        tap("Gifts")
         node(hasContentDescription("Amount (₱)")).assertTextEquals("725000")
         assertEquals(id, handle.fetchSemanticsNode().id)
         handle.performClick()
         tap("Keep editing", true)
-        node(hasText("Coffee & Drinks")).assertExists()
+        node(hasText("Gifts")).assertExists()
     }
 
     @Test fun longStepsStartAtTheHeadingAndRestoreParentScroll() {

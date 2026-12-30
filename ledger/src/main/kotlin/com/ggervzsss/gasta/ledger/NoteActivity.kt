@@ -89,11 +89,3 @@ internal fun Posting.postNoteItem(item: NoteItem): Effect {
     }
     return Effect()
 }
-
-fun Dashboard.noteCommand(
-    item: Entry, transaction: Entry? = null, link: Boolean = false,
-): Command {
-    val a = item.action as NoteItem
-    require(a.receipt == transaction?.id)
-    return command(add = listOfNotNull(transaction?.takeUnless { link }, item))
-}
