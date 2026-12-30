@@ -23,7 +23,7 @@ dependencies {
     implementation(libs.sqlite)
     ksp(libs.room.compiler)
     implementation(libs.json)
-    implementation(libs.coroutines.android)
+    implementation(libs.coroutines)
     testImplementation(libs.junit)
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.runner)

@@ -4,7 +4,8 @@ plugins {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation(libs.json)
+    implementation(libs.serialization.core)
+    testImplementation(libs.json)
     implementation(libs.coroutines)
     testImplementation(libs.junit)
 }

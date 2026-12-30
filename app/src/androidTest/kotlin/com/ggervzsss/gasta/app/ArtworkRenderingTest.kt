@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.accounts.AccountCard
 import com.ggervzsss.gasta.app.design.GastaTheme
-import com.ggervzsss.gasta.app.design.Mascot
+import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.ledger.Account
 import com.ggervzsss.gasta.ledger.Institution
 import org.junit.Rule
@@ -26,8 +26,9 @@ class ArtworkRenderingTest {
                     for (bank in listOf(Institution.MariBank, Institution.GCash)) {
                         AccountCard(Account(bank.title, bank.kind, 0L, issuer = bank.title), Modifier.width(300.dp))
                     }
-                    Mascot()
-                    Mascot(size = 120.dp)
+                    val art = if (dark) R.drawable.art_mascot_dark else R.drawable.art_mascot_light
+                    Illustration(art, size = 36.dp)
+                    Illustration(art, size = 120.dp)
                 }
             }
         }
