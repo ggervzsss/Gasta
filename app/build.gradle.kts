@@ -14,8 +14,8 @@ android {
         applicationId = "com.ggervzsss.gasta.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 65
-        versionName = "0.20.3"
+        versionCode = 66
+        versionName = "0.20.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     val deviceFixture = providers.gradleProperty("gastaDeviceFixture").orNull == "true"
@@ -29,6 +29,13 @@ android {
             if (deviceFixture && providers.gradleProperty("gastaProfile").orNull == "true") isDebuggable = false
         }
         release {
+            // Keep all supported ABIs in the default release. Offer a smaller
+            // standalone APK to owners of compatible ARM64 phones.
+            if (providers.gradleProperty("gastaArm64").orNull == "true") {
+                // The default universal APK includes x86_64 for ChromeOS.
+                //noinspection ChromeOsAbiSupport
+                ndk { abiFilters += "arm64-v8a" }
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
