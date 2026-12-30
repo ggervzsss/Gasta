@@ -62,11 +62,9 @@ class SheetGesturesTest : LedgerScreenFixture() {
         tap("Account")
         tap("Wallet")
         node(hasContentDescription("Amount (₱)")).assertIsDisplayed()
-        val runner = InstrumentationRegistry.getInstrumentation()
         for (previous in listOf("Choose account", "Someone paid their part", "Apply split", "Returned")) {
             awaitKeyboardResize()
-            ui.waitUntil(5000) { runner.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
-            runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            pressFixtureBack()
             node(hasText(previous)).assertIsDisplayed()
         }
         assertEquals(0, selections)

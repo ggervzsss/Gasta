@@ -59,6 +59,23 @@ abstract class LedgerScreenFixture {
         }
     }
 
+    /** A sheet owns a different window from the host activity. On some phones
+     * the accessibility root stays null even when the sheet has input focus. */
+    protected fun pressFixtureBack() {
+        requireFixtureDevice()
+        val runner = InstrumentationRegistry.getInstrumentation()
+        ui.waitUntil(5000) {
+            var focused = false
+            runner.runOnMainSync {
+                focused = android.view.inspector.WindowInspector.getGlobalWindowViews().any {
+                    it.context.packageName == expectedTestTarget() && it.isAttachedToWindow && it.hasWindowFocus()
+                }
+            }
+            focused
+        }
+        runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+    }
+
     protected fun node(matcher: SemanticsMatcher): SemanticsNodeInteraction {
         ui.waitUntil(30000) {
             assertNull(model.errorMessage.value)
