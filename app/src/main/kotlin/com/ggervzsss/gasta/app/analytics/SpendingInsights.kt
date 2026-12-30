@@ -107,6 +107,7 @@ private fun SpendingPatterns(
         ActionRow(R.drawable.art_menu_analytics, "Weekly spending",
             "You spent $difference than usual · ${window.range()}") { comparison = Comparison.Week }
         if (comparison == Comparison.Week) Panel("Weekly spending", close, details = true) {
+            val finish = sheetFinish()
             Line(window.range(), money(week.recent))
             Line("Usual week", money(week.usual))
             Line("Difference", difference)
@@ -115,8 +116,10 @@ private fun SpendingPatterns(
             }
             Caption("Compared with the median of ${week.weeks} earlier weeks with all seven days tracked.")
             Primary("View receipts") {
-                close()
-                open(Selection("Personal spending", window, ReportLine.Gross))
+                finish {
+                    close()
+                    open(Selection("Personal spending", window, ReportLine.Gross))
+                }
             }
         }
     }
@@ -130,6 +133,7 @@ private fun SpendingPatterns(
         ActionRow(catalogArt[category.icon] ?: R.drawable.art_tag, category.name,
             "$range$difference compared with ${earlier.range()}.") { comparison = Comparison.Category }
         if (comparison == Comparison.Category) Panel(category.name, close, details = true) {
+            val finish = sheetFinish()
             Line(period.range(), money(report.categories.getValue(key)))
             Line(earlier.range(), money(previous.categories.getValue(key)))
             Line("Difference", difference)
@@ -146,12 +150,16 @@ private fun SpendingPatterns(
             Caption("The selected period comes first. Both cover the same number of days. Amounts are before refunds.")
             if (merged) UnusualDetail(unusual, outlook)
             TextButton({
-                close()
-                open(Selection(category.name, earlier, ReportLine.Gross, category.id))
+                finish {
+                    close()
+                    open(Selection(category.name, earlier, ReportLine.Gross, category.id))
+                }
             }) { Text("View earlier receipts") }
             Primary("View receipts") {
-                close()
-                open(Selection(category.name, period, ReportLine.Gross, category.id))
+                finish {
+                    close()
+                    open(Selection(category.name, period, ReportLine.Gross, category.id))
+                }
             }
         }
     }
@@ -161,10 +169,13 @@ private fun SpendingPatterns(
         ActionRow(catalogArt[kind.icon] ?: R.drawable.art_tag, "Unusual purchase",
             "${kind.name} · ${money(unusual.cents)} on ${day.range()}") { comparison = Comparison.Unusual }
         if (comparison == Comparison.Unusual) Panel(kind.name, close, details = true) {
+            val finish = sheetFinish()
             UnusualDetail(unusual, outlook)
             Primary("View receipts") {
-                close()
-                open(Selection(kind.name, day, ReportLine.Gross, kind.id))
+                finish {
+                    close()
+                    open(Selection(kind.name, day, ReportLine.Gross, kind.id))
+                }
             }
         }
     }

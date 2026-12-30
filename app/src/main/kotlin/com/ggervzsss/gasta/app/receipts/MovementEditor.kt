@@ -66,7 +66,8 @@ internal fun MovementEditor(
     if (action is Move || (action is External && action.account != CASH)) {
         Choice(if (action is External) "Account" else "Destination", p.label(destination)) { choosing = true }
         if (choosing) Panel("Choose balance", { choosing = false }) {
-            fun select(id: String) { destination = id; choosing = false }
+            val finish = sheetFinish()
+            fun select(id: String) { finish { destination = id; choosing = false } }
             if (action !is External) Choice("Daily cash", selected = destination == CASH) { select(CASH) }
             p.orderedAccounts().forEach { (id, account) ->
                 if (!account.archived || id == destination) {

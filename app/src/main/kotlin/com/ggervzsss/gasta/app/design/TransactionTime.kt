@@ -53,15 +53,16 @@ fun TimePanel(
         else -> null
     }
     Panel(title, dismiss) {
+        val finish = sheetFinish()
         ProtectSheetChanges(date != originalDate || time != originalTime)
         CalendarField("Date (YYYY-MM-DD)", date, { date = it })
         ClockField("Time", time, format12 = true) { time = it }
         Text(error ?: "Choose a date and time up to now.", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2)
         if (requiredDay == null || requiredDay == budgetDay(Instant.ofEpochMilli(now)).toString()) {
-            TextButton({ save(now) }) { Text("Use current time") }
+            TextButton({ finish { save(now) } }) { Text("Use current time") }
         }
-        Primary("Set time", instant != null && error == null) { save(requireNotNull(instant).toEpochMilli()) }
+        Primary("Set time", instant != null && error == null) { finish { save(requireNotNull(instant).toEpochMilli()) } }
     }
 }
 

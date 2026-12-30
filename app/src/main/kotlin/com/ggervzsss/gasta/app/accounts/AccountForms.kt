@@ -60,31 +60,38 @@ fun CreateAccountPanel(
         }
     }
     if (picking != null) Panel(if (picking == Picker.Type) "Account type" else kind.display, { picking = null }) {
+        val finish = sheetFinish()
         if (picking == Picker.Type) {
             listOf(AccountType.Bank, AccountType.Wallet, AccountType.Cash).forEach { entry ->
                 Choice(entry.display, selected = kind == entry) {
-                    if (kind != entry) {
-                        kind = entry
-                        institution = null
-                        other = false
-                        custom = ""
+                    finish {
+                        if (kind != entry) {
+                            kind = entry
+                            institution = null
+                            other = false
+                            custom = ""
+                        }
+                        picking = null
                     }
-                    picking = null
                 }
             }
         } else {
             Institution.entries.filter { it.kind == kind }.sortedBy { it.title.lowercase() }.forEach { entry ->
                 val provider = Account(entry.title, kind, 0, issuer = entry.title)
                 AccountRow(provider, entry.fullName ?: kind.display, balance = null) {
-                    institution = entry
-                    other = false
-                    picking = null
+                    finish {
+                        institution = entry
+                        other = false
+                        picking = null
+                    }
                 }
             }
             Choice("Other ${kind.display.lowercase()}", "Use the institution’s name", other) {
-                institution = null
-                other = true
-                picking = null
+                finish {
+                    institution = null
+                    other = true
+                    picking = null
+                }
             }
         }
     }

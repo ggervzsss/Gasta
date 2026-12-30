@@ -59,6 +59,7 @@ internal fun PlanEditor(
     val charges = if (changed) distributeColumn(costs.total(), numbers.map { fields["c$it"] }) else costs
     val valid = principal != null && charges != null && principal.indices.all { principal[it] + charges[it] > 0 }
     Panel("Adjust installments", close) {
+        val finish = sheetFinish()
         ProtectSheetChanges(changed && (!valid || charges != costs ||
             numbers.filter { fields.containsKey("p$it") } != plan.locked ||
             principal != amounts.mapIndexed { i, value -> value - costs[i] }))
@@ -92,8 +93,9 @@ internal fun PlanEditor(
         Text(if (valid) "Each payment must be positive." else "Check both totals or unlock a payment.",
             style = MaterialTheme.typography.bodySmall, minLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Primary("Apply amounts", valid) {
-            apply(requireNotNull(principal).zip(requireNotNull(charges)) { a, b -> a + b },
-                charges, numbers.filter { fields.containsKey("p$it") })
+            val values = requireNotNull(principal).zip(requireNotNull(charges)) { a, b -> a + b }
+            val locked = numbers.filter { fields.containsKey("p$it") }
+            finish { apply(values, charges, locked) }
         }
     }
 }

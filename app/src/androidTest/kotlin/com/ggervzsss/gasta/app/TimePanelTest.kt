@@ -35,6 +35,7 @@ class TimePanelTest {
         ui.onNodeWithText("Cancel").performClick()
         assertNull(saved)
         ui.onNodeWithText("Set time").performScrollTo().performClick()
+        ui.waitForIdle()
         assertEquals(original.toEpochMilli(), saved)
     }
 }

@@ -149,8 +149,9 @@ internal fun HistoryScreen(
             close()
         }
         HistorySheet.Add -> Panel("Add entry", close) {
+            val finish = sheetFinish()
             Text(day.caption(today))
-            Choice("Add expense", "Record a purchase from this day") { close(); onEntry(selected) }
+            Choice("Add expense", "Record a purchase from this day") { finish { close(); onEntry(selected) } }
             if (canStart) Choice(openingLabel, "Set this day’s opening amount") { sheet = HistorySheet.Missed }
             if (summary?.cash?.opening != null) Choice("Adjust budget") { sheet = HistorySheet.Adjustment }
         }

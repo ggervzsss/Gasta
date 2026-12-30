@@ -28,6 +28,7 @@ internal fun SplitForm(
     val portions = if (exact) fields.mapValues { it.value.cents() ?: 0L } else even.orEmpty()
     val total = runCatching { portions.values.total() }.getOrNull()
     Panel(if (payment) "Paid by" else "Split expense", close) {
+        val finish = sheetFinish()
         ProtectSheetChanges(exact != custom || fields.splitChanged(initial, exact))
         Line("Total amount", money(amount))
         OptionStrip(if (payment) listOf("One person", "Several people") else listOf("Equally", "Exact amounts"), if (exact) 1 else 0) { index ->
@@ -41,7 +42,7 @@ internal fun SplitForm(
             book.members.forEach { member ->
                 Choice(member.name, selected = initial.size == 1 && member.id in initial,
                     leading = { PersonInitial(member.name, member.owner) }) {
-                    apply(false, mapOf(member.id to amount.decimal()))
+                    finish { apply(false, mapOf(member.id to amount.decimal())) }
                 }
             }
             return@Panel
@@ -61,7 +62,7 @@ internal fun SplitForm(
         Line("Assigned", total?.let(::money) ?: "Check amounts")
         if (payment && total != null) Line("Left to assign", money(amount - total))
         Primary(if (payment) "Apply payments" else "Apply split", (!payment || fields.size > 1) && amount > 0 && total == amount && portions.values.all { it > 0L }) {
-            apply(exact, portions.mapValues { it.value.decimal() })
+            finish { apply(exact, portions.mapValues { it.value.decimal() }) }
         }
     }
 }

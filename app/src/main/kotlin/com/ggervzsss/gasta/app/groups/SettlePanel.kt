@@ -47,7 +47,8 @@ internal fun SettlePanel(
         }
     }
     if (choosing) Panel("Record in", { choosing = false }) {
-        fun select(id: String?) { account = id; choosing = false }
+        val finish = sheetFinish()
+        fun select(id: String?) { finish { account = id; choosing = false } }
         Choice("Group only", selected = account == null) { select(null) }
         BalancePicker(home.position, account, { select(it) })
     }

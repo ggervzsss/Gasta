@@ -22,6 +22,7 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
     var choosing by rememberSaveable { mutableStateOf("") }
     val dismiss = { choosing = "" }
     Panel("Filter history", close) {
+        val finish = sheetFinish()
         Text(date?.caption(today) ?: "Search across dates", style = MaterialTheme.typography.titleMedium)
         if (date == null) {
             CalendarField("From · YYYY-MM-DD", value.from, { value = value.copy(from = it) })
@@ -45,17 +46,19 @@ internal fun HistoryFilters(home: Dashboard, date: LocalDate?, initial: HistoryF
                 range.from.length == 10 && range.through.length == 10 && range.from >= "0001-01-01"
         }.getOrDefault(false)
         if (!valid) Text("Choose a valid range ending today or earlier.", color = MaterialTheme.colorScheme.error)
-        Primary("Show activity", valid) { apply(value) }
+        Primary("Show activity", valid) { finish { apply(value) } }
         TextButton({ value = HistoryFilter() }, Modifier.fillMaxWidth()) { Text("Reset filters") }
     }
     when (choosing) {
         "Entry type" -> Panel("Entry type", dismiss) {
+            val finish = sheetFinish()
             EntryKind.entries.forEach { kind ->
-                Choice(kind.label, selected = value.type == kind) { value = value.copy(type = kind); dismiss() }
+                Choice(kind.label, selected = value.type == kind) { finish { value = value.copy(type = kind); dismiss() } }
             }
         }
         "Source" -> Panel("Account or budget", dismiss) {
-            fun pick(id: String?) { value = value.copy(account = id); dismiss() }
+            val finish = sheetFinish()
+            fun pick(id: String?) { finish { value = value.copy(account = id); dismiss() } }
             Choice("All sources", selected = value.account == null) { pick(null) }
             Choice("Daily cash", selected = value.account == CASH) { pick(CASH) }
             p.orderedAccounts().forEach { (id, a) ->

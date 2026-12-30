@@ -58,6 +58,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
     }
     when (val current = sheet ?: return) {
         DisplaySheet.Schedule -> Panel(current.title, close) {
+            val finish = sheetFinish()
             var from by rememberSaveable { mutableStateOf(style.darkStart) }
             var until by rememberSaveable { mutableStateOf(style.darkEnd) }
             ProtectSheetChanges(from != style.darkStart || until != style.darkEnd)
@@ -67,14 +68,17 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
             Text(if (valid) "Gasta switches themes at these local times each day."
                 else "Choose different times for dark and light mode.")
             Primary("Apply schedule", valid) {
-                update(style.copy(mode = "Schedule", darkStart = from, darkEnd = until))
-                close()
+                finish {
+                    update(style.copy(mode = "Schedule", darkStart = from, darkEnd = until))
+                    close()
+                }
             }
-            if (style.mode == "Schedule") TextButton({ update(style.copy(mode = "System")); close() }) {
+            if (style.mode == "Schedule") TextButton({ finish { update(style.copy(mode = "System")); close() } }) {
                 Text("Turn off schedule")
             }
         }
         DisplaySheet.Font, DisplaySheet.Size -> Panel(current.title, close) {
+            val finish = sheetFinish()
             PreviewRow()
             if (current == DisplaySheet.Font) {
                 Choice("Plus Jakarta Sans", selected = !style.systemFont) { update(style.copy(systemFont = false)) }
@@ -82,7 +86,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
             } else TextSize.entries.forEach {
                 Choice(it.name, selected = style.textSize == it) { update(style.copy(textSize = it)) }
             }
-            Primary("Done", click = close)
+            Primary("Done") { finish(close) }
         }
     }
 }

@@ -62,6 +62,7 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
         val month = unit == ReportUnit.Year
         val close = { selected = -1 }
         Panel(if (month) bar.label + " " + report.from.year else "Daily breakdown", close, details = true) {
+            val finish = sheetFinish()
             val totals = bar.totals
             if (flow) {
                 CenterTotal(bar.period.range(), display(totals.inflow - totals.outflow, true), "Net cash flow")
@@ -73,12 +74,16 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
                 if (totals.refund != 0L) Line("Prior credits", display(-totals.refund))
             }
             Primary(if (month) "Open month" else "Open daily analytics") {
-                close()
-                zoom(if (month) ReportUnit.Month else ReportUnit.Day, bar.period.from)
+                finish {
+                    close()
+                    zoom(if (month) ReportUnit.Month else ReportUnit.Day, bar.period.from)
+                }
             }
             TextButton({
-                close()
-                show(bar.label, line, bar.period)
+                finish {
+                    close()
+                    show(bar.label, line, bar.period)
+                }
             }, Modifier.fillMaxWidth()) { Text("View entries") }
         }
     }
@@ -143,9 +148,10 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
         Text("● Money out", color = debit, style = MaterialTheme.typography.bodySmall)
     }
     if (list) Panel(heading, { list = false }) {
+        val finish = sheetFinish()
         bars.forEachIndexed { i, bar ->
             val values = with(bar.totals) { if (flow) money(inflow) + " in · " + money(outflow) + " out" else money(net) }
-            Choice(bar.label, values) { list = false; choose(i) }
+            Choice(bar.label, values) { finish { list = false; choose(i) } }
         }
     }
     if (!compact) TextButton({ list = true }, Modifier.fillMaxWidth()) { Text("View exact amounts") }

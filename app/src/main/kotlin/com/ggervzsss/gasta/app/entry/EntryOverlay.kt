@@ -234,22 +234,28 @@ fun EntryOverlay(
             close()
         }
         Dialog.NewDay -> Panel("Your budget day changed", close) {
+            val finish = sheetFinish()
             Text("Your expense hasn’t been saved. Choose which day should include it.")
             draft.earlierTime(home.today)?.let { earlier ->
                 Choice("Keep earlier time", timeLabel(earlier) + " · " + budgetDay(Instant.ofEpochMilli(earlier))) {
-                    change(draft.copy(day = home.today, at = earlier).reviewBalances(position))
-                    close()
+                    finish {
+                        change(draft.copy(day = home.today, at = earlier).reviewBalances(position))
+                        close()
+                    }
                 }
             }
             Choice("Use today", home.today) {
-                change(draft.copy(day = home.today, at = null, startedAt = model.clock.millis()).reviewBalances(position))
-                close()
+                finish {
+                    change(draft.copy(day = home.today, at = null, startedAt = model.clock.millis()).reviewBalances(position))
+                    close()
+                }
             }
             Choice("Choose earlier time", draft.day) { dialog = Dialog.Time }
         }
         Dialog.Balance -> Panel("Balances changed", close) {
+            val finish = sheetFinish()
             DraftBalances(draft, position)
-            Primary("Review expense") { change(draft.reviewBalances(position)); close() }
+            Primary("Review expense") { finish { change(draft.reviewBalances(position)); close() } }
         }
     }
 }

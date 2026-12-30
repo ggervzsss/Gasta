@@ -67,14 +67,15 @@ internal fun NoteEditor(
     if (choosing) {
         var value by rememberSaveable { mutableStateOf(category.takeUnless { it in categories }.orEmpty()) }
         Panel("Note category", { choosing = false }) {
+            val finish = sheetFinish()
             ProtectSheetChanges(value != category.takeUnless { it in categories }.orEmpty())
             categories.forEach { option ->
-                Choice(option, selected = category == option) { category = option; choosing = false; custom = false }
+                Choice(option, selected = category == option) { finish { category = option; choosing = false; custom = false } }
             }
             Choice("Custom category") { custom = true }
             if (custom) {
                 Input("Category name", value, { value = it })
-                Primary("Use category", value.isNotBlank()) { category = value.trim(); choosing = false; custom = false }
+                Primary("Use category", value.isNotBlank()) { finish { category = value.trim(); choosing = false; custom = false } }
             }
         }
     }
@@ -90,6 +91,7 @@ private fun Contribution(
     var raw by rememberSaveable { mutableStateOf(part?.cents?.decimal().orEmpty()) }
     val cents = raw.cents() ?: 0L
     Panel(if (part == null) "New contribution" else "Edit contribution", close) {
+        val finish = sheetFinish()
         ProtectSheetChanges(mine != (part?.mine ?: true) || name != part?.person?.takeUnless { mine }.orEmpty() ||
             source != part?.source.orEmpty() || raw != part?.cents?.decimal().orEmpty())
         Line("Note amount", money(total))
@@ -101,9 +103,9 @@ private fun Contribution(
         Line("Left to assign", money(available - cents))
         Primary(if (part == null) "Add entry" else "Update entry",
             cents in 1..available && (mine || name.isNotBlank())) {
-            update(Portion(if (mine) "You" else name.trim(), source.trim(), cents, mine))
+            finish { update(Portion(if (mine) "You" else name.trim(), source.trim(), cents, mine)) }
         }
-        if (part != null) TextButton({ update(null) }, Modifier.fillMaxWidth()) {
+        if (part != null) TextButton({ finish { update(null) } }, Modifier.fillMaxWidth()) {
             Text("Remove entry", color = MaterialTheme.colorScheme.error)
         }
     }

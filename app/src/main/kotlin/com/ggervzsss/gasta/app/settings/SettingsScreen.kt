@@ -126,9 +126,10 @@ private fun HapticSettings(style: Appearance, back: () -> Unit, update: (Appeara
         }
     }
     if (choose) Panel("Choose actions", { choose = false }) {
+        val finish = sheetFinish()
         Feedback.saves.forEach { kind ->
             ToggleRow(kind.label, style.allows(kind)) { change(listOf(kind), it) }
         }
-        Primary("Done") { choose = false }
+        Primary("Done") { finish { choose = false } }
     }
 }

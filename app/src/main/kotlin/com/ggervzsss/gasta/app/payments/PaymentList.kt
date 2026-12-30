@@ -70,6 +70,7 @@ internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) 
         }
     }
     if (choosing) Panel("Choose month", { choosing = false }) {
+        val finish = sheetFinish()
         var year by rememberSaveable { mutableIntStateOf(month.year) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ year-- }, enabled = year > 1) {
@@ -83,7 +84,7 @@ internal fun MonthBar(month: YearMonth, current: YearMonth, change: (YearMonth) 
         for (row in 0..3) Row {
             for (n in 1..3) {
                 val value = YearMonth.of(year, row * 3 + n)
-                TextButton({ change(value); choosing = false }, Modifier.weight(1f)) {
+                TextButton({ finish { change(value); choosing = false } }, Modifier.weight(1f)) {
                     Text(value.format(DateTimeFormatter.ofPattern("MMM")))
                 }
             }

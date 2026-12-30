@@ -74,6 +74,7 @@ internal fun PeriodChooser(
     val first = if (yearly) target.withDayOfYear(1).minusYears(((target.year - 1) % 12).toLong())
         else target.withDayOfMonth(1)
     Panel("Choose period", close) {
+        val finish = sheetFinish()
         OptionStrip(ReportUnit.entries.map { it.name }, selected.ordinal) { selected = ReportUnit.entries[it] }
         val field = selected == ReportUnit.Day || selected == ReportUnit.Week
         val step = if (yearly) 12L else 1L
@@ -120,8 +121,8 @@ internal fun PeriodChooser(
             }
         }
         Text(selected.label(target, today), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-        Primary("Show " + selected.name.lowercase()) { confirm(selected, target) }
-        TextButton({ confirm(selected, today) }, Modifier.fillMaxWidth()) {
+        Primary("Show " + selected.name.lowercase()) { finish { confirm(selected, target) } }
+        TextButton({ finish { confirm(selected, today) } }, Modifier.fillMaxWidth()) {
             Text(if (selected == ReportUnit.Day) "Today" else "This " + selected.name.lowercase())
         }
     }

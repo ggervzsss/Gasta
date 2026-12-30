@@ -104,10 +104,13 @@ internal fun PeopleAnalytics(
             items(events.take(4)) { ShareActivity(it, catalog, byPerson, details) }
         }
         if (choosing) Panel(if (byPerson) "By person" else "By category", { choosing = false }) {
+            val finish = sheetFinish()
             ShareKind.entries.forEach { kind ->
                 Choice(kind.title, selected = kind == metric) {
-                    if (byPerson) sortBy(kind) else categorySort = kind
-                    choosing = false
+                    finish {
+                        if (byPerson) sortBy(kind) else categorySort = kind
+                        choosing = false
+                    }
                 }
             }
         }
@@ -117,9 +120,10 @@ internal fun PeopleAnalytics(
             val filtered = group?.events ?: if (kind == null) events else events.filter { it.kind == kind }
             val close = { category = null; activity = null }
             GastaSheet(group?.label ?: kind?.title ?: "All activity", close) {
+                val finish = sheetFinish()
                 if (filtered.isEmpty()) Text("No matching expenses in this period.")
                 else LazyColumn {
-                    items(filtered) { event -> ShareActivity(event, catalog, byPerson) { close(); details(it) } }
+                    items(filtered) { event -> ShareActivity(event, catalog, byPerson) { finish { close(); details(it) } } }
                 }
             }
         }

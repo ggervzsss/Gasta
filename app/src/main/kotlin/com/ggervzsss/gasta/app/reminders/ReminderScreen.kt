@@ -111,10 +111,11 @@ fun ReminderScreen(model: GastaModel, back: () -> Unit) {
         }
     }
     if (asking) Panel("Allow notifications?", { asking = false }) {
+        val finish = sheetFinish()
         Text("Gasta checks your choices on this device. By default, notifications omit names and amounts.")
         Text("Tap a reminder to review it. You can finish an open expense first.")
-        Primary("Continue") { asking = false; permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        TextButton({ asking = false }, Modifier.fillMaxWidth()) { Text("Not now") }
+        Primary("Continue") { finish { asking = false; permission.launch(Manifest.permission.POST_NOTIFICATIONS) } }
+        TextButton({ finish { asking = false } }, Modifier.fillMaxWidth()) { Text("Not now") }
     }
     if (timing || quiet) {
         val close = { timing = false; quiet = false }
@@ -128,6 +129,7 @@ private fun Alerts.anyEnabled() = idle || insight || bills || loans
 private fun DeliveryTime(initial: Alerts, quiet: Boolean, close: () -> Unit, apply: (Alerts) -> Unit) {
     var draft by rememberSaveable(stateSaver = alertSaver) { mutableStateOf(initial) }
     Panel(if (quiet) "Quiet hours" else "Reminder timing", close) {
+        val finish = sheetFinish()
         ProtectSheetChanges(draft != initial)
         if (quiet) {
             ClockField("Quiet from", draft.quietStart) { draft = draft.copy(quietStart = it) }
@@ -149,6 +151,6 @@ private fun DeliveryTime(initial: Alerts, quiet: Boolean, close: () -> Unit, app
                 }
             }
         }
-        Primary("Done") { apply(draft) }
+        Primary("Done") { finish { apply(draft) } }
     }
 }

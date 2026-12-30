@@ -88,6 +88,7 @@ internal fun SuggestedField(
 @Composable
 internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> Unit, apply: (String) -> Unit) {
     Panel("Expense note", close) {
+        val finish = sheetFinish()
         var value by rememberSaveable { mutableStateOf(note) }
         ProtectSheetChanges(value != note)
         Input("Note", value, { value = it })
@@ -96,7 +97,7 @@ internal fun ExpenseNote(note: String, suggestions: List<String>, close: () -> U
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             for (text in suggestions) Choice(text) { value = text }
         }
-        Primary("Done") { apply(value) }
+        Primary("Done") { finish { apply(value) } }
     }
 }
 

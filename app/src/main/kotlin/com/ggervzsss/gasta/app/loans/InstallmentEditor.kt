@@ -48,6 +48,7 @@ internal fun InstallmentEditor(
     val fields = dates.indices.map { fixed[(it + 1).toString()] }
     val allocation = if (redistribute) distributeInstallments(plan.total, fields) else Allocation(amounts)
     GastaSheet("Installment amounts", dismiss) {
+        val finish = sheetFinish()
         ProtectSheetChanges(allocation.amounts != amounts || fixed.keys.toSet() != plan.locked.map { it.toString() }.toSet() ||
             allocation.problem != null)
         Line("Still outstanding", money(plan.total))
@@ -86,7 +87,8 @@ internal fun InstallmentEditor(
             redistribute = true
         }, Modifier.fillMaxWidth()) { Text("Split equally") }
         Primary("Apply amounts", allocation.problem == null) {
-            apply(allocation.amounts, fields.mapIndexedNotNull { index, field -> if (field != null) index + 1 else null })
+            val locks = fields.mapIndexedNotNull { index, field -> if (field != null) index + 1 else null }
+            finish { apply(allocation.amounts, locks) }
         }
     }
 }

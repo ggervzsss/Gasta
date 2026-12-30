@@ -177,12 +177,12 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
         if (original != null) TextButton({ deleting = true }) { Text("Delete preset", color = MaterialTheme.colorScheme.error) }
     }
     if (choosingPin) Panel("Quick Add position", { choosingPin = false }) {
-        Choice("Unpinned", selected = pin < 0) { pin = -1; choosingPin = false }
+        val finish = sheetFinish()
+        Choice("Unpinned", selected = pin < 0) { finish { pin = -1; choosingPin = false } }
         cleared.forEachIndexed { i, value ->
             val other = catalog.presets.find { it.id == value }
             Choice("Position ${i + 1}", other?.name ?: "Available", selected = i == pin) {
-                pin = i
-                choosingPin = false
+                finish { pin = i; choosingPin = false }
             }
         }
     }

@@ -56,10 +56,11 @@ internal fun BalanceField(
         }
     }
     if (choosing) Panel(label, { choosing = false }) {
-        fun select(id: String?) { onSelect(id); choosing = false }
+        val finish = sheetFinish()
+        fun select(id: String?) { finish { onSelect(id); choosing = false } }
         if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
         BalancePicker(position, selected, { select(it) }, includeCash, except)
-        if (create != null) TextButton({ choosing = false; create() }) { Text("New account") }
+        if (create != null) TextButton({ finish { choosing = false; create() } }) { Text("New account") }
     }
 }
 

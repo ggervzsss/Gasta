@@ -90,6 +90,7 @@ class AccountPickerTest {
         captureFixtureWindow("history-accounts-dark")
         choice("Payroll").performClick()
         choice("Show activity").performClick()
+        ui.waitForIdle()
         assertEquals("old", filter?.account)
     }
 }

@@ -47,6 +47,7 @@ fun CategoryPicker(
     LaunchedEffect(query) { if (query.isNotBlank()) filtered.scrollToItem(0) }
 
     GastaSheet("Category", onDismiss) {
+        val finish = sheetFinish()
         SearchField(query, "Search categories") { query = it }
         LazyColumn(
             state = if (query.isBlank()) all else filtered,
@@ -54,7 +55,7 @@ fun CategoryPicker(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (selected != null) item {
-                TextButton(onClick = { onSelect(null) }) { Text("Clear selection") }
+                TextButton(onClick = { finish { onSelect(null) } }) { Text("Clear selection") }
             }
             if (query.isBlank() && recents.isNotEmpty()) item {
                 Hint("Recently used", Modifier.padding(vertical = 6.dp))
@@ -63,7 +64,7 @@ fun CategoryPicker(
                         val current = category.id == selected
                         val colors = MaterialTheme.colorScheme
                         Surface(
-                            onClick = { onSelect(category.id) },
+                            onClick = { finish { onSelect(category.id) } },
                             modifier = Modifier.weight(1f).semantics { this.selected = current },
                             border = if (current) BorderStroke(2.dp, colors.primary) else null,
                             color = if (current) colors.primaryContainer else colors.surfaceContainer,
@@ -93,7 +94,7 @@ fun CategoryPicker(
                 }, Modifier.padding(vertical = 6.dp))
             }
             items(choices, key = { it.id }) { category ->
-                CategoryRow(category, category.id == selected) { onSelect(category.id) }
+                CategoryRow(category, category.id == selected) { finish { onSelect(category.id) } }
             }
         }
     }

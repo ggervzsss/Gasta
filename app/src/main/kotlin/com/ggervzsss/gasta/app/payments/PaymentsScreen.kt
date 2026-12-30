@@ -97,8 +97,16 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     }
     when (sheet) {
         PaymentSheet.Filter -> Panel("Show payments", close) {
+            val finish = sheetFinish()
             Filter.entries.forEach {
-                Choice(it.title, selected = filter == it) { filter = it; openList.requestScrollToItem(0); paidList.requestScrollToItem(0); close() }
+                Choice(it.title, selected = filter == it) {
+                    finish {
+                        filter = it
+                        openList.requestScrollToItem(0)
+                        paidList.requestScrollToItem(0)
+                        close()
+                    }
+                }
             }
         }
         PaymentSheet.Options, PaymentSheet.Archived, PaymentSheet.Summary -> {
