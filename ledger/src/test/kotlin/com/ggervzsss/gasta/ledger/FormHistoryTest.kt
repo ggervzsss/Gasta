@@ -28,6 +28,17 @@ class FormHistoryTest {
         assertTrue(later.notes(10000, "January 1 Savings").isEmpty())
     }
 
+    @Test fun reserveInlineAmountsForADominantRecentRoutine() {
+        fun history(rows: List<Posted>) = FormHistory(rows, now).movements(CASH, "wallet")
+        val routine = (1..3).map { row(it, move) }
+        assertEquals(10000L, history(routine).usualAmount)
+        assertNull(history(routine.drop(1)).usualAmount)
+        val mixed = history(routine + (4..7).map { row(it, Move(mapOf(CASH to it.toLong()), "wallet")) })
+        assertEquals(listOf(10000L), mixed.amounts)
+        assertNull(mixed.usualAmount)
+        assertNull(history((28..32).map { row(it, move) }).usualAmount)
+    }
+
     @Test fun ignoreOneDayBurstsFutureRowsStaleAmountsAndGeneratedNotes() {
         val rows = listOf(-1, 0, 1, 1, 1, 90, 91).map { row(it, move, "Shopping") }
         val hints = FormHistory(rows, now).movements(CASH, "wallet")

@@ -144,7 +144,10 @@ class MovementHistory internal constructor(
         }
         Sample(LocalDate.parse(it.day), amount, it.descriptionFor(today))
     }
-    val amounts = samples.map { Observation(it.day, it.amount) }.ranked(today, window = 28).take(3)
+    private val votes = samples.map { Observation(it.day, it.amount) }
+    val amounts = votes.ranked(today, window = 28).take(3)
+    // A lone eligible shortcut can still be a weak choice among many one-off amounts.
+    val usualAmount = votes.ranked(today, 3, .70, 28).firstOrNull()
 
     fun recurringDays(amount: Long): Int = samples.filter {
         it.day > today.minusDays(28) && it.amount == amount
