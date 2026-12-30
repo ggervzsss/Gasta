@@ -17,7 +17,8 @@ class Journal(generation: String, starter: StarterCatalog = StarterCatalog.Illus
     override fun used(id: String) = id in seen
     override fun find(id: String) = rows[id]
     val activeCount get() = rows.size
-    override fun active() = rows.values.sortedWith(compareBy({ it.entry.at }, { it.sequence }))
+    override fun activeById() = active().associateBy { it.entry.id }
+    fun active() = rows.values.sortedWith(compareBy({ it.entry.at }, { it.sequence }))
     override fun dependents(id: String) = edges[id].orEmpty().mapNotNull { rows[it] }
     fun history() = records.values.toList()
 

@@ -82,10 +82,12 @@ internal fun ReportRow(label: String, value: String, open: () -> Unit) {
 internal enum class ReportPanel { Period, Spending, Average, Loans, About }
 
 internal data class Summary(
-    val report: Report, val previous: Report, val period: Period, val unit: ReportUnit,
+    val report: Report, private val comparison: Report?, val period: Period, val unit: ReportUnit,
     val open: (Selection) -> Unit, val panel: (ReportPanel) -> Unit,
     val zoom: (ReportUnit, String) -> Unit,
 ) {
+    // The People glossary uses only this period. Comparison tabs wait for both.
+    val previous: Report get() = requireNotNull(comparison)
     fun display(cents: Long, signed: Boolean = false) =
         (if (signed && cents > 0L) "+" else "") + money(cents)
     fun show(title: String, line: ReportLine, range: Period = period) = open(Selection(title, range, line))

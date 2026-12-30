@@ -172,8 +172,16 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
     private val categories = mutableMapOf<SpendingCategory, Long>()
     private val sources = mutableMapOf<String, SourceTotals>()
 
+    // History is usually delivered in day order, including simultaneous payments.
+    private var lastDate: String? = null
+    private var parsed = from
+
     fun add(posted: Posted) {
-        val day = LocalDate.parse(posted.entry.day)
+        if (posted.entry.day != lastDate) {
+            parsed = LocalDate.parse(posted.entry.day)
+            lastDate = posted.entry.day
+        }
+        val day = parsed
         if (day < from || day > through) return
         val effect = posted.effect
         budget = budget.add(posted)

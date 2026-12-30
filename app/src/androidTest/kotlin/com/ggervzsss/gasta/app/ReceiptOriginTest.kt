@@ -48,6 +48,14 @@ class ReceiptOriginTest {
                     assertEquals(AlertResult.Paid(payment.id), notice.resolve(h.position, h.cursor.generation))
                     assertEquals(expected, h.recent.first().entry)
                     assertEquals(expected, store.read(range.copy(account = bank.id), 1).single().entry)
+                    val period = range.copy(account = bank.id)
+                    assertEquals(store.report(range) to store.people(range), store.reportWithPeople(range))
+                    val page = store.nextPage(period, 64, null)
+                    val tail = store.nextPage(period, 100, page.last().pageKey())
+                    assertEquals(store.read(period, 200), page + tail)
+                    assertEquals(expected, store.nextPage(period, 2, null, ActivityKind.Payments).single().entry)
+                    assertEquals(history.asReversed(), store.nextPage(period, 200, null, ActivityKind.Expenses).map { it.entry })
+                    assertTrue(store.nextPage(period, 2, null, ActivityKind.Loans).isEmpty())
                     val first = store.activityPage(range, SearchPage(), 60) { report.portion(it) != null }
                     assertTrue(first.more)
                     val all = store.activityPage(range, first, 120) { report.portion(it) != null }

@@ -113,12 +113,10 @@ class GastaModel @Inject constructor(
             try { context.refreshWidgets() } catch (_: RuntimeException) { return@withLock }
         }
     }
-    fun resume() {
-        launchChecked {
-            if (updates?.isActive != true) observeLedger()
-            else if (snapshot.value != null) refresh()
-            context.markVisible()
-        }
+    fun resume() = launchChecked {
+        if (updates?.isActive != true) observeLedger()
+        else if (snapshot.value != null) refresh()
+        context.markVisible()
     }
 
     fun launchChecked(block: suspend CoroutineScope.() -> Unit) = viewModelScope.launch {

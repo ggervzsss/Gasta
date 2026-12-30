@@ -76,6 +76,13 @@ class RoomLedger internal constructor(
         }
     }
 
+    override suspend fun pageAfter(period: Period, limit: Int, after: PageKey?, kind: ActivityKind?) =
+        withContext(Dispatchers.IO) {
+            require(limit in 1..500 && (after == null || after.day in period.from..period.through))
+            dao.pageAfter(period.from, after?.day ?: period.through, period.account,
+                after?.at, after?.sequence, kind?.filter, limit).map { it.decode() }
+        }
+
     override suspend fun activityDays(from: LocalDate, through: LocalDate) =
         dao.activityDays(from.toString(), through.toString()).mapTo(mutableSetOf(), LocalDate::parse)
 
@@ -120,6 +127,16 @@ class RoomLedger internal constructor(
         people.build()
     }
 
+    override suspend fun reportWithPeople(period: Period) = db.withReadTransaction {
+        val totals = ReportBuilder(LocalDate.parse(period.from), LocalDate.parse(period.through))
+        val people = PeopleReportBuilder()
+        scan(period) { row ->
+            totals.add(row)
+            people.add(row)
+        }
+        totals.build() to people.build()
+    }
+
     override suspend fun report(period: Period) = db.withReadTransaction {
         val totals = ReportBuilder(LocalDate.parse(period.from), LocalDate.parse(period.through))
         scan(period, totals::add)
@@ -138,11 +155,11 @@ class RoomLedger internal constructor(
     }
 
     private suspend fun scan(period: Period, add: (Posted) -> Unit) {
-        var offset = 0
+        var after: PageKey? = null
         do {
-            val batch = read(period, 256, offset)
+            val batch = nextPage(period, 256, after)
             batch.forEach(add)
-            offset += batch.size
+            after = batch.lastOrNull()?.pageKey()
         } while (batch.size == 256)
     }
 
@@ -190,14 +207,13 @@ class RoomLedger internal constructor(
 
     private suspend fun facts(command: Command, cursor: Cursor): JournalView {
         val rebuild = command.requiresReplay(cursor)
-        val all = if (rebuild) dao.timeline().map { it.decode() } else emptyList()
         val existing = command.add.filter { dao.used(it.id) }.map { it.id }.toSet()
         val references = if (rebuild) emptyList() else command.add.flatMap { it.action.references() }.distinct()
-        val found = if (rebuild) all.associateBy { it.entry.id } else
+        val found = if (rebuild) dao.timeline().associate { row -> row.decode().let { it.entry.id to it } } else
             references.mapNotNull { detail(it) }.associateBy { it.entry.id }
         val children = references.associateWith { id -> dao.children(id).map { it.decode() } }
         return object : JournalView {
-            override fun active() = all
+            override fun activeById() = found
             override fun used(id: String) = id in existing
             override fun find(id: String) = found[id]
             override fun dependents(id: String) = children[id].orEmpty()

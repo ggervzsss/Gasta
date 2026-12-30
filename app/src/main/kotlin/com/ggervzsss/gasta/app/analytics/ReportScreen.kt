@@ -41,7 +41,7 @@ private data class ReportWindow(
 }
 
 private data class LoadedReport(
-    val window: ReportWindow, val reports: Pair<Report, Report>, val people: List<PeopleEvent>?,
+    val window: ReportWindow, val report: Report, val previous: Report?, val people: List<PeopleEvent>?,
 )
 
 @Composable
@@ -62,12 +62,13 @@ fun ReportScreen(
     // Keep the old period label, chart and amounts together while navigating.
     // A changed ledger must never reuse the old financial snapshot.
     var loaded by remember(home.cursor.generation, home.cursor.revision) { mutableStateOf<LoadedReport?>(null) }
-    var pending by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<ReportTab?>(null) }
     fun selectTab(next: ReportTab) {
-        pending = next == ReportTab.People && loaded?.people == null && tab != next
-        if (!pending) tab = next
+        val missing = if (next == ReportTab.People) loaded?.people == null else loaded?.previous == null
+        pending = next.takeIf { missing && tab != next }
+        if (pending == null) tab = next
     }
-    val needsPeople = pending || tab == ReportTab.People
+    val needsPeople = (pending ?: tab) == ReportTab.People
     val current = loaded
     val window = current?.window ?: target
     val unit = window.unit
@@ -75,14 +76,14 @@ fun ReportScreen(
     val period = window.period
     val waiting = target != window
     fun request(next: ReportUnit, at: LocalDate, history: List<String>) {
-        pending = false
+        pending = null
         requestedUnit = next
         day = at.takeUnless { it == today }?.toString()
         requestedParents = history
         if (next == unit && at == date) parents = history
     }
     fun cancelNavigation() {
-        pending = false
+        pending = null
         if (waiting) request(unit, date, parents)
     }
     val up = {
@@ -96,14 +97,18 @@ fun ReportScreen(
             }
         }
     }
-    if (current == null || waiting || (needsPeople && current.people == null)) {
+    if (current == null || waiting || pending != null || (needsPeople && current.people == null)) {
         LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = ::cancelNavigation) {
+            // People shares the current scan with the glossary. A tab switch
+            // within the same period only needs the missing people events.
             val cache = current?.takeIf { it.window == target }
-            val reports = cache?.reports ?: (model.store.report(target.period) to model.store.report(target.previous))
-            val people = if (needsPeople) model.store.people(target.period) else null
+            val combined = if (needsPeople && cache == null) model.store.reportWithPeople(target.period) else null
+            val report = cache?.report ?: combined?.first ?: model.store.report(target.period)
+            val previous = cache?.previous ?: if (needsPeople) null else model.store.report(target.previous)
+            val people = cache?.people ?: combined?.second ?: if (needsPeople) model.store.people(target.period) else null
             parents = requestedParents
-            loaded = LoadedReport(target, reports, people)
-            if (pending && needsPeople) selectTab(ReportTab.People)
+            loaded = LoadedReport(target, report, previous, people)
+            pending?.let { selectTab(it) }
         }
     }
     val close = { panel = null }
@@ -112,7 +117,7 @@ fun ReportScreen(
         cancelNavigation()
         selection = item
     }
-    fun show(target: ReportPanel) { pending = false; panel = target }
+    fun show(target: ReportPanel) { pending = null; panel = target }
     fun selectPeriod(selected: ReportUnit, target: LocalDate) {
         request(selected, target, emptyList())
         close()
@@ -151,7 +156,7 @@ fun ReportScreen(
                 return@NestedPages
             }
             ReportPage.Insights -> {
-                SpendingInsights(home, model, outlook, current?.reports, period, ::exit, ::drill) { preferences = true }
+                SpendingInsights(home, model, outlook, current?.let { data -> data.previous?.let { data.report to it } }, period, ::exit, ::drill) { preferences = true }
                 return@NestedPages
             }
             else -> Unit
@@ -166,18 +171,17 @@ fun ReportScreen(
                 }
                 Box(Modifier.guide(Tour.Insights)) {
                     UnderlinedTabs(ReportTab.entries.map { it.label }, tab.ordinal) { selectTab(ReportTab.entries[it]) }
-                    if (pending || waiting) PendingRead()
+                    if (pending != null || waiting) PendingRead()
                 }
                 val base = if (target.unit == unit) target.date else date
                 PeriodBar(unit, date, today, base, { show(ReportPanel.Period) }) {
                     request(unit, minOf(it, today), parents)
                 }
             }
-            val reports = current?.reports
             val events = current?.people
-            if (reports == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
+            if (current == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
             else {
-                val summary = Summary(reports.first, reports.second, period, unit, ::drill, ::show) { next, target ->
+                val summary = Summary(current.report, current.previous, period, unit, ::drill, ::show) { next, target ->
                     request(next, LocalDate.parse(target), parents + (unit.name + "/" + date))
                 }
                 key(tab, period) {

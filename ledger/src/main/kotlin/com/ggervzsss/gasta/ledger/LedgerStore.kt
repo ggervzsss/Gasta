@@ -20,6 +20,12 @@ data class Period(val from: String, val through: String, val account: String? = 
 
 data class MovementCandidate(val movement: Posted, val linked: Posted?)
 
+/** The last examined posting, including a tie-breaker for simultaneous entries. */
+data class PageKey(val day: String, val at: Long, val sequence: Long)
+fun Posted.pageKey() = PageKey(entry.day, entry.at, sequence)
+
+enum class ActivityKind(val filter: String) { Expenses("Expenses"), Payments("Payments"), Loans("Loans") }
+
 interface LedgerStore {
     val revisions: Flow<Long>
     suspend fun home(): Dashboard
@@ -27,6 +33,7 @@ interface LedgerStore {
     suspend fun summary(): Dashboard
     suspend fun current(snapshot: Dashboard): Boolean
     suspend fun read(period: Period, limit: Int, offset: Int = 0): List<Posted>
+    suspend fun pageAfter(period: Period, limit: Int, after: PageKey?, kind: ActivityKind?): List<Posted>
     suspend fun examples(kind: HistoryKind, before: java.time.Instant): List<Posted>
     suspend fun activityDays(from: LocalDate, through: LocalDate): Set<LocalDate>
     suspend fun claims(fromDay: String): List<Entry>
@@ -46,10 +53,15 @@ interface LedgerStore {
     suspend fun report(period: Period): Report
     suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor): SpendingOutlook?
     suspend fun people(period: Period): List<PeopleEvent>
+    suspend fun reportWithPeople(period: Period): Pair<Report, List<PeopleEvent>>
     suspend fun recentPeople(
         before: Long = Long.MAX_VALUE, preferred: (Purchase) -> List<PersonAmount> = { emptyList() },
     ): List<String>
 }
+
+suspend fun LedgerStore.nextPage(
+    period: Period, limit: Int, after: PageKey?, kind: ActivityKind? = null,
+): List<Posted> = if (after == null && kind == null) read(period, limit) else pageAfter(period, limit, after, kind)
 
 /** Keep administrative entries and bank-only adjustments in History and statements.
  * Filter before limiting, so a batch of new accounts cannot crowd out today's expenses. */
@@ -64,14 +76,14 @@ fun Action.inDailyLog(): Boolean = when (this) {
 suspend fun LedgerStore.dailyLog(day: String, limit: Int = Int.MAX_VALUE): List<Posted> = buildList {
     require(limit > 0)
     val batchSize = minOf(limit, 250)
-    var offset = 0
+    var after: PageKey? = null
     while (size < limit) {
-        val page = read(Period(day, day), batchSize, offset)
+        val page = nextPage(Period(day, day), batchSize, after)
         for (row in page) {
             if (row.entry.action.inDailyLog()) add(row)
             if (size == limit) break
         }
         if (page.size < batchSize) break
-        offset += batchSize
+        after = page.last().pageKey()
     }
 }

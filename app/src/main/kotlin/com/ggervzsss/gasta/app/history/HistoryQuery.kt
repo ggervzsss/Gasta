@@ -48,34 +48,31 @@ internal data class HistoryFilter(
         category?.let { position.catalog.category(it)?.name ?: "Previous category" },
     ).joinToString(" · ")
 
-    fun matches(row: Posted, p: Position, query: String): Boolean {
+    fun matches(row: Posted, p: Position, query: String) = matchesTerm(row, p, query.trim())
+
+    fun matchesTerm(row: Posted, p: Position, term: String): Boolean {
         if (receiptIds.isNotEmpty() && row.entry.id !in receiptIds) return false
         val action = row.entry.action
         val kind = EntryKind.of(action)
         if (type != EntryKind.All && kind != type) return false
         if (account != null && account !in row.effect.changes) return false
         if (category != null && (action as? Purchase)?.category != category) return false
-        if (query.isBlank()) return true
-        val terms = buildList {
-            add(row.title(p))
-            add(row.entry.note)
-            add(row.entry.day)
-            add(LocalDate.parse(row.entry.day).format(searchDate))
-            add(kind.label)
-            row.effect.changes.keys.forEach { add(p.label(it)) }
-            when (action) {
-                is Purchase -> {
-                    add(action.categoryLabel(p))
-                    (action.advanced + action.borrowed + action.paidByOthers + action.treated).forEach { add(it.person) }
-                    add(action.cents.decimal())
-                }
-                is Repay -> p.debts[action.loan]?.person?.let { add(it) }
-                is CloseDebt -> p.debts[action.loan]?.person?.let { add(it) }
-                else -> Unit
+        if (term.isEmpty()) return true
+        fun String.found() = contains(term, ignoreCase = true)
+        if (row.entry.note.found() || row.entry.day.found() || kind.label.found() || row.title(p).found()) return true
+        if (row.effect.changes.keys.any { p.label(it).found() }) return true
+        when (action) {
+            is Purchase -> {
+                if (action.categoryLabel(p).found() || action.cents.decimal().found()) return true
+                if (action.advanced.any { it.person.found() } || action.borrowed.any { it.person.found() } ||
+                    action.paidByOthers.any { it.person.found() } || action.treated.any { it.person.found() }) return true
             }
-            row.activityAmount()?.let { add(it.cents.decimal()); add(it.text()) }
+            is Repay -> if (p.debts[action.loan]?.person?.found() == true) return true
+            is CloseDebt -> if (p.debts[action.loan]?.person?.found() == true) return true
+            else -> Unit
         }
-        return terms.any { it.contains(query.trim(), ignoreCase = true) }
+        row.activityAmount()?.let { if (it.cents.decimal().found() || it.text().found()) return true }
+        return LocalDate.parse(row.entry.day).format(searchDate).found()
     }
 }
 

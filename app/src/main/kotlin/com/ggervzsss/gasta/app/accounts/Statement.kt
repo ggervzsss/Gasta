@@ -38,7 +38,7 @@ fun StatementScreen(
         var more = previous?.second ?: true
         while (rows.size < pages * 50 && more) {
             val count = minOf(250, pages * 50 - rows.size)
-            val next = model.store.read(period, count + 1, rows.size)
+            val next = model.store.nextPage(period, count + 1, rows.lastOrNull()?.pageKey())
             rows.addAll(next.take(count))
             more = next.size > count
         }

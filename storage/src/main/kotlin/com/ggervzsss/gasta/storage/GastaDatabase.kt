@@ -109,6 +109,21 @@ internal interface JournalDao {
     @Query("SELECT * FROM ActivityRow ORDER BY at, seq") suspend fun timeline(): List<ActivityRow>
     @Query("SELECT DISTINCT day FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end")
     suspend fun activityDays(start: String, end: String): List<String>
+    // Tighten the indexed upper day on every batch. Timestamp alone is not
+    // unique and the final row of a day can share its instant with a sibling.
+    @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end
+        AND (:at IS NULL OR (day, at, seq) < (:end, :at, :seq))
+        AND (:account IS NULL OR id IN (SELECT entry FROM MovementRow WHERE account = :account))
+        AND (:kind IS NULL OR
+            (:kind = 'Loans' AND json_extract(payload, '$.entry.action.type') IN ('loan', 'repay', 'closeDebt')) OR
+            (:kind = 'Payments' AND (json_extract(payload, '$.entry.action.type') = 'repay' OR
+                (json_extract(payload, '$.entry.action.type') = 'buy' AND json_extract(payload, '$.entry.action.billCycle') IS NOT NULL))) OR
+            (:kind = 'Expenses' AND json_extract(payload, '$.entry.action.type') = 'buy'
+                AND json_extract(payload, '$.entry.action.billCycle') IS NULL))
+        ORDER BY day DESC, at DESC, seq DESC LIMIT :limit""")
+    suspend fun pageAfter(start: String, end: String, account: String?, at: Long?, seq: Long?,
+                          kind: String?, limit: Int): List<ActivityRow>
+
     @Query("""SELECT * FROM ActivityRow WHERE visible = 1 AND day BETWEEN :start AND :end
         AND (:account IS NULL OR id IN (SELECT entry FROM MovementRow WHERE account = :account))
         ORDER BY day DESC, at DESC, seq DESC LIMIT :limit OFFSET :offset""")

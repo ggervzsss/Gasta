@@ -30,7 +30,7 @@ fun Command.requiresReplay(cursor: Cursor) =
 
 interface JournalView : Links {
     fun used(id: String): Boolean
-    fun active(): List<Posted>
+    fun activeById(): Map<String, Posted>
 }
 
 fun Action.references(): List<String> = when (this) {
@@ -91,7 +91,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     removed.forEach { require(view.find(it) != null) { "This entry was already removed." } }
 
     val rebuild = command.requiresReplay(cursor)
-    val before = if (rebuild) view.active().associateBy { it.entry.id } else emptyMap()
+    val before = if (rebuild) view.activeById() else emptyMap()
     val ordered = mutableListOf<Pair<Long, Entry>>()
     var sequence = cursor.sequence
     before.values.forEach { row ->

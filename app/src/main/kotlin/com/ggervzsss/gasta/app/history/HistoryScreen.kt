@@ -61,7 +61,7 @@ internal fun HistoryScreen(
     val rev = home.cursor.revision
     // Publish the date, week markers and rows together. Reuse the markers within
     // a week, and never put an old day's balances under a different date.
-    LedgerRead(requested, rev, home.cursor.generation, onDismiss = { requested = selected }) {
+    if (!search || review == null) LedgerRead(requested, rev, home.cursor.generation, onDismiss = { requested = selected }) {
         val target = requested
         val sunday = LocalDate.parse(target).sunday()
         val marks = loaded?.takeIf { it.sunday == sunday && it.revision == rev }?.marks
@@ -176,8 +176,9 @@ private fun HistorySearch(
     val snapshot = readSnapshot<SearchPage>(home, selection, query, limit) { previous ->
         if (query.isNotEmpty() && previous == null) delay(175)
         val position = home.position
+        val term = query.trim()
         model.store.activityPage(selection.period(home.today), previous ?: SearchPage(), limit) { row ->
-            selection.matches(row, position, query)
+            selection.matchesTerm(row, position, term)
         }
     }
     val result = snapshot.value ?: SearchPage()
