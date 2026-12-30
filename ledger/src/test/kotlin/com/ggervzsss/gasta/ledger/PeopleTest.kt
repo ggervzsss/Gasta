@@ -61,7 +61,7 @@ class PeopleTest {
         assertEquals(5000L, report()[ShareKind.TreatReceived])
         assertEquals(0L, report()[ShareKind.Treat])
         assertEquals(0L, report()[ShareKind.Contribution])
-        assertFalse(buy.linkable(false))
+        assertFalse(buy.plainPayment)
         assertThrows(IllegalArgumentException::class.java) { post(buy.copy(cents = 4999)) }
         assertThrows(IllegalArgumentException::class.java) {
             post(buy.copy(treated = listOf(PersonAmount("Ari", 1))))

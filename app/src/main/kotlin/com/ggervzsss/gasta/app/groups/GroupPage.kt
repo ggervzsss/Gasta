@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
-import com.ggervzsss.gasta.app.shared.LinkPicker
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
@@ -17,7 +16,7 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 
-private enum class GroupSheet { Options, Edit, Link, Review, Expense, Summary, Member, Settle, Inspect, Settlement }
+private enum class GroupSheet { Options, Edit, Expense, Summary, Member, Settle, Inspect, Settlement }
 
 @Composable
 internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: GastaModel, saving: Boolean, back: () -> Unit) {
@@ -101,10 +100,7 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
                 if (suggestions.isEmpty()) item { Text("Everyone is settled.") }
                 item {
                     HorizontalDivider(color = LocalGastaColors.current.hairline)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { Section("Activity") }
-                        if (!group.archived && book.owner != null) TextButton({ sheet = GroupSheet.Link }, enabled = !busy) { Text("Link existing") }
-                    }
+                    Section("Activity")
                 }
                 val events = rows
                 if (events == null) item { if (!snapshot.failed) LoadingStatus("Reading group activity") }
@@ -134,15 +130,6 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
         } else Primary("Restore group", !busy) { model.changeGroup(home, id, group.copy(archived = false), back) }
     }
     when (sheet) {
-        GroupSheet.Link -> LinkPicker(home, model, close) {
-            target = it.entry.id
-            sheet = GroupSheet.Review
-        }
-        GroupSheet.Review -> {
-            var source by remember(target) { mutableStateOf<Entry?>(null) }
-            LedgerRead(target) { source = requireNotNull(model.store.detail(target)).entry }
-            source?.let { ExpenseEditor(id, book, null, home, model, busy, { sheet = GroupSheet.Link }, ::finish, it) }
-        }
         GroupSheet.Options -> Panel("Group options", close) {
             Choice("Members and balances") { tab = 1; close() }
             Choice("Group summary") { sheet = GroupSheet.Summary }

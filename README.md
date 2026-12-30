@@ -66,7 +66,7 @@ If your friend pays for your ride and you don’t owe them anything, choose **Pa
 
 Open **Analytics → People → Treats for me** to review what others covered. Choose **Treats for me** under **By person** to compare givers, then tap a name to see categories and receipts. Only the amount you cover counts toward your spending. The treat adds no income or debt.
 
-For a longer trip with friends, use **Groups** to record who paid for each meal or ride, who joined in and who still owes money.
+For a longer trip with friends, use **Groups** to record who paid for each meal or ride, who joined in and who still owes money. Expenses and settlements default to **Group only**. Choose a balance under **My payment** or **Record in** to record a new payment there.
 
 ## Beyond today’s budget
 

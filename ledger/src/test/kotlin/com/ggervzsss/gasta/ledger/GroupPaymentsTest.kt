@@ -50,7 +50,12 @@ class GroupPaymentsTest {
         val bill = entry(GroupBuy(trip.id, "me", 90000, parts))
         val receipt = entry(Purchase(90000))
         journal.post(home.command(add = listOf(receipt)), now)
-        journal.post(home.recordGroupExpense(bill, receipt, existing = true), now)
+        val shared = receipt.copy(action = Purchase(90000, groupShare = 30000))
+        val prior = bill.copy(action = (bill.action as GroupBuy).copy(receipt = receipt.id, linked = true))
+        journal.post(home.command(add = listOf(prior), replace = listOf(shared), reason = "Link group expense"), now)
+        journal.post(home.recordGroupExpense(bill.copy(note = "Revised"), shared, editing = true), now)
+        assertTrue(book.purchases.getValue(bill.id).linked)
+        assertThrows(IllegalArgumentException::class.java) { home.removeGroupExpense(prior, shared, false) }
         assertEquals(110000L, home.position.cash)
         assertEquals(30000L, journal.find(receipt.id)!!.effect.spending)
         assertThrows(IllegalArgumentException::class.java) {

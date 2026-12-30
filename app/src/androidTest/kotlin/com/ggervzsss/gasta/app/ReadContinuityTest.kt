@@ -54,35 +54,6 @@ class ReadContinuityTest : LedgerScreenFixture() {
         ui.onAllNodesWithText("₱1,023.00").onFirst().assertIsDisplayed()
     }
 
-    @Test fun linkPickerKeepsOldCandidatesDisabledDuringSearch() {
-        val gate = CompletableDeferred<Unit>()
-        val blocked = CompletableDeferred<Unit>()
-        val reads = AtomicInteger()
-        show(Purchase(8500), dark = dark) { home, _ ->
-            val reader = reading {
-                object : LedgerStore by store {
-                    override suspend fun linkCandidates(
-                        incoming: Boolean, amount: Long?, offset: Int, matches: (Posted) -> Boolean,
-                    ): List<Posted> {
-                        if (reads.incrementAndGet() > 1) {
-                            blocked.complete(Unit)
-                            gate.await()
-                        }
-                        return store.linkCandidates(incoming, amount, offset, matches)
-                    }
-                }
-            }
-            com.ggervzsss.gasta.app.shared.LinkPicker(home, reader, {}) {}
-        }
-        node(hasText("₱85.00")).assertIsEnabled()
-        node(hasSetTextAction()).performTextReplacement("absent")
-        ui.waitUntil(5000) { blocked.isCompleted }
-        ui.onNodeWithText("₱85.00").assertIsNotEnabled()
-        ui.onNodeWithText("No matching transactions.").assertDoesNotExist()
-        gate.complete(Unit)
-        node(hasText("No matching transactions."))
-    }
-
     @Test fun openingInsightsWithdrawsAPendingPeopleSelection() {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()

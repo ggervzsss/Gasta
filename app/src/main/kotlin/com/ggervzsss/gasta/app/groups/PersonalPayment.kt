@@ -1,4 +1,4 @@
-package com.ggervzsss.gasta.app.shared
+package com.ggervzsss.gasta.app.groups
 
 import com.ggervzsss.gasta.app.accounts.orderedAccounts
 import androidx.compose.foundation.layout.*
@@ -42,28 +42,23 @@ internal fun Plan.singleId() = if (portions.isEmpty()) primary else null
 
 @Composable
 internal fun PersonalPayment(
-    position: Position, amount: Long, initial: Plan, only: String, close: () -> Unit,
-    incoming: Boolean = false, link: (() -> Unit)? = null, change: (Plan) -> Unit,
+    position: Position, amount: Long, initial: Plan, close: () -> Unit, change: (Plan) -> Unit,
 ) {
     var split by rememberSaveable { mutableStateOf(false) }
     if (split) {
         PlanPanel(position, amount, initial, { split = false }, balancesOnly = true, apply = change)
         return
     }
-    Panel(if (incoming) "Received in" else "Payment", close) {
-        Choice(only, "Leave balances and Analytics unchanged", !initial.selected,
-            leading = { Illustration(if (only == "Group only") R.drawable.art_menu_groups else R.drawable.art_menu_money_notes) }) {
-            change(Plan(null))
-        }
-        Text("Record in Gasta", style = MaterialTheme.typography.titleMedium)
+    Panel("My payment", close) {
+        Choice("Group only", selected = !initial.selected,
+            leading = { Illustration(R.drawable.art_menu_groups) }) { change(Plan(null)) }
         if (position.cashDay != null) Choice("Daily budget", money(position.available), initial.singleId() == CASH,
             leading = { Illustration(R.drawable.art_wallet) }) { change(Plan(CASH)) }
         position.orderedAccounts().filterValues { !it.archived }.forEach { (id, account) ->
             AccountChoice(account, money(account.balance), initial.singleId() == id) { change(Plan(id)) }
         }
-        if (!incoming && amount > 0) Choice("Split payment", "Use multiple balances", initial.portions.isNotEmpty(),
+        if (amount > 0) Choice("Split payment", "Use multiple balances", initial.portions.isNotEmpty(),
             leading = { Illustration(R.drawable.art_stack) }) { split = true }
-        if (link != null && amount > 0) Choice("Link existing", "Find " + money(amount) + " in History", onClick = link)
     }
 }
 

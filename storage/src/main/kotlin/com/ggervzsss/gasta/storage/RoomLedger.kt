@@ -92,26 +92,6 @@ class RoomLedger internal constructor(
         current().generation == command.generation && dao.intent(command.id)?.record()?.command == command
     }
 
-    override suspend fun linkCandidates(
-        incoming: Boolean, amount: Long?, offset: Int, matches: (Posted) -> Boolean,
-    ): List<Posted> = withContext(Dispatchers.IO) {
-        val results = mutableListOf<Posted>()
-        var skip = offset
-        var start = 0
-        do {
-            val batch = dao.unlinked(if (incoming) "external" else "buy", amount, start)
-            for (row in batch) {
-                val candidate = row.decode()
-                if (candidate.entry.action.linkable(incoming) && matches(candidate)) {
-                    if (skip > 0) skip-- else results += candidate
-                    if (results.size == 21) return@withContext results
-                }
-            }
-            start += batch.size
-        } while (batch.size == 64)
-        results
-    }
-
     override suspend fun recentPeople() = withContext(Dispatchers.IO) {
         dao.sharedPurchases().flatMap {
             val a = it.decode().entry.action as Purchase

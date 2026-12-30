@@ -20,12 +20,6 @@ data class NoteItem(
 val Purchase.plainPayment get() = billCycle == null && reserve == null && borrowed.isEmpty() &&
     advanced.isEmpty() && contributions.isEmpty() && treatsReceived.isEmpty() && treated.isEmpty()
 
-fun Action.linkable(incoming: Boolean) = when (this) {
-    is Purchase -> !incoming && groupShare == null && plainPayment && noteCredit == 0L
-    is External -> incoming && kind == FlowKind.Deposit
-    else -> false
-}
-
 data class NoteTotals(val spent: Long, val received: Long, val tracked: Long, val used: Long) {
     val available get() = tracked - used
 }

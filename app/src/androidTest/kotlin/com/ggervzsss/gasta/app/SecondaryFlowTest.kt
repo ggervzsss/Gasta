@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.accounts.StatementScreen
 import com.ggervzsss.gasta.app.groups.GroupsScreen
 import com.ggervzsss.gasta.app.loans.LoansScreen
@@ -12,8 +13,10 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SecondaryFlowTest : LedgerScreenFixture() {
-    @Test fun groupSettlementDefaultsToNotesAndOnlyExplicitMovementChangesWallet() {
-        show(dark = true) { h,b -> GroupsScreen(h,model,b,{}) }
+    private val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
+
+    @Test fun groupSettlementDefaultsToGroupOnlyAndMovesMoneyOnlyWhenRequested() {
+        show(dark = dark) { h,b -> GroupsScreen(h,model,b,{}) }
         tap("Create a group")
         field("Group name","Trip")
         field("My name", "Me")
@@ -35,8 +38,7 @@ class SecondaryFlowTest : LedgerScreenFixture() {
         save("Confirm")
         click("Settle up")
         tap("Sam → Me")
-        tap("New movement")
-        tap("Choose an account")
+        tap("Record in")
         tap("Wallet")
         assertEquals(150000L,save("Save payment").balance(wallet.id))
         click("Sam → Me")
@@ -53,7 +55,7 @@ class SecondaryFlowTest : LedgerScreenFixture() {
     }
 
     @Test fun editArchiveRestoreAndDeleteOpenSheetWithoutMovingMoney() {
-        show { h,b -> SheetsScreen(h,model,b,{}) }
+        show(dark = dark) { h,b -> SheetsScreen(h,model,b,{}) }
         fun click(label: String) = node(hasText(label) and hasClickAction()).performClick()
         click("Create a note")
         field("Amount (₱)", "97.25")

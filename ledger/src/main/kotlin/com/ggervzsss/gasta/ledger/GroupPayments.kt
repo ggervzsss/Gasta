@@ -25,29 +25,25 @@ internal fun Posting.validateReceipt(book: GroupBook, buy: GroupBuy) {
 fun GroupBuy.myPayment(book: GroupBook): Long = paidBy[book.members.find { it.owner }?.id] ?: 0
 fun GroupBuy.myShare(book: GroupBook): Long = parts[book.members.find { it.owner }?.id] ?: 0
 
-/** Sharing changes the personal cost of an existing receipt but never debits its sources twice. */
+/** Only an edit may retain a historical receipt. New payments always get a new ID. */
 fun Dashboard.recordGroupExpense(
-    groupEntry: Entry, transaction: Entry? = null, existing: Boolean = false, editing: Boolean = false,
+    groupEntry: Entry, transaction: Entry? = null, editing: Boolean = false,
 ): Command {
     val buy = groupEntry.action as GroupBuy
     val book = position.groups.getValue(buy.group)
     val original = book.purchases[groupEntry.id]
     require((original != null) == editing)
-    require(original == null || original.receipt == transaction?.id && original.linked == existing) {
-        "Unlink the original payment first."
+    require(original == null || original.receipt == transaction?.id) {
+        "Keep the original payment when editing a group expense."
     }
     val receipt = transaction?.let {
         val purchase = it.action as Purchase
-        require(!existing || editing || purchase.linkable(false)) { "Choose an unused personal expense." }
         require(purchase.sources.values.total() == buy.myPayment(book)) { "Match the amount you paid." }
         it.copy(action = purchase.copy(groupShare = buy.myShare(book)))
     }
-    val group = groupEntry.copy(action = buy.copy(receipt = receipt?.id, linked = existing))
-    return when {
-        editing -> command(replace = listOfNotNull(receipt, group), reason = "Edit shared expense")
-        existing -> command(replace = listOf(requireNotNull(receipt)), add = listOf(group), reason = "Link group expense")
-        else -> command(add = listOfNotNull(receipt, group))
-    }
+    val group = groupEntry.copy(action = buy.copy(receipt = receipt?.id, linked = original?.linked == true))
+    return if (editing) command(replace = listOfNotNull(receipt, group), reason = "Edit shared expense")
+        else command(add = listOfNotNull(receipt, group))
 }
 
 fun Dashboard.removeGroupExpense(group: Entry, receipt: Entry?, keepPayment: Boolean): Command {

@@ -146,7 +146,8 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                         is GroupBuy -> Line("Group", p.groups[origin.group]?.definition?.title ?: "Groups")
                         else -> Unit
                     }
-                    if (details.origin != null) Text("Manage this link from the original note or group.")
+                    if (details.origin is GroupBuy) Text("Manage this expense in Groups.")
+                    if (details.origin is NoteItem) Text("See previous entries in Money Notes.")
                     if (a is External && a.contributor != null) Line("Contribution from", a.contributor.orEmpty())
                     else if (a is External && a.kind in listOf(FlowKind.Increase, FlowKind.Decrease)) {
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
