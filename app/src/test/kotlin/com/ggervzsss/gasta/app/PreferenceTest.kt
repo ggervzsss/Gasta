@@ -63,6 +63,22 @@ class PreferenceTest {
         assertEquals(updated, DisplayPreferences.read(saved))
     }
 
+    @Test fun masterSwitchAndIndividualActionsGateAllFeedbackIndependently() {
+        val saved = mutablePreferencesOf()
+        val defaults = DisplayPreferences.read(saved)
+        assertFalse(defaults.allows(Feedback.Keypad))
+        assertEquals(Feedback.entries.toSet() - Feedback.Keypad, Feedback.entries.filter(defaults::allows).toSet())
+        for (action in Feedback.entries) {
+            val only = defaults.copy(feedback = setOf(action))
+            DisplayPreferences.write(saved, only.copy(haptic = false))
+            val muted = DisplayPreferences.read(saved)
+            assertTrue(Feedback.entries.none(muted::allows))
+            assertEquals(listOf(action), Feedback.entries.filter(muted.copy(haptic = true)::allows))
+        }
+        DisplayPreferences.write(saved, defaults.copy(feedback = emptySet()))
+        assertTrue(Feedback.entries.none(DisplayPreferences.read(saved)::allows))
+    }
+
     @Test fun groupCarryWithBudgetFeedbackAndIgnoreConfigurationEdits() {
         fun kind(vararg actions: Action) =
             Command("test", 0, "2027-01-01", add = actions.map { Entry(it, 123456, "Asia/Manila") }).feedback()
@@ -72,6 +88,11 @@ class PreferenceTest {
         assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "savings", 1), Start(100)))
         assertEquals(Feedback.Transfer, kind(Move(mapOf(CASH to 5L), "bank")))
         assertEquals(Feedback.Budget, kind(Claim("2026-12-31", "bank", 10)))
+        assertEquals(Feedback.Quick, kind(Purchase(1, reserve = "fare")))
+        assertEquals(Feedback.Payment, kind(Repay("loan", 10)))
+        assertEquals(Feedback.Transfer, kind(External("bank", 10, FlowKind.Deposit)))
+        assertEquals(Feedback.Budget, kind(External(CASH, 10, FlowKind.Increase)))
+        assertNull(Command("test", 1, "2027-01-01", remove = listOf("undo")).feedback())
         assertNull(kind(ChangeCatalog(Catalog())))
     }
 }

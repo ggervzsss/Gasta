@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.settings.Feedback
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.storage.RoomLedger
 import java.io.IOException
@@ -39,6 +40,10 @@ class SaveRecoveryTest {
                 val model = withContext(Dispatchers.Main) { GastaModel(interrupted, clock, app) }
                 try {
                     val home = withTimeout(15000) { model.home.first { it != null }!! }
+                    val notices = mutableListOf<Feedback?>()
+                    model.viewModelScope.launch(Dispatchers.Main.immediate) {
+                        model.notices.collect { notices.add(it.feedback) }
+                    }
                     val cmd = home.command(add = listOf(model.entry(Start(10000))))
                     fun submit() = model.submit(cmd) { saved.incrementAndGet() }
                     withContext(Dispatchers.Main) {
@@ -52,12 +57,14 @@ class SaveRecoveryTest {
                     assertNotNull(model.errorMessage.value)
                     assertEquals(1, count.get())
                     assertEquals(0, saved.get())
+                    withContext(Dispatchers.Main) { assertTrue(notices.isEmpty()) }
                     assertEquals(home.cursor, store.home().cursor)
                     model.dismissError()
                     withContext(Dispatchers.Main) { submit() }
                     waitForSave()
                     assertNull(model.errorMessage.value)
                     assertEquals(1, saved.get())
+                    withContext(Dispatchers.Main) { assertEquals(listOf(Feedback.Budget), notices) }
                     assertTrue(store.confirmed(cmd))
                     assertFalse(store.confirmed(cmd.copy(add = listOf(model.entry(Start(20000))))))
                     assertEquals(1L, store.home().cursor.revision)

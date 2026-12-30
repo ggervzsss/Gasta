@@ -108,21 +108,33 @@ internal fun ToggleRow(
 
 @Composable
 private fun HapticSettings(style: Appearance, back: () -> Unit, update: (Appearance) -> Unit) {
+    val haptics = rememberHaptics()
     var choose by rememberSaveable { mutableStateOf(false) }
     fun change(actions: Collection<Feedback>, yes: Boolean) = update(style.copy(
         feedback = if (yes) style.feedback + actions else style.feedback - actions.toSet()))
     Page("Haptic feedback", back, gap = 6.dp) {
-        ToggleRow("Haptic feedback", style.haptic, "Use gentle vibrations in Gasta") { update(style.copy(haptic = it)) }
+        ToggleRow("Haptic feedback", style.haptic,
+            if (haptics.available) "Use short vibrations in Gasta" else "No vibrator detected on this device") {
+            update(style.copy(haptic = it))
+        }
         if (style.haptic) {
             SettingsHeading("Interactions")
+            Text("Taps and gestures follow Android’s touch vibration setting.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Feedback.interactions.forEach { kind ->
-                ToggleRow(kind.label, style.allows(kind)) { change(listOf(kind), it) }
+                ToggleRow(kind.label, style.allows(kind)) {
+                    change(listOf(kind), it)
+                    if (it) haptics.interaction(kind)
+                }
                 DividerLine()
             }
             SettingsHeading("When you save")
             val n = Feedback.saves.count(style::allows)
-            ToggleRow("Transactions", n > 0, "Give feedback after a successful save") { change(Feedback.saves, it) }
+            ToggleRow("Transactions", n > 0, "Save confirmations use Android’s notification vibration setting.") { change(Feedback.saves, it) }
             Choice("Choose actions", "$n of ${Feedback.saves.size} enabled") { choose = true }
+            if (haptics.available && n > 0) {
+                TextButton(onClick = haptics::saveNotice) { Text("Test save vibration") }
+            }
         }
     }
     if (choose) Panel("Choose actions", { choose = false }) {

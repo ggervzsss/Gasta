@@ -4,11 +4,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -26,16 +24,10 @@ internal fun ApplyPreferences(style: Appearance, content: @Composable () -> Unit
 
 @Composable
 internal fun interactionFeedback(kind: Feedback): () -> Unit {
-    val enabled = LocalPreferences.current.allows(kind)
-    val feedback = LocalHapticFeedback.current
-    return remember(enabled, feedback, kind) {
-        {
-            if (enabled) feedback.performHapticFeedback(when (kind) {
-                Feedback.HoldMenu -> HapticFeedbackType.LongPress
-                Feedback.Keypad -> HapticFeedbackType.KeyboardTap
-                else -> HapticFeedbackType.SegmentTick
-            })
-        }
+    val enabled by rememberUpdatedState(LocalPreferences.current.allows(kind))
+    val haptics = rememberHaptics()
+    return remember(haptics, kind) {
+        { if (enabled) haptics.interaction(kind) }
     }
 }
 

@@ -1,7 +1,6 @@
 package com.ggervzsss.gasta.app
 
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
@@ -24,7 +22,6 @@ import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.ApplyPreferences
 import com.ggervzsss.gasta.app.settings.themeSwipe
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -43,11 +40,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // The root Surface paints a solid app-theme background under the three-button bar.
         window.isNavigationBarContrastEnforced = false
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                model.confirmed.collect { window.decorView.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
-            }
-        }
         setContent {
             val guides by model.guides.collectAsStateWithLifecycle()
             val prefs by model.appearance.collectAsStateWithLifecycle()

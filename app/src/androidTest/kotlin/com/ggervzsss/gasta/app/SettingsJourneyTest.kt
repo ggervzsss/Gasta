@@ -78,11 +78,26 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         tap("Haptic feedback")
         tap("Amount keypad")
         ui.waitUntil(10000) { model.appearance.value?.allows(Feedback.Keypad) == true }
+        val preview = "Test save vibration"
+        val hasMotor = context.getSystemService(android.os.VibratorManager::class.java).defaultVibrator.hasVibrator()
+        if (hasMotor) tap(preview)
         capture("feedback")
+        tap("Transactions")
+        ui.waitUntil(10000) { Feedback.saves.none(requireNotNull(model.appearance.value)::allows) }
+        ui.onNodeWithText(preview).assertDoesNotExist()
+        tap("Transactions")
+        ui.waitUntil(10000) { Feedback.saves.all(requireNotNull(model.appearance.value)::allows) }
         tap("Choose actions")
         tap("Manual expenses")
         ui.waitUntil(10000) { model.appearance.value?.allows(Feedback.Manual) == false }
         tap("Done")
+        tap("Haptic feedback")
+        ui.waitUntil(10000) { model.appearance.value?.haptic == false }
+        ui.onNodeWithText(preview).assertDoesNotExist()
+        tap("Haptic feedback")
+        ui.waitUntil(10000) { model.appearance.value?.haptic == true }
+        assertTrue(requireNotNull(model.appearance.value).allows(Feedback.Keypad))
+        assertFalse(requireNotNull(model.appearance.value).allows(Feedback.Manual))
         icon("Back")
         tap("Categories")
         node(hasText("Food"))

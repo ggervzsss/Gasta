@@ -11,13 +11,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ggervzsss.gasta.app.settings.Feedback
+import com.ggervzsss.gasta.app.settings.rememberHaptics
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal class SaveNotice(override val message: String, val undo: (() -> Unit)? = null) : SnackbarVisuals {
+internal data class SaveNotice(
+    override val message: String,
+    val feedback: Feedback? = null,
+    val undo: (() -> Unit)? = null,
+) : SnackbarVisuals {
     override val actionLabel = undo?.let { "Undo" }
     override val withDismissAction = false
     override val duration = SnackbarDuration.Indefinite // Collect applies the accessibility timeout.
@@ -72,8 +80,16 @@ internal val LocalFeedbackHost = staticCompositionLocalOf<FeedbackHost?> { null 
 internal fun FeedbackHost.Collect(model: GastaModel, onDismiss: () -> Unit = {}) {
     val dismiss by rememberUpdatedState(onDismiss)
     val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(model, accessibility) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val haptics = rememberHaptics()
+    LaunchedEffect(model, accessibility, lifecycle, haptics) {
         model.notices.collectLatest { notice ->
+            // Both activities collect once, above any sheets. Never replay an alert on resume.
+            val kind = notice.feedback
+            if (kind != null && model.appearance.value?.allows(kind) == true &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                haptics.saveNotice()
+            }
             val base = if (notice.undo == null) 2_000L else 4_000L
             val duration = accessibility?.calculateRecommendedTimeoutMillis(
                 base, containsIcons = true, containsText = true, containsControls = notice.undo != null,

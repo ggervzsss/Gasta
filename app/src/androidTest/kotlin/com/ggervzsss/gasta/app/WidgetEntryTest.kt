@@ -298,8 +298,7 @@ class WidgetEntryTest {
         assertEquals(start.position.available - preset.cents, runBlocking { store.home() }.position.available)
     }
 
-    @Test fun manualAndReviewedPresetEachPostExactlyOnce() {
-        requireFixtureDevice()
+    @Test fun manualAndReviewedPresetEachPostExactlyOnce() = withWidgetTheme {
         val preset = preparePreset()
         val start = runBlocking { store.home() }
         val before = start.position.available

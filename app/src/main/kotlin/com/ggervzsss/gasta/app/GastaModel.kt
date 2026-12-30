@@ -41,10 +41,8 @@ class GastaModel @Inject constructor(
         prefs.edit { it[DisplayPreferences.orderKey] = kotlinx.serialization.json.Json.encodeToString(ids) }
     }
 
-    private val feedback = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val saved = MutableSharedFlow<SaveNotice>(extraBufferCapacity = 4)
     internal val notices = saved.asSharedFlow()
-    val confirmed = feedback.asSharedFlow()
     private val error = MutableStateFlow<String?>(null)
     val errorMessage = error.asStateFlow()
     fun dismissError() { error.value = null }
@@ -162,14 +160,13 @@ class GastaModel @Inject constructor(
                     if (!applied) throw e
                 }
                 // Once Room commits, neither a UI callback nor a failed refresh makes this a failed save.
-                command.feedback()?.let { if (appearance.value?.allows(it) == true) feedback.tryEmit(Unit) }
                 val notified = runCatching { onSaved() }.isSuccess
                 val cleared = runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancelAll() }.isSuccess
                 try {
                     refresh()
                     if (!notified || !cleared) error.value =
                         "Saved. Reopen Gasta to review the updated activity. Do not enter it again."
-                    else saved.emit(notice)
+                    else saved.emit(notice.copy(feedback = command.feedback()))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

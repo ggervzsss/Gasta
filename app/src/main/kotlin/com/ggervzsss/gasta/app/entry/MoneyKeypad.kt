@@ -74,10 +74,16 @@ internal fun MoneyKeypad(
     keyHeight: Dp = 48.dp,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val pulse = interactionFeedback(Feedback.Keypad)
+    val hold = interactionFeedback(Feedback.HoldMenu)
+    fun tap(key: Char) {
+        pulse()
+        if (key == '±' || key == '↔') toggle() else press(key)
+    }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(scheme.surfaceContainer)) {
             for (key in if (navigation) "⇤←→⇥" else "+−×÷") {
-                PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight), press)
+                PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight), ::tap)
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -85,28 +91,24 @@ internal fun MoneyKeypad(
                 for (row in listOf("123", "456", "789", if (navigation) "±0." else "↔0.")) {
                     Row(Modifier.fillMaxWidth()) {
                         row.forEach { key ->
-                            PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight)) {
-                                if (it == '±' || it == '↔') toggle() else press(it)
-                            }
+                            PadButton(key, Modifier.weight(1f).heightIn(min = keyHeight), ::tap)
                         }
                     }
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                PadButton('C', Modifier.fillMaxWidth().heightIn(min = keyHeight), press)
-                PadButton(ERASE, Modifier.fillMaxWidth().heightIn(min = keyHeight), press)
+                PadButton('C', Modifier.fillMaxWidth().heightIn(min = keyHeight), ::tap)
+                PadButton(ERASE, Modifier.fillMaxWidth().heightIn(min = keyHeight), ::tap) { hold(); press('C') }
                 PadButton('=', Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.medium)
-                    .background(scheme.surfaceContainer), press)
+                    .background(scheme.surfaceContainer), ::tap)
             }
         }
     }
 }
 
 @Composable
-private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit) {
-    val pulse = interactionFeedback(Feedback.Keypad)
+private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit, clear: (() -> Unit)? = null) {
     val label = spokenLabel(key)
-    val clear: (() -> Unit)? = if (key == ERASE) ({ press('C') }) else null
     val scheme = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,
@@ -114,7 +116,6 @@ private fun PadButton(key: Char, modifier: Modifier, press: (Char) -> Unit) {
             .semantics { if (label != null) contentDescription = label }
             .combinedClickable(role = Role.Button, onLongClick = clear,
                 onLongClickLabel = if (clear == null) null else "Clear amount", hapticFeedbackEnabled = false) {
-                pulse()
                 press(key)
             }.padding(vertical = 3.dp),
     ) {

@@ -83,8 +83,10 @@ internal fun PresetsScreen(
                                 val previous = chosen
                                 if (previous == null) chosen = slot
                                 else {
-                                    pulse()
-                                    pins = pins.toMutableList().apply { this[slot] = pins[previous]; this[previous] = pins[slot] }
+                                    if (pins[slot] != pins[previous]) {
+                                        pulse()
+                                        pins = pins.toMutableList().apply { this[slot] = pins[previous]; this[previous] = pins[slot] }
+                                    }
                                     chosen = null
                                 }
                             }
