@@ -47,7 +47,14 @@ class WidgetHostTest {
                 Purchase(9500, category = "fuel"), Purchase(1500, category = "transport"))
                 .mapIndexed { i, action -> Entry(action, now - (5 - i) * 1800000L, zone) }
             store.save(initial.command(add = listOf(account) + earlier + entries))
-            val data = WidgetData(store.home(), store)
+            val data = WidgetData(store.summary(), store)
+            val recent = data.recent("All", null, 2)
+            assertEquals(2, recent.size)
+            assertSame(recent, data.recent("All", null, 2))
+            assertEquals(4, data.recent("All", null, 4).size)
+            assertTrue(data.recent("Loans", null, 2).isEmpty())
+            assertTrue(data.recent("All", account.id, 2).isEmpty())
+            assertSame(data.payments(WidgetOptions()), data.payments(WidgetOptions(mode = "Dark")))
             for (kind in Kind.entries) for (style in listOf("Gasta", "Glass", "System")) {
                 for (dark in listOf(false, true)) for (format in kind.formats) {
                     val options = WidgetOptions(style = style, accounts = listOf(account.id), amounts = style != "Glass")

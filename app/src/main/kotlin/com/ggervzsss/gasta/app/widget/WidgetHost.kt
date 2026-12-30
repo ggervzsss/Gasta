@@ -59,10 +59,15 @@ internal fun Panel.remote(widget: Int, generation: String?, alternate: Panel? = 
         }
     }
 
-internal fun Context.widgetPanel(id: Int, kind: Kind, options: WidgetOptions): Panel {
+internal fun Context.widgetDimensions(id: Int, kind: Kind): Pair<Int, Int> {
     val info = AppWidgetManager.getInstance(this).getAppWidgetOptions(id)
     fun dimension(key: String, fallback: Int) = info.getInt(key).takeIf { it > 0 } ?: fallback
     val width = dimension(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
     val height = dimension(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, if (kind == Kind.Actions) 70 else 150)
+    return width to height
+}
+
+internal fun Context.widgetPanel(id: Int, kind: Kind, options: WidgetOptions): Panel {
+    val (width, height) = widgetDimensions(id, kind)
     return Panel(this, kind, options, width, height)
 }

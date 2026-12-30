@@ -17,11 +17,24 @@ internal class WidgetData(val home: Dashboard, private val store: LedgerStore) {
 
     suspend fun budget() = if (home.active) report(Period(home.today, home.today)).budget else BudgetTotals()
 
-    suspend fun recent(filter: String, source: String?, count: Int): List<Posted> = buildList {
+    // Both themes render sequentially from one snapshot. Never share rows
+    // between publications, including a replacement at the same revision.
+    private val activity = mutableMapOf<Triple<String, String?, Int>, List<Posted>>()
+    private val due = mutableMapOf<Pair<String, Boolean>, List<PaymentItem>>()
+
+    fun payments(options: WidgetOptions) = due.getOrPut(options.horizon to options.includeLoans) {
+        position.upcoming(today, options)
+    }
+
+    suspend fun recent(filter: String, source: String?, count: Int): List<Posted> =
+        activity.getOrPut(Triple(filter, source, count)) { loadRecent(filter, source, count) }
+
+    private suspend fun loadRecent(filter: String, source: String?, count: Int): List<Posted> = buildList {
+        val kind = ActivityKind.entries.find { it.filter == filter }
         val period = Period("0001-01-01", home.today, source)
-        var offset = 0
+        var after: PageKey? = null
         while (size < count) {
-            val page = store.read(period, 64, offset)
+            val page = store.nextPage(period, 64, after, kind)
             for (row in page) {
                 val action = row.entry.action
                 val include = when (filter) {
@@ -38,7 +51,7 @@ internal class WidgetData(val home: Dashboard, private val store: LedgerStore) {
                 if (size == count) break
             }
             if (page.size < 64) break
-            offset += page.size
+            after = page.last().pageKey()
         }
     }
 }

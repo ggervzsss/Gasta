@@ -8,6 +8,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+private val monthDay = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+
 internal fun Panel.lineRow(
     top: Float, height: Float, icon: Int, title: String, detail: String, value: String, tint: Int,
     link: Link, id: String?, time: String = "",
@@ -51,15 +54,14 @@ internal suspend fun Panel.recent(data: WidgetData, account: String? = null, sta
         }
         val value = if (options.amounts) amount?.text().orEmpty() else "••••"
         val color = if (amount != null && amount.cents < 0) red else accent
-        val time = LocalDateTime.parse(row.entry.localTime).format(DateTimeFormatter.ofPattern(
-            if (row.entry.day == data.home.today) "h:mm a" else "MMM d", Locale.US))
+        val time = LocalDateTime.parse(row.entry.localTime).format(if (row.entry.day == data.home.today) clock else monthDay)
         lineRow(start + step * i, step, row.activityArt(data.position), row.activityTitle(data.position, source),
             detail, value, color, Link.Receipt, row.entry.id, time)
     }
 }
 
 internal fun Panel.payments(data: WidgetData) {
-    val due = data.position.upcoming(data.today, options)
+    val due = data.payments(options)
     if (due.isEmpty()) return empty("Nothing due", options.horizon, Link.Bills)
     val count = listOf(1, 2, 5)[format]
     val total = due.mapNotNull { it.remaining }.total()
@@ -72,7 +74,7 @@ internal fun Panel.payments(data: WidgetData) {
     val step = (h - start - 6) / count
     due.take(count).forEachIndexed { i, item ->
         val loan = item.kind == PaymentKind.Loan
-        val date = item.date.format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
+        val date = item.date.format(monthDay)
         val late = item.date < data.today
         val whenDue = if (late) "Overdue · $date" else if (item.date == data.today) "Today" else date
         val link = if (loan) Link.Loans else Link.Bills

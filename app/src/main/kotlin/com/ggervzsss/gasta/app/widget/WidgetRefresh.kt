@@ -44,10 +44,10 @@ internal fun Context.widgetKind(id: Int): Kind? {
 }
 
 abstract class GastaWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = context.refreshWidgets()
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = context.refreshWidgets(ids)
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
-        context.refreshWidgets()
+        context.refreshWidgets(intArrayOf(id))
 
     override fun onDeleted(context: Context, ids: IntArray) {
         context.widgets.edit { ids.forEach { remove(it.toString()) } }
@@ -58,15 +58,24 @@ abstract class GastaWidget : AppWidgetProvider() {
 private const val boundaryTag = "widget-day"
 private val publishing = Mutex()
 
-internal fun Context.refreshWidgets() {
-    if (widgets.all.isEmpty()) return
-    WorkManager.getInstance(this).enqueueUniqueWork("widget-refresh", ExistingWorkPolicy.REPLACE,
-        OneTimeWorkRequestBuilder<WidgetRefresh>().build())
+private const val requestedIds = "widget-ids"
+
+internal fun Context.refreshWidgets(ids: IntArray? = null) {
+    if (widgets.all.isEmpty() || ids?.isEmpty() == true) return
+    // Resize bursts replace only their own request. A pending ledger-wide
+    // publication and updates for other IDs must survive.
+    val request = OneTimeWorkRequestBuilder<WidgetRefresh>()
+    val name = if (ids == null) "widget-refresh" else {
+        request.setInputData(workDataOf(requestedIds to ids))
+        "widget-refresh-" + ids.sorted().joinToString("-")
+    }
+    WorkManager.getInstance(this).enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request.build())
 }
 
-internal suspend fun Context.publishWidgets() = publishing.withLock {
+internal suspend fun Context.publishWidgets(requested: IntArray? = null) = publishing.withLock {
     val manager = AppWidgetManager.getInstance(this)
-    val ids = widgets.all.keys.mapNotNull { it.toIntOrNull() }
+    val ids = requested?.distinct()?.filter { widgets.contains(it.toString()) }
+        ?: widgets.all.keys.mapNotNull { it.toIntOrNull() }
     if (ids.isEmpty()) return@withLock
     val store = (applicationContext as GastaApplication).ledger.get()
     val data = WidgetData(store.summary(), store)
@@ -98,7 +107,7 @@ internal suspend fun Context.publishWidgets() = publishing.withLock {
 
 class WidgetRefresh(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
-        applicationContext.publishWidgets()
+        applicationContext.publishWidgets(inputData.getIntArray(requestedIds))
         Result.success()
     } catch (cancel: CancellationException) {
         throw cancel

@@ -62,7 +62,8 @@ internal suspend fun Panel.analytics(data: WidgetData) {
             top * if (compact) .65f else .75f, statsWidth, 12f, muted, false, fit = true)
     }
     val colors = listOf(accent, 0xff25a6b9.toInt(), 0xff9079d7.toInt(), muted)
-    val parts = series.parts.filter { it.second > 0 }.sortedByDescending { it.second }
+    val parts = if (breakdown || format == 2) series.parts.filter { it.second > 0 }.sortedByDescending { it.second }
+        else emptyList()
     val chartLeft = if (compact) inset else w * .57f
     val chartWidth = w - inset - chartLeft
     val bottom = top - 12

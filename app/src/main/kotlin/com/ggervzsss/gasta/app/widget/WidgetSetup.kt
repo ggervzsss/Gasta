@@ -111,7 +111,10 @@ class WidgetSetup : ComponentActivity() {
         var json by rememberSaveable { mutableStateOf(Json.encodeToString(initial)) }
         val options = remember(json) { Json.decodeFromString<WidgetOptions>(json).forLedger(generation) }
         val change = { next: WidgetOptions -> json = Json.encodeToString(next.copy(generation = generation)) }
-        var format by rememberSaveable { mutableIntStateOf(widgetPanel(id, kind, options).format) }
+        var format by rememberSaveable {
+            val (width, height) = widgetDimensions(id, kind)
+            mutableIntStateOf(kind.format(width, height))
+        }
         val size = kind.formats[format]
         val width = size.first().digitToInt() * 80
         val height = size.last().digitToInt() * 76
@@ -180,7 +183,7 @@ class WidgetSetup : ComponentActivity() {
                             @Suppress("UseKtx") // The edit extension discards the commit result.
                             val pending = widgets.edit().putString(id.toString(), encoded)
                             check(pending.commit())
-                            publishWidgets()
+                            publishWidgets(intArrayOf(id))
                         }
                         done()
                     } catch (e: CancellationException) { throw e }

@@ -42,7 +42,7 @@ internal fun Panel.actions() {
 private data class Tile(val id: String, val label: String, val price: Long, val icon: Int)
 
 internal fun Panel.presets(position: Position) {
-    val held = position.setAsideItems().filter { options.reserves && it.reserve.cents > 0 }
+    val held = if (options.reserves) position.setAsideItems().filter { it.reserve.cents > 0 } else emptyList()
     val hidden = held.mapNotNull { it.preset?.id }.toSet()
     val tiles = held.map { Tile("reserve-" + it.id, it.name, it.preset?.cents ?: it.reserve.cents, R.drawable.art_stack) } +
         position.widgetPresets(options).filter { it.second.id !in hidden }.map { (key, p) ->
