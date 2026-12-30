@@ -16,24 +16,35 @@ import com.ggervzsss.gasta.ledger.*
 private enum class Step { Payment, Sources, Accounts, Amount, Person }
 
 @Composable
-internal fun recentNames(store: LedgerStore?, plan: Plan, role: Role, before: Long?): List<String> {
-    if (!LocalPreferences.current.peopleSuggestions) return emptyList()
-    var names by remember(store, role, before) { mutableStateOf(emptyList<String>()) }
-    if (store != null) LaunchedEffect(store, role, before) {
+internal fun rememberPeople(store: LedgerStore?, home: Dashboard?, before: Long?, active: Boolean): List<Purchase> {
+    if (store == null || !LocalPreferences.current.peopleSuggestions) return emptyList()
+    val sample = remember(store, home?.cursor?.generation, home?.cursor?.revision, home?.today, before) {
+        mutableStateOf<List<Purchase>?>(null)
+    }
+    if (active && sample.value == null) LaunchedEffect(sample) {
         try {
-            names = store.recentPeople(before ?: Long.MAX_VALUE) {
-                when (role) {
-                    Role.Treat -> it.treated
-                    Role.Advance -> it.advanced
-                    Role.Contribution -> it.contributions
-                    Role.Borrow -> it.borrowed
-                    Role.TreatReceived -> it.treatsReceived
-                }
-            }
+            sample.value = store.sharedPurchases(before ?: Long.MAX_VALUE)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
             // Name entry is still available without history.
+        }
+    }
+    return sample.value.orEmpty()
+}
+
+@Composable
+internal fun recentNames(sample: List<Purchase>, plan: Plan, role: Role): List<String> {
+    if (!LocalPreferences.current.peopleSuggestions) return emptyList()
+    val names = remember(sample, role) {
+        sample.recentNames {
+            when (role) {
+                Role.Treat -> it.treated
+                Role.Advance -> it.advanced
+                Role.Contribution -> it.contributions
+                Role.Borrow -> it.borrowed
+                Role.TreatReceived -> it.treatsReceived
+            }
         }
     }
     return (plan.people.map { it.name } + names).distinctBy(::personKey)
@@ -43,7 +54,7 @@ internal fun recentNames(store: LedgerStore?, plan: Plan, role: Role, before: Lo
 fun PlanPanel(
     pos: Position, cents: Long, initial: Plan, dismiss: () -> Unit,
     historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false,
-    suggestedAccount: String? = null, before: Long? = null, apply: (Plan) -> Unit,
+    suggestedAccount: String? = null, before: Long? = null, home: Dashboard? = null, apply: (Plan) -> Unit,
 ) {
     val active = pos.cashDay != null
     val accounts = pos.orderedAccounts().filterValues { historical || !it.archived }
@@ -56,6 +67,7 @@ fun PlanPanel(
         mutableStateOf(balancesOnly || initial.portions.isNotEmpty() || fullPayer == null && initial.funders.isNotEmpty())
     }
     var step by rememberSaveable { mutableStateOf(Step.Payment) }
+    val sample = rememberPeople(store, home, before, step == Step.Person)
     var balance by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var role by rememberSaveable { mutableStateOf(Role.Borrow) }
@@ -114,7 +126,7 @@ fun PlanPanel(
                 val original = if (split) plan.funders.find { it.id == editing } else fullPayer?.takeIf { it.role == role }
                 val base = plan.removeSource(null, editing)
                 FundingPerson(role, original, split, total, total - (base.fixedTotal() ?: total),
-                    recentNames(store, plan, role, before), base.funders, { update(base) }) { part ->
+                    recentNames(sample, plan, role), base.funders, { update(base) }) { part ->
                     if (split) update(base.copy(people = base.people + part))
                     else select(Plan(null, people = initial.recipients + part, fullAmount = true))
                 }

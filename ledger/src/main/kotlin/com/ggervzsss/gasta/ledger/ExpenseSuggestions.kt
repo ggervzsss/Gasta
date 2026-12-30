@@ -120,65 +120,75 @@ private fun List<ExpenseExample>.precedingNote(index: Int, day: LocalDate): Stri
 /** The matching amount is the receipt total the user types, even when part was lent. */
 fun List<ExpenseExample>.suggestExpense(
     cents: Long, at: Instant, catalog: Catalog, category: String?, note: String, source: String?,
-): ExpenseSuggestions {
-    if (cents <= 0 || (category != null && note.isNotBlank())) return ExpenseSuggestions()
-    val day = budgetDay(at)
-    val hour = at.atZone(MANILA).hour
-    val time = at.toEpochMilli()
-    val entered = note.trim().noteKey()
-    val notes = Votes<String>()
-    val categories = Votes<String>()
-    val pairs = Votes<Pairing>()
-    val valid = catalog.categories.filterNot { it.archived }.mapTo(mutableSetOf()) { it.id }
-    // The editor reads newest first. Exclude future purchases before using a predecessor.
-    val first = day.minusDays(89)
-    val history = filter {
-        it.at < time && it.day in first..day &&
-            (it.category == null || it.category in valid)
-    }.sortedByDescending { it.at }
-    val last = history.precedingNote(0, day)
-    for ((index, item) in history.withIndex()) {
-        if (category != null && category != item.category) continue
-        val age = day.toEpochDay() - item.day.toEpochDay()
-        val difference = abs(item.cents - cents)
-        if (difference > min(cents / 5, 2000L)) continue
-        val exact = difference == 0L
-        val distance = abs(hour - item.hour)
-        // Distinguish routines that share a fare. Keep adjacent hours close across midnight.
-        val hours = min(distance, 24 - distance)
-        val proximity = when (hours) {
-            0 -> 12.0
-            1 -> 6.0
-            2 -> 3.0
-            else -> 1.0
-        }
-        val weekday = when {
-            item.day.dayOfWeek == day.dayOfWeek -> 4.0
-            (item.day.dayOfWeek.value <= 5) == (day.dayOfWeek.value <= 5) -> 3.0
-            else -> 1.0
-        }
-        // Let a replacement routine overtake an old one without discarding nearby fares.
-        val amount = if (exact) 1.0 else (.36 - difference.toDouble() / cents) * .25
-        var weight = .5.pow(age / 12.0) * amount * proximity * weekday
-        if (source != null && source == item.source) weight *= 1.25
-        // A familiar previous purchase can distinguish successive legs of a trip.
-        if (last != null && history.getOrNull(index - 1)?.at != item.at &&
-            history.precedingNote(index + 1, item.day) == last) weight *= 4.0
-        if (entered.isEmpty()) {
-            val key = item.key
-            notes.add(key, item.note, item.day, weight, exact, hours <= 2)
-            if (category == null) {
-                val pair = if (key != null && item.category != null) Pairing(key, item.category) else null
-                pairs.add(pair, item.note, item.day, weight, exact, hours <= 2)
+): ExpenseSuggestions = ExpenseHistory(this, at, catalog).suggestExpense(cents, category, note, source)
+
+/** The editor owns this sample until the ledger, catalog or expense time changes. */
+class ExpenseHistory(val examples: List<ExpenseExample>, at: Instant, private val catalog: Catalog) {
+    private val day = budgetDay(at)
+    private val hour = at.atZone(MANILA).hour
+    private val history: List<ExpenseExample>
+
+    init {
+        val time = at.toEpochMilli()
+        val valid = catalog.categories.filterNot { it.archived }.mapTo(mutableSetOf()) { it.id }
+        // The editor reads newest first. Exclude future purchases before using a predecessor.
+        val first = day.minusDays(89)
+        history = examples.filter {
+            it.at < time && it.day in first..day &&
+                (it.category == null || it.category in valid)
+        }.sortedByDescending { it.at }
+    }
+
+    fun suggestExpense(cents: Long, category: String?, note: String, source: String?): ExpenseSuggestions {
+        if (cents <= 0 || (category != null && note.isNotBlank())) return ExpenseSuggestions()
+        val entered = note.trim().noteKey()
+        val notes = Votes<String>()
+        val categories = Votes<String>()
+        val pairs = Votes<Pairing>()
+        val last = history.precedingNote(0, day)
+        for ((index, item) in history.withIndex()) {
+            if (category != null && category != item.category) continue
+            val age = day.toEpochDay() - item.day.toEpochDay()
+            val difference = abs(item.cents - cents)
+            if (difference > min(cents / 5, 2000L)) continue
+            val exact = difference == 0L
+            val distance = abs(hour - item.hour)
+            // Distinguish routines that share a fare. Keep adjacent hours close across midnight.
+            val hours = min(distance, 24 - distance)
+            val proximity = when (hours) {
+                0 -> 12.0
+                1 -> 6.0
+                2 -> 3.0
+                else -> 1.0
+            }
+            val weekday = when {
+                item.day.dayOfWeek == day.dayOfWeek -> 4.0
+                (item.day.dayOfWeek.value <= 5) == (day.dayOfWeek.value <= 5) -> 3.0
+                else -> 1.0
+            }
+            // Let a replacement routine overtake an old one without discarding nearby fares.
+            val amount = if (exact) 1.0 else (.36 - difference.toDouble() / cents) * .25
+            var weight = .5.pow(age / 12.0) * amount * proximity * weekday
+            if (source != null && source == item.source) weight *= 1.25
+            // A familiar previous purchase can distinguish successive legs of a trip.
+            if (last != null && history.getOrNull(index - 1)?.at != item.at &&
+                history.precedingNote(index + 1, item.day) == last) weight *= 4.0
+            if (entered.isEmpty()) {
+                val key = item.key
+                notes.add(key, item.note, item.day, weight, exact, hours <= 2)
+                if (category == null) {
+                    val pair = if (key != null && item.category != null) Pairing(key, item.category) else null
+                    pairs.add(pair, item.note, item.day, weight, exact, hours <= 2)
+                }
+            }
+            if (category == null && (entered.isEmpty() || entered == item.key)) {
+                categories.add(item.category, item.category, item.day, weight, exact, hours <= 2)
             }
         }
-        if (category == null && (entered.isEmpty() || entered == item.key)) {
-            categories.add(item.category, item.category, item.day, weight, exact, hours <= 2)
-        }
+        val best = notes.note(category != null)
+        val kind = catalog.category(categories.category(entered.isNotEmpty()))
+        // Independent majorities do not guarantee that the two values usually occur together.
+        val both = best != null && kind != null && pairs.confident(Pairing(best.noteKey(), kind.id))
+        return ExpenseSuggestions(notes.choices(), best, kind, both)
     }
-    val best = notes.note(category != null)
-    val kind = catalog.category(categories.category(entered.isNotEmpty()))
-    // Independent majorities do not guarantee that the two values usually occur together.
-    val both = best != null && kind != null && pairs.confident(Pairing(best.noteKey(), kind.id))
-    return ExpenseSuggestions(notes.choices(), best, kind, both)
 }

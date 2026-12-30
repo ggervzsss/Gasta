@@ -32,9 +32,16 @@ internal data class DraftReview(
     val cents: Long?, val purchase: Purchase?, val prior: String?, val hint: String, val canSubmit: Boolean,
 )
 
-internal fun ManualDraft.review(home: Dashboard): DraftReview {
+internal fun evaluateAmount(expression: String): Result<Calculation> = try {
+    Result.success(calculate(expression))
+} catch (invalid: IllegalArgumentException) {
+    Result.failure(invalid)
+}
+
+internal fun ManualDraft.review(
+    home: Dashboard, cents: Long? = evaluateAmount(expression).getOrNull()?.cents,
+): DraftReview {
     val position = home.position
-    val cents = runCatching { calculate(expression).cents }.getOrNull()
     val purchase = cents?.takeIf { it > 0 }?.let { runCatching { plan.purchase(it, category) }.getOrNull() }
     val primary = purchase?.sources?.keys?.singleOrNull() ?: plan.primary ?: CASH
     val prior = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() }?.takeIf { it < home.today }

@@ -55,10 +55,10 @@ internal fun PurchaseEditor(
     if (choosing) CategoryPicker(p.catalog, emptyList(), category, { category = it; choosing = false }, { choosing = false })
     val cents = amount.cents() ?: 0
     Choice("Payment", plan.sourceLabel(p, null)) { changeSource = true }
-    if (changeSource) PlanPanel(p.copy(cashDay = changed.day), cents, plan, { changeSource = false }, historical = true, store = model.store, before = changed.at) { plan = it; changeSource = false }
+    if (changeSource) PlanPanel(p.copy(cashDay = changed.day), cents, plan, { changeSource = false }, historical = true, store = model.store, before = changed.at, home = home) { plan = it; changeSource = false }
     var sharing by rememberSaveable { mutableStateOf(false) }
     Choice("Paid for someone", listOfNotNull(plan.recipientLabel, plan.recipientDetail).joinToString(" · ")) { sharing = true }
-    if (sharing) PaidForSomeone(plan, cents, model.store, { sharing = false }, changed.at) { plan = it; sharing = false }
+    if (sharing) PaidForSomeone(plan, cents, model.store, { sharing = false }, changed.at, home = home) { plan = it; sharing = false }
     val direct = routine && changed.day == home.today && runCatching {
         plan.purchase(cents, category).isSimpleExpense()
     }.getOrDefault(false)

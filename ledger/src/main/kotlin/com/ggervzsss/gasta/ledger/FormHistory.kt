@@ -55,14 +55,34 @@ private fun Entry.descriptionFor(target: LocalDate): String? {
 internal fun List<Observation<String?>>.completions(
     today: LocalDate, input: String, limit: Int = 3, share: Double = 0.0, support: Int = 2,
 ): List<String> {
-    val prefix = input.noteKey()
+    return rankedCompletions(today, share, support)(input, limit)
+}
+
+internal fun List<Observation<String?>>.rankedCompletions(
+    today: LocalDate, share: Double = 0.0, support: Int = 2,
+): (String, Int) -> List<String> {
     val spelling = mutableMapOf<String, String>()
-    return map {
+    val ranked = map {
         val key = it.value?.noteKey()
         if (key != null) spelling.putIfAbsent(key, it.value)
         Observation(it.day, key, it.weight)
     }.ranked(today, support, share).filterNotNull()
-        .filter { it.startsWith(prefix) && it != prefix }.take(limit).map { spelling.getValue(it) }
+    return { input, limit ->
+        val prefix = input.noteKey()
+        ranked.asSequence().filter { it.startsWith(prefix) && it != prefix }
+            .take(limit).map { spelling.getValue(it) }.toList()
+    }
+}
+
+// Keep only the most recent context so typing cannot grow the cache.
+private class PrefixRank<K>(val today: LocalDate) {
+    private var last: Pair<K, (String, Int) -> List<String>>? = null
+
+    fun filter(key: K, prefix: String, rows: () -> List<Observation<String?>>): List<String> {
+        val rank = last?.takeIf { it.first == key }?.second
+            ?: rows().rankedCompletions(today).also { last = key to it }
+        return rank(prefix, 3)
+    }
 }
 
 /** One immutable, newest-first sample per editor, shared by its fields. */
@@ -104,24 +124,37 @@ class FormHistory(rows: List<Posted>, at: Instant) {
         Observation(LocalDate.parse(it.day), preset)
     }.ranked(today, window = 56).take(2)
 
-    fun loanNames(direction: Direction, prefix: String) = entries.mapNotNull {
-        val loan = it.action as? Loan ?: return@mapNotNull null
-        if (loan.direction != direction) return@mapNotNull null
-        Observation<String?>(LocalDate.parse(it.day), loan.person.trim())
-    }.completions(today, prefix)
+    private val names = PrefixRank<Direction>(today)
+    private val purposes = PrefixRank<Pair<Direction, String>>(today)
+    private val groups = PrefixRank<String>(today)
 
-    fun loanPurposes(direction: Direction, person: String, prefix: String) = entries.mapNotNull {
-        val loan = it.action as? Loan ?: return@mapNotNull null
-        if (loan.direction != direction || person.isNotBlank() && personKey(person) != personKey(loan.person))
-            return@mapNotNull null
-        Observation(LocalDate.parse(it.day), it.descriptionFor(today))
-    }.completions(today, prefix)
+    fun loanNames(direction: Direction, prefix: String) =
+        names.filter(direction, prefix) {
+            entries.mapNotNull {
+                val loan = it.action as? Loan ?: return@mapNotNull null
+                if (loan.direction != direction) return@mapNotNull null
+                Observation<String?>(LocalDate.parse(it.day), loan.person.trim())
+            }
+        }
 
-    fun groupDescriptions(group: String, prefix: String) = entries.mapNotNull {
-        val buy = it.action as? GroupBuy ?: return@mapNotNull null
-        if (buy.group != group) return@mapNotNull null
-        Observation<String?>(LocalDate.parse(it.day), buy.label.trim().takeIf { s -> s.length in 2..160 })
-    }.completions(today, prefix)
+    fun loanPurposes(direction: Direction, person: String, prefix: String) =
+        purposes.filter(direction to person, prefix) {
+            entries.mapNotNull {
+                val loan = it.action as? Loan ?: return@mapNotNull null
+                if (loan.direction != direction || person.isNotBlank() && personKey(person) != personKey(loan.person))
+                    return@mapNotNull null
+                Observation(LocalDate.parse(it.day), it.descriptionFor(today))
+            }
+        }
+
+    fun groupDescriptions(group: String, prefix: String) =
+        groups.filter(group, prefix) {
+            entries.mapNotNull {
+                val buy = it.action as? GroupBuy ?: return@mapNotNull null
+                if (buy.group != group) return@mapNotNull null
+                Observation<String?>(LocalDate.parse(it.day), buy.label.trim().takeIf { s -> s.length in 2..160 })
+            }
+        }
 
     fun repaymentAccount(incoming: Boolean) = postings.mapNotNull {
         val payment = it.entry.action as? Repay ?: return@mapNotNull null
@@ -153,10 +186,11 @@ class MovementHistory internal constructor(
         it.day > today.minusDays(28) && it.amount == amount
     }.distinctBy { it.day }.size
 
-    fun notes(amount: Long?, prefix: String): List<String> {
-        val typing = prefix.isNotBlank()
+    private val typed = PrefixRank<Long?>(today)
+
+    private fun options(amount: Long?, typing: Boolean): List<Observation<String?>> {
         // Do not suggest a small reward description on a much larger deposit, or vice versa.
-        val options = samples.filter {
+        return samples.filter {
             typing || (it.day > today.minusDays(28) && (!bankActivity || amount == null ||
                 maxOf(amount, it.amount) / 10 < minOf(amount, it.amount)))
         }.map {
@@ -168,7 +202,11 @@ class MovementHistory internal constructor(
             }
             Observation(it.day, it.label, weight)
         }
-        if (typing) return options.completions(today, prefix)
+    }
+
+    fun notes(amount: Long?, prefix: String): List<String> {
+        if (prefix.isNotBlank()) return typed.filter(amount, prefix) { options(amount, true) }
+        val options = options(amount, false)
         val strong = options.completions(today, "", 1, .70, 3)
         if (strong.isNotEmpty() || amount == null) return strong
         // Offer alternatives for familiar descriptions on accounts with variable deposits.

@@ -9,15 +9,23 @@ private fun List<ExpenseExample>.matching(cents: Long, at: Instant, catalog: Cat
 fun List<ExpenseExample>.completeNote(
     cents: Long, at: Instant, catalog: Catalog, category: String?, prefix: String,
 ): List<String> {
-    if (prefix.isBlank()) return emptyList()
+    return noteCompleter(cents, at, catalog, category)(prefix)
+}
+
+fun List<ExpenseExample>.noteCompleter(
+    cents: Long, at: Instant, catalog: Catalog, category: String?,
+): (String) -> List<String> {
     val day = budgetDay(at)
     val hour = at.atZone(MANILA).hour
-    return matching(cents, at, catalog, category).map {
-        val distance = kotlin.math.abs(it.hour - hour)
-        val nearby = distance <= 2 || distance >= 22
-        val similar = it.day.dayOfWeek == day.dayOfWeek
-        Observation(it.day, it.note, (if (nearby) 3.0 else 1.0) * (if (similar) 2.0 else 1.0))
-    }.completions(day, prefix)
+    val rank by lazy {
+        matching(cents, at, catalog, category).map {
+            val distance = kotlin.math.abs(it.hour - hour)
+            val nearby = distance <= 2 || distance >= 22
+            val similar = it.day.dayOfWeek == day.dayOfWeek
+            Observation(it.day, it.note, (if (nearby) 3.0 else 1.0) * (if (similar) 2.0 else 1.0))
+        }.rankedCompletions(day)
+    }
+    return { prefix -> if (prefix.isBlank()) emptyList() else rank(prefix, 3) }
 }
 
 fun List<ExpenseExample>.suggestAccount(

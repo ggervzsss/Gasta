@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.ExpenseSuggestions
-import com.ggervzsss.gasta.ledger.calculate
+import com.ggervzsss.gasta.ledger.Calculation
 import com.ggervzsss.gasta.ledger.money
 
 internal val KeypadBottomGap = 12.dp
@@ -72,14 +72,8 @@ fun ManualPanel(
     useBoth: (String, String) -> Unit = { _, _ -> },
     reclaimed: Dp = 0.dp,
     keypadModifier: Modifier = Modifier,
+    calculation: Result<Calculation> = remember(expression) { evaluateAmount(expression) },
 ) {
-    val calculation = remember(expression) {
-        try {
-            Result.success(calculate(expression))
-        } catch (invalid: IllegalArgumentException) {
-            Result.failure(invalid)
-        }
-    }
     val amount = calculation.getOrNull()
     val complete = amount != null && amount.cents > 0
     val incomplete = expression.isEmpty() || expression.last() in ".+−×÷-*/"

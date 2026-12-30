@@ -95,8 +95,8 @@ internal fun billPaymentStep(
     val payment = remember(plan, amount, bill) { runCatching { plan.purchase(amount, bill.category) }.getOrNull() }
     var sharing by rememberSaveable { mutableStateOf(false) }
     return PanelStep("Record payment", close) {
-        if (sharing) PaidForSomeone(plan, amount, model.store, { sharing = false }) { plan = it; sharing = false }
-        else if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store) {
+        if (sharing) PaidForSomeone(plan, amount, model.store, { sharing = false }, home = home) { plan = it; sharing = false }
+        else if (split) PlanPanel(home.position, amount, plan, { split = false }, store = model.store, home = home) {
             plan = it
             split = false
         }

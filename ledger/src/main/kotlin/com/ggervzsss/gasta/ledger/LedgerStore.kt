@@ -54,9 +54,15 @@ interface LedgerStore {
     suspend fun spendingOutlook(at: java.time.Instant, cursor: Cursor): SpendingOutlook?
     suspend fun people(period: Period): List<PeopleEvent>
     suspend fun reportWithPeople(period: Period): Pair<Report, List<PeopleEvent>>
+    suspend fun sharedPurchases(before: Long): List<Purchase>
     suspend fun recentPeople(
         before: Long = Long.MAX_VALUE, preferred: (Purchase) -> List<PersonAmount> = { emptyList() },
-    ): List<String>
+    ): List<String> = sharedPurchases(before).recentNames(preferred)
+}
+
+fun List<Purchase>.recentNames(preferred: (Purchase) -> List<PersonAmount>): List<String> {
+    val all = flatMap { it.treated + it.advanced + it.paidByOthers + it.borrowed }
+    return (flatMap(preferred) + all).map { it.person.trim() }.distinctBy(::personKey).take(20)
 }
 
 suspend fun LedgerStore.nextPage(

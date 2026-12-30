@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,12 +37,14 @@ internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualD
         draft.at?.let(Instant::ofEpochMilli) ?: model.clock.instant()
     }
     val head = home.cursor
-    var examples by remember(head.generation, head.revision, at) { mutableStateOf(emptyList<ExpenseExample>()) }
-    LaunchedEffect(head.generation, head.revision, at) {
+    val catalog = home.position.catalog
+    var history by remember(head.generation, head.revision, at, catalog) { mutableStateOf<ExpenseHistory?>(null) }
+    LaunchedEffect(head.generation, head.revision, at, catalog) {
         try {
-            examples = withContext(Dispatchers.Default) {
-                model.store.examples(HistoryKind.Expense, at)
+            history = withContext(Dispatchers.Default) {
+                val examples = model.store.examples(HistoryKind.Expense, at)
                     .mapNotNull(ExpenseExample::from)
+                ExpenseHistory(examples, at, catalog)
             }
         } catch (cancel: CancellationException) {
             throw cancel
@@ -52,14 +53,18 @@ internal fun entrySuggestions(model: GastaModel, home: Dashboard, draft: ManualD
         }
     }
     val source = draft.plan.primary.takeIf { draft.plan.portions.isEmpty() && !draft.plan.fullAmount }
-    return remember(examples, cents, at, draft.category, draft.note, source) {
-        if (cents == null) EntryAssistance() else {
-            val catalog = home.position.catalog
-            EntryAssistance(
-                examples.suggestExpense(cents, at, catalog, draft.category, draft.note, source),
-                examples.suggestAccount(cents, at, home.position, draft.category, draft.note),
-            ) { text -> examples.completeNote(cents, at, catalog, draft.category, text) }
-        }
+    val prepared = history ?: return EntryAssistance()
+    if (cents == null) return EntryAssistance()
+    val examples = prepared.examples
+    val complete = remember(prepared, cents, draft.category) {
+        examples.noteCompleter(cents, at, catalog, draft.category)
+    }
+    return remember(prepared, cents, draft.category, draft.note, source) {
+        EntryAssistance(
+            prepared.suggestExpense(cents, draft.category, draft.note, source),
+            examples.suggestAccount(cents, at, home.position, draft.category, draft.note),
+            complete,
+        )
     }
 }
 

@@ -113,12 +113,8 @@ class RoomLedger internal constructor(
         current().generation == command.generation && dao.intent(command.id)?.record()?.command == command
     }
 
-    override suspend fun recentPeople(
-        before: Long, preferred: (Purchase) -> List<PersonAmount>,
-    ) = withContext(Dispatchers.IO) {
-        val purchases = dao.sharedPurchases(before).map { it.decode().entry.action as Purchase }
-        val all = purchases.flatMap { it.treated + it.advanced + it.paidByOthers + it.borrowed }
-        (purchases.flatMap(preferred) + all).map { it.person.trim() }.distinctBy(::personKey).take(20)
+    override suspend fun sharedPurchases(before: Long) = withContext(Dispatchers.IO) {
+        dao.sharedPurchases(before).map { it.decode().entry.action as Purchase }
     }
 
     override suspend fun people(period: Period) = db.withReadTransaction {

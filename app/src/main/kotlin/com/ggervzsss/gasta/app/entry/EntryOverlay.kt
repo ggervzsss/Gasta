@@ -99,7 +99,10 @@ fun EntryOverlay(
             throw cancel
         }
     }
-    val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) { draft.review(home) }
+    val calculation = remember(draft.expression) { evaluateAmount(draft.expression) }
+    val (cents, purchase, prior, hint, canSubmit) = remember(draft, home) {
+        draft.review(home, calculation.getOrNull()?.cents)
+    }
     val assistance = if (!quick && active != null && LocalPreferences.current.expenseSuggestions)
         entrySuggestions(model, home, draft, cents) else EntryAssistance()
     val suggestions = assistance.fields
@@ -177,7 +180,7 @@ fun EntryOverlay(
                         { dialog = Dialog.People }, suggestions,
                         { change(draft.copy(note = it)) }, { change(draft.copy(category = it)) },
                         { note, kind -> change(draft.copy(note = note, category = kind)) },
-                        reclaimed = reclaimed, keypadModifier = keypad)
+                        reclaimed = reclaimed, keypadModifier = keypad, calculation = calculation)
                 }
             }
         }
@@ -221,12 +224,12 @@ fun EntryOverlay(
             change(draft.copy(note = it))
             close()
         }
-        Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close, draft.at) {
+        Dialog.People -> PaidForSomeone(draft.plan, cents ?: 0L, model.store, close, draft.at, home = home) {
             change(draft.copy(plan = it))
             close()
         }
         Dialog.Pay -> PlanPanel(paymentOptions, cents ?: 0L, draft.plan, close, historical = prior != null,
-            store = model.store, suggestedAccount = assistance.account, before = draft.at) {
+            store = model.store, suggestedAccount = assistance.account, before = draft.at, home = home) {
             change(draft.withPayment(it).reviewBalances(position))
             close()
         }
