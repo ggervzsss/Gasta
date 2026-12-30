@@ -61,7 +61,6 @@ class WidgetSetup : ComponentActivity() {
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
         setResult(RESULT_CANCELED, result)
         val kind = widgetKind(id) ?: return finish()
-        setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         setContent {
             var error by remember { mutableStateOf(false) }

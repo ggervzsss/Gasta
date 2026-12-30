@@ -68,7 +68,6 @@ class FloatingExpense : ComponentActivity() {
         super.onCreate(savedInstanceState)
         shortcut = intent
         enableEdgeToEdge()
-        setRecentsScreenshotEnabled(false)
         setContent {
             val prefs by model.appearance.collectAsStateWithLifecycle()
             val home by model.home.collectAsStateWithLifecycle()

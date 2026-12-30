@@ -32,8 +32,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Keep financial details out of the system task preview, even during a temporary reveal.
-        setRecentsScreenshotEnabled(false)
         if (savedInstanceState == null) route(intent)
         val cold = firstActivity && savedInstanceState == null && model.notificationTarget.value == null
         firstActivity = false
