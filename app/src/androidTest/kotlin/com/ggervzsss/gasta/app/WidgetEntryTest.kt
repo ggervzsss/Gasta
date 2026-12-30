@@ -91,7 +91,15 @@ class WidgetEntryTest {
                 ui.onNodeWithText("Glass").assertIsSelected()
                 awaitKeyboardResize()
                 val runner = InstrumentationRegistry.getInstrumentation()
-                ui.waitUntil(5000) { runner.uiAutomation.rootInActiveWindow?.packageName?.toString() == context.packageName }
+                // The accessibility root can lag behind a dismissed dialog. Check the
+                // actual setup window before sending a system Back key to the device.
+                ui.waitUntil(5000) {
+                    var focused = false
+                    scenario.onActivity {
+                        focused = it.packageName == expectedTestTarget() && it.window.decorView.hasWindowFocus()
+                    }
+                    focused
+                }
                 runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
                 click(hasText("Discard"))
                 ui.waitUntil(8000) { scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED }
