@@ -18,7 +18,7 @@ internal fun ApplyShare(
     submit: (List<Repay>) -> Unit,
 ) {
     val revision by rememberSaveable { mutableLongStateOf(home.cursor.revision) }
-    val history = rememberLoans(model.store, home, close)?.takeIf { it.current(home) }?.history
+    val history = rememberLoans(model, home, close)?.takeIf { it.current(home) }?.history
     val p = home.position
     val shares = purchase.advanced.filter { p.offsetTargets(it).isNotEmpty() }
     val choices = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }

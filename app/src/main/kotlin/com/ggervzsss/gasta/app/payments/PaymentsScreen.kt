@@ -39,9 +39,9 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         paidList.requestScrollToItem(0)
         close()
     }
-    val snapshot = rememberLoans(model.store, home, back)
+    val snapshot = rememberLoans(model, home, back)
     if (snapshot == null) {
-        Page("Payments", back) { LoadingStatus("Reading payments") }
+        Page("Payments", back) { LoadingRows("Reading payments") }
         return
     }
     val blocked = busy || !snapshot.current(home)

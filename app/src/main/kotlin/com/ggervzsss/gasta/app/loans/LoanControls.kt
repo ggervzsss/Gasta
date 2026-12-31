@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.loans
 
 import androidx.compose.runtime.*
+import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.shortDate
 import com.ggervzsss.gasta.ledger.*
@@ -17,16 +18,21 @@ internal fun LocalDate.dueLabel(today: LocalDate) = when {
 // Activity, schedules and positions must refer to the same ledger revision.
 // Keep the last complete pair mounted during a refresh, never across a restore.
 internal data class LoanSnapshot(val home: Dashboard, val history: Map<String, LoanHistory>) {
-    fun current(latest: Dashboard) = home.cursor.revision == latest.cursor.revision && home.today == latest.today
+    fun current(latest: Dashboard) = home.cursor.generation == latest.cursor.generation &&
+        home.cursor.revision == latest.cursor.revision && home.today == latest.today
 }
 
 @Composable
-internal fun rememberLoans(store: LedgerStore, home: Dashboard, onFailure: () -> Unit): LoanSnapshot? {
+internal fun rememberLoans(model: GastaModel, home: Dashboard, onFailure: () -> Unit): LoanSnapshot? {
     val head = home.cursor
-    var snapshot by remember(store, head.generation) { mutableStateOf<LoanSnapshot?>(null) }
-    LedgerRead(store, head.generation, head.revision, home.today, onDismiss = onFailure) {
-        val rows = withContext(Dispatchers.Default) { store.loanHistory(home.position) }
-        snapshot = LoanSnapshot(home, rows)
+    var snapshot by remember(model, head.generation) {
+        mutableStateOf(model.recentLoans?.takeIf { it.home === home })
+    }
+    if (snapshot?.current(home) != true) LedgerRead(model, head.generation, head.revision, home.today, onDismiss = onFailure) {
+        val rows = withContext(Dispatchers.Default) { model.store.loanHistory(home.position) }
+        val result = LoanSnapshot(home, rows)
+        snapshot = result
+        if (model.home.value === home) model.recentLoans = result
     }
     return snapshot
 }

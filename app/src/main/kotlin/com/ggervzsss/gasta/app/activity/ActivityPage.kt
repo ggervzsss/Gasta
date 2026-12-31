@@ -5,7 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-suspend fun LedgerStore.all(period: Period): List<Posted> = buildList {
+suspend fun LedgerStore.all(period: Period): List<Posted> = continueDay(period, emptyList())
+
+internal suspend fun LedgerStore.continueDay(period: Period, first: List<Posted>): List<Posted> = buildList {
+    addAll(first)
     do {
         val page = nextPage(period, 250, lastOrNull()?.pageKey())
         addAll(page)

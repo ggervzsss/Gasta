@@ -184,7 +184,7 @@ fun ReportScreen(
                 }
             }
             val events = current?.people
-            if (current == null || (tab == ReportTab.People && events == null)) LoadingStatus("Preparing Analytics")
+            if (current == null || (tab == ReportTab.People && events == null)) LoadingRows("Preparing Analytics")
             else {
                 val summary = Summary(current.report, current.previous, period, unit, ::drill, ::show) { next, target ->
                     request(next, LocalDate.parse(target), parents + (unit.name + "/" + date))

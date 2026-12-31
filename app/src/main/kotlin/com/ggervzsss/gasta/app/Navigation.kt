@@ -92,8 +92,15 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
             sheet = Sheet.Transfer
             return
         }
+        val fromLog = sheet == Sheet.Log
         dismiss()
-        if (page == History) { historyDay = null; reviewed = HistoryFilter() }
+        if (page == History) {
+            historyDay = null
+            reviewed = HistoryFilter()
+            // Only direct Home launches open today. The log supplies its own
+            // date and reclassification opens a filtered search.
+            if (stack.last() == Home && !fromLog) model.history.prepare(home)
+        }
         if (stack.last() == Home) launch = source
         stack.add(page)
     }
@@ -102,6 +109,11 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     fun show(which: Sheet) {
         snacks.currentSnackbarData?.dismiss()
         sheet = which
+    }
+    // A full Home log can represent hundreds of entries. Only warm one
+    // bounded page for these days, never on startup or in Battery Saver.
+    if (sheet == Sheet.Menu && home.recent.size >= 40 && !powerSaver()) {
+        LaunchedEffect(home.cursor.generation, home.cursor.revision, home.today) { model.history.prepare(home) }
     }
     val notification by model.notificationTarget.collectAsStateWithLifecycle()
     fun details(id: String) {

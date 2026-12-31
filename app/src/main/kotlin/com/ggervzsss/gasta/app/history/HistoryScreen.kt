@@ -26,10 +26,6 @@ import kotlinx.coroutines.delay
 private enum class HistoryPage { Day, Search }
 private enum class HistorySheet { Calendar, Filters, Add, Summary, Missed, Adjustment }
 
-private data class HistoryDay(
-    val date: String, val revision: Long, val sunday: LocalDate, val marks: Set<LocalDate>, val rows: List<Posted>,
-)
-
 @Composable
 internal fun HistoryScreen(
     home: Dashboard, model: GastaModel, back: () -> Unit,
@@ -46,7 +42,9 @@ internal fun HistoryScreen(
     var limit by rememberSaveable { mutableIntStateOf(60) }
     val search = page == HistoryPage.Search
     val today = LocalDate.parse(home.today)
-    var loaded by remember(home.cursor.generation) { mutableStateOf<HistoryDay?>(null) }
+    var loaded by remember(model, home.cursor.generation) {
+        mutableStateOf(model.history.cached(home, requested))
+    }
     val selected = loaded?.date ?: requested
     val changingDay = selected != requested
     val day = LocalDate.parse(selected)
@@ -62,17 +60,17 @@ internal fun HistoryScreen(
     // Publish the date, week markers and rows together. Reuse the markers within
     // a week, and never put an old day's balances under a different date.
     if (!search || review == null) LedgerRead(requested, rev, home.cursor.generation, onDismiss = { requested = selected }) {
+        if (loaded?.date == requested && loaded?.revision == rev) return@LedgerRead
         val target = requested
-        val sunday = LocalDate.parse(target).sunday()
-        val marks = loaded?.takeIf { it.sunday == sunday && it.revision == rev }?.marks
-            ?: model.store.activityDays(sunday, sunday.plusDays(6))
-        val rows = model.store.all(Period(target, target))
-        if (target == requested) loaded = HistoryDay(target, rev, sunday, marks, rows)
+        val result = model.history.read(home, target, loaded)
+        if (target == requested) loaded = result
     }
     val entries = loaded?.rows
-    val summary = remember(entries, selected) { entries?.let { historyMoney(selected, it) } }
+    val summary = loaded?.summary
     val visible = remember(entries, filter) {
-        entries.orEmpty().filter { filter.matches(it, home.position, "") }
+        val position = home.position
+        if (filter == HistoryFilter()) entries.orEmpty()
+        else entries.orEmpty().filter { filter.matches(it, position, "") }
     }
     val canStart = summary != null && summary.cash.opening == null && day <= today
     val openingLabel = if (day == today) "Start budget" else "Record missed budget"
@@ -108,7 +106,11 @@ internal fun HistoryScreen(
                             }
                             if (changingDay) PendingRead()
                         }
-                        if (summary != null && !entries.isNullOrEmpty()) {
+                        if (entries == null) {
+                            LoadingRows("Loading activity")
+                            return@item
+                        }
+                        if (summary != null && entries.isNotEmpty()) {
                             DayTotals(summary) { if (!changingDay) sheet = HistorySheet.Summary }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,9 +122,8 @@ internal fun HistoryScreen(
                                 style = MaterialTheme.typography.bodySmall)
                             TextButton({ filter = HistoryFilter() }) { Text("Clear") }
                         }
-                        if (entries == null) LoadingStatus("Loading activity")
-                        else if (visible.isEmpty()) {
-                            val empty = entries.isNullOrEmpty()
+                        if (visible.isEmpty()) {
+                            val empty = entries.isEmpty()
                             StatusMessage(R.drawable.art_receipt, if (empty) "No entries this day" else "No matching entries",
                                 when {
                                     !empty -> "Try a different filter."

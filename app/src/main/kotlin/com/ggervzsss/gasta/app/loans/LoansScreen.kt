@@ -29,7 +29,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
     var byDate by rememberSaveable { mutableStateOf(true) }
     val list = rememberLazyListState()
     val past = rememberLazyListState()
-    val snapshot = rememberLoans(model.store, home, back)
+    val snapshot = rememberLoans(model, home, back)
     val today = bankDate(model.clock.millis())
     val exit = {
         when {
@@ -40,7 +40,7 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         }
     }
     if (snapshot == null) {
-        Page("Loans", exit) { LoadingStatus("Reading loan activity") }
+        Page("Loans", exit) { LoadingRows("Reading loan activity") }
         return
     }
     val history = snapshot.history
