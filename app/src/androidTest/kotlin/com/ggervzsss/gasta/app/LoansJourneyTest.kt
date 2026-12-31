@@ -155,6 +155,22 @@ class LoansJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription("Amount paid (₱)")).assertTextEquals("875.25")
     }
 
+    @Test fun removingScheduleRequiresReviewAndPreservesTheBalance() {
+        val loan = entry(Loan("Jo", 100000, Direction.IOwe)).copy(note = "Desk")
+        display(loan, entry(LoanDates(loan.id, Installments("2027-01-01", 3, 100000))))
+        click("Desk")
+        click("Repayment schedule")
+        icon("Schedule options")
+        click("Remove schedule")
+        node(hasText("Remove schedule?"))
+        icon("Close")
+        icon("Schedule options")
+        click("Remove schedule")
+        val saved = save("Remove schedule")
+        assertNull(saved.debts.getValue(loan.id).plan)
+        assertEquals(100000L, saved.debts.getValue(loan.id).due)
+    }
+
     @Test fun lockOnlyChangesPreserveOlderCustomSchedulesUntilAnAmountIsEdited() {
         val loan = entry(Loan("Jo", 100000, Direction.IOwe)).copy(note = "Desk")
         val plan = Installments("2027-01-01", 3, 100000, amounts = listOf(20000L, 30000L, 50000L))

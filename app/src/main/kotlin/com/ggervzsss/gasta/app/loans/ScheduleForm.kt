@@ -65,10 +65,23 @@ internal fun ScheduleForm(
     fun submit(next: Installments?) {
         model.submit(home.command(add = listOf(model.entry(LoanDates(history.id, next)))), close)
     }
-    Panel("Repayment schedule", close) {
-        ProtectSheetChanges(first != initialFirst || count != open.size.coerceAtLeast(2).toString() ||
-            installments != (open.size > 1) || weekly != (debt.plan?.weekly == true) ||
-            (edits != null || costs != null || plan.locked != previousLocks) && !unchanged)
+    var removing by rememberSaveable { mutableStateOf(false) }
+    val dirty = first != initialFirst || count != open.size.coerceAtLeast(2).toString() ||
+        installments != (open.size > 1) || weekly != (debt.plan?.weekly == true) ||
+        (edits != null || costs != null || plan.locked != previousLocks) && !unchanged
+    val step = if (removing && debt.plan != null) {
+        val back = { removing = false }
+        PanelStep("Remove schedule?", back) {
+            Text("Upcoming due dates will disappear from Payments. Recorded payments and the loan balance stay the same.")
+            Line("Still outstanding", money(debt.due))
+            Primary("Remove schedule", !busy) { submit(null) }
+            TextButton(back) { Text("Cancel") }
+        }
+    } else PanelStep("Repayment schedule", action = if (debt.plan == null) null else ({
+        SheetOptions("Schedule options", !busy && !dirty,
+            SheetOption("Remove schedule", destructive = true) { removing = true })
+    })) {
+        ProtectSheetChanges(dirty)
         Line("Still outstanding", money(debt.due))
         OptionStrip(listOf("Once", "Multiple payments"), if (installments) 1 else 0) { installments = it == 1 }
         CalendarField(if (installments) "First due date · YYYY-MM-DD" else "Due date · YYYY-MM-DD", first, { first = it })
@@ -88,10 +101,8 @@ internal fun ScheduleForm(
             Text("Saving dates doesn’t move money.", style = MaterialTheme.typography.bodySmall)
         }
         Primary("Save schedule", !busy && valid) { if (unchanged) close() else submit(plan) }
-        if (debt.plan != null) TextButton({ submit(null) }, Modifier.fillMaxWidth(), enabled = !busy) {
-            Text("Remove schedule", color = MaterialTheme.colorScheme.error)
-        }
     }
+    step.Show(close)
     if (editing && installments && preview != null && size >= 2) {
         PlanEditor(preview, plan, { editing = false }) { adjusted, charges, locked ->
             costs = charges?.toLongArray()
