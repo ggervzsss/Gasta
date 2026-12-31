@@ -56,6 +56,28 @@ class CategoryArchiveTest : LedgerScreenFixture() {
         node(hasText("Food")).assertIsDisplayed()
     }
 
+    @Test fun categoryActionsRequireCleanEditsAndCanBeCancelled() {
+        show(ChangeCatalog(catalog), dark = theme == "dark") { h, busy ->
+            PresetsScreen(h.position, { _, _ -> fail("Unexpected save") }, {}, busy, model, h,
+                categories = true, history = {})
+        }
+        val before = runBlocking { store.home().cursor }
+        tap("Food")
+        field("Category name", "Lunch")
+        node(hasContentDescription("Category options")).assertIsNotEnabled()
+        field("Category name", "Food")
+        node(hasContentDescription("Category options")).assertIsEnabled().performClick()
+        tap("Delete category", fixed = true)
+        node(hasText("Delete Food?"))
+        tap("Cancel", fixed = true)
+        node(hasContentDescription("Category options")).performClick()
+        tap("Reclassify previous expenses", fixed = true)
+        node(hasText("Reclassify expenses"))
+        ui.onAllNodesWithContentDescription("Close").onLast().performClick()
+        node(hasContentDescription("Category options")).assertIsEnabled()
+        assertEquals(before, runBlocking { store.home().cursor })
+    }
+
     @Test fun duplicateNameDirectsTheUserToRestore() {
         show(ChangeCatalog(archived), dark = theme == "dark") { h, busy ->
             PresetsScreen(h.position, { _, _ -> fail("Unexpected save") }, {}, busy, model, h,
