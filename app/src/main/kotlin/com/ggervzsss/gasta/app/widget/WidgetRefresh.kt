@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app.widget
 
 import android.appwidget.AppWidgetManager
+import com.ggervzsss.gasta.app.preferences
+import com.ggervzsss.gasta.app.settings.DisplayPreferences
+import kotlinx.coroutines.flow.first
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
@@ -80,20 +83,21 @@ internal suspend fun Context.publishWidgets(requested: IntArray? = null) = publi
     val store = (applicationContext as GastaApplication).ledger.get()
     val data = WidgetData(store.summary(), store)
     val generation = data.home.cursor.generation
+    val theme = DisplayPreferences.read(preferences.data.first()).theme
     for (id in ids) {
         val kind = widgetKind(id) ?: continue
         val saved = widgetSettings(id) ?: continue
-        val panel = widgetPanel(id, kind, saved.forLedger(generation))
+        val panel = widgetPanel(id, kind, saved.forLedger(generation), theme)
         val remote = try {
             panel.render(data)
-            val alternate = if (saved.mode == "Automatic") {
-                Panel(this, kind, panel.options, panel.width, panel.height, !panel.dark).render(data)
+            val alternate = if (panel.automatic) {
+                Panel(this, kind, panel.options, panel.width, panel.height, !panel.dark, theme).render(data)
             } else null
             panel.remote(id, generation, alternate)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (_: Exception) {
-            widgetPanel(id, kind, saved).apply { empty(kind.title, "Open Gasta", Link.Home) }.remote(id, generation)
+            widgetPanel(id, kind, saved, theme).apply { empty(kind.title, "Open Gasta", Link.Home) }.remote(id, generation)
         }
         if (saved == widgetSettings(id)) manager.updateAppWidget(id, remote)
     }

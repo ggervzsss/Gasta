@@ -9,6 +9,11 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.widget.*
+import com.ggervzsss.gasta.app.settings.Accent
+import com.ggervzsss.gasta.app.settings.Look
+import com.ggervzsss.gasta.app.settings.ThemeOptions
+import com.ggervzsss.gasta.app.settings.WidgetFinish
+import com.ggervzsss.gasta.app.settings.WidgetMode
 import com.ggervzsss.gasta.ledger.*
 import com.ggervzsss.gasta.storage.RoomLedger
 import java.time.Clock
@@ -55,7 +60,7 @@ class WidgetHostTest {
             assertTrue(data.recent("Loans", null, 2).isEmpty())
             assertTrue(data.recent("All", account.id, 2).isEmpty())
             assertSame(data.payments(WidgetOptions()), data.payments(WidgetOptions(mode = "Dark")))
-            for (kind in Kind.entries) for (style in listOf("Gasta", "Glass", "System")) {
+            for (kind in Kind.entries) for (style in listOf("Gasta", "Glass", "Solid", "System")) {
                 for (dark in listOf(false, true)) for (format in kind.formats) {
                     val options = WidgetOptions(style = style, accounts = listOf(account.id), amounts = style != "Glass")
                     val w = format.first().digitToInt() * 80
@@ -108,6 +113,25 @@ class WidgetHostTest {
             context.deleteDatabase(name)
         }
         Unit
+    }
+
+    @Test fun widgetDefaultsRespectExplicitModesAndTransparency() {
+        requireFixtureDevice()
+        val default = WidgetOptions(mode = "Default")
+        val theme = ThemeOptions(widgetMode = WidgetMode.Dark, dark = Look(accent = Accent.Jade))
+        fun render(options: WidgetOptions = default, prefs: ThemeOptions = theme) =
+            Panel(context, Kind.Budget, options, 320, 152, false, prefs)
+        val inherited = render()
+        assertTrue(inherited.dark)
+        assertFalse(inherited.automatic)
+        assertEquals(0xff91d985.toInt(), inherited.accent)
+        assertFalse(render(default.copy(mode = "Light")).dark)
+        assertTrue(render(default.copy(mode = "Automatic")).automatic)
+        val glass = theme.copy(widgets = WidgetFinish.Glass)
+        assertTrue(render(prefs = glass).glass)
+        assertFalse(render(default.copy(style = "Solid"), glass).glass)
+        assertFalse(render(prefs = glass.copy(opaque = true)).glass)
+        assertFalse(render(default.copy(style = "Glass"), theme.copy(contrast = true)).glass)
     }
 
     @Test fun compactSlotsKeepTheirControls() {

@@ -106,7 +106,9 @@ class GastaModel @Inject constructor(
     }
 
     fun preferences(value: Appearance) = launchChecked {
+        val previous = appearance.value?.theme
         prefs.edit { DisplayPreferences.write(it, value) }
+        if (previous?.rendering() != value.theme.rendering()) context.refreshWidgets()
     }
 
     // Reopening Settings must wait for edits made just before Back.

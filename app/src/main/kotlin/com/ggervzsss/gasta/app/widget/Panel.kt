@@ -7,6 +7,14 @@ import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.graphics.createBitmap
 import com.ggervzsss.gasta.app.R
+import androidx.compose.ui.graphics.toArgb
+import com.ggervzsss.gasta.app.design.Palette
+import com.ggervzsss.gasta.app.design.systemAccent
+import com.ggervzsss.gasta.app.design.symbolArt
+import com.ggervzsss.gasta.app.design.glassy
+import com.ggervzsss.gasta.app.design.cardLight
+import com.ggervzsss.gasta.app.settings.ThemeOptions
+import com.ggervzsss.gasta.app.settings.WidgetFinish
 import com.ggervzsss.gasta.app.design.NightAccentArgb
 import com.ggervzsss.gasta.app.design.NightAmountArgb
 import com.ggervzsss.gasta.app.design.NightCardArgb
@@ -19,6 +27,7 @@ internal data class Target(val bounds: RectF, val description: String, val link:
 internal class Panel(
     val context: Context, val kind: Kind, val options: WidgetOptions, val width: Int, val height: Int,
     systemDark: Boolean = context.resources.configuration.isNightModeActive,
+    theme: ThemeOptions = ThemeOptions(),
 ) {
     // Select the layout from the launcher slot. Only consume spare space so compact
     // widgets keep their shortcuts, readable rows and original resize breakpoints.
@@ -32,7 +41,17 @@ internal class Panel(
     }) / 2).coerceIn(0, 10)
     val w = (width - 2 * marginX).toFloat()
     val h = (height - 2 * marginY).toFloat()
-    val dark = options.mode == "Dark" || options.mode == "Automatic" && systemDark
+    private val mode = if (options.mode == "Default") theme.widgetMode.name else options.mode
+    val automatic = mode == "Automatic"
+    val dark = mode == "Dark" || automatic && systemDark
+    private val finish = when (options.style) {
+        "Gasta" -> theme.widgets
+        "Glass" -> WidgetFinish.Glass
+        "System" -> WidgetFinish.System
+        else -> WidgetFinish.Solid
+    }
+    private val palette = if (finish == WidgetFinish.App) Palette(theme, dark, context.systemAccent(dark)) else null
+    private val filter = palette?.artMatrix?.let { ColorMatrixColorFilter(it) }
     private val illustrations by lazy {
         // The launcher can request a light instance while Android itself is dark.
         if (context.resources.configuration.isNightModeActive == dark) context
@@ -40,16 +59,17 @@ internal class Panel(
             uiMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         })
     }
-    val glass = options.style == "Glass"
-    val system = options.style == "System"
+    val glass = finish == WidgetFinish.Glass && !theme.opaque && !theme.contrast
+    val system = finish == WidgetFinish.System
     val ink = if (dark) 0xfff3f8ff.toInt() else 0xff112746.toInt()
-    val muted = if (dark) 0xffbdd0ea.toInt() else 0xff465e7b.toInt()
+    val muted = if (theme.contrast) ink else if (dark) 0xffbdd0ea.toInt() else 0xff465e7b.toInt()
     val accent = when {
         system -> context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_700)
+        palette != null -> palette.accent.toArgb()
         dark -> NightAccentArgb.toInt()
         else -> 0xff095ec7.toInt()
     }
-    val amountColor = if (dark && !system) NightAmountArgb.toInt() else accent
+    val amountColor = palette?.amount?.toArgb() ?: if (dark && !system) NightAmountArgb.toInt() else accent
     val red = if (dark) 0xffff9ba8.toInt() else 0xffba2339.toInt()
     val wash = accent and 0xffffff or 0x20000000
     val inset = min(17f, w * .078f)
@@ -72,16 +92,17 @@ internal class Panel(
         val first = when {
             system -> context.getColor(if (dark) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50)
             glass -> if (dark) 0xde0d141e.toInt() else 0xe6ffffff.toInt()
+            palette != null -> palette.plate.toArgb()
             dark -> NightCardArgb.toInt()
             else -> Color.WHITE
         }
         val last = when {
             system -> context.getColor(if (dark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
             glass -> if (dark) 0xe9182435.toInt() else 0xc8daefff.toInt()
-            dark -> first
-            else -> 0xffdcedff.toInt()
+            palette?.glassy == true -> palette.cardLight().toArgb()
+            else -> first
         }
-        val radius = min(25f, min(w, h) * .34f)
+        val radius = min(palette?.radius?.value ?: 25f, min(w, h) * .34f)
         if (first == last) paint.color = first
         else paint.shader = LinearGradient(0f, h, w, 0f, first, last, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
@@ -113,7 +134,8 @@ internal class Panel(
     }
 
     fun art(id: Int, x: Float, y: Float, size: Float) {
-        illustrations.getDrawable(id)?.apply {
+        illustrations.getDrawable(id)?.mutate()?.apply {
+            if (id in symbolArt) colorFilter = filter
             setBounds((x - size / 2).roundToInt(), (y - size / 2).roundToInt(),
                 (x + size / 2).roundToInt(), (y + size / 2).roundToInt())
             draw(canvas)

@@ -67,7 +67,9 @@ internal fun Context.widgetDimensions(id: Int, kind: Kind): Pair<Int, Int> {
     return width to height
 }
 
-internal fun Context.widgetPanel(id: Int, kind: Kind, options: WidgetOptions): Panel {
+internal fun Context.widgetPanel(id: Int, kind: Kind, options: WidgetOptions,
+    theme: com.ggervzsss.gasta.app.settings.ThemeOptions = com.ggervzsss.gasta.app.settings.ThemeOptions(),
+): Panel {
     val (width, height) = widgetDimensions(id, kind)
-    return Panel(this, kind, options, width, height)
+    return Panel(this, kind, options, width, height, theme = theme)
 }

@@ -74,8 +74,8 @@ class WidgetSetup : ComponentActivity() {
                 catch (_: Exception) { error = true }
             }
             val systemDark = isSystemInDarkTheme()
-            CompositionLocalProvider(LocalPreferences provides preferences) {
-                GastaTheme(systemDark, false) {
+            com.ggervzsss.gasta.app.settings.ApplyPreferences(preferences) {
+                GastaTheme(systemDark, preferences.systemFont) {
                     Surface(Modifier.fillMaxSize()) {
                         val snapshot = data
                         when {
@@ -99,7 +99,7 @@ class WidgetSetup : ComponentActivity() {
         val generation = data.home.cursor.generation
         val original = remember { widgetSettings(id) }
         val initial = remember {
-            val current = (original ?: WidgetOptions()).forLedger(generation)
+            val current = (original ?: WidgetOptions(mode = "Default")).forLedger(generation)
             val catalog = data.position.catalog
             current.copy(
                 accounts = current.accounts.filter { data.position.accounts[it]?.archived == false },
@@ -117,9 +117,10 @@ class WidgetSetup : ComponentActivity() {
         val size = kind.formats[format]
         val width = size.first().digitToInt() * 80
         val height = size.last().digitToInt() * 76
+        val theme = LocalPreferences.current.theme
         val request = PreviewRequest(options, width, height, dark)
         val frame = rememberPreview(request) {
-            Panel(this@WidgetSetup, kind, options, width, height, dark).render(data)
+            Panel(this@WidgetSetup, kind, options, width, height, dark, theme).render(data)
         }
         val preview = frame?.panel
         val ready = frame?.readyFor(request) == true
@@ -164,8 +165,8 @@ class WidgetSetup : ComponentActivity() {
                 }
                 Choices("Preview size", size, kind.formats.toList()) { format = kind.formats.indexOf(it) }
                 Text("Resize on your home screen to change the layout.", style = MaterialTheme.typography.bodySmall)
-                Choices("Style", options.style, listOf("Gasta", "Glass", "System")) { change(options.copy(style = it)) }
-                Choices("Appearance", options.mode, listOf("Automatic", "Light", "Dark")) { change(options.copy(mode = it)) }
+                Choices("Style", options.style, listOf("Gasta", "Glass", "Solid", "System")) { change(options.copy(style = it)) }
+                Choices("Appearance", options.mode, listOf("Default", "Automatic", "Light", "Dark")) { change(options.copy(mode = it)) }
                 WidgetChoices(kind, data.position, options, change)
                 Text("Anyone who can see your home screen can see these details.",
                     style = MaterialTheme.typography.bodySmall)
