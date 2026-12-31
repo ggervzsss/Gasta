@@ -70,7 +70,10 @@ suspend fun Context.markVisible() {
     }
 }
 
-suspend fun Context.configure(alerts: Alerts) {
+internal suspend fun Context.readAlerts() =
+    preferences.data.first()[alertKey]?.let { Json.decodeFromString<Alerts>(it) } ?: Alerts()
+
+internal suspend fun Context.configure(alerts: Alerts) {
     preferences.edit { prefs ->
         // Start counting from opt-in, never from a stale session before reminders were on.
         if (alerts.tracksIdle && !prefs.tracksIdle())

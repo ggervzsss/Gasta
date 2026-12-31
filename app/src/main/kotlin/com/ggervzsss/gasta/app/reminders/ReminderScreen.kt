@@ -15,14 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ggervzsss.gasta.app.GastaModel
-import com.ggervzsss.gasta.app.preferences
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.settings.DividerLine
 import com.ggervzsss.gasta.app.settings.SettingsHeading
 import com.ggervzsss.gasta.app.settings.ToggleRow
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 
 private val alertSaver = Saver<Alerts, String>(save = { Json.encodeToString(it) }, restore = { Json.decodeFromString(it) })
@@ -31,95 +29,95 @@ private val alertSaver = Saver<Alerts, String>(save = { Json.encodeToString(it) 
 fun ReminderScreen(model: GastaModel, back: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext
-    var form by rememberSaveable(stateSaver = alertSaver) { mutableStateOf(Alerts()) }
-    var ready by rememberSaveable { mutableStateOf(false) }
+    var form by remember { mutableStateOf(Alerts()) }
+    var ready by remember { mutableStateOf(false) }
     val notifications = remember(app) { app.getSystemService(NotificationManager::class.java) }
     // The screen can draw before ON_RESUME, including during the opening transition.
     var allowed by remember(notifications) { mutableStateOf(notifications.areNotificationsEnabled()) }
     var requested by rememberSaveable { mutableStateOf(false) }
     var asking by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
+    var result by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var timing by rememberSaveable { mutableStateOf(false) }
     var quiet by rememberSaveable { mutableStateOf(false) }
-    LedgerRead(Unit) {
-        if (!ready) {
-            val raw = app.preferences.data.first()[alertKey]
-            if (raw != null) form = Json.decodeFromString<Alerts>(raw)
-            ready = true
-        }
+    LedgerRead(model, onDismiss = back) {
+        form = model.reminders()
+        ready = true
     }
     LifecycleResumeEffect(Unit) {
         allowed = notifications.areNotificationsEnabled()
         onPauseOrDispose { }
     }
-    fun save() {
-        if (saving) return
-        saving = true
-        val choice = form
-        model.launchChecked {
-            try {
-                app.configure(choice)
-                back()
-            } finally { saving = false }
+    fun save(next: Alerts) {
+        val choice = if (next.anyEnabled()) next else next.copy(enabled = false)
+        if (choice == form) return
+        form = choice
+        model.saveReminders(choice) { stored ->
+            // A later tap may already be queued behind this write.
+            if (form === choice) form = stored
         }
     }
-    val permission = rememberLauncherForActivityResult(RequestPermission()) { yes ->
+    fun enable() = save(form.copy(enabled = true, bills = form.bills || !form.anyEnabled()))
+    val permission = rememberLauncherForActivityResult(RequestPermission()) { result = it }
+    // Android can recreate this page while the permission prompt is open.
+    // Apply its answer only after reading the user's previous choices.
+    LaunchedEffect(result, ready) {
+        if (!ready || result == null) return@LaunchedEffect
+        asking = false
         requested = true
-        allowed = yes
-        if (yes) save()
+        allowed = result == true && notifications.areNotificationsEnabled()
+        if (allowed) enable() else save(form.copy(enabled = false))
+        result = null
     }
     Page("Reminders", back) {
-        if (!ready || saving) {
-            LoadingStatus(if (saving) "Saving reminders" else "Reading reminders")
+        if (!ready) {
+            LoadingStatus("Reading reminders")
             return@Page
         }
+        val enabled = form.enabled && allowed
         Box(Modifier.guide(Tour.Alerts)) {
-            ToggleRow("Allow reminders", form.enabled, "On this device") {
-                form = form.copy(enabled = it, bills = form.bills || it && !form.anyEnabled())
+            ToggleRow("Allow reminders", enabled) { on ->
+                if (!asking) {
+                    if (!on) save(form.copy(enabled = false))
+                    else if (notifications.areNotificationsEnabled()) {
+                        allowed = true
+                        enable()
+                    } else {
+                        asking = true
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
             }
         }
-        if (form.enabled) {
-            if (!allowed) {
-                Text(if (requested) "Permission denied. Android won’t deliver reminders. Your choices are still here."
-                    else "Android notifications are off. You can keep using Gasta without reminders.")
-                if (requested) TextButton({
-                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                }) { Text("Notification settings") }
-            }
+        if (!allowed && (requested || form.enabled)) {
+            Text("Notifications are off for Gasta.", style = MaterialTheme.typography.bodyMedium)
+            TextButton({
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }) { Text("Notification settings") }
+        }
+        if (enabled) {
             SettingsHeading("Remind me about")
-            ToggleRow("Payments", form.bills, "Before, on and after the due date") { form = form.copy(bills = it) }
+            ToggleRow("Payments", form.bills, "Before, on and after the due date") { save(form.copy(bills = it)) }
             DividerLine()
-            ToggleRow("Loans", form.loans, "Installments and outstanding balances") { form = form.copy(loans = it) }
+            ToggleRow("Loans", form.loans, "Installments and outstanding balances") { save(form.copy(loans = it)) }
             DividerLine()
-            ToggleRow("Unrecorded expenses", form.idle, "Check in after inactivity") { form = form.copy(idle = it) }
+            ToggleRow("Unrecorded expenses", form.idle, "Check in after inactivity") { save(form.copy(idle = it)) }
             DividerLine()
-            ToggleRow("Spending insights", form.insight, "Weekly spending and changes from your usual pattern") { form = form.copy(insight = it) }
+            ToggleRow("Spending insights", form.insight, "Weekly spending and unusual changes") { save(form.copy(insight = it)) }
             SettingsHeading("Delivery")
             Choice("Reminder timing", "Check due items after " + form.dueTime) { timing = true }
             Choice("Quiet hours", if (form.quietStart == form.quietEnd) "Off" else form.quietStart + " – " + form.quietEnd) {
                 quiet = true
             }
-            ToggleRow("Show details", form.details, "Include names and amounts in reminder notifications.") {
-                form = form.copy(details = it)
+            ToggleRow("Show details", form.details, "Include names and amounts") {
+                save(form.copy(details = it))
             }
-            if (!form.anyEnabled()) Text("Choose at least one reminder.", color = MaterialTheme.colorScheme.error)
             Text("Android may delay reminders.", style = MaterialTheme.typography.bodySmall)
         }
-        Primary("Save reminders", !form.enabled || form.anyEnabled()) {
-            if (form.enabled && !allowed) asking = true else save()
-        }
     }
-    if (asking) Panel("Allow notifications?", { asking = false }) {
-        val finish = sheetFinish()
-        Text("Gasta checks your choices on this device. By default, notifications omit names and amounts.")
-        Text("Tap a reminder to review it. You can finish an open expense first.")
-        Primary("Continue") { finish { asking = false; permission.launch(Manifest.permission.POST_NOTIFICATIONS) } }
-        TextButton({ finish { asking = false } }, Modifier.fillMaxWidth()) { Text("Not now") }
-    }
-    if (timing || quiet) {
+    if (ready && (timing || quiet)) {
         val close = { timing = false; quiet = false }
-        DeliveryTime(form, quiet, close) { form = it; close() }
+        DeliveryTime(form, quiet, close) { save(it); close() }
     }
 }
 

@@ -10,6 +10,9 @@ import com.ggervzsss.gasta.app.guide.GuideProgress
 import com.ggervzsss.gasta.app.design.savedMessage
 import com.ggervzsss.gasta.app.reminders.AlertRoute
 import com.ggervzsss.gasta.app.reminders.markVisible
+import com.ggervzsss.gasta.app.reminders.Alerts
+import com.ggervzsss.gasta.app.reminders.configure
+import com.ggervzsss.gasta.app.reminders.readAlerts
 import com.ggervzsss.gasta.app.settings.Appearance
 import com.ggervzsss.gasta.app.settings.DisplayPreferences
 import com.ggervzsss.gasta.ledger.*
@@ -92,6 +95,24 @@ class GastaModel @Inject constructor(
 
     fun preferences(value: Appearance) = launchChecked {
         prefs.edit { DisplayPreferences.write(it, value) }
+    }
+
+    // Reopening Settings must wait for edits made just before Back.
+    // Serialize the complete write, including the scheduler change.
+    private val reminderWrites = Mutex()
+    internal suspend fun reminders() = reminderWrites.withLock { context.readAlerts() }
+
+    internal fun saveReminders(choice: Alerts, failed: (Alerts) -> Unit) = launchChecked {
+        reminderWrites.withLock {
+            try {
+                context.configure(choice)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                error.value = "Couldn’t apply reminders. Check your settings and try again."
+                failed(context.readAlerts())
+            }
+        }
     }
 
     fun entry(action: Action, note: String = "", at: Long = clock.millis()): Entry {
