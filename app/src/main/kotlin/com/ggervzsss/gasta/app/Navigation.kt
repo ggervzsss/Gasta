@@ -257,8 +257,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
             model.updateGuides { it.copy(enabled = !stop, seen = it.seen + guide.tour.name) }
         }
         DayReview(model, home, guide == null && !flying && stack.last() == Home && draftState != null && !editor &&
-            sheet == null && !busy && notification == null,
-            { open(History); historyDay = home.cursor.lastStart })
+            sheet == null && !busy && notification == null)
         when (sheet) {
             null -> Unit
             Sheet.Menu -> Unit // Anchored in Home alongside the gesture target.

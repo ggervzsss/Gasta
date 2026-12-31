@@ -19,9 +19,8 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
-/** The receipt list is limited, totals are always computed over the complete previous day. */
 @Composable
-fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: () -> Unit) {
+fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean) {
     val date = home.cursor.lastStart ?: return
     if (date >= home.today || home.active) return
     val key = remember { stringPreferencesKey("last-reviewed-day") }
@@ -29,12 +28,10 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
     val marker = home.cursor.generation + "/" + date
     var show by remember(marker) { mutableStateOf(false) }
     var report by remember(date, home.cursor.revision) { mutableStateOf<Report?>(null) }
-    var purchases by remember(home.cursor.revision) { mutableStateOf<List<Posted>>(emptyList()) }
     LedgerRead(marker, eligible, home.cursor.revision) {
         if (eligible && prefs.data.first()[key] != marker) {
             val period = Period(date, date)
             report = model.store.report(period)
-            purchases = model.store.dailyLog(date, 4)
             show = true
         }
     }
@@ -67,16 +64,6 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
                     Line("Personal spending", money(totals.net))
                     Line("Money out", money(totals.outflow))
                     Line("Transfers", money(totals.transfer))
-                    if (purchases.isNotEmpty()) {
-                        Text("Latest activity", style = MaterialTheme.typography.titleMedium)
-                        purchases.forEach { row ->
-                            com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position) {
-                                acknowledge()
-                                history()
-                            }
-                        }
-                        TextButton({ acknowledge(); history() }) { Text("All activity") }
-                    }
                 }
                 Primary("Set today’s budget", click = ::acknowledge)
             }

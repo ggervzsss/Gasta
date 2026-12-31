@@ -21,10 +21,11 @@ class BudgetFormTest : LedgerScreenFixture() {
     @Test fun yesterdayOpensAsADialogWithAReachableBudgetAction() {
         val prior = Entry(Start(12000), clock.millis() - 86400000, clock.zone.id)
         show(earlier = listOf(prior), openBudget = false, dark = dark) { home, _ ->
-            com.ggervzsss.gasta.app.home.DayReview(model, home, true, {})
+            com.ggervzsss.gasta.app.home.DayReview(model, home, true)
         }
         node(hasText("Yesterday’s summary") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         ui.onNodeWithContentDescription("Close").assertDoesNotExist()
+        ui.onNodeWithText("Latest activity").assertDoesNotExist()
         captureFixtureWindow("summary-dialog-$dark")
         tap("Set today’s budget", fixed = true)
         ui.onNodeWithText("Yesterday’s summary").assertDoesNotExist()
