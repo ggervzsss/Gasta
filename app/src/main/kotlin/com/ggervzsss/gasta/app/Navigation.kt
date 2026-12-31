@@ -222,8 +222,8 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                 entry<Presets> { route ->
                     PresetsScreen(home.position, { catalog, done ->
                         model.submit(home.command(add = listOf(model.entry(ChangeCatalog(catalog)))),done)
-                    }, ::buy, back, busy, model, home, route.slot, route.edit, route.categories,
-                        history = { filter -> open(History); reviewed = filter }, start = { show(Sheet.Setup) })
+                    }, back, busy, model, home, route.slot, route.edit, route.categories,
+                        history = { filter -> open(History); reviewed = filter })
                 }
             }
             val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1

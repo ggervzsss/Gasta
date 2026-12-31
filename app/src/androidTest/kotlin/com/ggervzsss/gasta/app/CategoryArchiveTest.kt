@@ -25,7 +25,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
             dark = theme == "dark") { h, busy ->
             PresetsScreen(h.position, { next, done ->
                 model.submit(h.command(add = listOf(entry(ChangeCatalog(next)))), done)
-            }, {}, {}, busy, model, h, categories = true, history = {}, start = {})
+            }, {}, busy, model, h, categories = true, history = {})
         }
         val before = runBlocking { store.home().position }
         tap("Food")
@@ -56,8 +56,8 @@ class CategoryArchiveTest : LedgerScreenFixture() {
 
     @Test fun duplicateNameDirectsTheUserToRestore() {
         show(ChangeCatalog(archived), dark = theme == "dark") { h, busy ->
-            PresetsScreen(h.position, { _, _ -> fail("Unexpected save") }, {}, {}, busy, model, h,
-                categories = true, history = {}, start = {})
+            PresetsScreen(h.position, { _, _ -> fail("Unexpected save") }, {}, busy, model, h,
+                categories = true, history = {})
         }
         node(hasContentDescription("New category")).performClick()
         field("Category name", " FOOD ")
@@ -69,7 +69,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
         show(ChangeCatalog(archived), dark = theme == "dark") { h, busy ->
             PresetsScreen(h.position, { next, done ->
                 model.submit(h.command(add = listOf(entry(ChangeCatalog(next)))), done)
-            }, {}, {}, busy, model, h, initialPreset = "tea", history = {}, start = {})
+            }, {}, busy, model, h, initialPreset = "tea", history = {})
         }
         node(hasText("Paused.", substring = true))
         tap("Food")

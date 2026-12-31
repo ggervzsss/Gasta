@@ -158,8 +158,8 @@ class MotionContinuityTest : LedgerScreenFixture() {
         show(dark = theme == "dark") { h, busy ->
             val catalog = h.position.catalog.copy(presets = listOf(Preset("test", "Updated", 2500)))
             val position = if (changed.value) h.position.copy(catalog = catalog) else h.position
-            PresetsScreen(position, { _, _ -> fail() }, {}, { fail() }, busy, model, h,
-                history = {}, start = {})
+            PresetsScreen(position, { _, _ -> fail() }, { fail() }, busy, model, h,
+                history = {})
         }
         node(hasContentDescription("Create preset")).performClick()
         node(hasContentDescription("Close")).assertIsDisplayed()

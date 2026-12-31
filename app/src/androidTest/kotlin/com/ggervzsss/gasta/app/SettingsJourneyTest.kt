@@ -47,7 +47,7 @@ class SettingsJourneyTest : LedgerScreenFixture() {
                         { route = "Categories" }, { route = "Presets" }, {}, {})
                     else PresetsScreen(h.position, { catalog, done ->
                         model.submit(h.command(add = listOf(entry(ChangeCatalog(catalog)))), done)
-                    }, {}, { route = "" }, busy, model, h, categories = route == "Categories", history = {}, start = {})
+                    }, { route = "" }, busy, model, h, categories = route == "Categories", history = {})
                 }
             }
         }

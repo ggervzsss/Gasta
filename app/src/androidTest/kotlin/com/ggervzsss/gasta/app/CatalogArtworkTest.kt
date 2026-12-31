@@ -19,8 +19,8 @@ class CatalogArtworkTest : LedgerScreenFixture() {
         show(ChangeCatalog(old), dark = theme == "dark") { home, busy ->
             PresetsScreen(home.position, { next, done ->
                 model.submit(home.command(add = listOf(entry(ChangeCatalog(next)))), done)
-            }, {}, {}, busy, model, home, initialPreset = preset, initialSlot = slot,
-                categories = categories, history = {}, start = {})
+            }, {}, busy, model, home, initialPreset = preset, initialSlot = slot,
+                categories = categories, history = {})
         }
     }
 
@@ -46,12 +46,35 @@ class CatalogArtworkTest : LedgerScreenFixture() {
 
     @Test fun changeOneShortcutWithoutChangingTheCategoryOrPins() {
         openLibrary(categories = false, preset = "p")
+        tap("Icon")
         node(hasText("Icon · Bus"))
         tap("Use Tricycle")
-        node(hasText("Icon · Tricycle"))
+        node(hasText("Tricycle"))
         captureFixtureWindow("tricycle-$theme")
         assertEquals(old.copy(presets = listOf(old.presets.single().copy(icon = "tricycle"))),
             save("Save preset").catalog)
+    }
+
+    @Test fun reorderLibraryWithoutRepinningOrBuying() {
+        val catalog = old.copy(presets = old.presets + Preset("second", "Coffee", 3500))
+        show(ChangeCatalog(catalog), dark = theme == "dark") { h, busy ->
+            PresetsScreen(h.position, { next, done ->
+                model.submit(h.command(add = listOf(entry(ChangeCatalog(next)))), done)
+            }, {}, busy, model, h, history = {})
+        }
+        tap("Library", fixed = true)
+        tap("Coffee", fixed = true)
+        node(hasText("Preset details"))
+        captureFixtureWindow("preset-detail-$theme")
+        ui.onNodeWithText("Record expense").assertDoesNotExist()
+        ui.onNodeWithText("Start budget").assertDoesNotExist()
+        node(hasContentDescription("Close")).performClick()
+        tap("Reorder", fixed = true)
+        val handle = node(hasContentDescription("Reorder Coffee"))
+        handle.performTouchInput { swipe(center, center.copy(y = center.y - height * 1.6f), 450) }
+        val moved = save("Save order", fixed = true)
+        assertEquals(catalog.copy(presets = catalog.presets.reversed()), moved.catalog)
+        assertEquals(0L, runBlocking { store.report(day) }.spending)
     }
 
     @Test fun emptyAndOccupiedPinSelections() {

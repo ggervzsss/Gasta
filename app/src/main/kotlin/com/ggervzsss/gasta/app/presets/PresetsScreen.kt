@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -20,9 +19,9 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 internal fun PresetsScreen(
     position: Position, onSave: (Catalog, () -> Unit) -> Unit,
-    onBuy: (QuickExpense) -> Unit, onBack: () -> Unit, busy: Boolean,
+    onBack: () -> Unit, busy: Boolean,
     model: GastaModel, home: Dashboard, initialSlot: Int? = null, initialPreset: String? = null, categories: Boolean = false,
-    history: (com.ggervzsss.gasta.app.history.HistoryFilter) -> Unit, start: () -> Unit,
+    history: (com.ggervzsss.gasta.app.history.HistoryFilter) -> Unit,
 ) {
     if (categories) return CategoryLibrary(home, model, busy, onBack, onSave, history)
     val catalog = position.catalog
@@ -30,6 +29,7 @@ internal fun PresetsScreen(
     var tab by rememberSaveable { mutableStateOf(if (catalog.presets.isNotEmpty()) "Pinned" else "Library") }
     var query by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf(initialPreset ?: if (initialSlot != null && !startInGrid) "" else null) }
+    var arranging by rememberSaveable { mutableStateOf(false) }
     var inspect by rememberSaveable { mutableStateOf<String?>(null) }
     var chosen by rememberSaveable { mutableStateOf(initialSlot) }
     var pins by rememberSaveable(catalog.pins) { mutableStateOf(catalog.pins) }
@@ -59,6 +59,9 @@ internal fun PresetsScreen(
                 }
             }
             Top("Quick Add presets", back) {
+                if (tab == "Library" && catalog.presets.size > 1) {
+                    TextButton({ arranging = true }, enabled = !busy) { Text("Reorder") }
+                }
                 IconButton({ leave { editing = "" } }, Modifier.guide(Tour.Shortcuts)) {
                     Icon(painterResource(R.drawable.ic_plus), "Create preset")
                 }
@@ -119,10 +122,33 @@ internal fun PresetsScreen(
             TextButton({ onSave(catalog.copy(pins = pins)) { leaving = null; go() } }) { Text("Save pins") }
         }, dismissButton = { TextButton({ pins = catalog.pins; leaving = null; go() }) { Text("Discard") } })
     }
+    if (arranging) {
+        val index = remember(catalog) { catalog.presets.associateBy { it.id } }
+        ReorderSheet("Reorder presets", catalog.presets.map { it.id }, { arranging = false },
+            save = { ids ->
+                if (ids == catalog.presets.map { it.id }) arranging = false
+                else onSave(catalog.copy(presets = ids.map(index::getValue))) { arranging = false }
+            }, name = { index.getValue(it).name }, busy = busy) { id ->
+            val item = index.getValue(id)
+            Illustration(catalogIcon(item.icon), size = 36.dp)
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Hint(money(item.cents))
+            }
+        }
+    }
     catalog.presets.find { it.id == inspect }?.let { preset ->
-        val linked = position.setAsideItems().find { it.preset?.id == preset.id && it.reserve.cents > 0 }
-        QuickDetails(position, preset, linked, { inspect = null }, onBuy, busy = busy,
-            manage = { editing = preset.id; inspect = null }, start = { inspect = null; start() })
+        Panel("Preset details", { inspect = null }, details = true) {
+            val finish = sheetFinish()
+            MoneyHero(catalogIcon(preset.icon), preset.name, preset.cents)
+            Line("Category", catalog.category(preset.category)?.name ?: "General")
+            if (preset.note.isNotBlank()) Line("Expense note", preset.note)
+            val pin = catalog.pins.indexOf(preset.id)
+            Line("Quick Add position", if (pin < 0) "Unpinned" else "Position ${pin + 1}")
+            if (catalog.isArchived(preset.category)) Hint("Paused while this category is archived.")
+            Primary("Edit preset", !busy) { finish { inspect = null; editing = preset.id } }
+        }
     }
 }
 
@@ -138,16 +164,20 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
     var select by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var pin by rememberSaveable { mutableIntStateOf(if (original == null && slot != null) slot else catalog.pins.indexOf(id)) }
-    var order by rememberSaveable { mutableIntStateOf(original?.let { catalog.presets.indexOf(it) } ?: catalog.presets.size) }
+    var choosingIcon by rememberSaveable { mutableStateOf(false) }
     val cents = price.positiveCents()
     val others = catalog.presets.filterNot { it.id == id }
     val cleared = catalog.pins.map { it?.takeUnless { value -> value == id } }
     var choosingPin by rememberSaveable { mutableStateOf(false) }
     val dirty = name != original?.name.orEmpty() || price != original?.cents?.decimal().orEmpty() ||
         category != original?.category || note != original?.note.orEmpty() || icon != (original?.icon ?: "receipt") ||
-        pin != (if (original == null && slot != null) slot else catalog.pins.indexOf(id)) ||
-        order != (original?.let { catalog.presets.indexOf(it) } ?: catalog.presets.size)
-    Panel(if (original == null) "New preset" else "Edit preset", back) {
+        pin != (if (original == null && slot != null) slot else catalog.pins.indexOf(id))
+    Panel(if (original == null) "New preset" else "Edit preset", back,
+        action = if (original == null) null else ({
+            IconButton({ deleting = true }, enabled = !busy) {
+                Icon(painterResource(R.drawable.ic_delete), "Delete preset", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        })) {
         ProtectSheetChanges(dirty)
         Input("Preset name", name, { name = it })
         PriceField("Usual amount", price) { price = it }
@@ -157,20 +187,22 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
         Choice("Category", catalog.category(category)?.name ?: "Optional") { select = true }
         if (catalog.isArchived(category)) Hint("Paused. Change or clear this category, or restore it in Settings.")
         Input("Expense note", note, { note = it })
-        SymbolPicker(icon, presetIconSuggestion(name, note, catalog.category(category))) { icon = it }
+        Choice("Icon", catalogSymbols.find { it.key == icon }?.label.orEmpty(),
+            leading = { Illustration(catalogIcon(icon), size = 36.dp) }) { choosingIcon = true }
         Choice("Quick Add position", if (pin >= 0) "Position ${pin + 1}" else "Unpinned") { choosingPin = true }
         cleared.getOrNull(pin)?.let { other -> Text("This will unpin " + catalog.presets.first { it.id == other }.name) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Library position ${order + 1}", Modifier.weight(1f))
-            TextButton({ order-- }, enabled = order > 0) { Text("Up") }
-            TextButton({ order++ }, enabled = order < others.size) { Text("Down") }
-        }
         Primary("Save preset", !busy && name.isNotBlank() && cents != null) {
             val p = Preset(id, name.trim(), cents!!, category, note.trim(), icon)
-            save(catalog.copy(presets = others.toMutableList().apply { add(order.coerceIn(0, size), p) },
+            val updated = if (original == null) catalog.presets + p else catalog.presets.map { if (it.id == id) p else it }
+            save(catalog.copy(presets = updated,
                 pins = cleared.mapIndexed { i, value -> if (i == pin) id else value }))
         }
-        if (original != null) TextButton({ deleting = true }) { Text("Delete preset", color = MaterialTheme.colorScheme.error) }
+    }
+    if (choosingIcon) Panel("Preset icon", { choosingIcon = false }) {
+        val finish = sheetFinish()
+        SymbolPicker(icon, presetIconSuggestion(name, note, catalog.category(category))) {
+            finish { icon = it; choosingIcon = false }
+        }
     }
     if (choosingPin) Panel("Quick Add position", { choosingPin = false }) {
         val finish = sheetFinish()
@@ -185,6 +217,6 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
     if (select) CategoryPicker(catalog, emptyList(), category, { category = it; select = false }, { select = false })
     if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete preset?") },
         text = { Text("Past expenses and money already set aside will stay intact.") },
-        confirmButton = { TextButton({ save(catalog.copy(presets = others, pins = cleared)) }) { Text("Delete") } },
+        confirmButton = { TextButton({ save(catalog.copy(presets = others, pins = cleared)) }, enabled = !busy) { Text("Delete") } },
         dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
 }

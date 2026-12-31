@@ -82,11 +82,7 @@ internal fun QuickDetails(
     }
     val validTime = at?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == position.cashDay } ?: true
     val originalPrice = rememberSaveable { preset?.cents ?: 0L }
-    val title = when {
-        preset == null -> "Spend from set aside"
-        manage == null -> "Review expense"
-        else -> "Preset details"
-    }
+    val title = if (preset == null) "Spend from set aside" else "Review expense"
     Panel(title, dismiss, details = preset != null, hideRequested = hideRequested) {
         ProtectSheetChanges(raw != preset?.cents?.decimal().orEmpty() || at != initialTime)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +95,7 @@ internal fun QuickDetails(
                     Hint(if (slot >= 0) "Pinned · Position ${slot + 1}" else "Preset library")
                 }
             }
-            if (manage != null) TextButton(guardedExit(manage), enabled = !busy) { Text(if (preset != null) "Edit preset" else "Manage") }
+            if (manage != null) TextButton(guardedExit(manage), enabled = !busy) { Text("Manage") }
         }
         HorizontalDivider(color = LocalGastaColors.current.hairline)
         if (preset != null) {
