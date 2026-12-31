@@ -1,6 +1,10 @@
 package com.ggervzsss.gasta.app.receipts
 
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import com.ggervzsss.gasta.app.activity.categoryLabel
 import com.ggervzsss.gasta.app.activity.title
@@ -80,6 +84,12 @@ internal fun ReceiptReview(
     if (revised?.reserve != null) Line("From set aside", money(revised.reservedCents))
     val supplement = revised?.reserveSupplement ?: 0L
     val button = if (supplement > 0) "Use ${money(supplement)} from available cash" else "Confirm"
-    Primary(button, !busy, confirm)
-    TextButton(cancel) { Text("Go back") }
+    if (supplement > 0 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+        Primary(button, !busy, confirm)
+        TextButton(cancel, Modifier.fillMaxWidth(), enabled = !busy) { Text("Go back") }
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        TextButton(cancel, Modifier.weight(1f), enabled = !busy) { Text("Go back") }
+        Box(Modifier.weight(1.4f)) { Primary(button, !busy, confirm) }
+    }
 }

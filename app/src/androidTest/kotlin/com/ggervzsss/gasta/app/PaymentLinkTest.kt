@@ -86,7 +86,8 @@ class PaymentLinkTest : LedgerScreenFixture() {
             if (payment.id in h.position.groups.getValue(group.id).settlements)
                 ReceiptPanel(model, h, payment.id, busy, {})
         }
-        tap("Undo settlement")
+        node(hasContentDescription("Transaction options")).performClick()
+        tap("Undo settlement", fixed = true)
         node(hasText("₱0.00 → −₱50.00"))
         node(hasText("₱550.00 → ₱500.00"))
         capture("reverse")

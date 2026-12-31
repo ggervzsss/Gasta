@@ -1,12 +1,8 @@
 package com.ggervzsss.gasta.app.receipts
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.activity.title
@@ -94,15 +90,27 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
         if (change != null && (change.needed > 0 || change.allocate > 0)) reconciliation = change
         else model.launchChecked { preview = command to model.store.preview(command) }
     }
-    val expenseMenu = purchase != null && details.origin == null && mode == ReceiptMode.Details && command == null
+    val removal = when {
+        details.origin != null || stepBack != null -> null
+        a is OpenAccount || a is Claim || a is Start || a is UpdateAccount -> null
+        a is Purchase -> if (a.billCycle == null) "Delete expense" else "Undo payment"
+        a is Repay -> if (a.offsets.isEmpty()) "Undo repayment" else "Undo offset"
+        a is Settlement -> "Undo settlement"
+        else -> "Remove entry"
+    }
     fun remove(label: String) {
         val removal = home.command(remove = listOf(id) + details.loanLabels, reason = label)
         if (routine) model.deleteExpense(home, entry, removal, dismiss) else review(removal)
     }
     return PanelStep(panelTitle, stepBack ?: dismiss.takeIf { ancestors.isNotEmpty() },
         details = stepBack == null, scrollKey = id to (if (command != null) "review" else mode),
-        action = if (!expenseMenu) null else ({
-            ExpenseOptions(requireNotNull(purchase), busy, { mode = ReceiptMode.Expense }, ::remove)
+        action = if (removal == null) null else ({
+            val actions = buildList {
+                if (purchase != null && purchase.noteCredit == 0L)
+                    add(SheetOption("Edit expense") { mode = ReceiptMode.Expense })
+                add(SheetOption(removal, destructive = true) { remove(removal) })
+            }
+            SheetOptions(if (purchase != null) "Expense options" else "Transaction options", !busy, *actions.toTypedArray())
         })) {
         preview?.let { (change, outcome) ->
             ReceiptReview(home, entry, title, zone, change, outcome, busy, { preview = null }) {
@@ -175,40 +183,8 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                             }
                         }
                     }
-                    if (purchase == null && details.origin == null && a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
-                        val removal = when (a) {
-                            is Repay -> if (a.offsets.isEmpty()) "Undo repayment" else "Undo offset"
-                            is Settlement -> "Undo settlement"
-                            else -> "Remove entry"
-                        }
-                        TextButton({ remove(removal) }, Modifier.fillMaxWidth(), enabled = !busy) {
-                            Text(removal, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
                 }
             }
-        }
-    }
-
-}
-
-@Composable
-private fun ExpenseOptions(purchase: Purchase, busy: Boolean, edit: () -> Unit, remove: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val label = if (purchase.billCycle == null) "Delete expense" else "Undo payment"
-    Box {
-        IconButton({ open = true }, enabled = !busy) {
-            Icon(painterResource(R.drawable.ic_more), "Expense options")
-        }
-        DropdownMenu(open && !busy, { open = false }) {
-            if (purchase.noteCredit == 0L) DropdownMenuItem({ Text("Edit expense") }, {
-                open = false
-                edit()
-            })
-            DropdownMenuItem({ Text(label, color = MaterialTheme.colorScheme.error) }, {
-                open = false
-                remove(label)
-            })
         }
     }
 }
