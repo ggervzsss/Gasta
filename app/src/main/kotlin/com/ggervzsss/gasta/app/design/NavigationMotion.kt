@@ -25,14 +25,19 @@ internal fun PageOrigin.motion(
     // still fades to Home like any other external destination.
     if (this == PageOrigin.SheetParent && !back) return EnterTransition.None togetherWith ExitTransition.None
     val ease = if (predictive) LinearEasing else LinearOutSlowInEasing
-    val duration = if (this != PageOrigin.Dock) GastaMotion.Fade
-        else if (back) GastaMotion.DockBack else GastaMotion.DockOpen
-    val delay = duration / 4
-    val enter = fadeIn(tween(duration - delay, delay, LinearOutSlowInEasing))
-    val exit = fadeOut(tween(duration / 3, easing = LinearEasing))
-    if (this != PageOrigin.Dock) return enter togetherWith exit
-    return if (back) enter togetherWith (exit + slideOutVertically(tween(duration / 2, easing = ease)) { lift })
-    else (enter + slideInVertically(tween(duration - delay, delay, ease)) { lift }) togetherWith exit
+    if (this != PageOrigin.Dock && this != PageOrigin.Shortcut) {
+        return fadeIn(tween(GastaMotion.Fade, easing = ease)) togetherWith
+            fadeOut(tween(GastaMotion.Fade, easing = LinearEasing))
+    }
+    // Home should already be visible when the old page clears. Keep the
+    // shortcut shallower than a dock launch and follow predictive Back.
+    val duration = if (back) GastaMotion.DockBack else GastaMotion.DockOpen
+    val travel = if (this == PageOrigin.Dock) lift else lift / 2
+    val delay = if (predictive) 0 else duration / 6
+    val enter = fadeIn(tween(duration - delay, delay, ease)) +
+        slideInVertically(tween(duration, easing = ease)) { if (back) -travel / 2 else travel }
+    val exit = fadeOut(tween(if (predictive) duration else duration / 2, easing = LinearEasing))
+    return enter togetherWith if (back) exit + slideOutVertically(tween(duration, easing = ease)) { travel } else exit
 }
 
 // Keep the feature's existing saved selection as the single source of truth.
