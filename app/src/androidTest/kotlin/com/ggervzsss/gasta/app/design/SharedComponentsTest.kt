@@ -1,10 +1,13 @@
 package com.ggervzsss.gasta.app.design
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -19,6 +22,26 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SharedComponentsTest {
     @get:Rule val ui = createComposeRule()
+
+    @Test fun dockInteriorShowsOnlyTheTintOverThePage() {
+        var dark by mutableStateOf(false)
+        ui.setContent {
+            val page = if (dark) Night.surface else Day.surface
+            Spacer(Modifier.testTag("dock").size(GastaSize.dockWidth, GastaSize.dockHeight)
+                .background(page).dockGlass(dark))
+        }
+        for (night in listOf(false, true)) {
+            ui.runOnIdle { dark = night }
+            val page = if (night) Night.surface else Day.surface
+            val expected = dockTint(night).compositeOver(page).toArgb()
+            val dock = ui.onNodeWithTag("dock").captureToImage().asAndroidBitmap()
+            val pixel = dock.getPixel(dock.width / 2, dock.height / 2)
+            // Allow one level of rounding per channel when blending on the GPU.
+            for (shift in listOf(16, 8, 0)) {
+                assertEquals(((expected shr shift) and 255).toDouble(), ((pixel shr shift) and 255).toDouble(), 1.0)
+            }
+        }
+    }
 
     @Test fun nightBudgetHasAnEvenFillAfterSwitchingThemes() {
         var dark by mutableStateOf(false)

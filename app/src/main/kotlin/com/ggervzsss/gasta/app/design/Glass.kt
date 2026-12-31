@@ -6,7 +6,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -23,8 +23,9 @@ import androidx.compose.ui.unit.dp
 
 internal fun dockTint(dark: Boolean) = if (dark) Color(0x26638DB6) else Color(0x26A3CAF1)
 
+// Elevation also darkens the interior when the surface is translucent.
 internal fun Modifier.dockGlass(dark: Boolean): Modifier =
-    shadow(3.dp, CircleShape)
+    clip(CircleShape)
         .background(dockTint(dark))
         .border(1.dp, if (dark) Color(0x3BAECAE8) else Color(0x3D3A679A), CircleShape)
 
