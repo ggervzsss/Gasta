@@ -166,7 +166,7 @@ fun ReportScreen(
             else -> Unit
         }
         val shownPerson = (screen as? ReportPage.Person)?.id
-        val swipes = if (screen == ReportPage.Tabs) reportSwipes(tab, ::selectTab) else Modifier
+        val swipes = if (screen == ReportPage.Tabs) Modifier.reportSwipes(tab, ::selectTab) else Modifier
         Column(Modifier.fillMaxSize().then(swipes).systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
             if (shownPerson == null) {
                 Top("Analytics", up) {
@@ -220,10 +220,10 @@ fun ReportScreen(
 /** Use the same pending-read path as taps. A pager would reveal People
  * before its data arrives and compose multiple live charts and pickers. */
 @Composable
-private fun reportSwipes(tab: ReportTab, select: (ReportTab) -> Unit): Modifier {
+private fun Modifier.reportSwipes(tab: ReportTab, select: (ReportTab) -> Unit): Modifier {
     val change by rememberUpdatedState(select)
     val layoutDirection = LocalLayoutDirection.current
-    return Modifier.pointerInput(tab, layoutDirection) {
+    return pointerInput(tab, layoutDirection) {
         var distance = 0f
         detectHorizontalDragGestures(
             onDragStart = { distance = 0f },
