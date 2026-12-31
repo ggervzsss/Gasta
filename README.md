@@ -18,7 +18,7 @@ Take the same ride every morning? Save the fare as a **Quick Add** preset. You c
 
 **Add note** sits between **Payment** and **Paid for someone**. Switching between Manual Entry and Quick Add keeps your work. When you close an unfinished expense, choose **Keep editing** or **Discard**. Discarded entries cannot be resumed.
 
-In **Manual Entry**, swipe down on the keypad or the three-button dock to lower the keys. **Save expense** stays under **Paid for someone**. To restore the dock, swipe up on the keypad or handle. You can also tap the handle. Switching to **Quick Add** restores the dock, and it stays open when you return to Manual Entry.
+In **Manual Entry**, swipe down on the keypad or the three-button dock to lower the keys. The close button becomes a short handle. **Save expense** stays under **Paid for someone**. To restore the dock, swipe up on the keypad or handle. You can also tap the handle. Switching to **Quick Add** restores the dock, and it stays open when you return to Manual Entry.
 
 Swipe down from the heading or body of a bottom sheet to close it. In a long list, scroll to the top first. A short pull lets the sheet settle back into place. You can also tap the handle, tap outside or use Android Back. In a split payment or receipt editor, each gesture takes you back one step. Closing a picker returns you to the form underneath. If closing the form would lose your changes, Gasta asks first. The same controls work when you add an expense from a widget.
 
@@ -62,7 +62,7 @@ For a regular fare or a purchase you make on the same day each week, tap **Creat
 
 In **Manual Entry → Add note**, type part of a familiar description. Gasta narrows the choices using your amount, category and timing. Tap a row to fill the note and hide the list. Edit the text if needed, then tap **Done**. You can also ignore the list and keep typing. With a familiar note or category, **Payment** can suggest an account that covers the expense. The same controls work when you open Manual Entry from a widget.
 
-In **Transfer**, choose a source and destination. A familiar destination may appear below **To** if it differs from the default. Tap **✓** to accept a familiar amount, choose a shortcut or enter your own. For a recurring note like “May 2 Savings”, Gasta can offer the selected budget date in the same format. Date ranges stay out of these suggestions. Check **Available after** for a transfer from daily cash, then review and record it as usual.
+In **Transfer**, open **From** to choose a source or **Use several accounts**. Open **To** to select or create the destination account. Tap the opposing arrows to swap balances. A familiar destination may appear below **To** if it differs from the default. Tap **✓** to accept a familiar amount, choose a shortcut or enter your own. For a recurring note like “May 2 Savings”, Gasta can offer the selected budget date in the same format. Date ranges stay out of these suggestions. Check **Available after** for a transfer from daily cash, then review and record it as usual.
 
 Deposits, withdrawals and budget adjustments keep their own histories. Repeated amounts can show how many days you used them in the last 28 budget days. An underline marks a familiar starting budget without selecting it. **Set aside** labels frequently reserved presets. Account and preset orders stay the same.
 
@@ -89,9 +89,15 @@ For a longer trip with friends, use **Groups** to record who paid for each meal 
 Open **Accounts** from the dock or choose a page from the **App Menu**. The page lifts into view. Back takes you straight to Home. Open a group, loan or note and its details slide in. Back returns you to the same list.
 
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
-- **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
+- **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments. Tap **Left to pay** to see the breakdown.
 - Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Archive or restore beside **Edit note**. Use the trash icon in the header to delete a note. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.
-- **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Use the arrows to move between periods or tap the date to change the period.
+- **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Swipe left or right to change tabs. Use the arrows to move between periods or tap the date to change the period.
+
+Use **⋯** in a category, bill, repayment schedule, group expense or transaction to see its available actions. Save any category or schedule edits before using its menu. In Group expenses, review how removal affects everyone’s share before confirming.
+
+## Reminders
+
+In **Settings → Reminders**, turn on **Allow reminders** and allow notifications when Android asks. Declining leaves reminders off. Changes save automatically. Tap **Done** to apply a timing or quiet-hours change. Turning off the last reminder type turns reminders off. If you enable reminders again with no types selected, Gasta starts with Payments.
 
 ## Keeping your records safe
 

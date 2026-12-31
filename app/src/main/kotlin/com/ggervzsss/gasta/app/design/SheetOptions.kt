@@ -6,7 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.painterResource
 import com.ggervzsss.gasta.app.R
 
-/** These items only start a review or an editor. The caller owns the actual change. */
+/** The caller decides whether the action needs review or can offer immediate Undo. */
 internal class SheetOption(val label: String, val destructive: Boolean = false, val select: () -> Unit)
 
 @Composable
