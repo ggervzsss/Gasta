@@ -73,10 +73,4 @@ class BirdPoseTest {
         }
         fail("No continuous flight with a greeting")
     }
-
-    @Test fun dockHasOneBoundedPulseBeforeTheEcho() {
-        assertEquals(0f, crest(-1f, .04f, .32f), .001f)
-        assertEquals(1f, crest(.2f, .04f, .32f), .001f)
-        assertEquals(0f, crest(.4f, .04f, .32f), .001f)
-    }
 }

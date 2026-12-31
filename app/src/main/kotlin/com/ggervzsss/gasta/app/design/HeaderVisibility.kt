@@ -11,8 +11,8 @@ import androidx.compose.ui.layout.positionOnScreen
 internal val LocalHeaderVisibility = compositionLocalOf<HeaderVisibility?> { null }
 
 internal class HeaderVisibility {
-    var top: Float? = null
-    val sheets = mutableMapOf<Any, Float>()
+    var top by mutableStateOf<Float?>(null)
+    val sheets = mutableStateMapOf<Any, Float>()
     val visible get() = top?.let { y -> sheets.values.none { it <= y + 1f } } == true
 }
 

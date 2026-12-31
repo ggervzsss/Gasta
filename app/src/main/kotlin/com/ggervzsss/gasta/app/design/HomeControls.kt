@@ -48,7 +48,6 @@ internal fun HomeControls(
     expanded: Boolean = false,
     menuOpen: Boolean = false,
     collapse: Float = 0f,
-    motion: HomeMotion? = null,
 ) {
     val dark = LocalGastaColors.current.dark
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -62,7 +61,7 @@ internal fun HomeControls(
                     alpha = visibility
                     scaleX = 1f - .6f * collapse
                     scaleY = 1f - .85f * collapse
-                }.dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
+                }.dockGlass(dark).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -76,11 +75,11 @@ internal fun HomeControls(
         val label = if (expanded) "Close expense entry" else stringResource(R.string.manual_expense)
         if (collapse == 0f) {
             FloatingControl(if (expanded) R.drawable.ic_close else null, label, onEntry,
-                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird), primary = true, motion = motion)
+                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird), primary = true)
         } else {
             Surface(
                 modifier = Modifier.size(54.dp + 4.dp * collapse, 54.dp - 49.dp * collapse),
-                shape = CircleShape, shadowElevation = 4.dp * visibility,
+                shape = CircleShape,
                 color = androidx.compose.ui.graphics.lerp(entryColor(), MaterialTheme.colorScheme.onSurfaceVariant, collapse),
             ) {
                 if (visibility > 0f) Box(contentAlignment = Alignment.Center) {
@@ -102,7 +101,6 @@ private fun FloatingControl(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
-    motion: HomeMotion? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
@@ -125,10 +123,9 @@ private fun FloatingControl(
         shape = CircleShape,
         color = if (primary) entryColor() else Color.Transparent,
         contentColor = if (primary) Color.White else scheme.onSurface,
-        shadowElevation = if (primary) 4.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (icon == null) DockBird(label, motion)
+            if (icon == null) DockBird(label)
             else {
                 val target = if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier
                 if (icon == R.drawable.ic_close && !primary) {

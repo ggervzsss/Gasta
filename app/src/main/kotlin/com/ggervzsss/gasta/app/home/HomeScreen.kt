@@ -68,11 +68,11 @@ internal fun HomeScreen(
 ) {
     val gesture = remember { MenuGesture() }
     val list = rememberLazyListState()
+    val details = LocalGastaColors.current
     val frost = if (!flightInProgress && list.canScrollForward)
-        Modifier.frostUnderDock(MaterialTheme.colorScheme.surface) else Modifier
+        Modifier.frostUnderDock(MaterialTheme.colorScheme.surface, details.dark) else Modifier
     val position = home.position
     val hasAccount = position.accounts.values.any { !it.archived }
-    val details = LocalGastaColors.current
     Surface(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Spacer(Modifier.matchParentSize().homeSky(details.dark, list))
@@ -136,7 +136,7 @@ internal fun HomeScreen(
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
                 modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding().padding(bottom = GastaSize.dockInset).arrival(Anchor.Dock),
-                entryModifier = entryModifier, menuOpen = menuOpen, motion = motion,
+                entryModifier = entryModifier, menuOpen = menuOpen,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
         }

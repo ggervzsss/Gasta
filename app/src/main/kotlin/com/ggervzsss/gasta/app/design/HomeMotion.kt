@@ -19,9 +19,6 @@ internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
     val header = HeaderVisibility()
     var phaseMillis by mutableIntStateOf(0)
         private set
-    private val sweep get() = phaseMillis / 2500f
-    val buttonLight by derivedStateOf { crest(sweep, .04f, .32f) }
-    val ribbons by derivedStateOf { if (sweep in 0.16f..0.68f) sweep else -1f }
     var bird by mutableStateOf(BirdPose())
         private set
 
@@ -129,9 +126,9 @@ internal fun rememberHomeMotion(visible: Boolean = true, enabled: Boolean = true
         var last = withInfiniteAnimationFrameNanos { it }
         // Use elapsed display time, including missed frames. Never enqueue catch-up draws.
         while (true) {
-            if (!homeVisible && !motion.active) {
-                // No frame callbacks while covered and at rest. Resume with a normal idle gap.
-                snapshotFlow { homeVisible }.first { it }
+            if (!motion.active && (!homeVisible || !motion.header.visible)) {
+                // The dock is static. Only the header needs frames once a trip ends.
+                snapshotFlow { homeVisible && motion.header.visible }.first { it }
                 last = withInfiniteAnimationFrameNanos { it }
             }
             val now = withInfiniteAnimationFrameNanos { it }

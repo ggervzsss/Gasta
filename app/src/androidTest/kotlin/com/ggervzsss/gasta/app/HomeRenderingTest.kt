@@ -176,14 +176,16 @@ class HomeRenderingTest {
         ui.runOnIdle { check(entries == 1) }
     }
 
-    @Test fun scrollingTheHeaderAwayKeepsTheDockAnimating() {
+    @Test fun scrollingTheHeaderAwayLeavesTheDockStillAndPausesIdleFrames() {
         val sample = activity()
         val purchase = sample.recent.first()
         val home = sample.copy(recent = List(48) { purchase.copy(entry = purchase.entry.copy(id = newId())) })
+        lateinit var motion: HomeMotion
         ui.mainClock.autoAdvance = false
         ui.setContent {
-            GastaTheme(false, false) {
-                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            GastaTheme(true, false) {
+                motion = checkNotNull(rememberHomeMotion())
+                HomeScreen(home, false, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, motion = motion)
             }
         }
         ui.mainClock.advanceTimeBy(96)
@@ -194,14 +196,19 @@ class HomeRenderingTest {
         val bounds = fab.fetchSemanticsNode().boundsInRoot
         val initial = fab.captureToImage().asAndroidBitmap()
         ui.mainClock.advanceTimeBy(320)
-        check(!initial.sameAs(fab.captureToImage().asAndroidBitmap()))
-        ui.onRoot().captureFixture("long-list-pulse")
-        ui.mainClock.advanceTimeBy(900)
-        val resting = fab.captureToImage().asAndroidBitmap()
+        check(initial.sameAs(fab.captureToImage().asAndroidBitmap()))
+        ui.mainClock.advanceTimeBy(3000)
+        check(!motion.active)
+        val phase = motion.phaseMillis
         check(bounds == fab.fetchSemanticsNode().boundsInRoot)
         ui.onRoot().captureFixture("long-list-rest")
         ui.mainClock.advanceTimeBy(1600)
-        check(!resting.sameAs(fab.captureToImage().asAndroidBitmap()))
+        check(phase == motion.phaseMillis)
+        check(initial.sameAs(fab.captureToImage().asAndroidBitmap()))
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        ui.mainClock.advanceTimeBy(160)
+        ui.onNodeWithText("Gasta").assertIsDisplayed()
+        check(phase != motion.phaseMillis)
     }
 
     @Test fun headerKeepsTheMovingTargetBetweenLogoAndSettings() {
@@ -280,7 +287,7 @@ class HomeRenderingTest {
         fun strip(frame: Bitmap, y: Int) = Bitmap.createBitmap(frame, 0, y, frame.width, frame.height / 6)
         check(!strip(first, 0).sameAs(strip(second, 0)))
         val bottom = first.height * 5 / 6
-        check(!strip(first, bottom).sameAs(strip(second, bottom)))
+        check(strip(first, bottom).sameAs(strip(second, bottom)))
         ui.onNodeWithContentDescription("Close App Menu").performClick()
         advance(400)
         // The dialog attaches in a new window. Wait for its first layout before
