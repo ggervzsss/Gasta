@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.accounts.AccountChoice
 import com.ggervzsss.gasta.app.accounts.AccountPreview
@@ -27,6 +30,8 @@ internal fun BalanceField(
     nullOption: String? = null,
     except: String? = null,
     create: (() -> Unit)? = null,
+    several: (() -> Unit)? = null,
+    reverse: (() -> Unit)? = null,
 ) {
     var choosing by remember { mutableStateOf(false) }
     val account = position.accounts[selected]?.takeUnless { it.archived }
@@ -39,9 +44,15 @@ internal fun BalanceField(
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            if (create != null) TextButton(create, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("New account") }
+            if (reverse != null) IconButton(reverse) {
+                Icon(painterResource(R.drawable.ic_transfer), "Reverse direction",
+                    Modifier.size(GastaSize.toolbarIcon).rotate(90f), tint = MaterialTheme.colorScheme.primary)
+            }
         }
-        Surface({ choosing = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+        Surface({ choosing = true }, Modifier.fillMaxWidth().semantics {
+            contentDescription = label
+            stateDescription = summary
+        }, shape = MaterialTheme.shapes.medium,
             color = LocalGastaColors.current.field, contentColor = MaterialTheme.colorScheme.onSurface,
             border = androidx.compose.foundation.BorderStroke(1.dp, LocalGastaColors.current.fieldEdge)) {
             Row(Modifier.heightIn(min = 50.dp).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -59,6 +70,7 @@ internal fun BalanceField(
         val finish = sheetFinish()
         fun select(id: String?) { finish { onSelect(id); choosing = false } }
         if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
+        if (several != null) Choice("Use several accounts") { finish { choosing = false; several() } }
         BalancePicker(position, selected, { select(it) }, includeCash, except)
         if (create != null) TextButton({ finish { choosing = false; create() } }) { Text("New account") }
     }

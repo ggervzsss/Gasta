@@ -46,8 +46,23 @@ class SheetNavigationTest : LedgerScreenFixture() {
         assertEquals(97400L, result.accounts.getValue(wallet.id).balance)
     }
 
+    @Test fun transferOffersCreationOnlyInTheDestinationPicker() {
+        show(dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
+        node(hasContentDescription("Reverse direction")).performClick()
+        node(hasText("Outside Gasta"))
+        ui.onNodeWithText("New account").assertDoesNotExist()
+        node(hasContentDescription("To")).performClick()
+        tap("New account")
+        node(hasText("Account type"))
+        pressFixtureBack()
+        node(hasContentDescription("To"))
+        node(hasText("Outside Gasta"))
+    }
+
     @Test fun switchingTransferModesRetainsTheSplit() {
         show(OpenAccount("Bank", 90000), dark = dark) { h, b -> TransferPanel(h, model, Funds(null, null), b, {}) }
+        ui.onNodeWithText("New account").assertDoesNotExist()
+        node(hasContentDescription("From")).performScrollTo().performClick()
         tap("Use several accounts")
         val input = ui.onAllNodes(hasSetTextAction()).onFirst()
         input.performScrollTo().performTextReplacement("21")
@@ -57,6 +72,8 @@ class SheetNavigationTest : LedgerScreenFixture() {
         node(hasText("Switch back to see your split amounts.")).assertExists()
         closePanel()
         tap("Keep editing", true)
+        ui.onNodeWithText("New account").assertDoesNotExist()
+        node(hasContentDescription("From")).performScrollTo().performClick()
         tap("Use several accounts")
         ui.onAllNodes(hasSetTextAction()).onFirst().assertTextEquals("21")
         tap("Review transfer")

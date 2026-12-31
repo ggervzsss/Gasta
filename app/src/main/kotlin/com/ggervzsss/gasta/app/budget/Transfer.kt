@@ -89,21 +89,28 @@ internal fun TransferPanel(
                     choseDestination = false
                     from = it
                     if (it == CASH) external = false
-                }, includeCash = true, except = dest)
-                if (!outside && home.active && page.to == null && from != null && to != null) {
-                    TextButton({
-                        choseDestination = true
-                        val before = from
-                        from = to
-                        to = before
-                    }, Modifier.fillMaxWidth()) { Text("Reverse direction") }
-                }
-            } else Line("From", "Several accounts")
+                }, includeCash = true, except = dest, several = if (accounts.size < 2) null else ({
+                    if (portions.isEmpty() && from != CASH && from != splitTo.value && amount.isNotBlank()) {
+                        from?.let { portions[it] = amount }
+                    }
+                    split = true
+                }))
+            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("From several accounts", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                TextButton({ split = false }) { Text("Use one source") }
+            }
             if (page.to == null) {
                 if (!outside) {
                     if (!home.active && to == CASH) {
                         Choice("Start budget", "Fund today from the selected accounts", selected = true) { to = null }
-                    } else BalanceField("To", pos, to, { to = it; choseDestination = true }, includeCash = true, except = from.takeUnless { split }, create = { create = true })
+                    } else BalanceField("To", pos, to, { to = it; choseDestination = true },
+                        includeCash = true, except = from.takeUnless { split }, create = { create = true },
+                        reverse = if (split || !home.active || from == null || to == null) null else ({
+                            choseDestination = true
+                            val before = from
+                            from = to
+                            to = before
+                        }))
                     val target = hints?.destination
                     if (!choseDestination && target != null && target != dest && target != from &&
                         (target in accounts || target == CASH && home.active)) {
@@ -120,12 +127,6 @@ internal fun TransferPanel(
                 }
             } else Line("To", pos.label(page.to))
             if (accounts.size > 1) {
-                TextButton({
-                    if (!split && portions.isEmpty() && from != CASH && from != splitTo.value && amount.isNotBlank()) {
-                        from?.let { portions[it] = amount }
-                    }
-                    split = !split
-                }) { Text(if (split) "Use one source" else "Use several accounts") }
                 if (!split && splitEntered) Hint("Switch back to see your split amounts.")
                 if (split && singleEdited) Hint("Switch back to see your single-source transfer.")
                 if (split && !portions[dest].isNullOrEmpty()) Hint("The destination account’s amount is excluded.")
