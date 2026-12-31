@@ -218,3 +218,95 @@ In Money Notes, Archive measured 730 → 366 ms and Restore 698 → 381 ms.
 These include returning to the list. The original operation could replay
 the entire ledger for a single flag. Preserving the journal while avoiding
 that replay removed the need for a blocking spinner on these changes.
+
+### Fresh launches and report reuse on HOT 70
+
+These measurements compare the last preview (7c94076) with the
+0.21.0 changes. Both builds used a separate test package with the same
+751 synthetic entries, including 500 extra purchases in one day and
+55 extra loans. The Release test used ARM64, R8 and resource shrinking
+with the test identity and signature. Timing markers stayed out of
+the personal Debug and signed Release APKs.
+
+Each column shows the median in milliseconds before and after the
+changes. Android reported the time to the initial frame for each cold
+process start. Home measures from activity creation to the first draw
+with the dashboard, which can still be behind the launch animation.
+These two measurements start at different times. Other rows start
+at the navigation callback and end at the first draw with the target
+content, including recent activity for Accounts and totals for History.
+They exclude opening the menu and do not wait for animations to settle.
+The earlier navigation table used a different timing method.
+
+| Destination | Debug first | Debug repeat | Release first | Release repeat |
+| --- | ---: | ---: | ---: | ---: |
+| Cold launch | 704 → 713 | — | 387 → 389 | — |
+| Home content | 989 → 996 | — | 296 → 258 | — |
+| Manual Entry | 424 → 429 | 199 → 218 | 132 → 120 | 59 → 65 |
+| Accounts | 387 → 396 | 199 → 228 | 106 → 112 | 80 → 70 |
+| Analytics | 497 → 358 | 357 → 107 | 140 → 95 | 100 → 35 |
+| History | 292 → 296 | 303 → 313 | 103 → 103 | 86 → 87 |
+| Loans | 174 → 151 | 71 → 70 | 57 → 50 | 23 → 23 |
+| Payments | 83 → 85 | 64 → 63 | 31 → 31 | 25 → 28 |
+| Groups | 88 → 93 | — | 29 → 32 | — |
+| Money Notes | 81 → 83 | — | 30 → 25 | — |
+| Settings | 79 → 85 | — | 36 → 33 | — |
+
+After a fresh launch, the test opened the nine destinations in table
+order, returning Home after each. It then repeated the first six in
+the same process. Each column uses the first three complete runs.
+An incomplete route was excluded whenever an expected draw was missing.
+The phone was tested in light mode with separate functional checks in
+dark mode. Small differences can reflect device load, installation
+order and Android compilation. These samples cannot isolate the
+effect of the bundled baseline profile.
+
+The baseline Debug benchmark missed the first Analytics draw on attempts
+two and four. Those runs were excluded, so the baseline may understate
+long waits. All other configurations completed the first three routes.
+
+**Where the time changed**
+
+- First Analytics content arrived 139 ms sooner in Debug and 45 ms
+  sooner in Release. On repeat the savings were 250 and 65 ms.
+  Summary reads only the selected period and retains up to three
+  reports until the dashboard changes. Spending comparisons still
+  require the previous period on their first use.
+- Accounts can show saved activity with the card and avoid a second
+  read on return. The first draw still includes composing the deck
+  and list. Repeat Accounts cost 29 ms more in Debug and 10 ms less
+  in Release. First visits took 9 and 6 ms longer respectively.
+  Repeat Manual Entry also took 19 and 6 ms longer. These samples
+  show mixed results across the rest of the app.
+- First Loans draws improved by 23 ms in Debug and 7 ms in Release.
+  Payments follows Loans in this route, so it can reuse loan history
+  in both versions. History and cold starts were close to baseline.
+- Across each entire route, the median 95th-percentile frame duration
+  reported by Android fell from 93 to 85 ms in Debug and from 32 to
+  29 ms in Release. The median share of frames Android marked as
+  janky rose from 0.94% to 1.11% in Debug and fell from 0.29% to
+  0.14% in Release. These are whole-window measurements that include
+  Home, menu animation and idle time between actions.
+
+**Separate profile experiment**
+
+The APK contains one DEX file. The build merged 67 app-owned rules
+for launch, Home and commonly visited screens into the existing
+baseline profile. No separate startup layout profile was added.
+
+Android already reported `speed-profile` for the disposable Release
+app after the matched tests. It then accepted the packaged profile
+and completed a requested recompilation with the same setting.
+Over three more complete routes, median cold start was 359 ms. Home
+content measured 287 ms. First visits to Manual Entry, Accounts,
+Analytics, History and Loans took 59, 60, 69, 80 and 32 ms. Repeat
+visits took 46, 50, 26, 60 and 20 ms. The 95th-percentile frame
+duration was 26 ms. Android could also use profiles learned on earlier
+runs. No compilation commands were applied to either personal app.
+
+A separate Debug stress test on the same phone wrote 4,384 purchases
+across three years. Reading Home after reopening the database took
+13 ms. Aggregating all 36 months took 1,005 ms, correcting the oldest
+purchase 1,021 ms and searching all purchases by category 831 ms.
+These are single operations on a different ledger. The full-history
+cost remains relevant for large searches and corrections.
