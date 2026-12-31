@@ -65,21 +65,8 @@ internal fun NoteDetails(
                 Icon(painterResource(R.drawable.ic_note_pin), if (note.pinned) "Unpin note" else "Pin note",
                     tint = if (note.pinned) colors.primary else colors.onSurfaceVariant)
             }
-            Box {
-                var options by remember(id, busy) { mutableStateOf(false) }
-                IconButton({ options = true }, enabled = !busy) {
-                    Icon(painterResource(R.drawable.ic_more), "Note options")
-                }
-                DropdownMenu(options, { options = false }) {
-                    DropdownMenuItem({ Text(if (note.archived) "Restore" else "Archive") }, {
-                        options = false
-                        archive()
-                    })
-                    DropdownMenuItem({ Text("Delete note", color = colors.error) }, {
-                        options = false
-                        deleting = true
-                    })
-                }
+            IconButton({ deleting = true }, enabled = !busy) {
+                Icon(painterResource(R.drawable.ic_delete), "Delete note", tint = colors.onSurfaceVariant)
             }
         }
         snapshot.Status()
@@ -132,7 +119,14 @@ internal fun NoteDetails(
                 HorizontalDivider(color = LocalGastaColors.current.hairline)
             }
         }
-        Primary("Edit note", !busy, edit)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Primary("Edit note", !busy, edit) }
+            OutlinedButton(archive, Modifier.weight(1f).heightIn(min = GastaSize.actionHeight),
+                shape = GastaSize.actionShape, enabled = !busy) {
+                Text(if (note.archived) "Restore" else "Archive")
+            }
+        }
         Spacer(Modifier.height(12.dp))
     }
     if (deleting) Panel("Delete this note?", { deleting = false }) {

@@ -60,9 +60,8 @@ class NoteJourneyTest : LedgerScreenFixture() {
         ui.onNodeWithText("Previous entries").assertDoesNotExist()
         ui.onNodeWithText(reminder).assertDoesNotExist()
         capture("large-note")
-        icon("Note options")
-        node(hasText("Delete note")).assertIsDisplayed()
-        capture("note-options")
+        node(hasContentDescription("Delete note")).assertIsDisplayed()
+        node(hasText("Archive")).assertIsDisplayed()
         assertEquals(150000L, runBlocking { store.home() }.position.holdings)
     }
 
