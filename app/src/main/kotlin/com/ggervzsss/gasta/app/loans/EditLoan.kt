@@ -52,8 +52,8 @@ internal fun EditLoan(
         ?: if (direct && runCatching {
             terms?.validate(loan.copy(account = source, cents = amount))
         }.isFailure) "Check the charges against the total repayment." else null
-    quote?.let { (command, result) ->
-        Panel("Review classification", { quote = null }) {
+    val step = quote?.let { (command, result) ->
+        PanelStep("Review classification", { quote = null }) {
             Line("Type", type.label)
             Line("Outstanding", money(result.cursor.position.debts.getValue(item.id).due))
             val paid = item.activity.map { it.entry.id }.toSet() + entry.id
@@ -72,14 +72,12 @@ internal fun EditLoan(
             }
             TextButton({ quote = null }) { Text("Keep editing") }
         }
-        return
-    }
-    Panel(if (group) "Edit group" else "Edit loan", close) {
+    } ?: PanelStep(if (group) "Edit group" else "Edit loan") {
         ProtectSheetChanges(changed || interest != original?.interest?.decimal().orEmpty() ||
             fees != original?.fees?.decimal().orEmpty() || category != original?.category)
         if (home.cursor.revision != revision) {
             Text("Balances changed. Reopen the editor to review this loan.")
-            return@Panel
+            return@PanelStep
         }
         if (member) Text("To change the name for all loans, use Edit group.")
         else GastaField(if (borrowed) "Borrowed from" else "Lent to", person, { person = it })
@@ -130,4 +128,5 @@ internal fun EditLoan(
             else model.submit(command, close)
         }
     }
+    step.Show(close)
 }

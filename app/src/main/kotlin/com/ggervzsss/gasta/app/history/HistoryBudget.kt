@@ -83,9 +83,9 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
         }
     }
     val result = preview
-    if (result != null) {
+    val step = if (result != null) {
         val (command, commit) = result
-        Panel("Review entry", { preview = null }) {
+        PanelStep("Review entry", { preview = null }) {
             val first = command.add.first()
             val revised = commit.changed.single { it.entry.id == first.id }
             Line("Budget day", first.day)
@@ -98,14 +98,7 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
             }
             TextButton({ preview = null }) { Text("Keep editing") }
         }
-        return
-    }
-    val required = allocation
-    if (required != null) {
-        ClosedDayPanel(model, home, required, { allocation = null }) { allocation = null; preview = it }
-        return
-    }
-    Panel("Adjust budget", close) {
+    } else PanelStep("Adjust budget") {
         ProtectSheetChanges(amount.isNotEmpty() || destination != null || note.isNotEmpty() || at != initialTime)
         Text("Budget day · $day")
         OptionStrip(listOf("Add", "Decrease", "Transfer"), mode) { mode = it }
@@ -135,5 +128,9 @@ internal fun HistoryAdjustment(home: Dashboard, model: GastaModel, day: String, 
             if (change != null && (change.needed > 0 || change.allocate > 0)) allocation = change
             else stage(command)
         }
+    }
+    step.Show(close)
+    allocation?.let { required ->
+        ClosedDayPanel(model, home, required, { allocation = null }) { allocation = null; preview = it }
     }
 }
