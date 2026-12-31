@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.loans
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -8,7 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
@@ -30,6 +35,7 @@ internal fun LoanDetail(
     val debt = item.debt
     val incoming = debt.direction == Direction.OwedToMe
     val multiple = scope.size > 1
+    var expanded by rememberSaveable(debt.bundle) { mutableStateOf(false) }
     var tab by rememberSaveable(item.id, multiple) { mutableIntStateOf(0) }
     val due = scope.outstanding()
     val total = scope.map { it.debt.principal }.total()
@@ -61,7 +67,18 @@ internal fun LoanDetail(
                 }
                 if (multiple) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Individual loans", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            Modifier.weight(1f).heightIn(min = GastaSize.touch)
+                                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
+                                .clickable(role = Role.Button) { expanded = !expanded },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Individual loans", Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.titleMedium)
+                            Icon(painterResource(R.drawable.ic_chevron), null,
+                                Modifier.size(GastaSize.inlineIcon).rotate(if (expanded) -90f else 90f),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
                         TextButton({ panel = LoanSheet.Group }) { Text("Manage") }
                     }
                 } else if (due > 0 && tab == 0) {
@@ -78,7 +95,7 @@ internal fun LoanDetail(
                     panel = LoanSheet.Move
                 }
             }
-            if (multiple) items(scope, key = { "loan/" + it.id }) { loan ->
+            if (multiple && expanded) items(scope, key = { "loan/" + it.id }) { loan ->
                 LoanMember(loan, today) { individual(loan.id) }
             }
             if (!multiple && tab == 0) item {
