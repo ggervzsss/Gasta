@@ -112,8 +112,13 @@ private fun PaymentLegend(left: String, right: String) {
 internal fun MonthSummary(month: PaymentMonth, show: () -> Unit) {
     Surface(show, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            PaymentLegend("Left to pay", if (month.pending == 0) "View breakdown"
-                else "${month.pending} amount" + (if (month.pending > 1) "s" else "") + " pending")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Left to pay", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodySmall)
+                Icon(painterResource(R.drawable.ic_chevron), "View breakdown",
+                    Modifier.size(GastaSize.inlineIcon), tint = MaterialTheme.colorScheme.primary)
+            }
+            if (month.pending > 0) Text("${month.pending} amount" + (if (month.pending > 1) "s" else "") + " pending",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             Text(money(month.remaining), style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
             AmountProgress(month.applied, month.knownTotal)

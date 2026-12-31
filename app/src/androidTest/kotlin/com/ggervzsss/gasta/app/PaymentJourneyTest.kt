@@ -104,6 +104,28 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         assertEquals(1, runBlocking { store.all(day) }.count { it.entry.action is Repay })
     }
 
+    @Test fun billOptionsOpenOneStepAndKeepTheRecordedBillUntilConfirmed() {
+        display(entry(ChangeBill("Water", "2027-01-31", monthly = true)))
+        ui.onNodeWithText("View breakdown").assertDoesNotExist()
+        icon("View breakdown")
+        node(hasText("Recurring bills"))
+        icon("Close")
+        click("Water")
+        icon("Bill options")
+        tap("Edit bill", fixed = true)
+        field("Bill name", "Other")
+        icon("Close")
+        tap("Discard", fixed = true)
+        icon("Bill options")
+        tap("Archive bill", fixed = true)
+        tap("Cancel")
+        icon("Bill options")
+        tap("Archive bill", fixed = true)
+        val archived = save("Archive bill")
+        assertTrue(archived.bills.values.single().archived)
+        assertEquals("Water", archived.bills.values.single().name)
+    }
+
     @Test fun splitAVariableBillAndRestoreThePriceOnUndo() {
         display(entry(ChangeBill("Water", "2027-01-31", monthly = true)))
         click("Water")
@@ -129,6 +151,9 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         assertNull(paid.bills.values.single().amountDue)
         node(hasText("Paid early"))
         capture("bill")
+        icon("Expense options")
+        tap("Undo payment", fixed = true)
+        tap("Go back")
         icon("Expense options")
         tap("Undo payment", fixed = true)
         val undone = save("Confirm")

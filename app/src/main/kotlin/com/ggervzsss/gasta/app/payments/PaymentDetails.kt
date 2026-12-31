@@ -14,18 +14,28 @@ import com.ggervzsss.gasta.app.loans.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
-private enum class DetailPage { Overview, Schedule, Amount, Payment }
+private enum class DetailPage { Overview, Schedule, Amount, Payment, Edit, Archive }
 
 @Composable
 internal fun PaymentDetails(
     item: PaymentItem, loan: LoanHistory?, home: Dashboard, model: GastaModel, busy: Boolean,
-    close: () -> Unit, edit: () -> Unit, goTo: (LocalDate) -> Unit,
+    close: () -> Unit, edited: (LocalDate) -> Unit, goTo: (LocalDate) -> Unit,
     receipt: (String) -> Unit, saved: (String, Boolean) -> Unit,
 ) {
     val bill = home.position.bills[item.id]
     var page by rememberSaveable(item.key) { mutableStateOf(DetailPage.Overview) }
     val back = { page = DetailPage.Overview }
     val step = when {
+        page == DetailPage.Edit && bill != null ->
+            billEditorStep(bill, item.date, home, model, busy, back, edited)
+        page == DetailPage.Archive && bill != null -> PanelStep("Archive bill?", back) {
+            Text(bill.name)
+            Text("Hide this bill from upcoming payments. Recorded payments stay in History.")
+            Primary("Archive bill", !busy) {
+                model.submit(home.command(add = listOf(model.entry(bill.edit().copy(archived = true)))), close)
+            }
+            TextButton(back) { Text("Cancel") }
+        }
         item.paid && page == DetailPage.Payment ->
             PanelStep("Already paid") {
                 Text("The payment was recorded elsewhere. Your schedule is up to date.")
@@ -52,7 +62,12 @@ internal fun PaymentDetails(
                 Text("Each payment updates the same loan balance in Loans and Payments.")
                 Primary("Back to payment", click = back)
             }
-        else -> PanelStep(if (bill == null) "Loan payment" else "Bill details", details = true) {
+        else -> PanelStep(if (bill == null) "Loan payment" else "Bill details", details = true,
+            action = if (bill == null || item.paid || item.earlierDue != null) null else ({
+                SheetOptions("Bill options", !busy,
+                    SheetOption("Edit bill") { page = DetailPage.Edit },
+                    SheetOption("Archive bill") { page = DetailPage.Archive })
+            })) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Illustration(item.art(home.position, loan), size = 58.dp)
@@ -99,14 +114,6 @@ internal fun PaymentDetails(
                     }
                     item.remaining == null -> Primary("Set bill amount") { page = DetailPage.Amount }
                     else -> Primary("Record payment", !busy) { page = DetailPage.Payment }
-                }
-                if (bill != null && earlier == null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(edit) { Text("Edit bill") }
-                        TextButton({
-                            model.submit(home.command(add = listOf(model.entry(bill.edit().copy(archived = true)))), close)
-                        }, enabled = !busy) { Text("Archive") }
-                    }
                 }
             }
         }

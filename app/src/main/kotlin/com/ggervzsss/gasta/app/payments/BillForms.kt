@@ -13,10 +13,10 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDate
 
 @Composable
-internal fun BillEditor(
+internal fun billEditorStep(
     bill: Bill?, initial: LocalDate, home: Dashboard, model: GastaModel, busy: Boolean,
-    close: () -> Unit, saved: (LocalDate) -> Unit,
-) {
+    back: (() -> Unit)?, saved: (LocalDate) -> Unit,
+): PanelStep {
     var name by rememberSaveable { mutableStateOf(bill?.name.orEmpty()) }
     var amount by rememberSaveable { mutableStateOf(bill?.cents?.decimal().orEmpty()) }
     var day by rememberSaveable { mutableStateOf(bill?.due ?: initial.toString()) }
@@ -27,7 +27,7 @@ internal fun BillEditor(
     var choosing by rememberSaveable { mutableStateOf(false) }
     val due = day.calendarDay()
     val valid = amount.isBlank() || (amount.cents() ?: 0) > 0
-    Panel(if (bill == null) "New bill" else "Edit bill", close) {
+    val step = PanelStep(if (bill == null) "New bill" else "Edit bill", back) {
         ProtectSheetChanges(name != bill?.name.orEmpty() || amount != bill?.cents?.decimal().orEmpty() ||
             day != (bill?.due ?: initial.toString()) || repeat != (bill?.monthly ?: true) ||
             category != initialCategory || note != bill?.note.orEmpty())
@@ -40,7 +40,7 @@ internal fun BillEditor(
         else Line("Repeat", if (repeat) "Monthly" else "Once")
         Choice("Category", home.position.catalog.category(category)?.name ?: "General") { choosing = true }
         Input("Note (optional)", note, { note = it })
-        Text("Saving a bill schedules it without deducting money.", style = MaterialTheme.typography.bodySmall)
+        if (bill == null) Text("Scheduling a bill doesn’t deduct money.", style = MaterialTheme.typography.bodySmall)
         Primary("Save bill", !busy && name.isNotBlank() && due != null && valid) {
             val amountDue = amount.cents()
             val keepAmount = bill?.takeIf { repeat && it.due == day && it.cents == amountDue }?.cycleAmount
@@ -51,6 +51,7 @@ internal fun BillEditor(
     }
     if (choosing) CategoryPicker(home.position.catalog, emptyList(), category,
         { category = it; choosing = false }, { choosing = false })
+    return step
 }
 
 @Composable

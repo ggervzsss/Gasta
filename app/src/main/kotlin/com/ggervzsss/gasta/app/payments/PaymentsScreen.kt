@@ -16,7 +16,7 @@ import com.ggervzsss.gasta.app.loans.*
 import com.ggervzsss.gasta.ledger.*
 import java.time.YearMonth
 
-private enum class PaymentSheet { Filter, Summary, New, Detail, Options, Archived, Earlier, Edit }
+private enum class PaymentSheet { Filter, Summary, New, Detail, Options, Archived, Earlier }
 
 @Composable
 fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> Unit, details: (String) -> Unit, initialCycle: String? = null) {
@@ -123,7 +123,6 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                     PaymentSheet.Options -> {
                         Choice("Archived bills") { sheet = PaymentSheet.Archived }
                         Choice("Monthly breakdown") { sheet = PaymentSheet.Summary }
-                        Text("Schedules come from Loans. A repayment recorded from either place updates both.")
                     }
                     PaymentSheet.Archived -> {
                         val archived = bills.values.filter { it.archived }
@@ -144,7 +143,8 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                         Line("Already paid", money(data.applied))
                         Line("Known total", money(data.knownTotal))
                         data.open.filter { it.remaining == null }.forEach { Choice(it.name, "Set amount") { inspect(it) } }
-                        Text("Early and late payments stay in their due month. Unknown amounts are excluded from totals.")
+                        Text("Early and late payments stay in their due month.")
+                        if (data.pending > 0) Text("Unknown amounts are excluded from totals.")
                     }
                 }
             }
@@ -152,18 +152,16 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         PaymentSheet.Earlier -> Panel("Earlier unpaid", close) {
             data.earlier.forEach { item -> Choice(item.name, item.date.format(fullDate)) { inspect(item) } }
         }
-        PaymentSheet.Edit, PaymentSheet.New -> {
-            val editing = if (sheet == PaymentSheet.Edit) bills[selected?.id] else null
-            BillEditor(editing, if (month == current) today else month.atDay(1), shown, model, blocked, close) {
-                filter = Filter.All
-                choose(YearMonth.from(it))
-            }
-        }
+        PaymentSheet.New -> billEditorStep(null, if (month == current) today else month.atDay(1),
+            shown, model, blocked, null) {
+            filter = Filter.All
+            choose(YearMonth.from(it))
+        }.Show(close)
         PaymentSheet.Detail -> if (selected == null) Panel("Schedule changed", close) {
             Text("This item has moved or been removed. Review the updated month.")
             Primary("View month", click = close)
         } else PaymentDetails(selected, loans[selected.id], shown, model, blocked, close,
-            edit = { sheet = PaymentSheet.Edit },
+            edited = { filter = Filter.All; choose(YearMonth.from(it)) },
             goTo = { choose(YearMonth.from(it)) },
             receipt = { close(); details(it) },
             saved = { id, complete ->
