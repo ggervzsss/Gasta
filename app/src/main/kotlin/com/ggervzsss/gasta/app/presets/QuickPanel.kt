@@ -124,7 +124,7 @@ fun QuickPanel(
             }
         }
         if (query.isNotBlank() && shown.first.isEmpty() && shown.second.isEmpty()) item {
-            Hint("No matches. Try another name, category or note.")
+            Hint("No matching presets or purposes.")
         }
     }
     if (browsing) {

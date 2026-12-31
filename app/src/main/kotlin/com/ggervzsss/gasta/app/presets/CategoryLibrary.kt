@@ -126,7 +126,13 @@ private fun CategoryEditor(
     var deleting by rememberSaveable { mutableStateOf(false) }
     val dirty = name != original?.name.orEmpty() || icon != (original?.icon ?: "category")
     val duplicate = catalog.categories.find { it.id != id && it.name.trim().equals(name.trim(), ignoreCase = true) }
-    Panel(if (original == null) "New category" else "Edit category", onBack) {
+    Panel(if (original == null) "New category" else "Edit category", onBack,
+        action = if (original == null) null else ({
+            SheetOptions("Category options", !busy && !dirty,
+                SheetOption("Reclassify previous expenses") { reassign = true },
+                SheetOption("Archive category") { archiving = true },
+                SheetOption("Delete category", destructive = true) { deleting = true })
+        })) {
         ProtectSheetChanges(dirty)
         Input("Category name", name, { name = it })
         if (duplicate != null) Text(
@@ -134,19 +140,12 @@ private fun CategoryEditor(
             color = MaterialTheme.colorScheme.error,
         )
         SymbolPicker(icon, categoryIconSuggestion(name)) { icon = it }
-        if (original != null) Hint("Changes apply to future entries. Previous receipts keep their saved details.")
+        if (original != null) Hint(if (dirty) "Save changes before using category options." else "Previous receipts keep their saved details.")
         Primary("Save category", !busy && dirty && name.isNotBlank() && duplicate == null) {
             val item = Category(id, name.trim(), icon)
             val items = if (original == null) catalog.categories + item
                 else catalog.categories.map { if (it.id == id) item else it }
             save(catalog.copy(categories = items))
-        }
-        if (original != null) {
-            TextButton({ archiving = true }, enabled = !busy && !dirty) { Text("Archive category") }
-            TextButton({ reassign = true }, enabled = !busy && !dirty) { Text("Reclassify previous expenses") }
-            TextButton({ deleting = true }, enabled = !busy) {
-                Text("Delete category", color = MaterialTheme.colorScheme.error)
-            }
         }
     }
     if (archiving && original != null) ArchiveDialog(catalog, original, busy, { archiving = false }, save)

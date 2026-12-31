@@ -41,23 +41,6 @@ internal fun PresetsScreen(
     BackHandler(enabled = dirty, onBack = back)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.systemBarsPadding().imePadding().padding(horizontal = GastaSize.gutter)) {
-            if (editing != null) {
-                val original = remember(editing) { catalog }
-                if (original != catalog) {
-                    val review = { editing = null; chosen = null }
-                    AlertDialog(
-                        onDismissRequest = review,
-                        title = { Text("Review changes") },
-                        text = { Text("Presets changed while this editor was open. Reopen the item to review the latest values.") },
-                        confirmButton = { TextButton(review) { Text("View presets") } },
-                    )
-                } else {
-                    val done = { if (initialPreset != null || initialSlot != null) onBack() else editing = null }
-                    PresetEditor(position, catalog.presets.find { it.id == editing }, done, busy, chosen) {
-                        onSave(it, done)
-                    }
-                }
-            }
             Top("Quick Add presets", back) {
                 if (tab == "Library" && catalog.presets.size > 1) {
                     TextButton({ arranging = true }, enabled = !busy) { Text("Reorder") }
@@ -138,22 +121,41 @@ internal fun PresetsScreen(
             }
         }
     }
-    catalog.presets.find { it.id == inspect }?.let { preset ->
-        Panel("Preset details", { inspect = null }, details = true) {
-            val finish = sheetFinish()
+    val preset = catalog.presets.find { it.id == inspect }
+    val close = {
+        if (editing != null && (initialPreset != null || initialSlot != null)) onBack()
+        else { editing = null; inspect = null }
+    }
+    val step = if (editing != null) {
+        val original = remember(editing) { catalog }
+        if (original != catalog) {
+            val review = { editing = null; inspect = null; chosen = null }
+            AlertDialog(onDismissRequest = review, title = { Text("Review changes") },
+                text = { Text("Presets changed. Reopen the item to review the latest values.") },
+                confirmButton = { TextButton(review) { Text("View presets") } })
+            null
+        } else presetEditorStep(position, catalog.presets.find { it.id == editing },
+            back = if (preset != null) ({ editing = null }) else null, busy, chosen) {
+            onSave(it, close)
+        }
+    } else if (preset != null) {
+        PanelStep("Preset details", details = true) {
             MoneyHero(catalogIcon(preset.icon), preset.name, preset.cents)
             Line("Category", catalog.category(preset.category)?.name ?: "General")
             if (preset.note.isNotBlank()) Line("Expense note", preset.note)
             val pin = catalog.pins.indexOf(preset.id)
             Line("Quick Add position", if (pin < 0) "Unpinned" else "Position ${pin + 1}")
             if (catalog.isArchived(preset.category)) Hint("Paused while this category is archived.")
-            Primary("Edit preset", !busy) { finish { inspect = null; editing = preset.id } }
+            Primary("Edit preset", !busy) { editing = preset.id }
         }
-    }
+    } else null
+    step?.Show(close)
 }
 
 @Composable
-private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit, busy: Boolean, slot: Int?, save: (Catalog) -> Unit) {
+private fun presetEditorStep(
+    position: Position, original: Preset?, back: (() -> Unit)?, busy: Boolean, slot: Int?, save: (Catalog) -> Unit,
+): PanelStep {
     val catalog = position.catalog
     val id = rememberSaveable { original?.id ?: newId() }
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
@@ -172,7 +174,7 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
     val dirty = name != original?.name.orEmpty() || price != original?.cents?.decimal().orEmpty() ||
         category != original?.category || note != original?.note.orEmpty() || icon != (original?.icon ?: "receipt") ||
         pin != (if (original == null && slot != null) slot else catalog.pins.indexOf(id))
-    Panel(if (original == null) "New preset" else "Edit preset", back,
+    val step = PanelStep(if (original == null) "New preset" else "Edit preset", back,
         action = if (original == null) null else ({
             IconButton({ deleting = true }, enabled = !busy) {
                 Icon(painterResource(R.drawable.ic_delete), "Delete preset", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -219,4 +221,5 @@ private fun PresetEditor(position: Position, original: Preset?, back: () -> Unit
         text = { Text("Past expenses and money already set aside will stay intact.") },
         confirmButton = { TextButton({ save(catalog.copy(presets = others, pins = cleared)) }, enabled = !busy) { Text("Delete") } },
         dismissButton = { TextButton({ deleting = false }) { Text("Cancel") } })
+    return step
 }

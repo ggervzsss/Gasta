@@ -29,11 +29,13 @@ class CategoryArchiveTest : LedgerScreenFixture() {
         }
         val before = runBlocking { store.home().position }
         tap("Food")
-        tap("Archive category")
+        node(hasContentDescription("Category options")).performClick()
+        tap("Archive category", fixed = true)
         node(hasText("1 linked preset", substring = true))
         tap("Cancel", fixed = true)
         assertEquals(before, runBlocking { store.home().position })
-        tap("Archive category")
+        node(hasContentDescription("Category options")).performClick()
+        tap("Archive category", fixed = true)
         val after = save("Archive", fixed = true)
         assertEquals(before.copy(catalog = archived), after)
         node(hasText("Archived (1)"))
@@ -108,7 +110,7 @@ class CategoryArchiveTest : LedgerScreenFixture() {
         node(hasText("Bus"))
         ui.onNodeWithText("Iced tea").assertDoesNotExist()
         node(hasSetTextAction()).performTextReplacement("tea")
-        node(hasText("No matches.", substring = true))
+        node(hasText("No matching presets or purposes."))
     }
 
     @Test fun moneyAlreadySetAsideCanStillBeSpent() {
