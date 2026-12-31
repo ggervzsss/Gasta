@@ -36,6 +36,7 @@ Open **Settings → Appearance**. Try **Classic** for the blended background and
 
 - Open **Style → Separate styles** to customize light and dark independently. **Display mode** controls when Gasta switches between them.
 - In **Colors**, choose a preset, use Android’s accent or enter a hex color. Gasta adjusts shades for readability. The bird stays blue and income and spending keep their familiar colors.
+- With **Floating dock → Classic**, light flows from the center toward the edges. Turn off **Glass highlights** to remove the reflections or choose **Reduce motion** to keep the glass still.
 - Adjust the background, cards, dock and category icons separately. **Visual effects** can reduce motion and transparency or increase contrast. **Text** controls the font and size.
 - Use **My themes → +** to save the look you’re editing. Tap a saved theme to apply it. **Restore defaults** brings back Azure while keeping your library, display schedule, text and accessibility choices.
 - **Widgets** sets the default style and mode. In an individual widget’s setup, select **Gasta** for the shared style and **Default** for the shared mode. **Automatic** follows Android even when you pick a different default.
@@ -108,12 +109,21 @@ Your account shows the full balance. **Your money** is available for personal pa
 - Open the original expense and choose **⋯ → Refund held funds** to put a refund back into that fund. You can complete a fund at zero and reopen it from **Completed**.
 - Interest estimates use the full bank balance. When reconciling a credit, choose **Keep all** or **Split manually**. Assign a share to one fund and the rest counts as your income. Gasta records the bank credit once.
 
+## Estimate account interest
+
+Open **Account settings → Interest**. Choose **Single rate** if the same annual rate applies to the entire balance. For **Tiered rates**, enter the first rate, the balance it covers and the rate on the excess. Enter percentages before tax. Withholding tax is the percentage taken from interest earned. If your bank only quotes a net rate, check its gross rate and withholding before saving.
+
+For MariBank Mobile Savings, **Fill MariBank rates** copies the [published example for Philippine residents](https://www.maribank.ph/help-center/article/10034) into the form. It is an offline example effective January 15, 2026. Check the terms for your account and edit any field before tapping **Use these rates from today**.
+
+Estimates use completed Manila calendar days and carry fractions of a centavo forward. They do not compound unconfirmed credits. When the bank pays interest, reconcile the actual net amount. If you already entered the credit as a deposit, choose **Already recorded as a deposit** to avoid counting it twice.
+
 ## Beyond today’s budget
 
 Open **Accounts** from the dock or choose a page from the **App Menu**. The page lifts into view. Back takes you straight to Home. Open a group, loan or note and its details slide in. Back returns you to the same list.
 
 - To add an account, tap **+** in Accounts or choose **To → New account** in Transfer. Pick a bank, e-wallet or cash wallet. For an unlisted provider, choose **Other bank** or **Other e-wallet** and enter its name. Add a nickname if you like. A blank opening balance starts at ₱0.00. Tap **Change** to switch cards without losing your entries.
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
+- In a loan group, tap **Individual loans** to show or hide the members. **Manage** and the group payment action work with the list closed.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments. Tap **Left to pay** to see the breakdown.
 - Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Archive or restore beside **Edit note**. Use the trash icon in the header to delete a note. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.
 - **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Swipe left or right to change tabs. Use the arrows to move between periods or tap the date to change the period.
