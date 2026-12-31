@@ -24,7 +24,9 @@ Swipe down from the heading or body of a bottom sheet to close it. In a long lis
 
 If you start a manual expense in a widget and then record a Quick Add preset, you’ll return to your manual entry after the save message or **Undo**. In widget setup, **Cancel** and Android Back ask before discarding changed settings. You can save once the new preview is ready. Trying a preview size alone won’t trigger a warning.
 
-In **Quick Add**, tap a preset to record it or hold it to review the amount and time for this purchase. You can also tap **Browse** and choose a preset to review. The saved preset stays the same. Change it permanently in **Settings → Quick Add presets**.
+In **Quick Add**, tap a preset to record it or hold it to review the amount and time for this purchase. You can also tap **Browse** and choose a preset to review. The saved preset stays the same. Change it permanently in **Settings → Quick Add presets**. In **Library**, choose **Reorder**, drag the handles and save the order. Tap a handle for move actions. Pinned positions stay separate.
+
+Open **⋯** in Expense details to edit or delete a purchase. Use **Now** in the time editor to return to the current date and time. In Accounts, use list view to find and restore archived accounts.
 
 To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
@@ -88,14 +90,16 @@ Open **Accounts** from the dock or choose a page from the **App Menu**. The page
 
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments.
-- Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Open a note’s **⋯** menu to archive, restore or delete it. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.
+- Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Archive or restore beside **Edit note**. Use the trash icon in the header to delete a note. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.
 - **Analytics** shows how much you spent, how much came in and where your money went over a day, week, month or year. Use the arrows to move between periods or tap the date to change the period.
 
 ## Keeping your records safe
 
 Android can show the current Gasta screen in Recent Apps. Anyone who can open Recent Apps on your unlocked phone may see the amounts on that screen.
 
-Your records stay on your phone. Before switching phones or uninstalling Gasta, go to **Settings → Backup & recovery** and save a copy in a private location you can access from another device. Anyone with the backup file can read your records. Use Gasta 0.12.0 or later to restore a backup containing treats for you.
+Your records stay on your phone. Before switching phones or uninstalling Gasta, go to **Settings → Backup & recovery** and save a copy in a private location you can access from another device. Anyone with the backup file can read your records.
+
+Choose a **Backup folder** and use **Back up now** to write there. **Choose & save** writes a backup elsewhere without changing an existing folder. The first folder you use becomes the default. Turning off **Daily backup** keeps the portable backup folder available. **Restore from a file** opens the file picker and verifies the selected file before you confirm. When replacing or clearing existing records, Gasta first saves and verifies a portable backup in your chosen folder. Keep this folder private. Use Gasta 0.12.0 or later to restore a backup containing treats for you.
 
 ---
 
