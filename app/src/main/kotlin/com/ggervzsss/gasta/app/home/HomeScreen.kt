@@ -136,7 +136,7 @@ internal fun HomeScreen(
             HomeControls(
                 onAccounts, onEntry, if (menuOpen) onDismissMenu else onMenu,
                 modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding().displayCutoutPadding().padding(bottom = GastaSize.dockInset).arrival(Anchor.Dock),
-                entryModifier = entryModifier, menuOpen = menuOpen,
+                entryModifier = entryModifier, menuOpen = menuOpen, motion = motion,
                 menuModifier = Modifier.menuGesture(gesture, onMenu, onDismissMenu, onDestination),
             )
         }

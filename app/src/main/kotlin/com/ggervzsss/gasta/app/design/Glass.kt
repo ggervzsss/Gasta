@@ -32,16 +32,32 @@ internal fun dockTint(dark: Boolean) = if (dark) Color(0x26638DB6) else Color(0x
 
 internal val Palette.opaqueDock get() = reducedGlass || look.dock.style == Dock.Solid
 
+internal val Palette.classicGlass get() = look.dock.style == Dock.Classic && !opaqueDock
+internal val Palette.flowingDock get() = classicGlass && look.dock.shine && !options.reduced
+private val Palette.originalBlue get() = look.dock.tint == Tint.Blue || (look.dock.tint == Tint.Theme && blue)
+internal val Palette.dockAccent get() = when {
+    look.dock.tint == Tint.Neutral -> muted
+    !originalBlue -> accent
+    night -> NightAccent
+    else -> Color(0xff1070e0)
+}
+internal val Palette.dockLight get() = when {
+    !originalBlue -> lerp(dockAccent, Color.White, .42f)
+    night -> NightAmount
+    else -> Color(0xff38bdf8)
+}
+
 internal fun Palette.dockFill(dark: Boolean): Color {
     if (opaqueDock) return scheme.surfaceContainerLowest
     val dock = look.dock
     val tint = when {
         dock.tint == Tint.Neutral -> if (dark) Color(0xff465161) else Color(0xffe4edf4)
-        dock.tint == Tint.Blue || blue -> dockTint(dark)
+        classicGlass && originalBlue -> if (dark) Color(0xff173a5f) else Color(0xffdcefff)
+        classicGlass -> lerp(plate, accent, if (dark) .23f else .13f)
+        originalBlue -> dockTint(dark)
         else -> lerp(plate, accent, .5f)
     }
-    val fill = if (dock.style == Dock.Classic) lerp(tint.copy(alpha = 1f), plate, .42f) else tint
-    val overlay = fill.copy(alpha = dock.opacity / 100f)
+    val overlay = tint.copy(alpha = dock.opacity / 100f)
     // With no blur, text scrolling behind the dock would compete with the controls.
     return if (dock.blur == Frost.Off) overlay.compositeOver(background) else overlay
 }
@@ -72,9 +88,34 @@ internal fun Modifier.dockGlass(dark: Boolean): Modifier {
         }
     }
     val base = shadow.clip(CircleShape).background(palette.dockFill(dark))
+    if (palette.classicGlass && dock.shine) return base.classicHighlights(palette).then(stroke)
     val light = if (dark) Color(0x33c6eaff) else Color(0x88ffffff)
     return if (dock.shine && !palette.opaqueDock) base.background(
         Brush.linearGradient(listOf(light, Color.Transparent, light))).then(stroke) else base.then(stroke)
+}
+
+private fun Modifier.classicHighlights(palette: Palette) = drawWithCache {
+    val dark = palette.night
+    val radius = CornerRadius(size.height / 2)
+    val edge = if (dark) Color(0xCCEBF8FF) else Color.White
+    val dim = palette.dockAccent.copy(alpha = if (dark) .18f else .22f)
+    val highlight = if (dark) palette.dockAccent.copy(alpha = .26f) else Color(0x6AFFFFFF)
+    val light = Brush.linearGradient(
+        listOf(highlight, Color.Transparent, highlight),
+        start = Offset(size.width * 0.15f, 0f), end = Offset(size.width * 0.85f, size.height),
+    )
+    val inset = Brush.verticalGradient(
+        0f to edge.copy(alpha = if (dark) .33f else .86f),
+        .12f to Color.Transparent, .76f to Color.Transparent,
+        .95f to dim, 1f to highlight,
+    )
+    val halo = Brush.horizontalGradient(
+        listOf(edge.copy(.18f), Color.Transparent, edge.copy(.08f), Color.Transparent, edge.copy(.18f)))
+    onDrawBehind {
+        drawRoundRect(halo, cornerRadius = radius)
+        drawRoundRect(light, cornerRadius = radius)
+        drawRoundRect(inset, cornerRadius = radius)
+    }
 }
 
 /** Only replay the patch under the dock. Keep controls and their press effects sharp. */
@@ -102,7 +143,7 @@ internal fun Modifier.frostUnderDock(background: Color, dark: Boolean): Modifier
                 drawRect(background)
                 translate(-left, -top) { drawLayer(list) }
                 // Keep pale transaction text from washing out the white icons.
-                if (dark) drawRect(background, alpha = .29f)
+                if (dark && !palette.classicGlass) drawRect(background, alpha = .29f)
             }
             clipPath(shape) { translate(left, top) { drawLayer(frost) } }
         }

@@ -52,18 +52,26 @@ internal fun HeaderBird(modifier: Modifier, motion: HomeMotion?, lane: Dp) {
 }
 
 @Composable
-internal fun DockBird(label: String) {
+internal fun DockBird(label: String, motion: HomeMotion? = null) {
     val face = remember { BirdFace() }
     val dark = LocalGastaColors.current.dark
-    val backdrop = remember(dark) {
+    val palette = LocalPalette.current
+    val backdrop = remember(palette) {
+        if (palette.classicGlass) return@remember Brush.radialGradient(
+            listOf(palette.dockLight, palette.dockAccent, palette.button),
+            Offset(75f, 18f), 193f,
+        )
         val colors = if (dark) listOf(Color(0xFF267BDC), Color(0xFF11499B))
             else listOf(Color(0xFF2988F5), Color(0xFF0B5AC4))
         Brush.linearGradient(colors, Offset(50f, 0f), Offset(150f, 200f))
     }
     Canvas(Modifier.size(54.dp).semantics { contentDescription = label }) {
+        val light = motion?.buttonLight ?: 0f
         scale(size.width / 200, size.height / 200, Offset.Zero) {
             drawCircle(backdrop, 100f, Offset(100f, 100f))
-            scale(.91f, .91f, Offset(100f, 108f)) {
+            if (light > 0) drawCircle(palette.dockLight, 100f, Offset(100f, 100f), alpha = .72f * light)
+            val zoom = .91f + .045f * light
+            scale(zoom, zoom, Offset(100f, 108f)) {
                 with(face) { draw(still, front = true, rim = true) }
             }
         }

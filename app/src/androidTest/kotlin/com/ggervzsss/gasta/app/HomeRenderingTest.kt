@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -17,6 +18,9 @@ import com.ggervzsss.gasta.app.design.GastaTheme
 import com.ggervzsss.gasta.app.design.HomeMotion
 import com.ggervzsss.gasta.app.design.rememberHomeMotion
 import com.ggervzsss.gasta.app.design.Panel
+import com.ggervzsss.gasta.app.settings.*
+import com.ggervzsss.gasta.app.design.HomeControls
+import com.ggervzsss.gasta.app.design.LocalEntryMotion
 import com.ggervzsss.gasta.app.home.HomeHeader
 import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.app.launch.FirstFlight
@@ -175,6 +179,43 @@ class HomeRenderingTest {
         }
         ui.onNodeWithContentDescription("Manual Expense").performClick()
         ui.runOnIdle { check(entries == 1) }
+    }
+
+    @Test fun classicGlowMovesAcrossTheDockWithoutMovingTheControls() {
+        val mode = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+        val motion = HomeMotion()
+        var expanded by mutableStateOf(false)
+        var theme by mutableStateOf(ThemeOptions(light = Look().preset(Style.Classic)))
+        ui.setContent {
+            ApplyPreferences(Appearance(theme = theme)) {
+                GastaTheme(mode == "dark", false) {
+                    CompositionLocalProvider(LocalEntryMotion provides motion.takeIf { expanded }) {
+                        Surface(Modifier.padding(20.dp)) {
+                            HomeControls({}, {}, {}, motion = motion, expanded = expanded)
+                        }
+                    }
+                }
+            }
+        }
+        fun frame() = ui.onRoot().captureToImage().asAndroidBitmap()
+        val button = ui.onNodeWithContentDescription("Manual Expense")
+        val bounds = button.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val rest = frame()
+        ui.runOnIdle { motion.advance(500.0) }
+        check(!rest.sameAs(frame()))
+        check(button.fetchSemanticsNode().boundsInRoot == bounds)
+        ui.onRoot().captureFixture("classic-glow-$mode")
+        ui.runOnIdle { expanded = true }
+        ui.onNodeWithContentDescription("Close expense entry").assertIsDisplayed()
+        val start = frame()
+        ui.runOnIdle { motion.advance(550.0) }
+        check(!start.sameAs(frame()))
+        ui.onRoot().captureFixture("classic-flow-$mode")
+        ui.runOnIdle { theme = theme.copy(reduced = true) }
+        val still = frame()
+        ui.runOnIdle { motion.advance(750.0) }
+        check(still.sameAs(frame()))
+        check(!motion.entryDockVisible)
     }
 
     @Test fun scrollingTheHeaderAwayLeavesTheDockStillAndPausesIdleFrames() {

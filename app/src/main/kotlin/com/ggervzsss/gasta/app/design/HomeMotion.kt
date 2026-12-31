@@ -14,11 +14,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.flow.first
 
+// The editor and Home alternate ownership of the same visible dock.
+internal val LocalEntryMotion = compositionLocalOf<HomeMotion?> { null }
+
 @Stable
 internal class HomeMotion(private val routine: BirdRoutine = BirdRoutine()) {
     val header = HeaderVisibility()
     var phaseMillis by mutableIntStateOf(0)
         private set
+    private val sweep get() = phaseMillis / 2500f
+    val buttonLight by derivedStateOf { crest(sweep, .04f, .32f) }
+    val ribbons by derivedStateOf { if (sweep in 0.16f..0.68f) sweep else -1f }
+    var entryDockVisible by mutableStateOf(false)
     var bird by mutableStateOf(BirdPose())
         private set
 
@@ -121,14 +128,16 @@ internal fun rememberHomeMotion(visible: Boolean = true, enabled: Boolean = true
     val running = enabled && lifecycle == Lifecycle.State.RESUMED &&
         scale > 0 && !LocalReducedMotion.current && !powerSaver()
     val homeVisible by rememberUpdatedState(visible)
+    val flow by rememberUpdatedState(LocalPalette.current.flowingDock)
     LaunchedEffect(running, scale) {
+        fun needsFrames() = (homeVisible && motion.header.visible) ||
+            (flow && (homeVisible || motion.entryDockVisible) && motion.header.sheets.isEmpty())
         if (!running) return@LaunchedEffect
         var last = withInfiniteAnimationFrameNanos { it }
         // Use elapsed display time, including missed frames. Never enqueue catch-up draws.
         while (true) {
-            if (!motion.active && (!homeVisible || !motion.header.visible)) {
-                // The dock is static. Only the header needs frames once a trip ends.
-                snapshotFlow { homeVisible && motion.header.visible }.first { it }
+            if (!motion.active && !needsFrames()) {
+                snapshotFlow { needsFrames() }.first { it }
                 last = withInfiniteAnimationFrameNanos { it }
             }
             val now = withInfiniteAnimationFrameNanos { it }

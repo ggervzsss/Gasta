@@ -32,7 +32,7 @@ data class DockStyle(
     val tint: Tint = Tint.Theme,
     val edge: Edge = Edge.Subtle,
     val shine: Boolean = false,
-    val shadow: Boolean = false,
+    val shadow: Boolean = style == Dock.Classic,
 ) {
     init { require(opacity in 10..90) }
 
@@ -41,7 +41,12 @@ data class DockStyle(
         Dock.Frosted -> DockStyle(next, 55, Frost.Strong)
         Dock.Classic -> DockStyle(next, 70, Frost.Strong, edge = Edge.Reflective, shine = true)
         Dock.Solid -> DockStyle(next, edge = Edge.None)
-    }.copy(tint = tint, shadow = shadow)
+    }.copy(tint = tint, shadow = when {
+        next == style -> shadow
+        next == Dock.Classic -> true
+        style == Dock.Classic -> false
+        else -> shadow
+    })
 }
 
 @Serializable

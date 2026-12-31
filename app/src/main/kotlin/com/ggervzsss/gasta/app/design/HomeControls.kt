@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,8 +49,17 @@ internal fun HomeControls(
     expanded: Boolean = false,
     menuOpen: Boolean = false,
     collapse: Float = 0f,
+    motion: HomeMotion? = null,
 ) {
-    val dark = LocalGastaColors.current.dark
+    val palette = LocalPalette.current
+    val dark = palette.night
+    val editor = LocalEntryMotion.current
+    val clock = if (expanded) editor else motion.takeIf { editor == null }
+    val flow = clock?.takeIf { palette.flowingDock && collapse == 0f }
+    if (expanded && flow != null) DisposableEffect(flow) {
+        flow.entryDockVisible = true
+        onDispose { flow.entryDockVisible = false }
+    }
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Only the glass and side controls fade. Keep one continuous
         // silhouette from the close button to the restore handle.
@@ -61,7 +71,7 @@ internal fun HomeControls(
                     alpha = visibility
                     scaleX = 1f - .6f * collapse
                     scaleY = 1f - .85f * collapse
-                }.dockGlass(dark).padding(horizontal = 14.dp),
+                }.dockGlass(dark).dockFlow(palette, flow).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -75,7 +85,7 @@ internal fun HomeControls(
         val label = if (expanded) "Close expense entry" else stringResource(R.string.manual_expense)
         if (collapse == 0f) {
             FloatingControl(if (expanded) R.drawable.ic_close else null, label, onEntry,
-                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird), primary = true)
+                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird), primary = true, motion = flow)
         } else {
             Surface(
                 modifier = Modifier.size(54.dp + 4.dp * collapse, 54.dp - 49.dp * collapse),
@@ -101,6 +111,7 @@ private fun FloatingControl(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
+    motion: HomeMotion? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
@@ -122,10 +133,11 @@ private fun FloatingControl(
             },
         shape = CircleShape,
         color = if (primary) entryColor() else Color.Transparent,
+        shadowElevation = if (primary && LocalPalette.current.classicGlass) 4.dp else 0.dp,
         contentColor = if (primary) Color.White else scheme.onSurface,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (icon == null) DockBird(label)
+            if (icon == null) DockBird(label, motion)
             else {
                 val target = if (icon == R.drawable.ic_wallet) Modifier.arrival(Anchor.Account) else Modifier
                 if (icon == R.drawable.ic_close && !primary) {

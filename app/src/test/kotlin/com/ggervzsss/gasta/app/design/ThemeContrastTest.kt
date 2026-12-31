@@ -9,6 +9,35 @@ import org.junit.Test
 import com.ggervzsss.gasta.app.settings.*
 
 class ThemeContrastTest {
+    @Test fun classicRestoresDepthWithoutAddingShadowToClearGlass() {
+        val classic = ThemeOptions.decode("""{"light":{"dock":{"style":"Classic","shine":true}}}""").light.dock
+        assertTrue(classic.shadow)
+        assertTrue(!classic.select(Dock.Clear).shadow)
+        val manual = classic.copy(shadow = false)
+        val saved = kotlinx.serialization.json.Json.encodeToString(ThemeOptions(light = Look(dock = manual)))
+        assertEquals(manual, ThemeOptions.decode(saved).light.dock)
+    }
+
+    @Test fun onlyClassicHighlightsMoveAndFollowTheDockTint() {
+        val classic = Look(accent = Accent.Jade).preset(Style.Classic)
+        for (night in listOf(true, false)) {
+            fun palette(options: ThemeOptions) = Palette(options, night, Color.Blue)
+            val theme = ThemeOptions(light = classic)
+            val p = palette(theme)
+            assertTrue(p.flowingDock)
+            assertEquals(p.accent, p.dockAccent)
+            contrast(p.scheme.onSurface, p.dockFill(night).compositeOver(p.background), 3f)
+            assertTrue(!palette(theme.copy(opaque = true)).flowingDock)
+            assertTrue(!palette(theme.copy(contrast = true)).flowingDock)
+            assertTrue(!palette(theme.copy(reduced = true)).flowingDock)
+            val still = classic.copy(dock = classic.dock.copy(shine = false))
+            assertTrue(!palette(theme.copy(light = still)).flowingDock)
+            for (style in Style.entries) {
+                assertEquals(style == Style.Classic, palette(theme.copy(light = classic.preset(style))).flowingDock)
+            }
+        }
+    }
+
     @Test fun dockTintLeavesBothBackgroundsVisibleAndIconsReadable() {
         for ((dark, scheme) in listOf(false to Day, true to Night)) {
             val tint = dockTint(dark)

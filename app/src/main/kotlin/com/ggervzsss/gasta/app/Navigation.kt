@@ -156,7 +156,8 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
     }
     val guide = remember(tour) { tour?.let(::PageGuide) }
     CompositionLocalProvider(LocalGuide provides guide, LocalFeedbackHost provides feedbackHost, LocalBankHeader provides bankHeader,
-        LocalHeaderVisibility provides motion?.header) {
+        LocalHeaderVisibility provides motion?.header,
+        LocalEntryMotion provides motion.takeIf { editor && stack.last() == Home }) {
         Box(Modifier.fillMaxSize()) {
             val direct = launch == PageOrigin.DirectStatement || launch == PageOrigin.SheetParent
             val pages = entryProvider<NavKey> {
