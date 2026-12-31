@@ -1,6 +1,9 @@
 package com.ggervzsss.gasta.app
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,6 +21,29 @@ class QuickEditTest {
     @get:Rule val ui = createComposeRule()
 
     private val theme = InstrumentationRegistry.getArguments().getString("theme") ?: "light"
+
+    @Test fun repeatedFastFlingsStopAtTheGridEdgesWithoutBuying() {
+        val presets = (1..12).map { Preset("p$it", "Ride $it", 2000) }
+        val position = Position(cashDay = "2026-12-29", cash = 50000,
+            catalog = Catalog(presets = presets, pins = presets.map { it.id }))
+        ui.setContent {
+            GastaTheme(theme == "dark", false) {
+                QuickPanel(position, { fail("Fling selected a preset") }, {}, {}, {}, false,
+                    Modifier.height(310.dp))
+            }
+        }
+        val list = ui.onNode(hasScrollToIndexAction())
+        val first = ui.onNodeWithText("Available today")
+        val last = ui.onNodeWithText("Ride 12")
+        val start = first.fetchSemanticsNode().boundsInRoot
+        repeat(3) { list.performTouchInput { swipeUp(durationMillis = 100) } }
+        val end = last.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        list.performTouchInput { swipeUp(durationMillis = 100) }
+        assertEquals(end, last.fetchSemanticsNode().boundsInRoot)
+        repeat(3) { list.performTouchInput { swipeDown(durationMillis = 100) } }
+        assertEquals(start, first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot)
+        ui.onNodeWithText("Review expense").assertDoesNotExist()
+    }
 
     @Test fun browseAnUnpinnedPresetAndChangeOnlyThisExpense() {
         val ride = Preset("ride", "Ride", 2000, note = "Station")

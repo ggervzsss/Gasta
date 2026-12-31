@@ -77,6 +77,8 @@ class ExpenseDockTest : LedgerScreenFixture() {
             down()
             ui.mainClock.advanceTimeBy(150)
             captureFixtureWindow("fading-dock-$theme")
+            ui.mainClock.advanceTimeBy(100)
+            captureFixtureWindow("lowering-dock-$theme")
         } finally {
             ui.mainClock.autoAdvance = true
         }
