@@ -32,6 +32,23 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         captureFixtureWindow("$label-$theme")
     }
 
+    @Test fun swipesUseTheSelectedMonthAndStopAtEachEnd() {
+        display(emptyList())
+        node(hasText("My spending"))
+        icon("Previous period")
+        node(hasText("December 2026"))
+        val tabs = listOf("Summary", "Spending", "Budget", "Cash flow", "People")
+        fun swipe(forward: Boolean, expected: String) {
+            ui.onRoot().performTouchInput { if (forward) swipeLeft() else swipeRight() }
+            node(hasText(expected) and isSelected())
+            node(hasText("December 2026")).assertIsDisplayed()
+        }
+        swipe(false, tabs.first())
+        tabs.drop(1).forEach { swipe(true, it) }
+        swipe(true, tabs.last())
+        tabs.reversed().drop(1).forEach { swipe(false, it) }
+    }
+
     @Test fun summaryLinksToReceiptsAndExplainsActualCashFlow() {
         display(emptyList(), Purchase(8000, category = "food"), Move(mapOf(CASH to 500L), wallet.id),
             External(wallet.id, 60000, FlowKind.Withdrawal))
@@ -195,6 +212,10 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription("Monthly net spending")).assertIsDisplayed()
         ui.onRoot().captureFixture("annual-$theme")
         tap("View exact amounts")
+        tap("December")
+        node(hasText("Open month"))
+        icon("Close")
+        node(hasText("Monthly net spending"))
         tap("December")
         node(hasText("Open month"))
         capture("month-breakdown")

@@ -1,6 +1,7 @@
 package com.ggervzsss.gasta.app.analytics
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,6 +9,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.GastaModel
@@ -162,7 +166,8 @@ fun ReportScreen(
             else -> Unit
         }
         val shownPerson = (screen as? ReportPage.Person)?.id
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
+        val swipes = if (screen == ReportPage.Tabs) reportSwipes(tab, ::selectTab) else Modifier
+        Column(Modifier.fillMaxSize().then(swipes).systemBarsPadding().padding(horizontal = GastaSize.gutter)) {
             if (shownPerson == null) {
                 Top("Analytics", up) {
                     IconButton({ show(ReportPanel.About) }) {
@@ -209,5 +214,28 @@ fun ReportScreen(
                 }
             }
         }
+    }
+}
+
+/** Use the same pending-read path as taps. A pager would reveal People
+ * before its data arrives and compose multiple live charts and pickers. */
+@Composable
+private fun reportSwipes(tab: ReportTab, select: (ReportTab) -> Unit): Modifier {
+    val change by rememberUpdatedState(select)
+    val layoutDirection = LocalLayoutDirection.current
+    return Modifier.pointerInput(tab, layoutDirection) {
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragEnd = {
+                val forward = if (layoutDirection == LayoutDirection.Ltr) -distance else distance
+                val step = when {
+                    forward >= 48.dp.toPx() -> 1
+                    forward <= -48.dp.toPx() -> -1
+                    else -> 0
+                }
+                if (step != 0) ReportTab.entries.getOrNull(tab.ordinal + step)?.let(change)
+            },
+        ) { _, dx -> distance += dx }
     }
 }

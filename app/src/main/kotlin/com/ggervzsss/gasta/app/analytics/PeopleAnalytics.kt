@@ -76,7 +76,7 @@ internal fun PeopleAnalytics(
                 ShareSummary(totals, byPerson) { activity = it.name }
                 if (events.isEmpty()) {
                     Text("No shared expenses in this period.", Modifier.padding(vertical = 16.dp))
-                    Text("Choose Treat for me in Payment when someone covers your share. Use Paid for someone when you cover theirs.",
+                    Text("Use Treat for me when someone pays for you, or Paid for someone when you cover their share.",
                         style = MaterialTheme.typography.bodyMedium)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (byPerson) "By person" else "By category", Modifier.weight(1f),

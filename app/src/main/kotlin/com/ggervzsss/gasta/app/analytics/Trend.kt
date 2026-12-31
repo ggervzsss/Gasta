@@ -64,10 +64,11 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
         else selected = index
     }
     val bar = bars.getOrNull(selected)
-    if (bar != null) {
+    val close = { selected = -1; list = false }
+    val step = if (bar != null) {
         val month = unit == ReportUnit.Year
-        val close = { selected = -1 }
-        Panel(if (month) bar.label + " " + report.from.year else "Daily breakdown", close, details = true) {
+        PanelStep(if (month) bar.label + " " + report.from.year else "Daily breakdown",
+            back = if (list) ({ selected = -1 }) else null, details = true, scrollKey = selected) {
             val finish = sheetFinish()
             val totals = bar.totals
             if (flow) {
@@ -92,7 +93,13 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
                 }
             }, Modifier.fillMaxWidth()) { Text("View entries") }
         }
-    }
+    } else if (list) PanelStep(heading, scrollKey = -1) {
+        bars.forEachIndexed { i, row ->
+            val values = with(row.totals) { if (flow) money(inflow) + " in · " + money(outflow) + " out" else money(net) }
+            Choice(row.label, values) { selected = i }
+        }
+    } else null
+    step?.Show(close)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!compact) Column(Modifier.height(120.dp).widthIn(max = 88.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(money(peak).removeSuffix(".00"), style = MaterialTheme.typography.labelSmall)
@@ -152,13 +159,6 @@ internal fun Summary.Trend(flow: Boolean, compact: Boolean = false) {
     if (flow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
         Text("● Money in", color = blue, style = MaterialTheme.typography.bodySmall)
         Text("● Money out", color = debit, style = MaterialTheme.typography.bodySmall)
-    }
-    if (list) Panel(heading, { list = false }) {
-        val finish = sheetFinish()
-        bars.forEachIndexed { i, bar ->
-            val values = with(bar.totals) { if (flow) money(inflow) + " in · " + money(outflow) + " out" else money(net) }
-            Choice(bar.label, values) { finish { list = false; choose(i) } }
-        }
     }
     if (!compact) TextButton({ list = true }, Modifier.fillMaxWidth()) { Text("View exact amounts") }
 }
