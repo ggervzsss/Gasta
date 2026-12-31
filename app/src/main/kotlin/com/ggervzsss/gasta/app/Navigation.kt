@@ -21,6 +21,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.ggervzsss.gasta.app.accounts.AccountsScreen
+import com.ggervzsss.gasta.app.accounts.inDisplayOrder
 import com.ggervzsss.gasta.app.accounts.StatementScreen
 import com.ggervzsss.gasta.app.accounts.LocalAccountTransition
 import com.ggervzsss.gasta.app.accounts.AccountTransition
@@ -94,9 +95,16 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
         }
         val fromLog = sheet == Sheet.Log
         dismiss()
-        if (page == Reports) {
-            val today = java.time.LocalDate.parse(home.today)
-            model.reports.prepare(home, ReportUnit.Month.period(today, today))
+        // Overlap the selected destination's read with its entrance. Opening
+        // the menu alone should never trigger all the reports and statements.
+        when (page) {
+            Accounts -> home.position.inDisplayOrder(style.accountOrder).entries.firstOrNull { !it.value.archived }
+                ?.let { model.statements.prepare(home, it.key) }
+            Loans, Bills -> model.loans.prepare(home, Unit)
+            Reports -> {
+                val today = java.time.LocalDate.parse(home.today)
+                model.reports.prepare(home, ReportUnit.Month.period(today, today))
+            }
         }
         if (page == History) {
             historyDay = null

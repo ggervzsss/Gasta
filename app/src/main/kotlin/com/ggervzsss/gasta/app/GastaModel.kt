@@ -3,6 +3,7 @@ package com.ggervzsss.gasta.app
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import com.ggervzsss.gasta.app.widget.refreshWidgets
+import com.ggervzsss.gasta.app.loans.LoanSnapshot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ggervzsss.gasta.app.design.SaveNotice
@@ -65,11 +66,15 @@ class GastaModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val snapshot = MutableStateFlow<Dashboard?>(null)
     val home = snapshot.asStateFlow()
-    // At most one day and one loan snapshot, owned by this ledger and discarded
-    // on writes, rollover or replacement. Reads populate them on demand only.
+    // Only retain results for the current dashboard. Never persist them or warm every page at launch.
     internal val history = com.ggervzsss.gasta.app.history.DayReader(store, viewModelScope)
     internal val reports = ScreenReads<Period, Report>(viewModelScope, 3) { _, period -> store.report(period) }
-    internal var recentLoans: com.ggervzsss.gasta.app.loans.LoanSnapshot? = null
+    internal val statements = ScreenReads<String, List<Posted>>(viewModelScope, 6) { home, account ->
+        store.read(Period("0001-01-01", home.today, account), 4)
+    }
+    internal val loans = ScreenReads<Unit, LoanSnapshot>(viewModelScope, 1) { home, _ ->
+        LoanSnapshot(home, store.loanHistory(home.position))
+    }
     private val saving = MutableStateFlow(false)
     val busy = saving.asStateFlow()
     private val organizing = MutableStateFlow(false)
@@ -136,7 +141,8 @@ class GastaModel @Inject constructor(
         val next = store.home()
         history.reset()
         reports.reset(next)
-        recentLoans = null
+        statements.reset(next)
+        loans.reset(next)
         snapshot.value = next
         if (old?.cursor?.revision != next.cursor.revision || old.cursor.generation != next.cursor.generation ||
             old.today != next.today) {

@@ -21,6 +21,39 @@ import org.junit.Test
 /** Hold a real read open so even a single loading frame becomes observable. */
 class ReadContinuityTest : LedgerScreenFixture() {
     private val dark = InstrumentationRegistry.getArguments().getString("theme") == "dark"
+    @Test fun returningToTheDeckReusesRecentActivityUntilADeposit() {
+        val reads = AtomicInteger()
+        var visible by mutableStateOf(true)
+        show(dark = dark) { _, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun read(period: Period, limit: Int, offset: Int): List<Posted> {
+                        if (period.account == wallet.id) reads.incrementAndGet()
+                        return store.read(period, limit, offset)
+                    }
+                }
+            }
+            val snapshot by reader.home.collectAsState()
+            if (visible) snapshot?.let { home ->
+                Surface {
+                    com.ggervzsss.gasta.app.accounts.RecentStatement(listOf(wallet.id), wallet.id, home, reader) {}
+                }
+            }
+        }
+        node(hasText("Opened Wallet"))
+        ui.runOnIdle { visible = false }
+        ui.waitForIdle()
+        ui.runOnIdle { visible = true }
+        node(hasText("Opened Wallet"))
+        assertEquals(1, reads.get())
+        ui.runOnIdle {
+            val home = requireNotNull(model.home.value)
+            model.submit(home.command(add = listOf(entry(External(wallet.id, 2300, FlowKind.Deposit))))) {}
+        }
+        node(hasText("Deposit to Wallet"))
+        assertEquals(2, reads.get())
+    }
+
     @Test fun statementUpdatesBalanceAndActivityInOneFrame() {
         val gate = CompletableDeferred<Unit>()
         val blocked = CompletableDeferred<Unit>()

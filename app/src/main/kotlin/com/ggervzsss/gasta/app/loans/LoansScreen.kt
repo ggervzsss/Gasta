@@ -65,11 +65,12 @@ fun LoansScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
         val isSettled = entry == RecordPage.Archive
         val query = if (isSettled) settledSearch else search
         val names = snapshot.home.position.loanGroupNames
-        val shown = remember(history, kind, query, isSettled, byDate, names) {
-            val groups = history.values.groupBy { it.debt.bundle ?: it.id }.values
+        val groups = remember(history) { history.values.groupBy { it.debt.bundle ?: it.id }.values }
+        val shown = remember(groups, kind, query, isSettled, byDate, names) {
+            val term = query.trim()
             groups.filter { group ->
                 (isSettled || group.first().debt.direction == kind) && isSettled == group.all { it.debt.due == 0L } &&
-                    group.any { ("${it.debt.person} ${it.description} ${names[it.debt.bundle].orEmpty()}").contains(query.trim(), true) }
+                    (term.isEmpty() || group.any { "${it.debt.person} ${it.description} ${names[it.debt.bundle].orEmpty()}".contains(term, true) })
             }.let { matches ->
                 if (isSettled) matches.sortedByDescending { group ->
                     group.maxOf { it.activity.lastOrNull()?.entry?.at ?: it.origin.entry.at }

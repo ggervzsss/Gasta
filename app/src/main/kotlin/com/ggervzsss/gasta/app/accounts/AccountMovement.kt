@@ -48,14 +48,14 @@ internal fun RecentStatement(
     val neighbors = setOf(id, ids[(index + 1) % ids.size], ids[(index + ids.lastIndex) % ids.size])
     var height by remember { mutableIntStateOf(0) }
     // Keyed reads follow the card from neighbor to center. Leaving this three-card
-    // window cancels work and drops the rows, including after a restore or a save.
+    // window cancels unfinished work. A bounded cache survives a trip Home.
     for (candidate in neighbors) key(candidate, home.cursor.generation, home.cursor.revision, home.today) {
-        var rows by remember { mutableStateOf<List<Posted>?>(null) }
+        var rows by remember { mutableStateOf(model.statements.cached(home, candidate)) }
         var failed by remember { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
-        LaunchedEffect(retry) {
+        if (rows == null) LaunchedEffect(retry) {
             try {
-                rows = model.store.read(Period("0001-01-01", home.today, candidate), 4)
+                rows = model.statements.read(home, candidate)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
