@@ -26,7 +26,7 @@ internal object GastaMotion {
     const val PageOpen = 240
     const val PageBack = 210
     const val DockOpen = 220
-    const val DockBack = 180
+    const val DockBack = 150
     const val Fade = 160
     const val SheetForward = 200
     const val SheetReturn = 180

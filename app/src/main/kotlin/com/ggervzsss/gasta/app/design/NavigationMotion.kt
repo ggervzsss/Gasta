@@ -31,7 +31,11 @@ internal fun PageOrigin.motion(
     }
     // Home should already be visible when the old page clears. Keep the
     // shortcut shallower than a dock launch and follow predictive Back.
-    val duration = if (back) GastaMotion.DockBack else GastaMotion.DockOpen
+    val duration = when {
+        back -> GastaMotion.DockBack
+        this == PageOrigin.Shortcut -> GastaMotion.Fade
+        else -> GastaMotion.DockOpen
+    }
     val travel = if (this == PageOrigin.Dock) lift else lift / 2
     val delay = if (predictive) 0 else duration / 6
     val enter = fadeIn(tween(duration - delay, delay, ease)) +
