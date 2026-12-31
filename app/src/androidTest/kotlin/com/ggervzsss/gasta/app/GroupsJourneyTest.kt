@@ -141,7 +141,8 @@ class GroupsJourneyTest : LedgerScreenFixture() {
         tap("Linked credit")
         node(hasText("Your credit"))
         ui.onAllNodesWithContentDescription("Close").onLast().performClick()
-        tap("Remove credit")
+        node(hasContentDescription("Group credit options")).performClick()
+        tap("Remove credit", fixed = true)
         assertEquals(42500L, save("Confirm removal").available)
         assertEquals(1500L, runBlocking { store.report(day) }.refund)
     }

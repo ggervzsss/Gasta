@@ -13,10 +13,10 @@ import com.ggervzsss.gasta.ledger.*
 private enum class Field { Payers, Shares, Payment, Category }
 
 @Composable
-internal fun ExpenseEditor(
+internal fun groupExpenseStep(
     id: String, book: GroupBook, original: Entry?, home: Dashboard, model: GastaModel, busy: Boolean,
-    close: () -> Unit, done: () -> Unit, receipt: Entry? = null,
-) {
+    back: (() -> Unit)?, done: () -> Unit, receipt: Entry? = null,
+): PanelStep {
     val old = original?.action as? GroupBuy
     val pos = home.position
     val catalog = pos.catalog
@@ -63,7 +63,7 @@ internal fun ExpenseEditor(
     val match = if (hasReceipt) recorded != null && recorded.sources.values.total() == paid && (paid > 0 || share > 0)
         else paid == 0L || !plan.selected || payment != null
     val cancel = { field = null }
-    Panel(if (old == null) "Group expense" else "Edit expense", close) {
+    val step = PanelStep(if (old == null) "Group expense" else "Edit expense", back) {
         ProtectSheetChanges(category != null || plan != Plan(null) || track ||
             label != old?.label?.ifBlank { original.note }.orEmpty() ||
             note != (if (old?.label.isNullOrBlank()) "" else original.note) || at != original?.at ||
@@ -141,4 +141,5 @@ internal fun ExpenseEditor(
         }
         null -> Unit
     }
+    return step
 }

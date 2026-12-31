@@ -8,10 +8,10 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 @Composable
-internal fun SettlePanel(
+internal fun settlementStep(
     id: String, book: GroupBook, pair: Suggestion, home: Dashboard, model: GastaModel, busy: Boolean,
-    close: () -> Unit, done: (String) -> Unit,
-) {
+    back: (() -> Unit)?, done: (String) -> Unit,
+): PanelStep {
     var amount by rememberSaveable { mutableStateOf(pair.cents.decimal()) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var account by rememberSaveable { mutableStateOf<String?>(null) }
@@ -20,11 +20,11 @@ internal fun SettlePanel(
     val cents = amount.cents() ?: 0L
     val paying = book.owner == pair.from
     val receiving = book.owner == pair.to
-    Panel(when {
+    val step = PanelStep(when {
         paying -> "Record payment"
         receiving -> "Record money received"
         else -> "Record settlement"
-    }, close) {
+    }, back) {
         ProtectSheetChanges(amount != pair.cents.decimal() || account != null || note.isNotEmpty() || at != null)
         Line(book.name(pair.from) + " → " + book.name(pair.to), money(pair.cents))
         Input("Amount (₱)", amount, { amount = it }, true)
@@ -52,4 +52,5 @@ internal fun SettlePanel(
         Choice("Group only", selected = account == null) { select(null) }
         BalancePicker(home.position, account, { select(it) })
     }
+    return step
 }

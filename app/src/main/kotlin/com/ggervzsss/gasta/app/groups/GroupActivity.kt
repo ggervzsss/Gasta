@@ -57,6 +57,7 @@ internal fun ExpenseDetails(
     val loading = refund == null && action.receipt != null && receipt == null
     val step = when {
         loading -> PanelStep("Expense details") { LoadingStatus("Reading personal payment") }
+        sheet == ExpenseSheet.Edit -> groupExpenseStep(action.group, book, entry, home, model, busy, cancel, done, receipt)
         sheet == ExpenseSheet.Remove -> {
             val paid = action.myPayment(book)
             var keep by rememberSaveable { mutableStateOf(paid > 0) }
@@ -90,7 +91,14 @@ internal fun ExpenseDetails(
                 TextButton(cancel) { Text("Cancel") }
             }
         }
-        else -> PanelStep(if (refund == null) "Expense details" else "Credit details", details = true) {
+        else -> PanelStep(if (refund == null) "Expense details" else "Credit details", details = true,
+            action = if (book.definition.archived) null else ({
+                val remove = SheetOption(if (refund == null) "Remove expense" else "Remove credit",
+                    destructive = true) { sheet = ExpenseSheet.Remove }
+                if (refund == null) SheetOptions("Group expense options", !busy,
+                    SheetOption("Edit expense") { sheet = ExpenseSheet.Edit }, remove)
+                else SheetOptions("Group credit options", !busy, remove)
+            })) {
             MoneyHero(if (refund == null) action.art() else R.drawable.art_refund,
                 action.label.ifBlank { "Group expense" }, refund?.cents ?: action.cents)
             Text(timeLabel(entry.at))
@@ -108,16 +116,9 @@ internal fun ExpenseDetails(
             }
             val shares = refund?.shares ?: book.partsFor(id)
             shares.forEach { (member, cents) -> Line(book.name(member), money(cents)) }
-            if (refund == null && !book.definition.archived) {
-                Primary("Edit expense") { sheet = ExpenseSheet.Edit }
-            }
-            if (!book.definition.archived) TextButton({ sheet = ExpenseSheet.Remove }) {
-                Text(if (refund == null) "Remove expense" else "Remove credit", color = MaterialTheme.colorScheme.error)
-            }
         }
     }
     step.Show(close)
-    if (!loading && sheet == ExpenseSheet.Edit) ExpenseEditor(action.group, book, entry, home, model, busy, cancel, done, receipt)
     if (sheet == ExpenseSheet.Personal) ReceiptPanel(model, home, requireNotNull(refund?.link ?: action.receipt), busy, cancel)
 }
 
@@ -126,7 +127,7 @@ private fun GroupImpact(before: GroupBook, after: GroupBook) {
     val old = before.balances()
     val new = after.balances()
     Line("Group total", money(before.total) + " → " + money(after.total))
-    Text("Positive balances are owed to the member. Negative balances are what they owe.")
+    Text("Positive means they’re owed money. Negative means they owe money.")
     before.members.forEach { member ->
         val id = member.id
         if (old[id] != new[id]) Line(member.name, money(old.getValue(id)) + " → " + money(new.getValue(id)))

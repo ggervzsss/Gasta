@@ -138,33 +138,35 @@ internal fun NoteDetails(
     }
     val selected = events.find { it.id == target }
     val a = selected?.action as? NoteItem
-    when (sheet) {
-        NoteSheet.Receipt -> a?.receipt?.let { ReceiptPanel(model, home, it, busy, { sheet = NoteSheet.Details }) }
-        NoteSheet.Remove -> if (a != null) Panel("Remove entry?", { sheet = NoteSheet.Details }) {
+    if (a == null || sheet == null) return
+    val details = { sheet = NoteSheet.Details }
+    val used = a.incoming && a.receipt != null && a.cents > items.availableAt(a.occurredAt)
+    val removable = !note.archived && a.used == 0L && !used
+    val step = if (sheet == NoteSheet.Remove && removable) {
+        PanelStep("Remove entry?", details) {
             Text("Remove " + money(a.cents) + " from this note. Your balances and History stay unchanged.")
             Primary("Confirm removal", !busy) {
                 model.submit(home.command(remove = listOf(target), reason = "Remove note activity"), close)
             }
-            TextButton({ sheet = NoteSheet.Details }) { Text("Cancel") }
+            TextButton(details) { Text("Cancel") }
         }
-        NoteSheet.Details -> if (a != null) Panel("Note transaction", close) {
-            MoneyHero(note.art(), a.contributor?.let { "From " + it } ?: catalog.category(a.category)?.name ?: "General", a.cents)
-            Text(timeLabel(a.occurredAt))
-            if (selected.note.isNotBlank()) Text(selected.note)
-            if (a.used > 0) Line("Contributions used", money(a.used))
-            if (a.receipt != null) Choice("View transaction") { sheet = NoteSheet.Receipt }
-            if (!note.archived) {
-                val linked = a.receipt != null
-                if (linked) Text("Removing this entry keeps the original transaction and spending unchanged.")
-                if (a.used > 0) Text("This purchase uses contributions.")
-                else if (a.incoming && linked && a.cents > items.availableAt(a.occurredAt)) Text("This contribution is in use.")
-                else TextButton({ sheet = NoteSheet.Remove }, enabled = !busy) {
-                    Text("Remove from note", color = colors.error)
-                }
-            }
+    } else PanelStep("Note transaction", action = if (!removable) null else ({
+        SheetOptions("Entry options", !busy, SheetOption("Remove from note", destructive = true) {
+            sheet = NoteSheet.Remove
+        })
+    })) {
+        MoneyHero(note.art(), a.contributor?.let { "From " + it } ?: catalog.category(a.category)?.name ?: "General", a.cents)
+        Text(timeLabel(a.occurredAt))
+        if (selected.note.isNotBlank()) Text(selected.note)
+        if (a.used > 0) Line("Contributions used", money(a.used))
+        if (a.receipt != null) Choice("View transaction") { sheet = NoteSheet.Receipt }
+        if (!note.archived) {
+            if (a.used > 0) Text("This purchase uses contributions.")
+            else if (used) Text("This contribution is in use.")
         }
-        null -> Unit
     }
+    step.Show(close)
+    if (sheet == NoteSheet.Receipt) a.receipt?.let { ReceiptPanel(model, home, it, busy, details) }
 }
 
 @Composable

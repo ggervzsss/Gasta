@@ -25,6 +25,7 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by rememberSaveable { mutableStateOf<GroupSheet?>(null) }
     var target by rememberSaveable { mutableStateOf("") }
+    var viaPairs by rememberSaveable { mutableStateOf(false) }
     var payer by rememberSaveable { mutableStateOf<String?>(null) }
     var receiver by rememberSaveable { mutableStateOf<String?>(null) }
     val activity = rememberLazyListState()
@@ -43,6 +44,7 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
     val close = { sheet = null }
     fun settle(pair: Suggestion?) {
         if (busy) return
+        viaPairs = pair == null
         payer = pair?.from
         receiver = pair?.to
         sheet = GroupSheet.Settle
@@ -142,16 +144,23 @@ internal fun GroupPage(id: String, latest: GroupBook, home: Dashboard, model: Ga
             }
         }
         GroupSheet.Edit -> GroupEditor(id, home, model, busy, close) { close() }
-        GroupSheet.Expense -> ExpenseEditor(id, book, null, home, model, busy, close, ::finish)
+        GroupSheet.Expense -> groupExpenseStep(id, book, null, home, model, busy, null, ::finish).Show(close)
         GroupSheet.Summary, GroupSheet.Member -> MemberSummary(book, summary,
             if (sheet == GroupSheet.Member) target else null, close,
             { tab = 1; close() }, { settle(it) })
         GroupSheet.Settle -> {
             val pair = suggestions.find { it.from == payer && it.to == receiver }
-            if (pair == null) Panel("Settle up", close) {
+            val step = if (pair == null) PanelStep("Settle up") {
                 if (suggestions.isEmpty()) Text("Everyone is settled.")
-                suggestions.forEach { Choice(book.pairLabel(it), money(it.cents)) { settle(it) } }
-            } else SettlePanel(id, book, pair, home, model, busy, close) { finish() }
+                suggestions.forEach { option ->
+                    Choice(book.pairLabel(option), money(option.cents)) {
+                        payer = option.from
+                        receiver = option.to
+                    }
+                }
+            } else settlementStep(id, book, pair, home, model, busy,
+                back = if (viaPairs) ({ settle(null) }) else null) { finish() }
+            step.Show(close)
         }
         GroupSheet.Inspect -> {
             val row = rows?.find { it.entry.id == target }
