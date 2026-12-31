@@ -90,6 +90,7 @@ internal fun PurchaseDetails(purchase: Purchase, p: Position) {
         Line("My group share", money(purchase.personal))
     } else if (split) Line("Receipt", money(purchase.cents))
     if (purchase.noteCredit > 0) Line("Covered by contributions", money(purchase.noteCredit))
+    purchase.held?.let { Line("Held · " + p.funds[it.fund]?.title + " · " + p.label(it.account), money(it.cents)) }
     purchase.sources.forEach { (id, paid) ->
         if (split) Line("Paid from " + p.label(id), money(paid))
         else Line("Paid from", p.label(id))

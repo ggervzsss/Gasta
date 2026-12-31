@@ -31,6 +31,7 @@ internal fun Command.savedMessage(): String = when {
     replace.isNotEmpty() -> "Changes saved"
     add.any { it.action is Start } -> "Budget started"
     else -> when (val action = add.firstOrNull()?.action) {
+        is FundEntry -> "Held funds updated"
         is OpenSheet -> "Note saved"
         is OpenAccount -> "Account added"
         is UpdateAccount -> "Account updated"

@@ -44,6 +44,7 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         tap("Wallet")
         node(hasSetTextAction() and hasContentDescription("Amount (₱)") and hasText("40.00"))
             .performScrollTo().performTextReplacement("65")
+        awaitKeyboardResize()
         tap("Save amount")
         tap("Apply split")
         tap("Review changes")

@@ -12,7 +12,7 @@ import com.ggervzsss.gasta.ledger.*
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-private enum class ReceiptMode { Details, Movement, Expense }
+private enum class ReceiptMode { Details, Movement, Expense, HeldRefund }
 
 @Composable
 fun ReceiptPanel(model: GastaModel, home: Dashboard, id: String, busy: Boolean,
@@ -44,6 +44,7 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
         details == null -> "Transaction"
         command != null -> if (command.replace.any { it.id == id } && action?.paymentLink == null)
             "Review changes" else command.reason
+        mode == ReceiptMode.HeldRefund -> "Refund held funds"
         mode == ReceiptMode.Expense -> "Edit expense"
         mode == ReceiptMode.Movement -> action?.movementEdit ?: "Edit movement"
         action is Purchase -> "Expense details"
@@ -75,6 +76,8 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
     val entry = item.entry
     val a = entry.action
     val purchase = a as? Purchase
+    val held = purchase?.held
+    val refundable = (held?.cents ?: 0L) - related.mapNotNull { (it.entry.action as? Refund)?.held?.cents }.total()
     val routine = details.origin == null && purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
         related.isEmpty() && ancestors.isEmpty()
     val title = item.title(p)
@@ -108,6 +111,10 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
             val actions = buildList {
                 if (purchase != null && purchase.noteCredit == 0L)
                     add(SheetOption("Edit expense") { mode = ReceiptMode.Expense })
+                if (a is FundEntry && a.movementEdit != null)
+                    add(SheetOption("Edit held funds") { mode = ReceiptMode.Movement })
+                if (held != null && refundable > 0)
+                    add(SheetOption("Refund held funds") { mode = ReceiptMode.HeldRefund })
                 add(SheetOption(removal, destructive = true) { remove(removal) })
             }
             SheetOptions(if (purchase != null) "Expense options" else "Transaction options", !busy, *actions.toTypedArray())
@@ -124,6 +131,21 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
             if (entry.localTime.take(10) != entry.day)
                 Line("Budget day", entry.day.displayDate())
             when (mode) {
+                ReceiptMode.HeldRefund -> if (held != null) {
+                    var amount by rememberSaveable { mutableStateOf(refundable.decimal()) }
+                    val n = amount.cents() ?: 0L
+                    ProtectSheetChanges(amount != refundable.decimal())
+                    Line("Return to", p.funds.getValue(held.fund).title)
+                    Line("Account", p.label(held.account))
+                    Input("Refund (₱)", amount, { amount = it }, true)
+                    Line("Refundable", money(refundable))
+                    val active = p.funds[held.fund]?.completed == false
+                    if (!active) Text("Reopen this fund before refunding it.")
+                    Primary("Record refund", !busy && active && n in 1..refundable) {
+                        val refund = Refund(id, held.account, n, 0L, held = held.copy(cents = n))
+                        model.submit(home.command(add = listOf(model.entry(refund))), dismiss)
+                    }
+                }
                 ReceiptMode.Movement -> MovementEditor(model, home, entry, busy, ::review)
                 ReceiptMode.Expense -> if (purchase != null) {
                     PurchaseEditor(model, home, entry, purchase, details.available?.reservedBefore ?: 0L, routine, ::review)
@@ -155,6 +177,16 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                         is Claim -> Line("From budget day",a.fromDay.displayDate())
                         else -> Unit
                     }
+                    if (purchase == null) entry.fundId()?.let { key ->
+                        val f = p.funds[key]
+                        Line("Held funds", f?.title.orEmpty())
+                        if (f != null && f.title != f.owner) Line("Held for", f.owner)
+                        if (a is InterestCredit) {
+                            Line("Held interest", money(a.held?.cents ?: 0L))
+                            Line("Your interest", money(item.effect.income))
+                        }
+                        if (a is FundEntry && a.kind == FundKind.Keep) Line("Personal money in", money(a.cents))
+                    }
                     if (purchase == null) item.effect.changes.forEach { (key, value) ->
                         if (key != CASH) Line(p.label(key), money(value))
                     }
@@ -171,7 +203,7 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
                     }
                     val editLabel = a.movementEdit
-                    if (purchase == null && editLabel != null && details.origin == null &&
+                    if (purchase == null && a !is FundEntry && editLabel != null && details.origin == null &&
                         (a as? External)?.contributor == null) Primary(editLabel, !busy) {
                         mode = ReceiptMode.Movement
                     }

@@ -26,7 +26,7 @@ internal data class Selection(
 ) {
     fun portion(row: Posted): Long? = when {
         category != null -> row.spendingParts()[SpendingCategory.Custom(category)]
-        line == ReportLine.Source -> row.effect.changes[period.account]
+        line == ReportLine.Source -> row.effect.personal[period.account]
         else -> line.contribution(row)
     }
 }
@@ -97,7 +97,7 @@ internal fun Contributions(
                 StatusMessage(R.drawable.art_receipt, "No matching entries", "Try another period.")
             }
             items(loaded, key = { it.entry.id }) { row ->
-                ActivityRow(row, snapshot.home.position, account = period.account, enabled = snapshot.current) { details(row.entry.id) }
+                ActivityRow(row, snapshot.home.position, account = period.account, enabled = snapshot.current, personal = true) { details(row.entry.id) }
                 val portion = selection.portion(row)
                 if (portion != null && selection.line !in setOf(ReportLine.Movements, ReportLine.Source)) {
                     val caption = when (selection.line) {

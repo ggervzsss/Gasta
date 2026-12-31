@@ -10,6 +10,12 @@ internal val Plan.paymentOnly get() = copy(people = funders)
 internal fun Plan.withRecipients(parts: List<Part>) = copy(people = funders + parts)
 
 internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String {
+    held?.let {
+        val fund = position.funds[it.fund]
+        val name = fund?.title ?: "Unavailable fund"
+        return (if (it.cents > 0 && (primary != null || portions.isNotEmpty() || funders.isNotEmpty())) "Split" else position.label(it.account)) +
+            " · " + name + " · Held funds"
+    }
     val count = (purchase?.sources?.size ?: (portions.size + if (primary == null) 0 else 1)) + funders.size
     return when {
         count > 1 -> "Split · $count sources"
@@ -21,13 +27,13 @@ internal fun Plan.sourceLabel(position: Position, purchase: Purchase?): String {
 
 internal fun Plan.forSplit(total: Long, budgetActive: Boolean): Plan {
     val balances = primary?.takeUnless { total == 0L || it == CASH && !budgetActive }
-    return copy(primary = balances, fullAmount = false, people = people.map {
+    return copy(held = held?.let { if (it.cents == 0L) it.copy(cents = total) else it }, primary = balances, fullAmount = false, people = people.map {
         if (fullAmount && it.role.canCoverAll) it.copy(amount = total.decimal()) else it
     })
 }
 
 internal fun Plan.fixedTotal(): Long? = runCatching {
-    (portions.values + funders.map { it.amount }).map { parsePesos(it) }.total()
+    Math.addExact((portions.values + funders.map { it.amount }).map { parsePesos(it) }.total(), held?.cents ?: 0L)
 }.getOrNull()
 
 internal fun Plan.removeSource(balance: String?, part: String?): Plan = copy(

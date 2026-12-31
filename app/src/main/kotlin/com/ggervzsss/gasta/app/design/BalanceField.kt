@@ -18,6 +18,8 @@ import com.ggervzsss.gasta.app.accounts.AccountPreview
 import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Position
 import com.ggervzsss.gasta.ledger.money
+import com.ggervzsss.gasta.ledger.HeldFund
+import com.ggervzsss.gasta.ledger.spendable
 
 /** One closed field, with a scrollable choice sheet even for a long list of accounts. */
 @Composable
@@ -31,6 +33,7 @@ internal fun BalanceField(
     except: String? = null,
     create: (() -> Unit)? = null,
     special: String? = null,
+    held: HeldFund? = null,
     options: (@Composable (finish: (() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     var choosing by remember { mutableStateOf(false) }
@@ -38,7 +41,7 @@ internal fun BalanceField(
     val summary = special ?: when {
         selected == null -> nullOption ?: "Choose an account"
         selected == CASH && includeCash && position.cashDay != null -> "Daily cash · ${money(position.available)}"
-        account != null -> account.name + " · " + money(account.balance)
+        account != null -> account.name + " · " + money(position.spendable(selected))
         else -> "Account unavailable"
     }
     Column(Modifier.fillMaxWidth()) {
@@ -67,7 +70,10 @@ internal fun BalanceField(
         fun select(id: String?) { finish { onSelect(id); choosing = false } }
         if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
         options?.invoke { action -> finish { choosing = false; action() } }
-        BalancePicker(position, selected, { select(it) }, includeCash, except)
+        if (held == null) BalancePicker(position, selected, { select(it) }, includeCash, except)
+        else position.orderedAccounts().filter { !it.value.archived && it.key != except }.forEach { (key, bank) ->
+            AccountChoice(bank, money(held.at(key)) + " held", selected == key) { select(key) }
+        }
         if (create != null) TextButton({ finish { choosing = false; create() } }) { Text("New account") }
     }
 }
@@ -77,6 +83,6 @@ fun BalancePicker(position: Position, selected: String?, change: (String) -> Uni
     if (includeCash && position.cashDay != null && except != CASH)
         Choice("Daily cash", money(position.available) + " available", selected == CASH) { change(CASH) }
     position.orderedAccounts().filter { !it.value.archived && it.key != except }.forEach { (id, a) ->
-        AccountChoice(a, money(a.balance), selected == id) { change(id) }
+        AccountChoice(a, money(position.spendable(id)), selected == id) { change(id) }
     }
 }

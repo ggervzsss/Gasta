@@ -61,7 +61,8 @@ internal fun AccountSettings(
                     false -> "Estimates paused"
                     null -> "Set up estimates"
                 }) { page = AccountPage.Interest }
-                Choice(archive.title, "Keep the balance and history") { page = archive }
+                if (home.position.held(id) > 0L) Text("Settle or move held funds before archiving.")
+                else Choice(archive.title, "Keep the balance and history") { page = archive }
                 TextButton({ page = AccountPage.Remove }) {
                     Text(AccountPage.Remove.title, color = MaterialTheme.colorScheme.error)
                 }

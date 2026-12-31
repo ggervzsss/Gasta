@@ -27,7 +27,7 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 fun AccountsScreen(
     home: Dashboard, model: GastaModel, back: () -> Unit,
-    view: (String) -> Unit, transfer: (String) -> Unit, details: (String) -> Unit,
+    view: (String) -> Unit, transfer: (String) -> Unit, details: (String) -> Unit, held: (String) -> Unit = {},
 ) {
     val p = home.position
     val busy by model.busy.collectAsStateWithLifecycle()
@@ -96,7 +96,7 @@ fun AccountsScreen(
                     }
                     items(active, key = { it }) { id ->
                         val account = p.accounts.getValue(id)
-                        Box(gutter) { AccountRow(account, account.kind.display, money(account.balance), id) { view(id) } }
+                        Box(gutter) { AccountRow(account, if (p.held(id) == 0L) account.kind.display else money(p.held(id)) + " held", money(account.balance), id) { view(id) } }
                     }
                 } else item {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -109,6 +109,7 @@ fun AccountsScreen(
                                     Text(money(account.balance), textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = LocalGastaColors.current.amount)
                                 }
+                                Column(gutter) { Ownership(p, visible) { held(visible) } }
                                 AccountActions({ movementAccount = visible; moneyAction = it }, { transfer(visible) })
                                 Column(gutter) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,7 +148,8 @@ fun AccountsScreen(
         if (archived.isNotEmpty()) Text("Includes archived account balances.")
         Line("Daily cash", money(p.cash))
         Line("Carry-over", money(p.pending.values.total()))
-        Line("Total holdings", money(p.holdings))
+        if (p.personalHoldings != p.holdings) Line("Held for others", money(p.personalHoldings - p.holdings))
+        Line("Total holdings", money(p.personalHoldings))
     }
     if (arranging) ReorderAccounts(ordered, p.accounts, { arranging = false }) {
         model.orderAccounts(it)

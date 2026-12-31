@@ -56,7 +56,7 @@ internal fun PersonalPayment(
         if (position.cashDay != null) Choice("Daily budget", money(position.available), initial.singleId() == CASH,
             leading = { Illustration(R.drawable.art_wallet) }) { finish { change(Plan(CASH)) } }
         position.orderedAccounts().filterValues { !it.archived }.forEach { (id, account) ->
-            AccountChoice(account, money(account.balance), initial.singleId() == id) { finish { change(Plan(id)) } }
+            AccountChoice(account, money(position.spendable(id)), initial.singleId() == id) { finish { change(Plan(id)) } }
         }
         if (amount > 0) Choice("Split payment", "Use multiple balances", initial.portions.isNotEmpty(),
             leading = { Illustration(R.drawable.art_stack) }) { finish { split = true } }
@@ -66,7 +66,7 @@ internal fun PersonalPayment(
 @Composable
 internal fun BalancePreview(position: Position, amounts: Map<String, Long>, incoming: Boolean = false) {
     for ((id, amount) in amounts) {
-        val current = if (id == CASH) position.available else position.accounts[id]?.balance ?: continue
+        val current = if (id == CASH) position.available else position.accounts[id]?.let { position.spendable(id) } ?: continue
         val after = runCatching { Math.addExact(current, if (incoming) amount else -amount) }.getOrNull()
         Line(if (id == CASH) "Daily budget" else position.label(id), money(current) + " → " +
             (after?.let(::money) ?: "Check amount"))

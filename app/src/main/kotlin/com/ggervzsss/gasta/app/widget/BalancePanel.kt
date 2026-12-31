@@ -17,6 +17,8 @@ import com.ggervzsss.gasta.app.accounts.cardMark
 import com.ggervzsss.gasta.app.accounts.drawCard
 import com.ggervzsss.gasta.ledger.Account
 import com.ggervzsss.gasta.ledger.total
+import com.ggervzsss.gasta.ledger.held
+import com.ggervzsss.gasta.ledger.spendable
 
 private fun Panel.card(account: Account, left: Float, top: Float, width: Float) {
     val height = width * 200 / 316
@@ -45,9 +47,10 @@ internal suspend fun Panel.balance(data: WidgetData) {
     val end = if (format == 2) h * if (single == null) .32f else .58f else h
     val bottom = if (show) end - 48 else end
     val width = if (compact) minOf(w * .49f, h * .61f) else minOf(w * .31f, bottom * 1.23f)
-    val name = single?.second?.name ?: "Combined · " + selected.size
+    val hasHeld = selected.any { data.position.held(it.first) > 0 }
+    val name = (if (hasHeld) "Yours · " else "") + (single?.second?.name ?: "Combined · " + selected.size)
     val available = if (compact) w - 2 * inset else w - width - 3 * inset
-    val total = selected.map { it.second.balance }.total()
+    val total = selected.map { data.position.spendable(it.first) }.total()
     card(selected.first().second, if (compact) inset else w - inset - width,
         if (compact) h * .09f else (bottom - width * 200 / 316) / 2, width)
     text(name, inset, bottom * if (compact) .6f else .33f, available, 14f, muted)
@@ -59,7 +62,7 @@ internal suspend fun Panel.balance(data: WidgetData) {
     else {
         val step = (h - end - 6) / selected.size
         selected.forEachIndexed { i, (id, account) ->
-            lineRow(end + step * i, step, Link.Accounts.icon, account.name, "", amount(account.balance), accent, Link.Statement, id)
+            lineRow(end + step * i, step, Link.Accounts.icon, account.name, "", amount(data.position.spendable(id)), accent, Link.Statement, id)
         }
     }
 }

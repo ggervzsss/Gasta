@@ -102,7 +102,7 @@ internal fun repaymentStep(
                     { account = it }, includeCash = true)
                 if (usual != null && total != null && (if (usual == CASH) home.active
                     else home.position.accounts[usual]?.archived == false)) {
-                    val balance = home.position.balance(usual)
+                    val balance = home.position.spendable(usual)
                     if (if (incoming) total <= Long.MAX_VALUE - balance else total <= balance) {
                         AccountSuggestion("account", home.position.label(usual)) { account = usual }
                     }

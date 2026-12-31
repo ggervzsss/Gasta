@@ -39,7 +39,7 @@ internal fun AllocationRow(name: String, caption: String, cents: Long, art: @Com
 @Composable
 internal fun SplitSummary(
     pos: Position, plan: Plan, total: Long, add: () -> Unit, balance: (String) -> Unit,
-    person: (Part) -> Unit, apply: (Plan) -> Unit,
+    person: (Part) -> Unit, editHeld: () -> Unit, apply: (Plan) -> Unit,
 ) {
     val fixed = plan.fixedTotal()
     val amount = if (total > 0) total else fixed ?: 0L
@@ -62,6 +62,10 @@ internal fun SplitSummary(
                 if (auto) rest.coerceAtLeast(0) else plan.portions[id]?.cents() ?: 0L, {
                     if (account != null) AccountPreview(account) else Illustration(R.drawable.art_wallet)
                 }) { balance(id) }
+        }
+        plan.held?.let { part ->
+            AllocationRow(pos.funds[part.fund]?.title ?: "Held funds", pos.label(part.account) + " · Held funds",
+                part.cents, { Illustration(R.drawable.art_shield) }, editHeld)
         }
         plan.funders.forEach { part ->
             AllocationRow(part.name, part.role.label, part.amount.cents() ?: 0L) { person(part) }

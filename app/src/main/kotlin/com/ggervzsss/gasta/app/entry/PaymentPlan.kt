@@ -13,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
-private enum class Step { Payment, Sources, Accounts, Amount, Person }
+private enum class Step { Payment, Sources, Accounts, Amount, Person, Held }
 
 @Composable
 internal fun rememberPeople(store: LedgerStore?, home: Dashboard?, before: Long?, active: Boolean): List<Purchase> {
@@ -56,6 +56,7 @@ fun PlanPanel(
     historical: Boolean = false, store: LedgerStore? = null, balancesOnly: Boolean = false,
     suggestedAccount: String? = null, before: Long? = null, home: Dashboard? = null, apply: (Plan) -> Unit,
 ) {
+    var heldAccount by rememberSaveable { mutableStateOf("") }
     val active = pos.cashDay != null
     val accounts = pos.orderedAccounts().filterValues { historical || !it.archived }
     val total = cents.coerceAtLeast(0L)
@@ -88,6 +89,7 @@ fun PlanPanel(
         step = Step.Person
     }
     val title = when (step) {
+        Step.Held -> "Pay from"
         Step.Payment -> "Payment"
         Step.Sources -> "Add source"
         Step.Accounts -> "Choose account"
@@ -95,6 +97,7 @@ fun PlanPanel(
         Step.Person -> role.label
     }
     val previous = when (step) {
+        Step.Held -> if (split) Step.Payment else Step.Accounts
         Step.Payment -> null
         Step.Sources -> Step.Payment
         Step.Accounts -> if (split) Step.Sources else Step.Payment
@@ -110,8 +113,13 @@ fun PlanPanel(
         fun select(value: Plan) = finish { apply(value) }
         fun single(id: String) = select(Plan(id, people = initial.recipients))
         when (step) {
-            Step.Accounts -> AccountChoices(available, selected, historical) {
-                if (split) amount(it) else single(it)
+            Step.Held -> FundSource(pos, heldAccount, total, if (split) plan else initial, historical, split,
+                select = ::select, update = ::update)
+            Step.Accounts -> AccountChoices(pos, available, selected, historical) { id ->
+                if (!balancesOnly && !split && pos.funds.values.any { id in it.balances && (historical || !it.completed && it.at(id) > 0) }) {
+                    heldAccount = id
+                    step = Step.Held
+                } else if (split) amount(id) else single(id)
             }
             Step.Amount -> {
                 val id = requireNotNull(balance)
@@ -140,7 +148,10 @@ fun PlanPanel(
                 }
                 if (split && !adding) {
                     SplitSummary(pos, plan, total, { step = Step.Sources }, ::amount,
-                        { person(it.role, it.id) }, ::select)
+                        { person(it.role, it.id) }, {
+                            heldAccount = plan.held?.account.orEmpty()
+                            step = Step.Held
+                        }, ::select)
                 } else {
                     if (!adding && (initial.portions.isNotEmpty() || initial.funders.isNotEmpty() && fullPayer == null))
                         Text("Choosing one source replaces the split. Paid for someone stays unchanged.")
@@ -157,8 +168,17 @@ fun PlanPanel(
                             step = Step.Accounts
                         }
                     }
+                    if (adding && !balancesOnly && plan.held == null) {
+                        for ((id, account) in accounts) {
+                            if (pos.funds.values.none { id in it.balances && (historical || it.at(id) > 0) }) continue
+                            Choice("Held funds · " + account.name, leading = { Illustration(R.drawable.art_shield) }) {
+                                heldAccount = id
+                                step = Step.Held
+                            }
+                        }
+                    }
                     if (!adding && !split && !historical && suggestedAccount != null &&
-                        suggestedAccount != selected && suggestedAccount in available &&
+                        initial.held == null && suggestedAccount != selected && suggestedAccount in available &&
                         initial.portions.isEmpty() && initial.funders.isEmpty()) {
                         AccountSuggestion("payment account", pos.label(suggestedAccount)) { single(suggestedAccount) }
                     }
@@ -180,12 +200,12 @@ fun PlanPanel(
 }
 
 @Composable
-private fun AccountChoices(accounts: Map<String, Account>, selected: String?, historical: Boolean, choose: (String) -> Unit) {
+private fun AccountChoices(pos: Position, accounts: Map<String, Account>, selected: String?, historical: Boolean, choose: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     SearchField(query, "Search accounts") { query = it }
     val matches = accounts.filterValues { it.name.contains(query.trim(), ignoreCase = true) }
     if (matches.isEmpty()) Text("No matching accounts")
     matches.forEach { (id, account) ->
-        AccountChoice(account, if (historical) "" else money(account.balance), id == selected) { choose(id) }
+        AccountChoice(account, if (historical) "" else if (pos.held(id) > 0) money(pos.spendable(id)) + " yours" else money(account.balance), id == selected) { choose(id) }
     }
 }

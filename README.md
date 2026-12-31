@@ -88,6 +88,16 @@ Open **Analytics → People → Treats for me** to review what others covered. C
 
 For a longer trip with friends, use **Groups** to record who paid for each meal or ride, who joined in and who still owes money. Expenses and settlements default to **Group only**. Choose a balance under **My payment** or **Record in** to record a new payment there.
 
+## Hold money for someone else
+
+In **Accounts → Deposit**, choose **Held funds**. Enter the amount and who it belongs to. Add a purpose such as Household bills, or add the money to an existing fund. If your recorded account balance already includes the money, open the account statement and choose **Held funds → Mark existing money as held**. This changes ownership without adding a second deposit. Existing records stay as you entered them.
+
+Your account shows the full balance. **Your money** is available for personal payments and transfers. Tap **Held funds** to see who the rest belongs to. Open a fund and tap **Use funds**, or choose the account under **Payment** when recording an expense or scheduled bill. Select one fund or choose **Split** and enter the held share. For example, a ₱4,500 bill paid with ₱4,000 from a fund and ₱500 of your own money takes ₱4,500 out of the account and adds ₱500 to personal spending.
+
+- In the fund’s **⋯** menu, use **Transfer funds** to move money between accounts for the same owner. **Return funds** records money sent back. **Make mine** counts money you can keep as personal money in, with no change to the bank balance.
+- Open the original expense and choose **⋯ → Refund held funds** to put a refund back into that fund. You can complete a fund at zero and reopen it from **Completed**.
+- Interest estimates use the full bank balance. When reconciling a credit, choose **Keep all** or **Split manually**. Assign a share to one fund and the rest counts as your income. Gasta records the bank credit once.
+
 ## Beyond today’s budget
 
 Open **Accounts** from the dock or choose a page from the **App Menu**. The page lifts into view. Back takes you straight to Home. Open a group, loan or note and its details slide in. Back returns you to the same list.

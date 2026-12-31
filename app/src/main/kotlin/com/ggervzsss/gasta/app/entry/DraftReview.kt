@@ -10,7 +10,7 @@ internal fun ManualDraft.earlierTime(today: String): Long? =
 
 private fun Position.accessible(id: String): Long? = if (id == CASH) {
     available.takeIf { cashDay != null }
-} else accounts[id]?.takeUnless { it.archived }?.balance
+} else accounts[id]?.takeUnless { it.archived }?.let { spendable(id) }
 
 internal fun ManualDraft.reviewBalances(position: Position): ManualDraft {
     val sources = plan.portions.keys + listOfNotNull(plan.primary)
@@ -49,17 +49,20 @@ internal fun ManualDraft.review(
     val problem = if (prior != null) null else purchase?.sources?.entries?.firstOrNull { (id, cents) ->
         when (id) {
             CASH -> !home.active || cents > position.available
-            else -> position.accounts[id]?.let { it.archived || cents > it.balance } != false
+            else -> position.accounts[id]?.let { it.archived || cents > position.spendable(id) } != false
         }
     }
+    val held = purchase?.held
+    val insufficient = prior == null && held != null && held.cents > (position.funds[held.fund]?.at(held.account) ?: 0L)
     val archived = position.catalog.isArchived(category)
     val hint = when {
         archived -> "Category archived · Change or clear it"
         oldDay -> "Review budget day · " + day
         prior != null -> "Review earlier budget · $prior"
+        insufficient -> "Check the available held funds"
         problem?.key == CASH && !home.active -> "Choose an account in Payment"
         problem != null -> {
-            val balance = if (problem.key == CASH) position.available else position.accounts[problem.key]?.takeUnless { it.archived }?.balance
+            val balance = if (problem.key == CASH) position.available else position.accessible(problem.key)
             if (balance == null) "Choose another source"
             else money(balance) + " available · Short by " + money(problem.value - balance)
         }
@@ -67,15 +70,16 @@ internal fun ManualDraft.review(
             runCatching { plan.paymentOnly.purchase(cents, category) }.isSuccess) "Review Paid for someone"
             else "Review payment amounts"
         purchase != null && purchase.borrowed.isNotEmpty() && purchase.sources.isEmpty() && purchase.paidByOthers.isEmpty() -> "You owe " + money(purchase.cents)
-        purchase != null && (plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My spending · " + money(purchase.personal)
+        purchase != null && (held != null || plan.people.isNotEmpty() || purchase.sources.size != 1) -> "My spending · " + money(purchase.personal)
+        plan.held != null -> plan.sourceLabel(position, purchase)
         plan.fullAmount -> plan.sourceLabel(position, null)
         primary == CASH && !home.active -> "Choose an account in Payment"
         primary !in position.accounts && primary != CASH -> "Choose another source"
         else -> {
-            val after = position.balance(primary) - (purchase?.sources?.get(primary) ?: 0L)
+            val after = position.spendable(primary) - (purchase?.sources?.get(primary) ?: 0L)
             if (after < 0) "Short by " + money(-after)
             else (if (purchase == null) "Available · " else "After · ") + money(after)
         }
     }
-    return DraftReview(cents, purchase, prior, hint, !archived && purchase != null && (problem == null || oldDay))
+    return DraftReview(cents, purchase, prior, hint, !archived && !insufficient && purchase != null && (problem == null || oldDay))
 }

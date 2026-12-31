@@ -81,28 +81,72 @@ internal fun RecentStatement(
 }
 
 @Composable
-internal fun AccountMovement(id: String, action: AccountAction, model: GastaModel, home: Dashboard, close: () -> Unit) {
+internal fun AccountMovement(id: String, action: AccountAction, model: GastaModel, home: Dashboard,
+    initiallyHeld: Boolean = false, initialId: String? = null, mark: Boolean = false, close: () -> Unit,
+) {
     val account = home.position.accounts[id] ?: return
     val busy by model.busy.collectAsStateWithLifecycle()
     var amount by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     val incoming = action == AccountAction.Deposit
+    val p = home.position
+    var held by rememberSaveable { mutableStateOf(initiallyHeld) }
+    var owner by rememberSaveable { mutableStateOf("") }
+    var purpose by rememberSaveable { mutableStateOf("") }
+    var fund by rememberSaveable { mutableStateOf(initialId) }
+    var at by rememberSaveable { mutableStateOf<Long?>(null) }
+    var choose by rememberSaveable { mutableStateOf(false) }
+    val existing = p.funds.filterValues { !it.completed }
     val cents = amount.cents() ?: 0
-    val after = runCatching { Math.addExact(account.balance, if (incoming) cents else -cents) }.getOrNull()
+    val after = runCatching { Math.addExact(account.balance, if (mark) 0L else if (incoming) cents else -cents) }.getOrNull()
     val history = formHistory(model, home, HistoryKind.Adjustment)
     val hints = remember(history, id, action) { history?.movements(id, null, action.kind) }
-    Panel(action.label, close) {
-        ProtectSheetChanges(amount.isNotEmpty() || note.isNotEmpty())
+    Panel(if (mark) "Mark as held" else action.label, close, action = {
+        if (incoming) FundTime(model, at) { at = it }
+    }) {
+        ProtectSheetChanges(amount.isNotEmpty() || note.isNotEmpty() || owner.isNotEmpty() || purpose.isNotEmpty() ||
+            at != null || fund != initialId || held != initiallyHeld)
         Line(account.name, money(account.balance))
-        val valid = amount.cents() != null && after != null && after >= 0 && cents > 0
-        val maximum = if (incoming) Long.MAX_VALUE - account.balance else account.balance
+        if (incoming && !mark && initialId == null) OptionStrip(listOf("My money", "Held funds"), if (held) 1 else 0) {
+            held = it == 1
+        }
+        val maximum = if (incoming && !mark) Long.MAX_VALUE - account.balance else p.spendable(id)
+        val valid = cents in 1..maximum && after != null
         val problem = if (valid || amount.isBlank()) null else "Check the amount and available balance."
-        MovementAmount(hints, amount, maximum, problem, "Amount (₱)") { amount = it }
-        MovementNote(hints, amount, note) { note = it }
+        if (held) {
+            Input("Amount (₱)", amount, { amount = it }, true)
+            if (mark) Text("This money is already in the account. No deposit will be added.")
+            if (existing.isNotEmpty()) {
+                Choice("Fund", existing[fund]?.let { it.title + " · " + it.owner } ?: "New fund") { choose = true }
+                if (choose) Panel("Choose fund", { choose = false }) {
+                    val finish = sheetFinish()
+                    Choice("New fund", selected = fund == null) { finish { fund = null; choose = false } }
+                    existing.forEach { (key, value) ->
+                        Choice(value.title, value.owner, key == fund) { finish { fund = key; choose = false } }
+                    }
+                }
+            }
+            if (fund == null) {
+                Input("From", owner, { owner = it })
+                Input("Purpose (optional)", purpose, { purpose = it })
+            }
+            Line("Your money", money(p.spendable(id) - if (mark && valid) cents else 0L))
+            Line("Held funds", money(p.held(id) + if (valid) cents else 0L))
+            if (!valid && amount.isNotBlank()) Text(problem.orEmpty())
+        } else {
+            if (p.held(id) > 0) Line("Your money", money(p.spendable(id)))
+            MovementAmount(hints, amount, maximum, problem, "Amount (₱)") { amount = it }
+            MovementNote(hints, amount, note) { note = it }
+        }
         MoneyTotal("Balance after", after.takeIf { valid })
-        Primary(action.label, !busy && valid && !account.archived) {
-            val change = External(id, cents, action.kind)
-            model.submit(home.command(add = listOf(model.entry(change, note.trim()))), close)
+        val authorized = !held || if (fund == null) owner.isNotBlank() else fund in existing
+        Primary(if (mark) "Mark as held" else if (held) "Record deposit" else action.label,
+            !busy && valid && authorized && !account.archived) {
+            val change = if (held) FundEntry(id, if (mark) FundKind.Mark else FundKind.Deposit, cents, fund,
+                if (fund == null) owner.trim() else "", if (fund == null) purpose.trim() else "")
+                else External(id, cents, action.kind)
+            val entry = model.entry(change, if (held) "" else note.trim(), at ?: model.clock.millis())
+            model.submit(home.command(add = listOf(entry)), close)
         }
     }
 }

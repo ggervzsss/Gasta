@@ -24,12 +24,16 @@ internal fun interestStep(
     val busy by model.busy.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(if (account.interest == null) "Interest settings" else "Interest") }
     var actual by rememberSaveable { mutableStateOf("") }
+    val funds = home.position.funds.filterValues { !it.completed && id in it.balances }
+    var split by rememberSaveable { mutableStateOf(false) }
+    var portion by rememberSaveable { mutableStateOf("") }
+    var selected by rememberSaveable { mutableStateOf(funds.keys.singleOrNull()) }
     var review by remember { mutableStateOf<Pair<Command, Commit>?>(null) }
     fun save(action: Action) = model.submit(home.command(add = listOf(model.entry(action))), close)
     val back = {
         when {
             review != null -> review = null
-            page != "Interest" && plan != null -> { actual = ""; page = "Interest" }
+            page != "Interest" && plan != null -> { actual = ""; split = false; portion = ""; page = "Interest" }
             else -> close()
         }
     }
@@ -55,6 +59,10 @@ internal fun interestStep(
                 Line("Estimate through ${credit.through}", money(plan.estimate))
                 Line("Bank credit", money(amount))
                 Line("Difference", money(amount - plan.estimate))
+                credit.held?.let {
+                    Line("Held · " + home.position.funds[it.fund]?.title, money(it.cents))
+                    Line("Your interest", money(amount - it.cents))
+                }
                 MoneyTotal("Balance after", pending.second.cursor.position.balance(id))
                 if (!fresh) Text("The account or date changed. Review this credit again.", color = MaterialTheme.colorScheme.error)
                 else Text(if (amount == 0L) "Clear this estimate without another deposit. Your account balance will stay the same."
@@ -66,18 +74,36 @@ internal fun interestStep(
                 save(SetInterest(id, it, plan?.enabled ?: true))
             }
             plan != null -> {
+                if (funds.isNotEmpty()) {
+                    Line("Current balance", money(account.balance))
+                    Line("Includes held funds", money(home.position.held(id)))
+                }
                 MoneyTotal("Estimate through $through", plan.estimate)
                 Text("Estimates use the completed calendar day. Your daily budget changes at 4 AM.")
                 plan.reconciled?.let { Line("Reconciled through", it) }
                 if (page == "Bank credit") {
-                    ProtectSheetChanges(actual.isNotEmpty())
+                    ProtectSheetChanges(actual.isNotEmpty() || portion.isNotEmpty() || split)
                     Text("Enter the amount received, after withholding. Use zero if you already recorded the deposit.")
                     Input("Interest actually received (₱)", actual, { actual = it }, true)
                     TextButton({ actual = "0.00" }) { Text("Already recorded as a deposit") }
                     val cents = actual.cents()
                     if (cents != null) Line("Difference", money(cents - plan.estimate))
-                    Primary("Review credit", cents != null && cents >= 0 && !busy) {
-                        val credit = InterestCredit(id, through, requireNotNull(cents))
+                    val share = if (split) portion.cents() else 0L
+                    if (funds.isNotEmpty()) {
+                        Text("Allocate interest", style = MaterialTheme.typography.titleMedium)
+                        OptionStrip(listOf("Keep all", "Split manually"), if (split) 1 else 0) { split = it == 1 }
+                        if (split) {
+                            if (funds.size > 1) funds.forEach { (key, fund) ->
+                                Choice(fund.title, fund.owner, key == selected) { selected = key }
+                            }
+                            Input("For " + (funds[selected]?.title ?: "held funds") + " (₱)", portion, { portion = it }, true)
+                        }
+                        MoneyTotal("Your interest", if (share != null && cents != null && share <= cents) cents - share else null)
+                    }
+                    val valid = cents != null && share != null && share <= cents && (!split || share > 0 && selected in funds)
+                    Primary("Review credit", valid && !busy) {
+                        val held = if (split) HeldShare(requireNotNull(selected), id, requireNotNull(share)) else null
+                        val credit = InterestCredit(id, through, requireNotNull(cents), held)
                         val command = home.command(add = listOf(model.entry(credit)), reason = "Reconcile bank credit")
                         model.launchChecked { review = command to model.store.preview(command) }
                     }

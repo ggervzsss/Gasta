@@ -207,11 +207,25 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                     SetAsideScreen(home, model, busy, back, { show(Sheet.Setup) }, ::buy)
                 }
                 entry<Accounts> {
-                    AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details)
+                    AccountsScreen(home, model, back, { open(Statement(it)) }, { open(Funds(it, null)) }, ::details, { open(Held(it)) })
                 }
                 entry<Statement>(metadata = if (direct) emptyMap() else statementTransitions) { page ->
                     StatementScreen(page.id, home, model, back, { open(Funds(page.id, null)) }, ::details,
-                        headerVisible = { bankHeader = it }, initialAction = page.operation)
+                        headerVisible = { bankHeader = it }, initialAction = page.operation, held = { open(Held(page.id)) })
+                }
+                entry<Held> { page ->
+                    Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
+                        com.ggervzsss.gasta.app.accounts.HeldScreen(page.account, page.fund, model, home, busy, back,
+                            { open(Held(page.account, it)) }, ::details) { share ->
+                            drafts.open(home, model.clock.millis(), held = share)
+                        }
+                    }
+                    EntryLayer(editor, Rect.Zero) { preview ->
+                        EntryOverlay(model, drafts, home, busy, preview,
+                            onClose = drafts::close, onPin = { slot -> open(Presets(slot)) },
+                            onBuy = ::buy, onSetup = { show(Sheet.Setup) }, onReserves = { open(SetAside) },
+                            navigate = ::open, history = true)
+                    }
                 }
                 entry<History> {
                     Box(if (editor) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -268,7 +282,7 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                     )
                 }
             }
-            val editing = editor && (stack.last() == Home || stack.last() == History)
+            val editing = editor && (stack.last() == Home || stack.last() == History || stack.last() is Held)
             FeedbackWindow(when {
                 editing && stack.last() == Home -> Modifier.align(Alignment.TopCenter)
                     .statusBarsPadding().displayCutoutPadding().padding(horizontal = 36.dp)

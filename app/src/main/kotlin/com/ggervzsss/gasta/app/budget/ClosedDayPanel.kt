@@ -124,6 +124,18 @@ fun ChangedBalances(home: Dashboard, result: Commit, debtLabels: Map<String, Str
         val new = after.accounts[key]?.balance
         if (new != account.balance) Line(account.name, money(account.balance) + " → " + (new?.let(::money) ?: "Removed"))
     }
+    (before.funds.keys + after.funds.keys).forEach { key ->
+        val from = before.funds[key]
+        val to = after.funds[key]
+        if (from?.balances != to?.balances) {
+            val fund = requireNotNull(to ?: from)
+            (from?.balances.orEmpty().keys + to?.balances.orEmpty().keys).forEach { id ->
+                val old = from?.at(id) ?: 0L
+                val new = to?.at(id) ?: 0L
+                if (old != new) Line("Held · ${fund.title} · ${before.label(id)}", money(old) + " → " + money(new))
+            }
+        }
+    }
     (before.debts.keys + after.debts.keys).forEach { key ->
         val from = before.debts[key]
         val to = after.debts[key]

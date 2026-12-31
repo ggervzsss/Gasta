@@ -110,6 +110,7 @@ internal fun billPaymentStep(
         Choice("Payment", plan.sourceLabel(home.position, payment)) { split = true }
         Choice("Paid for someone", listOfNotNull(plan.recipientLabel, plan.recipientDetail).joinToString(" · ")) { sharing = true }
         if (payment != null) {
+            payment.held?.let { Line("Held · " + home.position.funds[it.fund]?.title, money(it.cents)) }
             payment.sources.forEach { (id, cents) -> Line(home.position.label(id), money(cents)) }
             if (payment.personal != amount) Line("Your share", money(payment.personal))
         }

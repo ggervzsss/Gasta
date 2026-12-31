@@ -53,7 +53,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
     @Test fun depositSuggestionsRespectManualTextAndDismissal() {
         show(dark = dark, earlier = deposits) { h, _ ->
             ApplyPreferences(Appearance(textSize = TextSize.Largest)) {
-                AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+                AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
             }
         }
         node(hasContentDescription("Use suggested amount, ₱20")).performScrollTo()
@@ -70,7 +70,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
 
     @Test fun typingOverAPreviewDoesNotCombineValuesOrReviveTheOffer() {
         show(dark = dark, earlier = deposits) { h, _ ->
-            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+            AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
         }
         node(hasContentDescription("Use suggested note, Debit cashback")).performScrollTo()
         // Stay within the deposit range that actually offers this note.
@@ -86,7 +86,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
 
     @Test fun unacceptedNoteDoesNotReachTheLedger() {
         show(dark = dark, earlier = deposits) { h, _ ->
-            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+            AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
         }
         use("Use suggested amount, ₱20")
         node(hasContentDescription("Use suggested note, Debit cashback")).assertExists()
@@ -99,7 +99,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
             prior(it, External(bank.id, 1500, FlowKind.Deposit), "Rebate")
         }
         show(dark = dark, earlier = mixed) { h, _ ->
-            AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+            AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
         }
         node(hasText("₱15") and hasClickAction()).assertExists()
         ui.onNodeWithContentDescription("Dismiss suggested amount").assertDoesNotExist()
@@ -110,7 +110,7 @@ class FormSuggestionsTest : LedgerScreenFixture() {
     @Test fun disabledAssistanceLeavesManualEntryAvailable() {
         show(dark = dark, earlier = deposits) { h, _ ->
             ApplyPreferences(Appearance(transactionSuggestions = false)) {
-                AccountMovement(bank.id, AccountAction.Deposit, model, h, {})
+                AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
             }
         }
         field("Amount (₱)", "20")

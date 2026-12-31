@@ -18,6 +18,7 @@ internal val Action.movementEdit: String?
         is Start -> "Edit starting budget"
         is Claim -> if (destination == CASH) null else "Correct carry-over"
         is Move -> "Edit transfer"
+        is FundEntry -> "Edit held funds".takeIf { cents > 0 }
         else -> null
     }
 
@@ -33,6 +34,7 @@ internal fun MovementEditor(
         mutableStateOf(when (action) {
             is Start -> action.fresh.decimal()
             is External -> action.cents.decimal()
+            is FundEntry -> action.cents.decimal()
             else -> ""
         })
     }
@@ -55,7 +57,12 @@ internal fun MovementEditor(
     val amounts = rememberSaveable(saver = stringMapSaver) {
         mutableStateMapOf<String, String>().apply { putAll(original.mapValues { it.value.decimal() }) }
     }
-    if (action is External || action is Start) {
+    if (action is FundEntry) {
+        Line(action.kind.label, p.funds[entry.fundId()]?.title.orEmpty())
+        Line("Account", p.label(action.account))
+        action.destination?.let { Line("To", p.label(it)) }
+    }
+    if (action is External || action is Start || action is FundEntry) {
         Input(if (action is Start) "New cash (₱)" else "Amount (₱)", raw, { raw = it }, true)
     }
     if (action is Claim) {
@@ -88,6 +95,7 @@ internal fun MovementEditor(
     val total = runCatching { sources.values.total() }.getOrNull()
     val cents = if (raw.isBlank() && action is Start) 0L else raw.cents()
     val changed = when (action) {
+        is FundEntry -> cents?.takeIf { it > 0 }?.let { action.copy(cents = it) }
         is External -> cents?.takeIf { it > 0 }?.let { action.copy(account = destination, cents = it) }
         is Claim -> action.copy(destination = destination)
         is Start -> cents?.let { Start(it, sources) }

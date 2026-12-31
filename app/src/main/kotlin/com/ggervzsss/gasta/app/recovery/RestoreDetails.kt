@@ -30,11 +30,18 @@ internal fun SecretField(label: String, value: TextFieldState) {
 }
 
 @Composable
+private fun Holdings(position: Position) {
+    val held = position.holdings - position.personalHoldings
+    Line(if (held > 0) "Your money" else "Holdings", money(position.personalHoldings))
+    if (held > 0) Line("Held funds", money(held))
+}
+
+@Composable
 internal fun RestoreDetails(preview: RestorePreview, replace: (() -> Unit)?, cancel: () -> Unit) {
     Text("Verified · " + backupTime(preview.exportedAt), color = MaterialTheme.colorScheme.primary)
     Line("Entries", preview.entryCount.toString())
     Line("Accounts", preview.position.accounts.size.toString())
-    Line("Holdings", money(preview.position.holdings))
+    Holdings(preview.position)
     Line("Available cash", money(preview.position.available))
     Line("Pending leftovers", money(preview.position.pending.values.total()))
     Line("Open debts", preview.position.debts.values.count { it.due > 0 }.toString())
@@ -55,7 +62,7 @@ internal fun ResetLedger(
     val expected = remember { current }
     var typed by remember { mutableStateOf("") }
     Text("Remove all active accounts, entries, plans and drafts. Existing backups will stay intact.")
-    Line("Holdings", money(expected.position.holdings))
+    Holdings(expected.position)
     if (automatic) {
         Text("Turn off daily backup before starting fresh.")
         Primary("Manage daily backup", click = daily)

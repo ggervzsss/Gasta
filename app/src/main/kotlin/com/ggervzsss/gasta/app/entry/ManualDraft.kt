@@ -38,6 +38,8 @@ data class Plan(
     val people: List<Part> = emptyList(),
     // Keep the original draft key for full-amount loans saved before received treats.
     @SerialName("borrowAll") val fullAmount: Boolean = false,
+    // Zero in an editor means follow the expense amount. Only positive shares are posted.
+    val held: HeldShare? = null,
 ) {
     fun purchase(cents: Long, category: String?): Purchase {
         require(cents > 0) { "Enter an expense amount." }
@@ -53,7 +55,8 @@ data class Plan(
         val contributed = shares(Role.Contribution)
         val received = shares(Role.TreatReceived)
         val advanced = shares(Role.Advance)
-        val assigned = (sources.values + (borrowed + contributed + received).map { it.cents }).total()
+        val share = held?.let { if (it.cents == 0L) it.copy(cents = cents) else it }
+        val assigned = (sources.values + listOf(share?.cents ?: 0L) + (borrowed + contributed + received).map { it.cents }).total()
         require(assigned <= cents) { "Payments exceed the receipt by ${money(assigned - cents)}." }
         val rest = cents - assigned
         if (rest > 0) {
@@ -63,7 +66,7 @@ data class Plan(
         }
         require(advanced.map { it.cents }.total() <= sources.values.total()) { "Advances can only use your own payment." }
         val buy = Purchase(cents, sources, borrowed, contributed, advanced, category,
-            treated = shares(Role.Treat), treatsReceived = received)
+            treated = shares(Role.Treat), treatsReceived = received, held = share)
         require(buy.treated.map { it.cents }.total() <= buy.personal) { "Review the amount paid for others." }
         return buy
     }
@@ -168,9 +171,9 @@ class DraftModel @Inject constructor(
         }
     }
 
-    fun open(home: Dashboard, now: Long, at: Long? = null) {
+    fun open(home: Dashboard, now: Long, at: Long? = null, held: HeldShare? = null) {
         state.value?.takeIf { it.working == null && it.generation == home.cursor.generation }?.let {
-            val draft = ManualDraft(home.today, at = at, startedAt = now).reviewBalances(home.position)
+            val draft = ManualDraft(home.today, at = at, startedAt = now, plan = if (held == null) Plan() else Plan(null, held = held)).reviewBalances(home.position)
             update(it.copy(working = draft, quick = false, quickOperation = newId(), initialTime = at))
         }
     }

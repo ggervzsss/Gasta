@@ -205,6 +205,7 @@ fun EntryOverlay(
             Text(earlier.day)
             Line("Receipt", money(action.cents))
             Line("My share", money(action.personal))
+            action.held?.let { Line("Held · " + position.funds[it.fund]?.title, money(it.cents)) }
             action.sources.forEach { (key, value) -> Line(position.label(key), money(value)) }
             action.treatsReceived.forEach { Line("Treat from " + it.person, money(it.cents)) }
             ChangedBalances(home, outcome)
@@ -218,7 +219,7 @@ fun EntryOverlay(
             close()
             submit(it)
         }
-        Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.category },
+        Dialog.Category -> CategoryPicker(catalog, home.recent.mapNotNull { (it.entry.action as? Purchase)?.takeIf { buy -> buy.held == null }?.category },
             draft.category, { change(draft.copy(category = it)); close() }, close)
         Dialog.Note -> ExpenseNote(draft.note, suggestions.notes, close, assistance.complete) {
             change(draft.copy(note = it))

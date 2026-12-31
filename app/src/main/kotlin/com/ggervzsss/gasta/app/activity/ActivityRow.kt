@@ -22,6 +22,8 @@ import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.Illustration
 import com.ggervzsss.gasta.app.design.LocalGastaColors
 import com.ggervzsss.gasta.app.design.catalogArt
+import com.ggervzsss.gasta.ledger.FundEntry
+import com.ggervzsss.gasta.ledger.fundId
 import com.ggervzsss.gasta.ledger.CASH
 import com.ggervzsss.gasta.ledger.Claim
 import com.ggervzsss.gasta.ledger.CloseDebt
@@ -93,6 +95,7 @@ fun Posted.title(position: Position): String = when (val action = entry.action) 
     is CloseDebt -> if (action.gift) "Forgiven as a gift" else "Written off as a loss"
     is Refund -> "Credit to ${position.label(action.destination)}"
     is Settlement -> "Group settlement"
+    is FundEntry -> action.kind.label
     is InterestCredit -> "Interest · ${position.label(action.account)}"
     else -> "Activity"
 }
@@ -112,7 +115,8 @@ internal fun Posted.activityCaption(position: Position, title: String): String? 
     val note = entry.note.trim().replace(lineBreaks, " ").takeUnless {
         it.isBlank() || it.equals(title, ignoreCase = true)
     }
-    val detail = when (val action = entry.action) {
+    val held = position.funds[entry.fundId()]
+    val detail = if (held != null) "Held funds · " + held.title else when (val action = entry.action) {
         is Purchase -> when {
             action.treatsReceived.isNotEmpty() -> when {
                 action.sources.isNotEmpty() || action.borrowed.isNotEmpty() || action.contributions.isNotEmpty() -> "Split"
@@ -155,6 +159,11 @@ internal fun Posted.activityAmount(account: String? = null): ActivityAmount? {
     val cashChange = effect.changes[CASH]
     val singleChange = effect.changes.values.singleOrNull()
     return when (val action = entry.action) {
+        is FundEntry -> when {
+            action.cents == 0L -> null
+            singleChange != null && singleChange != 0L -> ActivityAmount(singleChange)
+            else -> ActivityAmount(action.cents, signed = false)
+        }
         is Purchase -> if (effect.outflow > 0) ActivityAmount(-effect.outflow) else ActivityAmount(action.cents, signed = false)
         is Start -> cashChange?.let { ActivityAmount(it) }
         is Claim -> ActivityAmount(action.cents)
@@ -192,6 +201,7 @@ internal fun Posted.activityArt(position: Position) = when (val action = entry.a
                 ?: R.drawable.art_receipt
         }
         is Claim, is Start -> R.drawable.art_deposit
+        is FundEntry -> R.drawable.art_shield
         is Refund -> R.drawable.art_refund
         is InterestCredit -> R.drawable.art_interest
         is External -> when (action.kind) {
@@ -207,13 +217,23 @@ internal fun Posted.activityArt(position: Position) = when (val action = entry.a
 
 @Composable
 fun ActivityRow(
-    row: Posted, position: Position, account: String? = null, enabled: Boolean = true, onClick: () -> Unit,
+    row: Posted, position: Position, account: String? = null, enabled: Boolean = true,
+    fundActivity: Boolean = false, personal: Boolean = false, onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val title = remember(row, position, account) { row.activityTitle(position, account) }
     val caption = remember(row, position, title) { row.activityCaption(position, title) }
     val time = remember(row.entry.localTime, row.entry.day) { row.timestamp() }
-    val amount = remember(row, account) { row.activityAmount(account) }
+    val amount = remember(row, account, fundActivity, personal) {
+        val action = row.entry.action
+        when {
+            fundActivity && action is Purchase && action.held != null -> ActivityAmount(-requireNotNull(action.held).cents)
+            fundActivity && action is InterestCredit && action.held != null -> ActivityAmount(requireNotNull(action.held).cents)
+            personal && account != null -> row.effect.personal[account]?.let { ActivityAmount(it) }
+            personal && action is InterestCredit -> ActivityAmount(row.effect.income)
+            else -> row.activityAmount(account)
+        }
+    }
     val amountText = remember(amount) { amount?.text() }
     val palette = LocalGastaColors.current
     val icon = remember(row, position) { row.activityArt(position) }

@@ -81,7 +81,7 @@ internal fun Summary.CashFlow(position: Position) {
     ReportItem("Gifts", r.categories[SpendingCategory.Gifts] ?: 0, ReportLine.Gifts)
     ReportItem("Write-offs", r.loss, ReportLine.Losses)
     Heading("Current balances · today")
-    Line("Total holdings", display(position.holdings))
+    Line("Total holdings", display(position.personalHoldings))
     Line("I owe", display(position.totalOwed(Direction.IOwe)))
     Line("Owed to me", display(position.totalOwed(Direction.OwedToMe)))
 }

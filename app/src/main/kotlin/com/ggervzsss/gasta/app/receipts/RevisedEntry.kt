@@ -18,6 +18,7 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
     when (val a = entry.action) {
         is Purchase -> {
             Line("Receipt",money(a.cents))
+            a.held?.let { Line("Held · " + position.funds[it.fund]?.title, money(it.cents)) }
             Line("Personal spending",money(a.personal))
             Line("Category",a.categoryLabel(position))
             a.sources.forEach { (key,amount) -> Line(position.label(key),money(amount)) }
@@ -33,6 +34,7 @@ internal fun RevisedEntry(position: Position,entry: Entry) {
         }
         is Move -> a.sources.forEach { (id,value) -> Line(position.label(id) + " → " + position.label(a.destination),money(value)) }
         is Claim -> Line("From " + a.fromDay,money(a.cents))
+        is FundEntry -> Line(a.kind.label, money(a.cents))
         is External -> Line(position.label(a.account),money(a.cents))
         is Refund -> Line("Received",money(a.cents))
         is Loan -> com.ggervzsss.gasta.app.loans.LoanBreakdown(a, position)

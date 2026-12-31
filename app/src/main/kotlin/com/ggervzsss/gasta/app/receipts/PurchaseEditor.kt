@@ -26,6 +26,7 @@ private fun Purchase.plan(): Plan {
         treated.map { Part(Role.Treat, it.person, it.cents.decimal(), it.id) } +
         contributions.map { Part(Role.Contribution, it.person, it.cents.decimal(), it.id) } +
         treatsReceived.map { Part(Role.TreatReceived, it.person, it.cents.decimal(), it.id) },
+        held = held?.let { if (it.cents == cents) it.copy(cents = 0) else it },
         fullAmount = sources.isEmpty() && treatsReceived.size == 1 && treatsReceived.single().cents == cents)
 }
 

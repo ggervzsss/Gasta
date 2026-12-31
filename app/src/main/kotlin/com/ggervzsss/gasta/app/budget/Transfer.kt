@@ -185,12 +185,12 @@ internal fun TransferPanel(
                 SourceAmount(null, "Daily cash · " + money(pos.available), portions[CASH].orEmpty()) { portions[CASH] = it }
             }
             accounts.filterKeys { it != fixed }.forEach { (id, account) ->
-                SourceAmount(account, account.name + " · " + money(account.balance), portions[id].orEmpty()) {
+                SourceAmount(account, account.name + " · " + money(pos.spendable(id)), portions[id].orEmpty()) {
                     portions[id] = it
                 }
             }
         } else {
-            val available = from?.let { if (it == CASH) pos.available else accounts[it]?.balance } ?: 0L
+            val available = from?.let { if (it == CASH) pos.available else if (it in accounts) pos.spendable(it) else null } ?: 0L
             MovementAmount(hints, amount, available, problem) { amount = it }
         }
         if (starts && pending > 0) Line("Carried into today", money(pending))

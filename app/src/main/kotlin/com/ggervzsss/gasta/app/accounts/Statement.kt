@@ -24,7 +24,7 @@ import com.ggervzsss.gasta.ledger.*
 @Composable
 fun StatementScreen(
     id: String, home: Dashboard, model: GastaModel, back: () -> Unit, transfer: () -> Unit,
-    details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {}, initialAction: String? = null,
+    details: (String) -> Unit, headerVisible: (Boolean) -> Unit = {}, initialAction: String? = null, held: () -> Unit = {},
 ) {
     val latest = home.position.accounts[id]
     if (latest == null) {
@@ -115,6 +115,12 @@ fun StatementScreen(
                     Box(activity) {
                         Surface(Modifier.fillMaxWidth(), shape = GastaSize.sheetShape, color = tint) {
                             Column(gutter.padding(vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (!account.archived) {
+                                    if (home.position.held(id) > 0) Ownership(home.position, id, held)
+                                    else Choice("Held funds", "Manage money for others", leading = {
+                                        Illustration(R.drawable.art_shield)
+                                    }, onClick = held)
+                                }
                                 Text("All activity", style = MaterialTheme.typography.titleLarge)
                                 UnderlinedTabs(listOf("All", "Money in", "Money out"), filter, accent = accent) {
                                     filter = it
