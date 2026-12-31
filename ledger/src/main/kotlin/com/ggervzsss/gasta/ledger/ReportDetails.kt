@@ -29,8 +29,8 @@ enum class ReportLine {
             InterestReceived -> income.takeIf { action is Repay && it > 0 }
             Gifts -> spending.takeIf { action is CloseDebt && it > 0 }
             Losses -> loss.takeIf { it > 0 }
-            Movements -> if (changes.isNotEmpty() && !opening) Math.subtractExact(inflow, outflow) else null
-            Source -> if (changes.isNotEmpty()) 0L else null
+            Movements -> if (personal.isNotEmpty() && !opening) Math.subtractExact(inflow, outflow) else null
+            Source -> if (personal.isNotEmpty()) 0L else null
             Base -> if (action is Start) cash ?: 0L else null
             Carry -> cash.takeIf { action is Claim }
             Adjustment -> cash.takeIf { action is External }

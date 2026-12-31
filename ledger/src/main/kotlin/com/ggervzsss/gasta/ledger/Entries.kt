@@ -105,6 +105,8 @@ data class Purchase(
     val groupShare: Long? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val treatsReceived: List<PersonAmount> = emptyList(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val held: HeldShare? = null,
 ) : Action {
     // Both kinds are direct payments by someone else. Neither creates a loan or personal spending.
     val paidByOthers get() = contributions + treatsReceived
@@ -141,6 +143,7 @@ data class Repay(
 data class CloseDebt(val loan: String, val cents: Long, val gift: Boolean) : Action
 
 /** Other allocations identify the original share, never just a display name. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("refund")
 data class Refund(
     val receipt: String,
@@ -148,4 +151,6 @@ data class Refund(
     val cents: Long,
     val mine: Long,
     val others: Map<String,Long> = emptyMap(),
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val held: HeldShare? = null,
 ) : Action

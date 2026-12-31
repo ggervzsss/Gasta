@@ -26,6 +26,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             is SetLoanGroup -> setLoanGroup(a)
             is LabelLoans -> labelLoans(a)
             is LoanDates -> plan(a)
+            is FundEntry -> postFund(a)
             is SetInterest -> setInterest(a)
             is InterestCredit -> creditInterest(a)
             is ChangeBill -> bill(a)
@@ -48,6 +49,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             is UpdateAccount -> {
                 require(a.name.isNotBlank()) { "Enter an account name." }
                 val old = requireNotNull(position.accounts[a.account]) { "Account unavailable." }
+                require(!a.archived || position.held(a.account) == 0L) { "Move or settle held funds before archiving." }
                 old.copy(name = a.name).validateIdentity()
                 val interest = old.interest?.until(bankDate(entry.at),old.balance)
                 account(a.account, old.copy(name = a.name, archived = a.archived,
@@ -123,6 +125,9 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
         position = position.copy(accounts = position.accounts + (id to account))
     }
 
+    // Include changes of ownership in the account statement at a zero bank delta.
+    fun unchanged(id: String) { delta = delta + (id to 0L) }
+
     fun change(id: String, signed: Long) {
         require(id !in delta && signed != 0L)
         if (id == CASH) {
@@ -133,7 +138,8 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             val old = requireNotNull(position.accounts[id]) { "Choose an existing account." }
             require(!old.archived) { "Restore ${old.name} before using it." }
             val after = Math.addExact(old.balance, signed)
-            if (after < 0) throw AccountShortfall(id, -after, entry.id, entry.day, old.name)
+            val free = after - position.held(id)
+            if (free < 0) throw AccountShortfall(id, -free, entry.id, entry.day, old.name)
             account(id, old.copy(balance = after, interest = old.interest?.until(bankDate(entry.at), old.balance)))
         }
         delta = delta + (id to signed)
@@ -183,7 +189,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
                 "Review matching money set aside."
             }
         }
-        val tracked = debit(a.sources)
+        val tracked = a.held?.let { payHeld(a, it) } ?: debit(a.sources)
         if (a.groupShare != null) {
             require(a.plainPayment && a.noteCredit == 0L && a.groupShare >= 0)
             require(a.cents == if (tracked > 0) tracked else a.groupShare) { "Review your group payment." }
@@ -192,13 +198,13 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
         require(a.noteCredit == 0L || a.noteCredit in 1..tracked && a.plainPayment) {
             "Only apply received contributions to an ordinary payment."
         }
-        require((listOf(tracked) + (a.borrowed + a.paidByOthers).map { it.cents }).total() == a.cents) {
+        require((listOf(tracked, a.held?.cents ?: 0L) + (a.borrowed + a.paidByOthers).map { it.cents }).total() == a.cents) {
             "Payment sources must add up to the receipt."
         }
         require(a.advanced.map { it.cents }.total() <= tracked) { "Only money you paid can be advanced." }
         require(a.treated.map { it.cents }.total() <= a.personal) { "Treats cannot exceed your spending." }
         a.borrowed.forEach { debt(it.id, it.person, it.cents, Direction.IOwe) }
         a.advanced.forEach { debt(it.id, it.person, it.cents, Direction.OwedToMe) }
-        return Effect(spending = a.personal)
+        return Effect(spending = a.personal, personalChanges = a.held?.let { a.sources.mapValues { -it.value } })
     }
 }

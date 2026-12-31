@@ -34,6 +34,8 @@ interface JournalView : Links {
 }
 
 fun Action.references(): List<String> = when (this) {
+    is FundEntry -> listOfNotNull(fund)
+    is InterestCredit -> listOfNotNull(held?.fund)
     is ChangeBill -> listOfNotNull(id)
     is Settlement -> listOfNotNull(group, link)
     is NoteItem -> listOfNotNull(sheet, receipt)
@@ -41,8 +43,8 @@ fun Action.references(): List<String> = when (this) {
     is GroupRefund -> listOfNotNull(group, receipt, link)
     is Release -> listOf(reserve)
     is Refill -> listOf(reserve)
-    is Purchase -> listOfNotNull(reserve, billCycle?.substringBeforeLast(':'))
-    is Refund -> listOf(receipt)
+    is Purchase -> listOfNotNull(held?.fund, reserve, billCycle?.substringBeforeLast(':'))
+    is Refund -> listOfNotNull(receipt, held?.fund)
     is BundleLoans -> loans
     is SetLoanGroup -> (previous + loans).distinct()
     is LabelLoans -> loans

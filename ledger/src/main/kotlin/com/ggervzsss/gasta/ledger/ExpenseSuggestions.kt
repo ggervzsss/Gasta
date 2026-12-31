@@ -25,7 +25,7 @@ class ExpenseExample private constructor(
             val entry = row.entry
             val buy = entry.action as? Purchase ?: return null
             // Linked entries can carry generated descriptions from another feature.
-            if (buy.billCycle != null || buy.groupShare != null || buy.noteCredit != 0L) return null
+            if (buy.held != null || buy.billCycle != null || buy.groupShare != null || buy.noteCredit != 0L) return null
             return ExpenseExample(
                 buy.cents, entry.at, LocalDate.parse(entry.day), Instant.ofEpochMilli(entry.at).atZone(MANILA).hour,
                 entry.note.takeIf { it.length <= 160 }?.trim()?.takeIf { it.isNotEmpty() },

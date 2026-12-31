@@ -200,7 +200,7 @@ class ReportBuilder(private val from: LocalDate, private val through: LocalDate)
             categoryReceipts[key] = (categoryReceipts[key] ?: 0L) + 1L
             categories[key] = Math.addExact(categories[key] ?: 0L, value)
         }
-        effect.changes.forEach { (id, change) ->
+        effect.personal.forEach { (id, change) ->
             sources[id] = (sources[id] ?: SourceTotals()).add(posted, change)
         }
     }

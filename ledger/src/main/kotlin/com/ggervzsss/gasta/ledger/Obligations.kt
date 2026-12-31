@@ -70,6 +70,17 @@ internal fun Posting.refund(a: Refund): Effect {
         "A refund requires the original purchase."
     }
     val prior = links.dependents(a.receipt).mapNotNull { it.entry.action as? Refund }
+    a.held?.let { share ->
+        val original = requireNotNull(purchase.held)
+        require(share.account == a.destination && original.copy(cents = share.cents) == share)
+        val refunded = prior.mapNotNull { it.held?.cents }.total()
+        require(a.cents == share.cents && a.cents in 1..(original.cents - refunded) && a.mine == 0L && a.others.isEmpty()) {
+            "Refund only the remaining held share."
+        }
+        change(a.destination, a.cents)
+        adjustFund(share.fund, a.destination, a.cents) { it.copy(used = Math.subtractExact(it.used, a.cents)) }
+        return Effect(personalChanges = emptyMap())
+    }
     val plan = position.refundPlan(a.receipt, purchase, prior)
     require(a.others.values.all { it > 0 } && plan.assign(a.cents, a.others) == a.mine) {
         "Assign the full refund."

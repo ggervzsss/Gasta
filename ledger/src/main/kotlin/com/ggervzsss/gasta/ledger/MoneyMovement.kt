@@ -35,7 +35,7 @@ data class TransferRequest(
             require(amount > 0) { "Enter a positive amount for each source." }
             if (id == CASH) require(home.active) { "Start a budget before transferring daily cash." }
             else require(p.accounts[id]?.archived == false) { "Choose an active source account." }
-            val balance = p.balance(id)
+            val balance = p.spendable(id)
             require(amount <= balance) { "Short by ${money(amount - balance)} in ${p.label(id)}." }
         }
         return sources.values.total()

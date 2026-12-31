@@ -38,5 +38,5 @@ fun List<ExpenseExample>.suggestAccount(
         .map { Observation(it.day, if (it.simple) it.source else null) }
         .ranked(budgetDay(at), 3, .80, 56).firstOrNull() ?: return null
     val account = position.accounts[id] ?: return null
-    return id.takeIf { !account.archived && account.balance >= cents }
+    return id.takeIf { !account.archived && position.spendable(id) >= cents }
 }

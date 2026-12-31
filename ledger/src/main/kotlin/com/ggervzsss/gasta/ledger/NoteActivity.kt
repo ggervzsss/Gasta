@@ -17,7 +17,7 @@ data class NoteItem(
     val incoming get() = contributor != null
 }
 
-val Purchase.plainPayment get() = billCycle == null && reserve == null && borrowed.isEmpty() &&
+val Purchase.plainPayment get() = held == null && billCycle == null && reserve == null && borrowed.isEmpty() &&
     advanced.isEmpty() && contributions.isEmpty() && treatsReceived.isEmpty() && treated.isEmpty()
 
 data class NoteTotals(val spent: Long, val received: Long, val tracked: Long, val used: Long) {

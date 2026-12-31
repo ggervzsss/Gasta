@@ -72,8 +72,11 @@ suspend fun LedgerStore.nextPage(
 /** Keep administrative entries and bank-only adjustments in History and statements.
  * Filter before limiting, so a batch of new accounts cannot crowd out today's expenses. */
 fun Action.inDailyLog(): Boolean = when (this) {
-    is Start, is Claim, is Hold, is Release, is Refill, is Purchase, is Move,
-    is Loan, is Repay, is CloseDebt, is Refund -> true
+    is Start, is Claim, is Hold, is Release, is Refill, is Move,
+    is Loan, is Repay, is CloseDebt -> true
+    is Purchase -> held == null || sources.isNotEmpty()
+    is Refund -> held == null
+    is FundEntry -> kind == FundKind.Keep
     is Settlement -> account != null
     is External -> contributor != null || kind == FlowKind.OutsideTransfer || kind == FlowKind.Increase || kind == FlowKind.Decrease
     else -> false

@@ -20,8 +20,12 @@ data class RateTiers(val first: Long, val threshold: Long, val excess: Long, val
 @Serializable @SerialName("rates")
 data class SetInterest(val account: String, val rates: RateTiers, val enabled: Boolean) : Action
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable @SerialName("interestCredit")
-data class InterestCredit(val account: String, val through: String, val actual: Long) : Action
+data class InterestCredit(val account: String, val through: String, val actual: Long,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val held: HeldShare? = null,
+) : Action
 
 fun bankDate(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(MANILA).toLocalDate()
 
@@ -88,5 +92,10 @@ internal fun Posting.creditInterest(a: InterestCredit): Effect {
     val updated = account.copy(interest = plan.copy(estimate = 0, reconciled = a.through))
     position = position.copy(accounts = position.accounts + (a.account to updated))
     if (a.actual > 0) change(a.account,a.actual)
-    return Effect(income = a.actual)
+    val share = a.held ?: return Effect(income = a.actual)
+    require(share.account == a.account && share.cents in 1..a.actual)
+    require(a.account in position.funds.getValue(share.fund).balances)
+    adjustFund(share.fund, a.account, share.cents) { it.copy(received = Math.addExact(it.received, share.cents)) }
+    val mine = a.actual - share.cents
+    return Effect(income = mine, personalChanges = if (mine == 0L) emptyMap() else mapOf(a.account to mine))
 }

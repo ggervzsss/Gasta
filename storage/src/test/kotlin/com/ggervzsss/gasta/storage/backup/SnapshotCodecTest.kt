@@ -13,6 +13,9 @@ import com.ggervzsss.gasta.ledger.Claim
 import com.ggervzsss.gasta.ledger.Command
 import com.ggervzsss.gasta.ledger.Cursor
 import com.ggervzsss.gasta.ledger.Entry
+import com.ggervzsss.gasta.ledger.FundEntry
+import com.ggervzsss.gasta.ledger.FundKind
+import com.ggervzsss.gasta.ledger.HeldShare
 import com.ggervzsss.gasta.ledger.Hold
 import com.ggervzsss.gasta.ledger.Institution
 import com.ggervzsss.gasta.ledger.Journal
@@ -68,6 +71,23 @@ class SnapshotCodecTest {
         records: List<Record> = source.history(),
     ) = SnapshotCodec.encode(cursor, next.toEpochMilli()) { after ->
         records.subList(after.toInt(), minOf(records.size, after.toInt() + 2)).map { it.intentRow() }
+    }
+
+    @Test fun heldFundsReplayWithUnchangedLegacySnapshot() = runBlocking {
+        fun row(a: com.ggervzsss.gasta.ledger.Action) = Entry(a, first.toEpochMilli(), "UTC")
+        val bank = row(OpenAccount("Bank", 500000))
+        append(bank)
+        val original = encode()
+        assertFalse(codec.encodeToString(source.cursor).contains("funds"))
+        val held = row(FundEntry(bank.id, FundKind.Deposit, 1000000, owner = "Parents"))
+        append(held, row(Purchase(800000, emptyMap(), held = HeldShare(held.id, bank.id, 800000))))
+        append(row(FundEntry(bank.id, FundKind.Keep, 200000, held.id)))
+        val imported = SnapshotCodec.stage(PortableBackup.open(PortableBackup.portable(encode())), next).journal
+        assertEquals(source.cursor, imported.cursor)
+        assertEquals(source.active(), imported.active())
+        val rollback = SnapshotCodec.stage(original, next).journal.cursor.position
+        assertTrue(rollback.funds.isEmpty())
+        assertEquals(500000, rollback.balance(bank.id))
     }
 
     private suspend fun reject(bytes: ByteArray, now: Instant = next) {

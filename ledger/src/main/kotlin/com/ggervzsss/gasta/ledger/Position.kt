@@ -52,6 +52,9 @@ data class Position(
     val sheets: Map<String, OpenSheet> = emptyMap(),
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val funds: Map<String, HeldFund> = emptyMap(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val loanGroupNames: Map<String, String> = emptyMap(),
 ) {
     val reserved get() = reserves.values.map { it.cents }.total()
@@ -85,9 +88,12 @@ data class Effect(
     val financed: Map<String, Long> = emptyMap(),
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val financingFees: Long = 0,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val personalChanges: Map<String, Long>? = null,
 ) {
-    val outflow get() = if (transfer > 0 || opening) 0L else changes.values.filter { it < 0 }.map(Math::negateExact).total()
-    val inflow get() = if (opening) 0L else if (transfer > 0) income else changes.values.filter { it > 0 }.total()
+    val personal get() = personalChanges ?: changes
+    val outflow get() = if (transfer > 0 || opening) 0L else personal.values.filter { it < 0 }.map(Math::negateExact).total()
+    val inflow get() = if (opening) 0L else if (transfer > 0) income else personal.values.filter { it > 0 }.total()
 }
 
 @Serializable
