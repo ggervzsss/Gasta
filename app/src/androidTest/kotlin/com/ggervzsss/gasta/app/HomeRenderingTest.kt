@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -206,9 +207,11 @@ class HomeRenderingTest {
         check(phase == motion.phaseMillis)
         check(initial.sameAs(fab.captureToImage().asAndroidBitmap()))
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
-        ui.mainClock.advanceTimeBy(160)
+        // The visibility callback runs at layout, after the scroll request.
+        ui.waitForIdle()
         ui.onNodeWithText("Gasta").assertIsDisplayed()
-        check(phase != motion.phaseMillis)
+        check(motion.header.visible)
+        ui.mainClock.advanceTimeUntil(500) { phase != motion.phaseMillis }
     }
 
     @Test fun headerKeepsTheMovingTargetBetweenLogoAndSettings() {
@@ -275,7 +278,8 @@ class HomeRenderingTest {
             ui.waitForIdle()
         }
         advance(96)
-        ui.onNodeWithContentDescription("App Menu").performClick()
+        // Android's touch ripple runs independently of the Compose clock.
+        ui.onNodeWithContentDescription("App Menu").performSemanticsAction(SemanticsActions.OnClick)
         advance(560)
         ui.onNodeWithText("Money Notes").assertIsDisplayed()
         fun screen() = ui.onRoot().captureToImage().asAndroidBitmap()
