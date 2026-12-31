@@ -33,11 +33,12 @@ class SheetDismissalTest : LedgerScreenFixture() {
             var open by remember { mutableStateOf(true) }
             if (open) CreateAccountPanel(model, home, busy, { open = false }) else Text("Returned")
         }
+        tap("Cash wallet")
         field("Nickname (optional)", "Pocket money")
-        field("Opening balance (₱)", "1500.00")
+        field("Opening balance (optional)", "1500.00")
         awaitKeyboardResize()
-        tap("Cash")
-        node(hasText("Bank")).assertIsDisplayed()
+        tap("Change")
+        node(hasText("Banks")).assertIsDisplayed()
         back()
         ui.onNodeWithText("Discard changes?").assertDoesNotExist()
         handle().assertIsDisplayed()
@@ -51,7 +52,7 @@ class SheetDismissalTest : LedgerScreenFixture() {
         // The IME can regain focus after Keep editing and consume the first Back.
         awaitKeyboardResize()
         if (ui.onAllNodesWithText("Discard changes?").fetchSemanticsNodes().isEmpty()) {
-            node(hasContentDescription("Opening balance (₱)")).assertIsDisplayed()
+            node(hasContentDescription("Opening balance (optional)")).assertIsDisplayed()
             back()
         }
         node(hasText("Discard changes?")).assertIsDisplayed()
@@ -128,8 +129,12 @@ class SheetDismissalTest : LedgerScreenFixture() {
                 if (open) CreateAccountPanel(model, home, busy, { open = false }) else Text("Returned")
             }
         }
+        node(hasText("Banks")).assertIsDisplayed()
+        awaitKeyboardResize()
+        captureFixtureWindow("provider-large-$theme")
+        tap("Cash wallet")
         field("Nickname (optional)", "Family emergency savings account")
-        field("Opening balance (₱)", "1234567.89")
+        field("Opening balance (optional)", "1234567.89")
         ui.waitForIdle()
         awaitKeyboardResize()
         captureFixtureWindow("sheet-large-$theme")

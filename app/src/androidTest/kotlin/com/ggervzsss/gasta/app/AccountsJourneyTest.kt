@@ -73,7 +73,7 @@ class AccountsJourneyTest : LedgerScreenFixture() {
     }
 
     @Test fun openingAnotherAccountFormDoesNotMoveThePreviousNoticeIntoIt() {
-        show { home, _ ->
+        show(dark = theme == "dark") { home, _ ->
             val host = remember { FeedbackHost() }
             var form by remember { mutableStateOf(false) }
             CompositionLocalProvider(LocalFeedbackHost provides host) {
@@ -94,23 +94,38 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         capture("new-without-stale-notice")
     }
 
-    @Test fun pickerKeepsParentHeadingAndFieldsAnchored() {
-        show { home, busy ->
-            val host = remember { FeedbackHost() }
-            CompositionLocalProvider(LocalFeedbackHost provides host) {
-                CreateAccountPanel(model, home, busy, {})
-            }
+    @Test fun changingProviderRetainsInputsAndKeepsCustomNamesSeparate() {
+        show(dark = theme == "dark") { home, busy ->
+            CreateAccountPanel(model, home, busy, {})
         }
-        fun positions() = listOf(node(hasText("New account")), node(hasContentDescription("Nickname (optional)")))
-            .map { it.fetchSemanticsNode().boundsInWindow }
-        val resting = positions()
-        capture("account-parent")
-        tap("Cash")
-        node(hasText("E-wallet")).assertIsDisplayed()
+        node(hasText("Banks")).assertIsDisplayed()
+        for (provider in Institution.entries) node(hasText(provider.title) and hasClickAction()).assertExists()
         capture("account-picker")
-        assertEquals(resting, positions())
-        tap("Bank")
-        node(hasText("Choose a bank")).assertIsDisplayed()
+        ui.onNodeWithText("Account type").assertDoesNotExist()
+        ui.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        tap("Other bank")
+        node(hasText("Create account")).assertIsNotEnabled()
+        field("Bank name", "Island Bank")
+        field("Nickname (optional)", "Payroll")
+        field("Opening balance (optional)", "825.50")
+        tap("Change")
+        node(hasText("Other bank")).assertIsSelected()
+        tap("Other e-wallet")
+        node(hasContentDescription("E-wallet name")).assertTextEquals("")
+        node(hasText("Create account")).assertIsNotEnabled()
+        field("E-wallet name", "Pocket")
+        tap("Change")
+        tap("Other bank")
+        node(hasContentDescription("Bank name")).assertTextEquals("Island Bank")
+        node(hasContentDescription("Nickname (optional)")).assertTextEquals("Payroll")
+        node(hasContentDescription("Opening balance (optional)")).assertTextEquals("825.50")
+        awaitKeyboardResize()
+        capture("custom-bank")
+        val result = save("Create account")
+        val account = result.accounts.values.single { it.name == "Island Bank · Payroll" }
+        assertEquals(AccountType.Bank, account.kind)
+        assertEquals("Island Bank", account.issuer)
+        assertEquals(82550L, account.balance)
     }
 
     @Test fun cycleCardsAndSelectAProviderWithoutChangingItsArtwork() {
@@ -142,14 +157,12 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         icon("Card view")
         node(hasContentDescription("Open GCash"))
         icon("New account")
-        tap("Cash")
-        tap("Bank")
-        tap("Choose a bank")
         tap("MariBank")
+        node(hasText("Create account")).assertIsNotEnabled()
         field("Nickname (optional)", "GoTyme")
         node(hasText("Create account")).assertIsNotEnabled()
         field("Nickname (optional)", "Savings")
-        field("Opening balance (₱)", "250")
+        field("Opening balance (optional)", "250")
         node(hasText("250") and hasSetTextAction()).assertIsDisplayed()
         capture("new")
         val position = save("Create account")
@@ -173,16 +186,13 @@ class AccountsJourneyTest : LedgerScreenFixture() {
             Institution.PNB, Institution.SecurityBank, Institution.UnionBank)
         for (bank in banks) {
             icon("New account")
-            tap("Cash")
-            tap("Bank")
-            tap("Choose a bank")
             if (bank == banks.first()) capture("bank-picker")
             if (bank == banks.last()) {
                 node(hasText("Other bank") and hasClickAction()).performScrollTo().assertIsDisplayed()
                 capture("bank-picker-end")
             }
             tap(bank.title)
-            field("Opening balance (₱)", "125")
+            field("Opening balance (optional)", "125")
             awaitKeyboardResize()
             node(hasText("Create account")).performScrollTo().assertIsDisplayed().assertIsEnabled()
             val position = save("Create account")

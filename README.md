@@ -92,6 +92,7 @@ For a longer trip with friends, use **Groups** to record who paid for each meal 
 
 Open **Accounts** from the dock or choose a page from the **App Menu**. The page lifts into view. Back takes you straight to Home. Open a group, loan or note and its details slide in. Back returns you to the same list.
 
+- To add an account, tap **+** in Accounts or choose **To → New account** in Transfer. Pick a bank, e-wallet or cash wallet. For an unlisted provider, choose **Other bank** or **Other e-wallet** and enter its name. Add a nickname if you like. A blank opening balance starts at ₱0.00. Tap **Change** to switch cards without losing your entries.
 - In **Accounts**, track cash, bank accounts and e-wallets. You enter the amounts yourself. In **Simple view → Reorder**, drag the handles on the left or tap one to move an account. **Save order** also updates account pickers. Gasta doesn’t connect to your bank or move money for you.
 - **Payments** and **Loans** help you keep up with bills, due dates, installments and repayments. Tap **Left to pay** to see the breakdown.
 - Use **Money Notes** to remember an amount or a possible purchase. Add a title, description, date or breakdown if useful. Archive or restore beside **Edit note**. Use the trash icon in the header to delete a note. Deleting a note requires confirmation and leaves your budget, accounts and spending unchanged.

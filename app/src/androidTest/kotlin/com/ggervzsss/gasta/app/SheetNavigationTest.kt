@@ -54,10 +54,31 @@ class SheetNavigationTest : LedgerScreenFixture() {
         node(hasContentDescription("To")).performClick()
         node(hasText("Outside Gasta"))
         tap("New account")
-        node(hasText("Account type"))
+        node(hasText("Banks"))
         pressFixtureBack()
         node(hasContentDescription("To"))
         ui.onNodeWithText("Outside Gasta").assertDoesNotExist()
+    }
+
+    @Test fun createdWalletBecomesTheDestinationWithoutRecordingTheTransfer() {
+        show(dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
+        enter("Amount", "40")
+        node(hasContentDescription("To")).performScrollTo().performClick()
+        tap("New account")
+        tap("GCash")
+        node(hasText("Change")).assertIsDisplayed()
+        awaitKeyboardResize()
+        captureFixtureWindow("transfer-provider-" + if (dark) "dark" else "light")
+        val created = save("Create account")
+        val wallet = created.accounts.entries.single { it.value.issuer == "GCash" }
+        assertEquals(0L, wallet.value.balance)
+        assertEquals(50000L, created.available)
+        node(hasText("GCash · ₱0.00")).assertExists()
+        node(hasContentDescription("Amount")).assertTextEquals("40")
+        tap("Review transfer")
+        val recorded = save("Record transfer")
+        assertEquals(4000L, recorded.accounts.getValue(wallet.key).balance)
+        assertEquals(46000L, recorded.available)
     }
 
     @Test fun switchingTransferModesRetainsTheSplit() {
