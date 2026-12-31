@@ -90,6 +90,9 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     }
     removed.forEach { require(view.find(it) != null) { "This entry was already removed." } }
 
+    edits.keys.singleOrNull()?.let { id ->
+        command.organizationChange(cursor, requireNotNull(view.find(id)))?.let { return it }
+    }
     val rebuild = command.requiresReplay(cursor)
     val before = if (rebuild) view.activeById() else emptyMap()
     val ordered = mutableListOf<Pair<Long, Entry>>()

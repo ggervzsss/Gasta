@@ -42,7 +42,8 @@ fun SheetsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
         } else model.launchChecked {
             val original = requireNotNull(model.store.detail(id)) { "The note was removed." }
             val updated = original.entry.copy(action = revised)
-            model.submit(home.command(replace = listOf(updated), reason = "Update money note")) { after(id) }
+            val command = home.command(replace = listOf(updated), reason = "Update money note")
+            model.organize(command, original) { if (selected == id) after(id) }
         }
     }
     NestedPages(recordPath(archived, selected?.takeIf { it in notes }), exit) { entry ->

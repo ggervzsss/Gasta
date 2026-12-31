@@ -109,6 +109,6 @@ internal fun GastaModel.changeGroup(home: Dashboard, id: String, updated: Group,
     launchChecked {
         val previous = requireNotNull(store.detail(id))
         val cmd = home.command(replace = listOf(previous.entry.copy(action = updated)), reason = "Update group")
-        submit(cmd, saved)
+        organize(cmd, previous, saved)
     }
 }

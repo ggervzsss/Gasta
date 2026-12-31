@@ -205,8 +205,14 @@ class RoomLedger internal constructor(
         val rebuild = command.requiresReplay(cursor)
         val existing = command.add.filter { dao.used(it.id) }.map { it.id }.toSet()
         val references = if (rebuild) emptyList() else command.add.flatMap { it.action.references() }.distinct()
-        val found = if (rebuild) dao.timeline().associate { row -> row.decode().let { it.entry.id to it } } else
-            references.mapNotNull { detail(it) }.associateBy { it.entry.id }
+        val candidate = command.replace.singleOrNull()?.takeIf { it.action is OpenSheet || it.action is Group }
+        val original = candidate?.let { detail(it.id) }
+        val found = when {
+            original != null && command.organizationChange(cursor, original) != null ->
+                mapOf(original.entry.id to original)
+            rebuild -> dao.timeline().associate { row -> row.decode().let { it.entry.id to it } }
+            else -> references.mapNotNull { detail(it) }.associateBy { it.entry.id }
+        }
         val children = references.associateWith { id -> dao.children(id).map { it.decode() } }
         return object : JournalView {
             override fun activeById() = found

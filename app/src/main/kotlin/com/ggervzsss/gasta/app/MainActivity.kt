@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.ggervzsss.gasta.app.activity.PendingRead
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.app.guide.*
 import com.ggervzsss.gasta.app.launch.FirstFlight
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
             val prefs by model.appearance.collectAsStateWithLifecycle()
             val home by model.home.collectAsStateWithLifecycle()
             val message by model.errorMessage.collectAsStateWithLifecycle()
+            val organizing by model.organizingRecords.collectAsStateWithLifecycle()
             val busy by model.busy.collectAsStateWithLifecycle()
             val dark = when (prefs?.mode) {
                 "Light" -> false
@@ -98,7 +100,10 @@ class MainActivity : ComponentActivity() {
                                 GastaNavigation(model, snapshot, style, busy, flying, progress) { statementVisible = it }
                             }
                         }
-                        if (busy && message == null) SavingProgress()
+                        if (busy && message == null) {
+                            if (organizing) Box(Modifier.fillMaxSize().systemBarsPadding()) { PendingRead() }
+                            else SavingProgress()
+                        }
                         if (replacement && message == null) {
                             AlertDialog(
                                 onDismissRequest = { replacement = false },

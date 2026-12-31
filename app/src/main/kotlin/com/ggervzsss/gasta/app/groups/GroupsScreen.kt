@@ -41,7 +41,7 @@ fun GroupsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> 
     }
     NestedPages(recordPath(archived, selected?.takeIf { it in groups }), exit) { entry ->
         if (entry is RecordPage.Detail) {
-            groups[entry.id]?.let { GroupPage(entry.id, it, home, model, busy, exit) }
+            groups[entry.id]?.let { GroupPage(entry.id, it, home, model, busy) { if (selected == entry.id) exit() } }
             return@NestedPages
         }
         val inArchive = entry == RecordPage.Archive

@@ -67,6 +67,8 @@ class GastaModel @Inject constructor(
     val home = snapshot.asStateFlow()
     private val saving = MutableStateFlow(false)
     val busy = saving.asStateFlow()
+    private val organizing = MutableStateFlow(false)
+    internal val organizingRecords = organizing.asStateFlow()
     private val reads = Mutex()
 
     // A failed Room read ends collection. Retry must restore ongoing updates
@@ -162,7 +164,18 @@ class GastaModel @Inject constructor(
         submitWithNotice(command, SaveNotice(command.savedMessage()), onSaved)
 
     internal fun submitWithNotice(command: Command, notice: SaveNotice, onSaved: () -> Unit) {
+        submitChange(command, notice, false, onSaved)
+    }
+
+    internal fun organize(command: Command, original: Posted, onSaved: () -> Unit) {
+        val cursor = home.value?.cursor
+        val lightweight = cursor != null && command.organizationChange(cursor, original) != null
+        submitChange(command, SaveNotice(command.savedMessage()), lightweight, onSaved)
+    }
+
+    private fun submitChange(command: Command, notice: SaveNotice, quiet: Boolean, onSaved: () -> Unit) {
         if (!saving.compareAndSet(false, true)) return
+        organizing.value = quiet
         launchChecked {
             try {
                 try {
@@ -181,11 +194,12 @@ class GastaModel @Inject constructor(
                     if (!applied) throw e
                 }
                 // Once Room commits, neither a UI callback nor a failed refresh makes this a failed save.
-                val notified = runCatching { onSaved() }.isSuccess
+                // Return to the list with its new contents, never a briefly reappearing row.
+                val notified = quiet || runCatching { onSaved() }.isSuccess
                 val cleared = runCatching { context.getSystemService(android.app.NotificationManager::class.java).cancelAll() }.isSuccess
                 try {
                     refresh()
-                    if (!notified || !cleared) error.value =
+                    if ((quiet && runCatching { onSaved() }.isFailure) || !notified || !cleared) error.value =
                         "Saved. Reopen Gasta to review the updated activity. Do not enter it again."
                     else saved.emit(notice)
                 } catch (e: CancellationException) {
@@ -195,6 +209,7 @@ class GastaModel @Inject constructor(
                 }
             } finally {
                 saving.value = false
+                organizing.value = false
             }
         }
     }
