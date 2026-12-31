@@ -94,6 +94,10 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
         }
         val fromLog = sheet == Sheet.Log
         dismiss()
+        if (page == Reports) {
+            val today = java.time.LocalDate.parse(home.today)
+            model.reports.prepare(home, ReportUnit.Month.period(today, today))
+        }
         if (page == History) {
             historyDay = null
             reviewed = HistoryFilter()

@@ -86,7 +86,7 @@ internal data class Summary(
     val open: (Selection) -> Unit, val panel: (ReportPanel) -> Unit,
     val zoom: (ReportUnit, String) -> Unit,
 ) {
-    // The People glossary uses only this period. Comparison tabs wait for both.
+    // Only Spending and its detail sheet require both periods.
     val previous: Report get() = requireNotNull(comparison)
     fun display(cents: Long, signed: Boolean = false) =
         (if (signed && cents > 0L) "+" else "") + money(cents)

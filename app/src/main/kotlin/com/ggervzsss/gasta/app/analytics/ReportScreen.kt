@@ -37,23 +37,12 @@ private sealed interface ReportPage {
     data class Entries(val selection: Selection) : ReportPage
 }
 
-private data class ReportWindow(
-    val unit: ReportUnit, val date: LocalDate, val today: LocalDate,
-) {
-    val period = unit.period(date, today)
-    val previous = unit.previous(date, today)
-}
-
-private data class LoadedReport(
-    val window: ReportWindow, val report: Report, val previous: Report?, val people: List<PeopleEvent>?,
-)
-
 @Composable
 fun ReportScreen(
     home: Dashboard, model: GastaModel, back: () -> Unit, fromReminder: Boolean = false, details: (String) -> Unit,
 ) {
     var selection by rememberSaveable(stateSaver = selectionSaver) { mutableStateOf<Selection?>(null) }
-    val today = LocalDate.parse(home.today)
+    val today = remember(home.today) { LocalDate.parse(home.today) }
     var day by rememberSaveable { mutableStateOf<String?>(null) }
     var requestedUnit by rememberSaveable { mutableStateOf(ReportUnit.Month) }
     // Only Year → Month → Day (or Week → Day) can be drilled into.
@@ -62,17 +51,30 @@ fun ReportScreen(
     var basis by rememberSaveable { mutableStateOf(AverageBasis.Tracked) }
     var tab by rememberSaveable { mutableStateOf(ReportTab.Summary) }
     var panel by rememberSaveable { mutableStateOf<ReportPanel?>(null) }
-    val target = ReportWindow(requestedUnit, day?.let { minOf(LocalDate.parse(it), today) } ?: today, today)
+    var insights by rememberSaveable { mutableStateOf(fromReminder) }
+    val target = remember(requestedUnit, day, today) {
+        ReportWindow(requestedUnit, day?.let { minOf(LocalDate.parse(it), today) } ?: today, today)
+    }
     // Keep the old period label, chart and amounts together while navigating.
     // A changed ledger must never reuse the old financial snapshot.
-    var loaded by remember(home.cursor.generation, home.cursor.revision) { mutableStateOf<LoadedReport?>(null) }
+    var loaded by remember(home.cursor.generation, home.cursor.revision, today) {
+        mutableStateOf(model.reports.cached(home, target.period)?.let {
+            LoadedReport(target, it, model.reports.cached(home, target.previous), null)
+        })
+    }
     var pending by remember { mutableStateOf<ReportTab?>(null) }
     fun selectTab(next: ReportTab) {
-        val missing = if (next == ReportTab.People) loaded?.people == null else loaded?.previous == null
+        val missing = when (next) {
+            ReportTab.People -> loaded?.people == null
+            ReportTab.Spending -> loaded?.previous == null
+            else -> false
+        }
         pending = next.takeIf { missing && tab != next }
         if (pending == null) tab = next
     }
     val needsPeople = (pending ?: tab) == ReportTab.People
+    val needsComparison = (pending ?: tab) == ReportTab.Spending ||
+        (insights && LocalPreferences.current.spendingPatterns)
     val current = loaded
     val window = current?.window ?: target
     val unit = window.unit
@@ -101,17 +103,12 @@ fun ReportScreen(
             }
         }
     }
-    if (current == null || waiting || pending != null || (needsPeople && current.people == null)) {
-        LedgerRead(target, needsPeople, home.cursor.generation, home.cursor.revision, onDismiss = ::cancelNavigation) {
-            // People shares the current scan with the glossary. A tab switch
-            // within the same period only needs the missing people events.
-            val cache = current?.takeIf { it.window == target }
-            val combined = if (needsPeople && cache == null) model.store.reportWithPeople(target.period) else null
-            val report = cache?.report ?: combined?.first ?: model.store.report(target.period)
-            val previous = cache?.previous ?: if (needsPeople) null else model.store.report(target.previous)
-            val people = cache?.people ?: combined?.second ?: if (needsPeople) model.store.people(target.period) else null
+    if (current == null || waiting || pending != null || (needsPeople && current.people == null) ||
+        (needsComparison && current.previous == null)) {
+        LedgerRead(target, needsPeople, needsComparison, home.cursor.generation, home.cursor.revision, onDismiss = ::cancelNavigation) {
+            val result = model.loadReport(home, target, current, needsComparison, needsPeople)
             parents = requestedParents
-            loaded = LoadedReport(target, report, previous, people)
+            loaded = result
             pending?.let { selectTab(it) }
         }
     }
@@ -127,7 +124,6 @@ fun ReportScreen(
         close()
     }
     // Keep the selected report and scroll position while insights or a receipt covers it.
-    var insights by rememberSaveable { mutableStateOf(fromReminder) }
     var preferences by rememberSaveable { mutableStateOf(false) }
     var person by rememberSaveable { mutableStateOf<String?>(null) }
     var sort by rememberSaveable(period) { mutableStateOf<ShareKind?>(null) }
@@ -184,7 +180,8 @@ fun ReportScreen(
                 }
             }
             val events = current?.people
-            if (current == null || (tab == ReportTab.People && events == null)) LoadingRows("Preparing Analytics")
+            if (current == null || (tab == ReportTab.People && events == null) ||
+                (tab == ReportTab.Spending && current.previous == null)) LoadingRows("Preparing Analytics")
             else {
                 val summary = Summary(current.report, current.previous, period, unit, ::drill, ::show) { next, target ->
                     request(next, LocalDate.parse(target), parents + (unit.name + "/" + date))

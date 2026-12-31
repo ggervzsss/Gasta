@@ -151,6 +151,65 @@ class ReadContinuityTest : LedgerScreenFixture() {
         assertEquals(2, reads.get())
     }
 
+    @Test fun reopeningSummaryReusesTotalsOnlyUntilTheNextSave() {
+        val reads = AtomicInteger()
+        var visible by mutableStateOf(true)
+        show(Purchase(8500), dark = dark) { _, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun report(period: Period): Report {
+                        reads.incrementAndGet()
+                        return store.report(period)
+                    }
+                }
+            }
+            val snapshot by reader.home.collectAsState()
+            if (visible) snapshot?.let { Surface { ReportScreen(it, reader, {}) {} } }
+        }
+        node(hasText("Where my money went"))
+        ui.runOnIdle { visible = false }
+        ui.waitForIdle()
+        ui.runOnIdle { visible = true }
+        node(hasText("Where my money went"))
+        assertEquals(1, reads.get())
+        ui.runOnIdle {
+            val home = requireNotNull(model.home.value)
+            model.submit(home.command(add = listOf(entry(Purchase(1500))))) {}
+        }
+        ui.waitUntil(10000) { ui.onAllNodesWithText("₱100.00").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(2, reads.get())
+    }
+
+    @Test fun summarySkipsComparisonUntilSpendingIsRequested() {
+        val reads = AtomicInteger()
+        val gate = CompletableDeferred<Unit>()
+        show(Purchase(8500), dark = dark) { home, _ ->
+            val reader = reading {
+                object : LedgerStore by store {
+                    override suspend fun report(period: Period): Report {
+                        if (period.from == "2026-12-01") {
+                            reads.incrementAndGet()
+                            gate.await()
+                        }
+                        return store.report(period)
+                    }
+                }
+            }
+            Surface { ReportScreen(home, reader, {}) {} }
+        }
+        node(hasText("Where my money went"))
+        assertEquals(0, reads.get())
+        tap("Spending", true)
+        ui.waitUntil(5000) { reads.get() == 1 }
+        ui.onNodeWithText("Summary").assertIsSelected()
+        gate.complete(Unit)
+        node(hasText("Spending") and isSelected())
+        tap("Summary", true)
+        tap("Spending", true)
+        node(hasText("Spending") and isSelected())
+        assertEquals(1, reads.get())
+    }
+
     @Test fun pendingMonthKeepsTheLabelAndAmountsTogetherAndAcceptsAnotherStep() {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
@@ -247,11 +306,11 @@ class ReadContinuityTest : LedgerScreenFixture() {
             val reader = reading {
                 object : LedgerStore by store {
                     override suspend fun report(period: Period): Report {
-                        if (period.from == "2024-01-01") {
+                        if (period.from == "2025-01-01") {
                             started.complete(Unit)
                             gate.await()
                         }
-                        if (period.from == "2026-02-01") throw IOException()
+                        if (period.from == "2026-03-01") throw IOException()
                         return store.report(period)
                     }
                 }

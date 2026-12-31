@@ -65,7 +65,7 @@ private fun InsightContent(
     home: Dashboard, model: GastaModel, outlook: SpendingOutlook?, reports: Pair<Report, Report>?, period: Period, open: (Selection) -> Unit,
 ) {
     val settings = LocalPreferences.current
-    if (outlook == null || outlook.today.toString() != home.today) {
+    if (outlook == null || outlook.today.toString() != home.today || (settings.spendingPatterns && reports == null)) {
         LoadingStatus("Preparing spending insights")
         return
     }

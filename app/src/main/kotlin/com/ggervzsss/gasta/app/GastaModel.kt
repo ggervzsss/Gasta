@@ -68,6 +68,7 @@ class GastaModel @Inject constructor(
     // At most one day and one loan snapshot, owned by this ledger and discarded
     // on writes, rollover or replacement. Reads populate them on demand only.
     internal val history = com.ggervzsss.gasta.app.history.DayReader(store, viewModelScope)
+    internal val reports = ScreenReads<Period, Report>(viewModelScope, 3) { _, period -> store.report(period) }
     internal var recentLoans: com.ggervzsss.gasta.app.loans.LoanSnapshot? = null
     private val saving = MutableStateFlow(false)
     val busy = saving.asStateFlow()
@@ -134,6 +135,7 @@ class GastaModel @Inject constructor(
         if (old != null && store.current(old)) return@withLock
         val next = store.home()
         history.reset()
+        reports.reset(next)
         recentLoans = null
         snapshot.value = next
         if (old?.cursor?.revision != next.cursor.revision || old.cursor.generation != next.cursor.generation ||
