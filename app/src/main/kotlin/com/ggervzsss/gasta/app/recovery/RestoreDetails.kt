@@ -30,7 +30,7 @@ internal fun SecretField(label: String, value: TextFieldState) {
 }
 
 @Composable
-internal fun RestoreDetails(preview: RestorePreview, replace: () -> Unit, cancel: () -> Unit) {
+internal fun RestoreDetails(preview: RestorePreview, replace: (() -> Unit)?, cancel: () -> Unit) {
     Text("Verified · " + backupTime(preview.exportedAt), color = MaterialTheme.colorScheme.primary)
     Line("Entries", preview.entryCount.toString())
     Line("Accounts", preview.position.accounts.size.toString())
@@ -39,9 +39,12 @@ internal fun RestoreDetails(preview: RestorePreview, replace: () -> Unit, cancel
     Line("Pending leftovers", money(preview.position.pending.values.total()))
     Line("Open debts", preview.position.debts.values.count { it.due > 0 }.toString())
     DividerLine()
-    Text("Restoring replaces your ledger. Gasta first saves an encrypted recovery copy on this device. Unposted drafts will expire.")
-    Primary("Review replacement", click = replace)
-    TextButton(cancel, Modifier.fillMaxWidth()) { Text("Cancel") }
+    Text("Restoring replaces your ledger. Unposted drafts will expire.")
+    if (preview.expected.revision > 0) Text("Gasta will back up your current records first.")
+    if (replace != null) {
+        Primary("Review replacement", click = replace)
+        TextButton(cancel, Modifier.fillMaxWidth()) { Text("Cancel") }
+    }
 }
 
 @Composable
@@ -59,8 +62,8 @@ internal fun ResetLedger(
     } else if (current != expected) {
         Text("The ledger changed. Reopen this screen to review the current balance.")
     } else {
-        SettingsHeading("Protect your recovery copy")
-        Text("Gasta will verify an encrypted copy before clearing this ledger. Find it in Backup & recovery → Recovery copies.")
+        SettingsHeading("Back up before erasing")
+        Text("Gasta will verify an unencrypted backup in your selected folder before clearing this ledger.")
         Input("Type ERASE to confirm", typed, { typed = it })
         Button({ reset(expected) }, Modifier.fillMaxWidth(), enabled = typed == "ERASE",
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {

@@ -4,8 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import androidx.datastore.preferences.core.*
 import androidx.work.*
 import com.ggervzsss.gasta.app.GastaApplication
@@ -13,7 +11,6 @@ import com.ggervzsss.gasta.app.preferences
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.CancellationException
@@ -22,18 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-
-internal fun deviceKey(alias: String, create: Boolean): SecretKey {
-    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-    val key = ks.getKey(alias, null)
-    if (key is SecretKey) return key
-    check(create)
-    val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-        .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
-    return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        .apply { init(spec) }.generateKey()
-}
 
 internal object Automatic {
     val folder = stringPreferencesKey("backup-folder")
@@ -51,32 +36,37 @@ internal object Automatic {
     // Absence of this flag must never opt an existing encrypted schedule into public files.
     val portable = booleanPreferencesKey("daily-portable")
 
-    suspend fun enable(context: Context, tree: Uri) = withContext(Dispatchers.IO) {
+    private val scheduled = booleanPreferencesKey("backup-scheduled")
+
+    // Older installations saved a folder only when periodic work was enabled.
+    fun enabled(prefs: Preferences) = prefs[folder] != null && prefs[scheduled] != false
+
+    suspend fun select(context: Context, tree: Uri, daily: Boolean) = withContext(Dispatchers.IO) {
         lock.withLock {
-            val previous = context.preferences.data.first()[folder]
+            val prior = context.preferences.data.first()
+            val previous = prior[folder]
+            check(previous == null || prior[portable] == true) { "Disable encrypted backup first." }
             context.contentResolver.takePersistableUriPermission(tree, flags)
             try {
-                val request = PeriodicWorkRequestBuilder<BackupWorker>(24, TimeUnit.HOURS)
-                    .setInitialDelay(24, TimeUnit.HOURS)
-                    .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
-                    .build()
-                WorkManager.getInstance(context).enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.UPDATE, request).await()
+                if (daily && !enabled(prior)) {
+                    val request = PeriodicWorkRequestBuilder<BackupWorker>(24, TimeUnit.HOURS)
+                        .setInitialDelay(24, TimeUnit.HOURS)
+                        .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+                        .build()
+                    WorkManager.getInstance(context)
+                        .enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.UPDATE, request).await()
+                }
                 context.preferences.edit {
                     it[folder] = tree.toString()
                     it[portable] = true
-                    it.remove(wrapped)
-                    it.remove(iv)
-                    it[lastVerified] = System.currentTimeMillis()
-                    it[lastAttempt] = System.currentTimeMillis()
+                    it[scheduled] = daily
                     it.remove(failure)
                 }
             } catch (e: Exception) {
-                if (previous != tree.toString()) releaseFolder(context,tree.toString())
+                if (previous != tree.toString()) releaseFolder(context, tree.toString())
                 throw e
             }
-            if (previous != null && previous != tree.toString())
-                releaseFolder(context,previous)
-
+            if (previous != null && previous != tree.toString()) releaseFolder(context, previous)
         }
     }
 
@@ -91,18 +81,27 @@ internal object Automatic {
     suspend fun disable(context: Context) = withContext(Dispatchers.IO) {
         lock.withLock {
             WorkManager.getInstance(context).cancelUniqueWork(workName).await()
-            val previous = context.preferences.data.first()[folder]
+            val previous = context.preferences.data.first()
+            val legacy = previous[portable] != true
             context.preferences.edit {
-                it.remove(portable); it.remove(folder); it.remove(iv); it.remove(wrapped)
-                it.remove(lastAttempt); it.remove(lastVerified); it.remove(failure)
+                it[scheduled] = false
+                it.remove(failure)
+                if (legacy) {
+                    it.remove(folder)
+                    it.remove(iv)
+                    it.remove(wrapped)
+                }
             }
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) }
-            previous?.let { releaseFolder(context,it) }
+            if (legacy) {
+                previous[folder]?.let { releaseFolder(context, it) }
+                KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(alias) }
+            }
         }
     }
 
     suspend fun attempt(app: GastaApplication, attempt: Int) = lock.withLock {
         val prefs = app.preferences.data.first()
+        if (!enabled(prefs)) return@withLock Delivery.Disabled
         val folderUri = prefs[folder]?.toUri() ?: return@withLock Delivery.Disabled
         runBackup(
             attempt = attempt,
@@ -125,7 +124,10 @@ internal object Automatic {
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, deviceKey(alias, false), GCMParameterSpec(128, requireNotNull(prefs[iv])))
+        // Only legacy schedules use a device key. Never replace a missing key.
+        val key = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(alias, null)
+        check(key is SecretKey)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, requireNotNull(prefs[iv])))
         val bytes = cipher.doFinal(requireNotNull(prefs[wrapped]))
         val chars = try { Charsets.UTF_8.decode(java.nio.ByteBuffer.wrap(bytes)) } finally { bytes.fill(0) }
         val phrase = CharArray(chars.remaining())

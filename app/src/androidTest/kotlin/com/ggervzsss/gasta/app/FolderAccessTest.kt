@@ -3,13 +3,25 @@ package com.ggervzsss.gasta.app
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.datastore.preferences.core.edit
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.lifecycle.viewModelScope
 import com.ggervzsss.gasta.app.recovery.Automatic
+import com.ggervzsss.gasta.app.recovery.RecoveryModel
+import com.ggervzsss.gasta.ledger.Purchase
+import com.ggervzsss.gasta.ledger.Entry
+import com.ggervzsss.gasta.ledger.Start
+import com.ggervzsss.gasta.ledger.newId
+import com.ggervzsss.gasta.storage.RoomLedger
+import com.ggervzsss.gasta.storage.backup.LedgerBackups
+import java.time.Clock
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeout
 import com.ggervzsss.gasta.app.recovery.Delivery
 import com.ggervzsss.gasta.app.recovery.readBackup
 import java.util.concurrent.CountDownLatch
@@ -59,7 +71,7 @@ class FolderAccessTest {
         runBlocking {
             val before = app.ledger.get().home()
             try {
-                Automatic.enable(app,expected)
+                Automatic.select(app, expected, daily = true)
                 assertEquals(Delivery.Success,Automatic.attempt(app,0))
                 val file = files().single()
                 val bytes = app.readBackup(file)
@@ -88,7 +100,50 @@ class FolderAccessTest {
                 Automatic.disable(app)
             }
             assertEquals(Delivery.Disabled,Automatic.attempt(app,0))
-            assertFalse(resolver.persistedUriPermissions.any { it.uri == expected })
+            assertTrue(resolver.persistedUriPermissions.any { it.uri == expected })
+            assertEquals(expected.toString(), app.preferences.data.first()[Automatic.folder])
+            assertFalse(Automatic.enabled(app.preferences.data.first()))
+            assertNotNull(app.preferences.data.first()[Automatic.lastVerified])
+            Automatic.select(app, expected, daily = true)
+            assertTrue(Automatic.enabled(app.preferences.data.first()))
+            Automatic.disable(app)
+            val db = "test-folder-" + newId() + ".db"
+            val clock = Clock.systemUTC()
+            try {
+                RoomLedger.open(app, clock, db).use { store ->
+                    val recovery = RecoveryModel(app, LedgerBackups(store, clock))
+                    suspend fun verified() {
+                        val result = withTimeout(30_000) { recovery.state.first { !it.busy } }
+                        assertFalse(result.result, result.failed)
+                    }
+                    try {
+                        val start = Entry(Start(30000), clock.millis(), "Asia/Manila")
+                        val purchase = Entry(Purchase(6500), clock.millis(), "Asia/Manila")
+                        store.save(store.home().command(add = listOf(start, purchase)))
+                        val funded = store.home()
+                        val previous = files()
+                        recovery.export(expected, false)
+                        verified()
+                        val saved = (files() - previous.toSet()).single()
+                        recovery.reset(funded.cursor)
+                        verified()
+                        assertEquals(0L, store.home().cursor.revision)
+                        recovery.preview(saved)
+                        verified()
+                        recovery.restore(requireNotNull(recovery.state.value.preview))
+                        verified()
+                        assertEquals(funded.position, store.home().position)
+                        assertEquals(4, files().size)
+                    } finally {
+                        recovery.viewModelScope.cancel()
+                    }
+                }
+            } finally {
+                app.deleteDatabase(db)
+            }
+            app.preferences.edit { it.remove(Automatic.folder); it.remove(Automatic.portable) }
+            resolver.releasePersistableUriPermission(expected,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
     }
 }

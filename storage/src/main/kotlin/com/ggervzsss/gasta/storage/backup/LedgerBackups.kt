@@ -62,17 +62,21 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         preview: RestorePreview,
         file: ByteArray,
         passphrase: CharArray?,
-        rollbackSecret: CharArray = requireNotNull(passphrase),
+        rollbackSecret: CharArray? = requireNotNull(passphrase),
         saveRollback: suspend (ByteArray) -> ByteArray,
     ): Unit = withContext(Dispatchers.IO) {
         val input = checkedCopy(file)
         require(digest(input).contentEquals(preview.fileDigest)) { "The file changed. Preview it again." }
         checkCurrent(preview.expected)
         val incoming = verify(input, passphrase)
-        val rollback = exportChecked(rollbackSecret, preview.expected)
-        val rollbackDigest = digest(rollback)
-        check(digest(saveRollback(rollback)).contentEquals(rollbackDigest)) {
-            "Could not verify the rollback copy. Your ledger is unchanged."
+        // A first import into an empty ledger needs no destination folder.
+        // Existing encrypted callers retain their original read-back contract.
+        if (preview.expected.revision > 0 || rollbackSecret != null) {
+            val rollback = exportChecked(rollbackSecret, preview.expected)
+            val rollbackDigest = digest(rollback)
+            check(digest(saveRollback(rollback)).contentEquals(rollbackDigest)) {
+                "Could not verify the previous ledger backup. Your ledger is unchanged."
+            }
         }
         db.withWriteTransaction {
             checkCurrent(preview.expected)
@@ -81,10 +85,10 @@ class LedgerBackups(private val ledger: RoomLedger, private val clock: Clock) {
         }
     }
 
-    /** Start a new generation only after an authenticated, durable rollback was read back. */
+    /** Start a new generation only after a verified backup was read back. */
     suspend fun startFresh(
         expected: Cursor,
-        passphrase: CharArray,
+        passphrase: CharArray?,
         saveRollback: suspend (ByteArray) -> ByteArray,
     ): Unit = withContext(Dispatchers.IO) {
         checkCurrent(expected)

@@ -8,6 +8,7 @@ import java.time.ZoneId
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.DocumentsContract
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +18,6 @@ import com.ggervzsss.gasta.storage.backup.PortableBackup
 import com.ggervzsss.gasta.storage.backup.RestorePreview
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.File
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -32,13 +32,13 @@ internal fun backupTime(at: Long, zone: ZoneId = ZoneId.systemDefault()): String
 internal fun Context.readBackup(uri: Uri): ByteArray =
     checkNotNull(contentResolver.openInputStream(uri)).use { PortableBackup.read(it) }
 
-internal fun Context.writeBackup(tree: Uri, bytes: ByteArray) {
+internal fun Context.writeBackup(tree: Uri, bytes: ByteArray): ByteArray {
     val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
     val name = "Gasta-" + DateTimeFormatter.ofPattern("uuuuMMdd-HHmmss").withZone(ZoneId.systemDefault()).format(Instant.now()) +
         "-" + newId().take(8) + ".gasta"
     val target = checkNotNull(DocumentsContract.createDocument(contentResolver, parent, "application/octet-stream", name))
     checkNotNull(contentResolver.openOutputStream(target, "w")).use { it.write(bytes) }
-    check(readBackup(target).contentEquals(bytes))
+    return readBackup(target).also { check(it.contentEquals(bytes)) }
 }
 
 data class RecoveryState(
@@ -47,7 +47,6 @@ data class RecoveryState(
     val result: String = "",
     val legacy: Boolean = false,
     val preview: RestorePreview? = null,
-    val rollbacks: List<Long> = emptyList(),
 ) {
     val busy get() = progress.isNotEmpty()
 }
@@ -68,10 +67,6 @@ class RecoveryModel @Inject constructor(
     }
     override fun onCleared() = clearStaged()
 
-    private val folder get() = File(context.noBackupFilesDir, "rollback")
-
-    init { runTask("Finding recovery copies") { RecoveryState() } }
-
     private fun runTask(label: String, secret: CharArray? = null, task: suspend () -> RecoveryState) {
         val old = state.value
         if (old.busy || !state.compareAndSet(old, old.copy(progress = label))) {
@@ -80,10 +75,7 @@ class RecoveryModel @Inject constructor(
         }
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val result = task()
-                state.value = result.copy(rollbacks = folder.listFiles().orEmpty().mapNotNull {
-                    if (it.extension in setOf("gasta", "local")) it.nameWithoutExtension.toLongOrNull() else null
-                }.sortedDescending())
+                state.value = task()
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 state.value = old.copy(progress = "", result = recoveryMessage(e), failed = true)
@@ -97,48 +89,42 @@ class RecoveryModel @Inject constructor(
 
     fun disableAutomatic() = runTask("Turning off daily backup") {
         Automatic.disable(context)
-        RecoveryState(result = "Automatic backup turned off.")
+        RecoveryState()
     }
 
-    fun export(tree: Uri, automatic: Boolean) = runTask("Preparing your ledger") {
-        val bytes = backups.exportPortable()
-        state.value = state.value.copy(progress = "Saving and verifying the backup")
-        context.writeBackup(tree, bytes)
-        try {
-            context.preferences.edit { it[Automatic.manualVerified] = System.currentTimeMillis() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return@runTask RecoveryState(result = "Backup saved and verified. Couldn’t update the saved date or daily settings.")
-        }
-        if (automatic) {
+    fun select(tree: Uri, daily: Boolean) = runTask("Saving backup settings") {
+        Automatic.select(context, tree, daily)
+        RecoveryState(preview = state.value.preview)
+    }
+
+    private suspend fun write(tree: Uri, bytes: ByteArray): ByteArray {
+        val verified = context.writeBackup(tree, bytes)
+        context.preferences.edit { it[Automatic.manualVerified] = System.currentTimeMillis() }
+        return verified
+    }
+
+    fun export(tree: Uri, rememberFolder: Boolean) = runTask("Saving and verifying the backup") {
+        write(tree, backups.exportPortable())
+        if (rememberFolder) {
             try {
-                Automatic.enable(context, tree)
+                Automatic.select(context, tree, daily = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                return@runTask RecoveryState(result =
-                    "This backup was saved and verified. Daily backup settings could not be updated. Check folder access and try again.")
+                return@runTask RecoveryState(result = "Backup verified. Choose a folder again to keep access.")
             }
         }
-        RecoveryState(result = "Portable backup saved and verified.")
+        RecoveryState(result = "Backup saved and verified.")
     }
 
-    fun preview(uri: Uri?, rollback: Long?, password: CharArray? = null) = runTask("Checking backup", password) {
-        require((uri == null) != (rollback == null))
-        val local = rollback?.let { File(folder, "$it.local") }?.takeIf { it.isFile }
-        val bytes = if (uri != null) context.readBackup(uri) else
-            (local ?: File(folder, "${requireNotNull(rollback)}.gasta")).inputStream().use { PortableBackup.read(it) }
-        val legacy = local == null && PortableBackup.encrypted(bytes)
-        if (legacy && password == null) return@runTask RecoveryState(legacy = true)
-        val secret = if (local != null) LocalRecovery.secret(context, create = false) else password
-        try {
-            val preview = backups.preview(bytes, secret)
-            clearStaged()
-            staged = bytes
-            stagedSecret = secret?.copyOf()
-            RecoveryState(preview = preview)
-        } finally { secret?.fill(0.toChar()) }
+    fun preview(uri: Uri, password: CharArray? = null) = runTask("Checking backup", password) {
+        val bytes = context.readBackup(uri)
+        if (PortableBackup.encrypted(bytes) && password == null) return@runTask RecoveryState(legacy = true)
+        val preview = backups.preview(bytes, password)
+        clearStaged()
+        staged = bytes
+        stagedSecret = password?.copyOf()
+        RecoveryState(preview = preview)
     }
 
     fun cancel() {
@@ -148,17 +134,10 @@ class RecoveryModel @Inject constructor(
         }
     }
 
-    private fun saveRollback(bytes: ByteArray): ByteArray {
-        folder.mkdirs()
-        val file = File(folder, "${System.currentTimeMillis()}.local")
-        val pending = File.createTempFile("copy", ".pending", folder)
-        try {
-            pending.outputStream().use { it.write(bytes); it.fd.sync() }
-            check(!file.exists() && pending.renameTo(file))
-            return file.inputStream().use { PortableBackup.read(it) }
-        } finally {
-            pending.delete()
-        }
+    private suspend fun saveCurrent(bytes: ByteArray): ByteArray {
+        val prefs = schedule.first()
+        check(prefs[Automatic.portable] == true)
+        return write(requireNotNull(prefs[Automatic.folder]).toUri(), bytes)
     }
 
     private fun dismissPreviousAlerts() {
@@ -169,23 +148,19 @@ class RecoveryModel @Inject constructor(
         }
     }
 
-    fun reset(expected: Cursor) = runTask("Protecting a recovery copy") {
-        check(context.preferences.data.first()[Automatic.folder] == null) { "Turn off daily backup first." }
-        val secret = LocalRecovery.secret(context, create = true)
-        try { backups.startFresh(expected, secret, ::saveRollback) } finally { secret.fill(0.toChar()) }
+    fun reset(expected: Cursor) = runTask("Backing up current records") {
+        check(!Automatic.enabled(schedule.first())) { "Turn off daily backup first." }
+        backups.startFresh(expected, null, ::saveCurrent)
         clearStaged()
         dismissPreviousAlerts()
-        RecoveryState(result = "New ledger started. Restore the previous one from its encrypted recovery copy.")
+        RecoveryState(result = "New ledger started. Your previous records are in your backup folder.")
     }
 
     fun restore(preview: RestorePreview) = runTask("Verifying and restoring records") {
-        val secret = LocalRecovery.secret(context, create = true)
-        try {
-            backups.restore(preview, requireNotNull(staged), stagedSecret, secret, ::saveRollback)
-        } finally { secret.fill(0.toChar()) }
+        backups.restore(preview, requireNotNull(staged), stagedSecret, null, ::saveCurrent)
         clearStaged()
         dismissPreviousAlerts()
-        RecoveryState(result = "Restored. Previous records are available as an encrypted recovery copy.")
+        RecoveryState(result = "Backup restored.")
     }
 }
 

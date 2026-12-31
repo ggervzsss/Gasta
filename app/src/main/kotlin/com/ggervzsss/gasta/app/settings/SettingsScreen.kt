@@ -64,7 +64,7 @@ internal fun SettingsScreen(
                     ActionRow(R.drawable.art_setting_reminders, "Reminders", "Payments, loans and insights", onClick = reminders)
                     SettingsHeading("Your data")
                     ActionRow(R.drawable.art_setting_backup, "Backup & recovery", verified?.let(::verifiedLabel)
-                        ?: "Portable backups and local recovery", onClick = recovery)
+                        ?: "Backup folder and restore", onClick = recovery)
                     DividerLine()
                     ActionRow(if (LocalGastaColors.current.dark) R.drawable.art_mascot_dark else R.drawable.art_mascot_light,
                         "About Gasta", "Introduction, page tips and app details") { page = PreferencePage.About }
