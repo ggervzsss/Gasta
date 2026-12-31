@@ -101,6 +101,8 @@ class SharedMoneyJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription("Group expense options")).performClick()
         tap("Edit expense", fixed = true)
         field("Description", "Different")
+        node(hasSetTextAction() and hasText("Different")).assertIsDisplayed()
+        awaitKeyboardResize()
         node(hasContentDescription("Close")).performClick()
         tap("Discard", fixed = true)
         node(hasContentDescription("Group expense options")).performClick()

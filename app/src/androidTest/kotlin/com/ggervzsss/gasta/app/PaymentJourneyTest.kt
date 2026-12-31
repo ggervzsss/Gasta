@@ -114,6 +114,8 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         icon("Bill options")
         tap("Edit bill", fixed = true)
         field("Bill name", "Other")
+        node(hasSetTextAction() and hasText("Other")).assertIsDisplayed()
+        awaitKeyboardResize()
         icon("Close")
         tap("Discard", fixed = true)
         icon("Bill options")
