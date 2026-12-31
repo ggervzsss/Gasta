@@ -70,6 +70,19 @@ class ExpenseDockTest : LedgerScreenFixture() {
         ui.onNodeWithText("Save expense · ₱81.00").assertIsEnabled()
     }
 
+    @Test fun inspectDockWhileItsShadowIsFading() {
+        open()
+        ui.mainClock.autoAdvance = false
+        try {
+            down()
+            ui.mainClock.advanceTimeBy(150)
+            captureFixtureWindow("fading-dock-$theme")
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        handle.assertIsDisplayed()
+    }
+
     @Test fun lowerWithoutResizingAndRestoreBySwipeOrTap() {
         open()
         val initial = key()

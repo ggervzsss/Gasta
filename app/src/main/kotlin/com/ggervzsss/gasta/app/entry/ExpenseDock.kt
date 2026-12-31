@@ -33,6 +33,8 @@ internal fun Modifier.collapseAction(collapse: () -> Unit) = semantics {
 @Composable
 internal fun Modifier.expenseDock(progress: Float, enabled: Boolean, collapse: () -> Unit): Modifier {
     val moving = graphicsLayer {
+        // A fading offscreen layer clips the glass shadow to a rectangle.
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
         alpha = 1f - progress
         translationY = size.height * .42f * progress
         scaleX = 1f - .5f * progress

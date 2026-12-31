@@ -80,7 +80,7 @@ fun QuickPanel(
     val state = rememberLazyListState()
     LaunchedEffect(query) { state.scrollToItem(0) }
     LazyColumn(
-        modifier.imePadding().padding(horizontal = GastaSize.gutter), state = state,
+        modifier.imePadding().padding(horizontal = GastaSize.gutter), state = state, overscrollEffect = null,
         contentPadding = PaddingValues(bottom = 20.dp),
     ) {
         item {
