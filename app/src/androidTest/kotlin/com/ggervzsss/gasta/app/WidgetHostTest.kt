@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ggervzsss.gasta.app.widget.*
 import com.ggervzsss.gasta.app.settings.Accent
@@ -20,14 +22,19 @@ import java.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class WidgetHostTest {
+    // Some launchers freeze background instrumentation during the full bitmap
+    // matrix. Keep the disposable host visible without changing power settings.
+    @get:Rule val ui = createComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext.applicationContext
 
     @Test fun renderAllSizesAndThemes() = runBlocking {
         requireFixtureDevice()
+        ui.setContent { Text("Gasta · Checking widget layouts") }
         val name = "widgets-" + newId() + ".db"
         val instant = java.time.Instant.parse("2026-12-26T06:30:00Z")
         val store = RoomLedger.open(context, Clock.fixed(instant, java.time.ZoneOffset.UTC), name)
