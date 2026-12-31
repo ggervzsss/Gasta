@@ -62,7 +62,11 @@ For a regular fare or a purchase you make on the same day each week, tap **Creat
 
 In **Manual Entry → Add note**, type part of a familiar description. Gasta narrows the choices using your amount, category and timing. Tap a row to fill the note and hide the list. Edit the text if needed, then tap **Done**. You can also ignore the list and keep typing. With a familiar note or category, **Payment** can suggest an account that covers the expense. The same controls work when you open Manual Entry from a widget.
 
-In **Transfer**, open **From** to choose a source or **Use several accounts**. Open **To** to select or create the destination account. Tap the opposing arrows to swap balances. A familiar destination may appear below **To** if it differs from the default. Tap **✓** to accept a familiar amount, choose a shortcut or enter your own. For a recurring note like “May 2 Savings”, Gasta can offer the selected budget date in the same format. Date ranges stay out of these suggestions. Check **Available after** for a transfer from daily cash, then review and record it as usual.
+In **Transfer**, open **To** to choose or create an account. To split daily cash between accounts, select **Use several accounts** and enter an amount for each destination. To send money from several accounts to one place, choose **Combine balances** in **From**. You can include daily cash while today's budget is active. The centered arrows reverse the transfer with the amounts you've entered. **Outside Gasta** is available in **To** when sending from one tracked account.
+
+Review the individual amounts and changed balances together. One confirmation saves the whole transfer. Each destination has its own entry in History.
+
+A familiar destination may appear below **To** if it differs from the default. Tap **✓** to accept a familiar amount, choose a shortcut or enter your own. For a recurring note like “May 2 Savings”, Gasta can offer the selected budget date in the same format. Date ranges stay out of these suggestions. Check **Available after** for a transfer from daily cash, then review and record it as usual.
 
 Deposits, withdrawals and budget adjustments keep their own histories. Repeated amounts can show how many days you used them in the last 28 budget days. An underline marks a familiar starting budget without selecting it. **Set aside** labels frequently reserved presets. Account and preset orders stay the same.
 

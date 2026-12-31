@@ -72,7 +72,7 @@ cannot explain whether money moves.
 | Area | Decision |
 | --- | --- |
 | Home, Manual Entry and Quick Add | Morph the existing close button into a handle. Keep the large restore target and accessible action. Label Save expense with the amount. Shorten empty search feedback. Keep the long-press review action available to accessibility services. |
-| Budget, transfers and accounts | Replace Reverse direction with opposing arrows beside To. Name the action for accessibility. Place Use several accounts in From and New account in To. Keep Use one source visible in split mode. Keep balance previews, exclusions, return-transfer warnings and carry-over amounts. |
+| Budget, transfers and accounts | Center the labeled swap icon between From and To. Keep both fields visible. From offers Combine balances. To offers Use several accounts, New account and, for one account source, Outside Gasta. Pick one balance again to exit a split. Keep balance previews, exclusions, return-transfer warnings and carry-over amounts. |
 | Activity, History and receipts | Remove the second category label below the purchase heading. Keep payment sources, personal share, date, account and correction consequences. Retain text for selected filters and reset actions. |
 | Analytics and insights | Keep the five tab names and period controls. Swipes change one section at a time without changing the date. Shorten the empty People hint. Keep definitions, comparison periods and uncertainty on estimates. |
 | Payments and loans | Use a chevron next to Left to pay with the accessible name View breakdown. The whole summary opens it. Keep pending counts, due rules and installment locks. Explain scheduling on new bills only. |
@@ -110,3 +110,111 @@ cannot explain whether money moves.
 4. Recheck long labels and large currency values at maximum text size
    on a narrower phone. Preserve the full action wording when wrapping
    is safer than replacing it with an unfamiliar icon.
+
+## Loading and navigation review
+
+### When to show progress
+
+| Situation | Decision and reason |
+| --- | --- |
+| Money Notes archive, restore and pin, group archive and restore | Keep the current view until the write succeeds. Return through the existing navigation motion. A thin progress line appears after 200 ms for slower saves. Keep errors visible and prevent double submissions. Only verified flag changes can skip financial replay. |
+| History, Analytics, Payments and Loans opening without data | Reserve three rows immediately, then show neutral placeholders after 160 ms. The pulse runs at most three times. Respect disabled animation and power saving. Give screen readers a loading label. Show the real empty state only after reading. |
+| Day, month or filter changes, account statements, history searches and subsequent pages | Keep the last complete set of dates, amounts and rows together until the next set is ready. Use the delayed progress line and keep retry available. Never pair old figures with a newly selected period. |
+| Account carousel | Keep the existing neighboring card previews and account-specific activity. Avoid blanking the card between swipes. Preserve the separate card-to-statement reveal. |
+| Group activity, activity log and Analytics contribution receipts | Keep local status and retry. Consider delayed rows for a measured slow first list load. Avoid stacking a spinner and a progress line for the same request. |
+| Account history checks, reminders, category reclassification, budget cancellation, closed-day allocations and spending insights | Keep a short description of what is being checked. Avoid showing controls that look usable before the checks finish. |
+| Opening receipts, recorded payment lookup, loan offsets, group expense shares and linked payment details | Keep the status inside the sheet. Preserve the parent and return to it on dismissal. Keep optional form suggestions out of the critical path. |
+| Creating, editing or deleting financial records, archiving accounts or categories | Keep the delayed saving dialog for longer writes. These operations may affect later balances or require validation. Acknowledge success only after the ledger accepts the change. |
+| Backup, verification, restore and replacement | Keep explicit progress, operation names, safety checks and failure messages. File access can take an unpredictable amount of time. Avoid fake percentages. |
+| App startup and widget setup | Keep startup feedback and retry if the ledger is unavailable. Keep the small setup indicator in the widget configuration window. Leave launcher widgets static. |
+
+### Where motion helps
+
+- Accounts and App Menu destinations rise slightly over Home. On Back,
+  the outgoing page lowers as Home reappears. Settings and other Home
+  shortcuts travel half as far in 160 ms. Dock launches take 220 ms.
+  Both return in 150 ms. Deeper pages use their own timing.
+- Keep directional slides for deeper pages and sibling swipes for tabs.
+  Keep interactive Back tied to the gesture, including cancellation.
+  Direct statement launches use a fade. A sheet launched over a parent
+  supplies its own entrance so two surfaces do not move at once.
+- Manual Entry and Quick Add share one animated dock. The handle grows
+  back into the dock when switching tabs. Returning to Manual Entry
+  leaves it expanded and keeps the draft.
+- Keep the bird on Home and the existing opening sequence. If a long
+  backup merits a reward, a small optional greeting after verification
+  could work beside the success message. Never hold the result for it.
+  Avoid moving the bird onto financial forms, error messages, routine
+  list reads or screen transitions. Let an active flight finish once.
+
+### What takes time on HOT 70
+
+A Debug test opened each destination from Home, returned, then repeated
+the circuit. The disposable ledger contained 751 entries, including 500
+extra purchases on one day and 55 extra loans. Each run started with a
+fresh ledger. The route probe read the day and loans four times before
+navigating. The first visit measures the first UI opening in this test,
+not a cold application or disk start.
+
+- **Storage** — Reading the week's marks and decoding today's postings
+  took 108–203 ms in the first matched baseline run. Loading loan history took
+  26–43 ms. These include Kotlin work as well as database access. There
+  was no evidence here that a new index or a schema change was needed.
+- **Rendering** — History already uses a lazy list but reads all pages
+  of the day for exact totals. On days with a full Home log (40 rows),
+  opening the App Menu starts one background page of up to 500 entries
+  unless Battery Saver is on. This can read an unused page if another
+  destination is selected. Otherwise start on a direct History tap.
+  Continue in batches of 250 from the last posting. Calculate the
+  summary off the UI thread and avoid copying unfiltered lists. Reuse
+  at most one completed day of up to 750 rows.
+- **Refresh** — Payments and Loans can share the same loan history.
+  Only reuse a result for the same dashboard. Invalidate on ledger
+  changes, a new budget day or replacement, including an equal revision.
+  Preserve the retry path for failed reads.
+- **Frames** — Long frames also appeared on small lists and Back. A
+  single query does not explain all stalls. Test clock synchronization,
+  first composition and window rendering all contribute. Frame callbacks
+  can cross action boundaries. The measurements do not isolate individual
+  recompositions or predict signed Release frame rates.
+
+A separate three-year Room test wrote 4,384 purchases, reopened Home
+in 16 ms, aggregated 36 months in 906 ms, corrected the oldest purchase
+in 948 ms and searched the full purchase history by category in 784 ms.
+These are individual operations on test records. Large corrections
+still need visible progress and full validation.
+
+### HOT 70 navigation measurements
+
+The table compares medians in milliseconds across three runs per build.
+Each cell shows the baseline followed by the revised Debug build.
+Timings start at the action and end when a target label appears and the
+Compose test settles. They include test synchronization and animation.
+Menu selection timings exclude opening the menu. On both builds
+the test also explicitly waited for the menu to settle before selecting.
+These are directional comparisons on one phone. Small differences can
+come from device load and test timing.
+
+| Destination | First opening | Repeat opening | First return Home | Repeat return Home |
+| --- | ---: | ---: | ---: | ---: |
+| Settings | 431 → 464 | 330 → 312 | 694 → 712 | 480 → 513 |
+| Accounts | 679 → 712 | 429 → 414 | 697 → 744 | 497 → 511 |
+| History | 778 → 723 | 559 → 479 | 629 → 644 | 497 → 479 |
+| Analytics | 709 → 692 | 480 → 544 | 612 → 629 | 463 → 479 |
+| Payments | 545 → 506 | 393 → 357 | 529 → 547 | 446 → 479 |
+| Loans | 660 → 582 | 479 → 459 | 547 → 567 | 431 → 464 |
+| Groups | 443 → 412 | 378 → 346 | 497 → 514 | 431 → 430 |
+| Money Notes | 431 → 410 | 361 → 329 | 480 → 496 | 430 → 463 |
+
+Opening the menu before History measured 370 → 373 ms on first use
+and 256 → 254 ms on repeat. The first History read improved with one
+page prepared while the menu was open. A tap-only trial took 873 ms
+on its first History opening. Repeat Analytics was 64 ms slower in the
+final comparison. Several Home returns also took longer to settle,
+including the first return from Accounts (+47 ms). Keep these paths
+on the list for Release profiling before tuning the motion again.
+
+In Money Notes, Archive measured 730 → 366 ms and Restore 698 → 381 ms.
+These include returning to the list. The original operation could replay
+the entire ledger for a single flag. Preserving the journal while avoiding
+that replay removed the need for a blocking spinner on these changes.
