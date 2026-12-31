@@ -38,9 +38,12 @@ internal fun movementReviewStep(
     val action = item.action
     val fresh = review.command.revision == home.cursor.revision && review.command.today == home.today
     val before = home.position
+    val moves = review.command.add.mapNotNull { it.action as? Move }
+    val distributed = moves.size > 1
     val from = when (action) {
         is Start -> action.sources
-        is Move -> action.sources
+        is Move -> if (distributed) mapOf(action.sources.keys.single() to
+            moves.map { it.sources.values.single() }.total()) else action.sources
         is External -> mapOf(action.account to action.cents)
         else -> error("Unsupported movement")
     }
@@ -49,7 +52,7 @@ internal fun movementReviewStep(
         is Move -> action.destination
         else -> null
     }
-    val addsCash = to == CASH
+    val addsCash = !distributed && to == CASH
     val label = if (action is Start) "Start budget" else "Record transfer"
     return PanelStep("Review transfer", back) {
         val palette = LocalGastaColors.current
@@ -58,8 +61,9 @@ internal fun movementReviewStep(
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Illustration(R.drawable.art_transfer, size = 48.dp)
             Column(Modifier.weight(1f)) {
-                Text("To " + (to?.let(before::label) ?: "Outside Gasta"), style = MaterialTheme.typography.titleSmall)
-                val debit = !addsCash && (CASH in from || to == null)
+                val target = if (distributed) "${moves.size} balances" else to?.let(before::label) ?: "Outside Gasta"
+                Text("To $target", style = MaterialTheme.typography.titleSmall)
+                val debit = !addsCash && (from.keys.singleOrNull() == CASH || to == null)
                 Text(when {
                     debit -> money(-amount)
                     addsCash -> "+" + money(amount)
@@ -70,6 +74,9 @@ internal fun movementReviewStep(
         }
         Line("Time", timeLabel(item.at))
         from.forEach { (key, cents) -> Line("From " + before.label(key), money(cents)) }
+        if (distributed) moves.forEach { move ->
+            Line("To " + before.label(move.destination), money(move.sources.values.single()))
+        }
         if (item.note.isNotBlank()) Line("Note", item.note)
         if (fresh) ChangedBalances(home, review.result)
         else Text("The budget or balances changed. Check the transfer again.", color = MaterialTheme.colorScheme.error)

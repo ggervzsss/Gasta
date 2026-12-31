@@ -34,6 +34,54 @@ class MoneyMovementTest {
         assertTrue(p.pending.isEmpty())
     }
 
+    @Test fun splitCashOnceThenCombineCashAndAccountsWithoutChangingSpending() {
+        val a = post(OpenAccount("Wallet", 1000))
+        val b = post(OpenAccount("Bank", 1000))
+        val c = post(OpenAccount("Savings", 2000))
+        post(Start(5000))
+        post(Hold("Fare", 1000))
+        val request = TransferRequest(mapOf(CASH to 4000L), null, mapOf(a to 1000L, b to 3000L))
+        val transfer = request.command(home(), now, zone, " Split ")
+        assertEquals(2, transfer.add.size)
+        assertTrue(transfer.add.all { it.note == "Split" })
+        val revision = j.cursor.revision
+        assertTrue(j.post(transfer, now))
+        assertFalse(j.post(transfer, now))
+        assertEquals(revision + 1, j.cursor.revision)
+        assertEquals(0L, home().position.available)
+        assertEquals(2000L, home().position.balance(a))
+        assertEquals(4000L, home().position.balance(b))
+        post(Move(mapOf(a to 500L), CASH))
+        val combined = TransferRequest(mapOf(CASH to 500L, a to 1000L, b to 500L), c)
+        j.post(combined.command(home(), now, zone, ""), now)
+        assertEquals(4000L, home().position.balance(c))
+        assertEquals(0L, home().position.available)
+        assertEquals(9000L, home().position.holdings)
+        assertEquals(0L, j.active().filter { it.entry.action is Move }.sumOf { it.effect.spending + it.effect.outflow + it.effect.inflow })
+        val replay = Journal(j.cursor.generation)
+        j.history().forEach { replay.post(it.command, now) }
+        assertEquals(j.cursor, replay.cursor)
+    }
+
+    @Test fun rejectConflictingEmptyOrOverdrawnDistributions() {
+        val a = post(OpenAccount("Wallet", 1000))
+        val b = post(OpenAccount("Savings", 0))
+        post(Start(1500))
+        post(Hold("Fare", 501))
+        val request = TransferRequest(mapOf(CASH to 1000L), null, mapOf(a to 500L, b to 500L))
+        val small = request.copy(sources = mapOf(CASH to 500L))
+        for (bad in listOf(request, small, small.copy(allocations = emptyMap()),
+            small.copy(allocations = mapOf(a to 500L, b to 0L)),
+            small.copy(allocations = mapOf("missing" to 500L)), small.copy(allocations = mapOf(CASH to 500L)),
+            small.copy(destination = b, allocations = mapOf(a to 500L)),
+            request.copy(sources = mapOf(CASH to 500L, a to 500L), allocations = mapOf(b to 1000L)),
+            TransferRequest(mapOf(CASH to 50L, a to 50L), null),
+        )) assertThrows(IllegalArgumentException::class.java) { bad.command(home(), now, zone, "") }
+        assertThrows(ArithmeticException::class.java) {
+            small.copy(allocations = mapOf(a to Long.MAX_VALUE, b to 1L)).validate(home())
+        }
+    }
+
     @Test fun keepTransfersAndAdjustmentsOutOfExpensesAndProtectTheReserve() {
         val a = post(OpenAccount("A", 5500))
         post(Start(10000))

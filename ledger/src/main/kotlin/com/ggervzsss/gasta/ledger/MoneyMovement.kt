@@ -3,22 +3,34 @@ package com.ggervzsss.gasta.ledger
 import java.time.Instant
 import java.time.ZoneId
 
-/** Null destination means an outgoing transfer from a tracked account.
+/** A transfer has one source or one destination. A null destination without
+ * allocations means an outgoing transfer from one tracked account.
  * Calendar changes, reserves and dependency ordering are rechecked on replay. */
 data class TransferRequest(
     val sources: Map<String, Long>,
     val destination: String?,
+    val allocations: Map<String, Long>? = null,
 ) {
     fun validate(home: Dashboard): Long {
         val p = home.position
         require(sources.isNotEmpty()) { "Choose a source and enter an amount." }
         require(destination !in sources) { "Choose different balances." }
-        if (destination == null) {
+        if (allocations != null) {
+            require(destination == null && sources.size == 1) { "Choose one source for multiple destinations." }
+            require(allocations.isNotEmpty()) { "Enter a destination amount." }
+            for ((id, value) in allocations) {
+                require(id !in sources) { "Choose different balances." }
+                require(value > 0) { "Enter a positive amount for each destination." }
+                require(if (id == CASH) home.active else p.accounts[id]?.archived == false) {
+                    "Choose an active destination."
+                }
+            }
+            require(allocations.values.total() == sources.values.single()) { "Check the transfer total." }
+        } else if (destination == null) {
             require(sources.size == 1 && CASH !in sources) { "Send from one account to a destination outside Gasta." }
         } else if (destination != CASH) {
             require(p.accounts[destination]?.archived == false) { "Choose an active destination account." }
         }
-        require(sources.size == 1 || CASH !in sources) { "Choose accounts for a split transfer." }
         for ((id, amount) in sources) {
             require(amount > 0) { "Enter a positive amount for each source." }
             if (id == CASH) require(home.active) { "Start a budget before transferring daily cash." }
@@ -32,6 +44,14 @@ data class TransferRequest(
     fun command(home: Dashboard, at: Instant, zone: ZoneId, note: String): Command {
         val total = validate(home)
         require(budgetDay(at).toString() == home.today) { "Choose a time within the current budget day." }
+        if (allocations != null) {
+            // Each receiving account gets a normal, independently editable
+            // History entry. The entire set shares a retry key and transaction.
+            val source = sources.keys.single()
+            return home.command(add = allocations.map { (target, amount) ->
+                Entry(Move(mapOf(source to amount), target), at.toEpochMilli(), zone.id, note = note.trim())
+            })
+        }
         if (destination == CASH && !home.active) {
             return home.setup(at, zone, 0, sources, note)
         }

@@ -30,24 +30,20 @@ internal fun BalanceField(
     nullOption: String? = null,
     except: String? = null,
     create: (() -> Unit)? = null,
-    several: (() -> Unit)? = null,
-    reverse: (() -> Unit)? = null,
+    special: String? = null,
+    options: (@Composable (finish: (() -> Unit) -> Unit) -> Unit)? = null,
 ) {
     var choosing by remember { mutableStateOf(false) }
     val account = position.accounts[selected]?.takeUnless { it.archived }
-    val summary = when {
+    val summary = special ?: when {
         selected == null -> nullOption ?: "Choose an account"
         selected == CASH && includeCash && position.cashDay != null -> "Daily cash · ${money(position.available)}"
         account != null -> account.name + " · " + money(account.balance)
         else -> "Account unavailable"
     }
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-            if (reverse != null) IconButton(reverse) {
-                Icon(painterResource(R.drawable.ic_transfer), "Reverse direction",
-                    Modifier.size(GastaSize.toolbarIcon).rotate(90f), tint = MaterialTheme.colorScheme.primary)
-            }
+        Box(Modifier.fillMaxWidth().heightIn(min = 34.dp), contentAlignment = Alignment.CenterStart) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
         Surface({ choosing = true }, Modifier.fillMaxWidth().semantics {
             contentDescription = label
@@ -70,7 +66,7 @@ internal fun BalanceField(
         val finish = sheetFinish()
         fun select(id: String?) { finish { onSelect(id); choosing = false } }
         if (nullOption != null) Choice(nullOption, selected = selected == null) { select(null) }
-        if (several != null) Choice("Use several accounts") { finish { choosing = false; several() } }
+        options?.invoke { action -> finish { choosing = false; action() } }
         BalancePicker(position, selected, { select(it) }, includeCash, except)
         if (create != null) TextButton({ finish { choosing = false; create() } }) { Text("New account") }
     }

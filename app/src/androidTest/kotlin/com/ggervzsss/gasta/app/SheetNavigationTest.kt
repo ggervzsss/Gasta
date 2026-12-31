@@ -49,35 +49,82 @@ class SheetNavigationTest : LedgerScreenFixture() {
     @Test fun transferOffersCreationOnlyInTheDestinationPicker() {
         show(dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
         node(hasContentDescription("Reverse direction")).performClick()
-        node(hasText("Outside Gasta"))
+        ui.onNodeWithText("Outside Gasta").assertDoesNotExist()
         ui.onNodeWithText("New account").assertDoesNotExist()
         node(hasContentDescription("To")).performClick()
+        node(hasText("Outside Gasta"))
         tap("New account")
         node(hasText("Account type"))
         pressFixtureBack()
         node(hasContentDescription("To"))
-        node(hasText("Outside Gasta"))
+        ui.onNodeWithText("Outside Gasta").assertDoesNotExist()
     }
 
     @Test fun switchingTransferModesRetainsTheSplit() {
         show(OpenAccount("Bank", 90000), dark = dark) { h, b -> TransferPanel(h, model, Funds(null, null), b, {}) }
         ui.onNodeWithText("New account").assertDoesNotExist()
         node(hasContentDescription("From")).performScrollTo().performClick()
-        tap("Use several accounts")
+        tap("Combine balances")
         val input = ui.onAllNodes(hasSetTextAction()).onFirst()
         input.performScrollTo().performTextReplacement("21")
         ui.waitForIdle()
         awaitKeyboardResize()
-        tap("Use one source")
+        node(hasContentDescription("From")).performScrollTo().performClick()
+        tap("Wallet")
         node(hasText("Switch back to see your split amounts.")).assertExists()
         closePanel()
         tap("Keep editing", true)
         ui.onNodeWithText("New account").assertDoesNotExist()
         node(hasContentDescription("From")).performScrollTo().performClick()
-        tap("Use several accounts")
+        tap("Combine balances")
         ui.onAllNodes(hasSetTextAction()).onFirst().assertTextEquals("21")
         tap("Review transfer")
         assertEquals(52100L, save("Record transfer").available)
+    }
+
+    @Test fun splitCashAndReverseWithBothFieldsVisible() {
+        show(OpenAccount("Bank", 90000), dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
+        node(hasContentDescription("To")).performClick()
+        tap("Use several accounts")
+        val walletField = "Wallet · ₱1,000.00"
+        val bankField = "Bank · ₱900.00"
+        enter(walletField, "100")
+        enter(bankField, "50")
+        node(hasContentDescription("Reverse direction")).performScrollTo().performClick()
+        node(hasText("Several balances"))
+        node(hasContentDescription(walletField)).assertTextEquals("100")
+        node(hasContentDescription("Reverse direction")).performScrollTo().performClick()
+        node(hasText("Several accounts"))
+        node(hasText("Amounts to")).assertIsDisplayed()
+        ui.waitForIdle()
+        captureFixtureWindow("distribute-$dark")
+        tap("Review transfer")
+        node(hasText("To Wallet"))
+        node(hasText("To Bank"))
+        tap("Keep editing")
+        node(hasContentDescription(bankField)).assertTextEquals("50")
+        tap("Review transfer")
+        val after = save("Record transfer")
+        assertEquals(35000L, after.available)
+        assertEquals(110000L, after.balance(wallet.id))
+        assertEquals(95000L, after.accounts.values.single { it.name == "Bank" }.balance)
+        assertEquals(240000L, after.holdings)
+    }
+
+    @Test fun combineDailyCashAndAnAccountIntoOneDestination() {
+        show(OpenAccount("Bank", 90000), dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
+        node(hasContentDescription("From")).performClick()
+        ui.onNodeWithText("Use several accounts").assertDoesNotExist()
+        tap("Combine balances")
+        enter("Daily cash · ₱500.00", "25")
+        enter("Bank · ₱900.00", "15")
+        tap("Review transfer")
+        node(hasText("From Daily cash"))
+        node(hasText("From Bank"))
+        val result = save("Record transfer")
+        assertEquals(47500L, result.available)
+        assertEquals(104000L, result.balance(wallet.id))
+        assertEquals(240000L, result.holdings)
     }
 
     @Test fun reserveRetainsBothAmountsAndChecksBeforeSpending() {

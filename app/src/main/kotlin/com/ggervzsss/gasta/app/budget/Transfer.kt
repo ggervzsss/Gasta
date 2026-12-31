@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import com.ggervzsss.gasta.app.Funds
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
@@ -17,6 +19,8 @@ import com.ggervzsss.gasta.app.presets.Hint
 import com.ggervzsss.gasta.ledger.*
 import java.time.Instant
 import java.time.ZoneId
+
+private enum class Split { None, Sources, Destinations }
 
 internal data class BudgetAddition(val amount: String = "", val note: String = "", val time: Long? = null)
 
@@ -31,46 +35,57 @@ internal fun TransferPanel(
     val initialFrom by rememberSaveable { mutableStateOf(page.from ?: accounts.keys.firstOrNull()) }
     val initialTo by rememberSaveable { mutableStateOf(page.to ?: if (initialFrom == CASH) accounts.keys.firstOrNull() else CASH) }
     var from by rememberSaveable { mutableStateOf(initialFrom) }
-    var split by rememberSaveable { mutableStateOf(false) }
-    val singleTo = rememberSaveable { mutableStateOf(initialTo) }
-    val splitTo = rememberSaveable { mutableStateOf<String?>(CASH) }
-    var to by if (split) splitTo else singleTo
+    var to by rememberSaveable { mutableStateOf(initialTo) }
+    var mode by rememberSaveable { mutableStateOf(Split.None) }
+    val combining = mode == Split.Sources
+    val distributing = mode == Split.Destinations
+    val split = mode != Split.None
     var amount by rememberSaveable { mutableStateOf(initial.amount) }
     var note by rememberSaveable { mutableStateOf(initial.note) }
-    var external by rememberSaveable { mutableStateOf(false) }
-    val outside = !split && external
+    var outside by rememberSaveable { mutableStateOf(false) }
     var actualTime by rememberSaveable { mutableStateOf(initial.time) }
-    val portions = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
+    // A draft amount going to an account must never silently turn into a
+    // withdrawal from it. Only the explicit reverse action swaps the drafts.
+    val incoming = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
+    val outgoing = rememberSaveable(saver = stringMapSaver) { mutableStateMapOf<String, String>() }
+    var reversed by rememberSaveable { mutableStateOf(false) }
+    fun draft(side: Split) = if ((side == Split.Sources) != reversed) outgoing else incoming
+    val portions = draft(mode)
     var review by remember { mutableStateOf<MovementReview?>(null) }
     var checking by remember { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf(false) }
-    val dest = to.takeUnless { outside }
+    val dest = to.takeUnless { outside || distributing }
+    val source = from.takeUnless { combining }
     val starts = dest == CASH && !home.active
     val pending = pos.pending.values.total()
-    val sources = if (split) portions.filter { (id, value) -> id != dest && value.isNotBlank() }.mapValues { it.value.cents() ?: 0L }
-        else from?.let { mapOf(it to (amount.cents() ?: 0L)) }.orEmpty()
-    val request = TransferRequest(sources, dest)
+    val fixed = if (combining) dest else source
+    val parts = if (!split) emptyMap() else portions.filter { (id, value) -> id != fixed && value.isNotBlank() }
+        .mapValues { it.value.cents() ?: 0L }
+    val singleAmount = if (distributing) runCatching { parts.values.total() }.getOrNull() else amount.cents()
+    val sources = if (combining) parts else source?.let { mapOf(it to (singleAmount ?: 0L)) }.orEmpty()
+    val request = TransferRequest(sources, dest, parts.takeIf { distributing })
     val result = runCatching { request.validate(home) }
-    val total = result.getOrNull()
-    val hasAmount = if (split) sources.isNotEmpty() else amount.isNotBlank()
+    val hasDestination = dest != null || outside || distributing
+    val total = result.getOrNull().takeIf { hasDestination }
+    val hasAmount = if (split) parts.isNotEmpty() else amount.isNotBlank()
     val problem = when {
         !hasAmount -> null
-        dest == null && !outside -> "Choose a destination."
+        !hasDestination -> "Choose a destination."
         total != null -> null
         result.exceptionOrNull() is ArithmeticException -> "The transfer total is too large."
         else -> result.exceptionOrNull()?.message ?: "Check the amount."
     }
     val timed = actualTime?.let { budgetDay(Instant.ofEpochMilli(it)).toString() == home.today } ?: !returning
-    val ready = total != null && timed && (dest != null || outside) && (!returning || home.active)
+    val ready = total != null && timed && (!returning || home.active)
     var choseDestination by rememberSaveable { mutableStateOf(false) }
     val history = if (!returning && !outside && !split && home.active && timed)
         formHistory(model, home, HistoryKind.Transfer, actualTime) else null
     val hints = remember(history, from, dest) { history?.movements(from, dest) }
     val step = review?.let { movementReviewStep(it, home, model, busy, { review = null }, saved) }
         ?: PanelStep(if (returning) "Record return transfer" else "Transfer") {
-        val splitEntered = splitTo.value != CASH || portions.values.any { it.isNotEmpty() }
-        val singleEdited = from != initialFrom || singleTo.value != initialTo || external || amount != initial.amount
-        ProtectSheetChanges(singleEdited || splitEntered || actualTime != initial.time || note != initial.note)
+        val splitEntered = listOf(incoming, outgoing).any { map -> map.values.any { it.isNotEmpty() } }
+        val singleEdited = from != initialFrom || to != initialTo || outside || amount != initial.amount
+        ProtectSheetChanges(singleEdited || splitEntered || split || actualTime != initial.time || note != initial.note)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 MoneyHero(R.drawable.art_transfer, if (home.active) "Available today" else "Carry-over",
@@ -84,56 +99,92 @@ internal fun TransferPanel(
             Line("To", "Daily cash")
             if (!timed) Hint("Select the actual return time in today’s budget day.")
         } else {
-            if (!split) {
-                BalanceField("From", pos, from, {
-                    choseDestination = false
-                    from = it
-                    if (it == CASH) external = false
-                }, includeCash = true, except = dest, several = if (accounts.size < 2) null else ({
-                    if (portions.isEmpty() && from != CASH && from != splitTo.value && amount.isNotBlank()) {
-                        from?.let { portions[it] = amount }
+            val count = accounts.size + if (home.active) 1 else 0
+            fun splitBy(side: Split, previous: String?) {
+                val values = draft(side)
+                if (values.isEmpty() && previous != null && amount.isNotBlank()) values[previous] = amount
+                mode = side
+                choseDestination = true
+            }
+            BalanceField("From", pos, source, {
+                from = it
+                if (combining) mode = Split.None
+                if (it == CASH && outside) {
+                    outside = false
+                    to = null
+                }
+            }, includeCash = true, except = dest, special = "Several balances".takeIf { combining }) { finish ->
+                if (!distributing && !outside && dest != null && count - (if (starts) 0 else 1) >= 2) {
+                    Choice("Combine balances", "Enter an amount from each source.", combining) {
+                        finish { splitBy(Split.Sources, source) }
                     }
-                    split = true
-                }))
-            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("From several accounts", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                TextButton({ split = false }) { Text("Use one source") }
+                }
             }
             if (page.to == null) {
-                if (!outside) {
-                    if (!home.active && to == CASH) {
-                        Choice("Start budget", "Fund today from the selected accounts", selected = true) { to = null }
-                    } else BalanceField("To", pos, to, { to = it; choseDestination = true },
-                        includeCash = true, except = from.takeUnless { split }, create = { create = true },
-                        reverse = if (split || !home.active || from == null || to == null) null else ({
+                if (!outside && !starts && (combining || source != null) && (distributing || dest != null)) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        IconButton({
                             choseDestination = true
-                            val before = from
+                            reversed = !reversed
+                            val old = from
                             from = to
-                            to = before
-                        }))
-                    val target = hints?.destination
-                    if (!choseDestination && target != null && target != dest && target != from &&
-                        (target in accounts || target == CASH && home.active)) {
-                        AccountSuggestion("destination", pos.label(target)) {
-                            to = target
-                            choseDestination = true
+                            to = old
+                            mode = when (mode) {
+                                Split.Sources -> Split.Destinations
+                                Split.Destinations -> Split.Sources
+                                Split.None -> Split.None
+                            }
+                        }) {
+                            Icon(painterResource(R.drawable.ic_transfer), "Reverse direction",
+                                Modifier.size(GastaSize.toolbarIcon).rotate(90f), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    if (!home.active && to != CASH) TextButton({ to = CASH }) { Text("Start budget") }
                 }
-                if (!split && from != CASH && from != null) {
-                    Choice("Outside Gasta", "Money leaves tracked balances without recording an expense.",
-                        selected = outside) { external = !outside }
+                fun destination(id: String?) {
+                    if (distributing) mode = Split.None
+                    choseDestination = true
+                    outside = id == null
+                    to = id
+                }
+                val special = when {
+                    outside -> "Outside Gasta"
+                    distributing -> "Several accounts"
+                    starts -> "Start budget"
+                    else -> null
+                }
+                BalanceField("To", pos, dest, ::destination, includeCash = true, except = source,
+                    create = { create = true }, special = special) { finish ->
+                    if (!home.active) Choice("Start budget", "Fund today from the selected accounts", starts) {
+                        finish { destination(CASH) }
+                    }
+                    if (!combining && source != null && count >= 3) {
+                        Choice("Use several accounts", "Enter an amount for each destination.", distributing) {
+                            finish { outside = false; splitBy(Split.Destinations, dest.takeUnless { starts }) }
+                        }
+                    }
+                    if (source != null && source != CASH) {
+                        Choice("Outside Gasta", "Leaves tracked balances without recording an expense.", outside) {
+                            finish { destination(null) }
+                        }
+                    }
+                }
+                val target = hints?.destination
+                if (!choseDestination && target != null && target != dest && target != from &&
+                    (target in accounts || target == CASH && home.active)) {
+                    AccountSuggestion("destination", pos.label(target)) { destination(target) }
                 }
             } else Line("To", pos.label(page.to))
-            if (accounts.size > 1) {
-                if (!split && splitEntered) Hint("Switch back to see your split amounts.")
-                if (split && singleEdited) Hint("Switch back to see your single-source transfer.")
-                if (split && !portions[dest].isNullOrEmpty()) Hint("The destination account’s amount is excluded.")
+            if (!split && splitEntered) Hint("Switch back to see your split amounts.")
+            if (split && fixed != null && !portions[fixed].isNullOrEmpty()) {
+                Hint("The amount entered for ${pos.label(fixed)} is excluded.")
             }
         }
         if (split) {
-            accounts.filterKeys { it != dest }.forEach { (id, account) ->
+            Text(if (combining) "Amounts from" else "Amounts to", style = MaterialTheme.typography.titleMedium)
+            if (home.active && fixed != CASH) {
+                SourceAmount(null, "Daily cash · " + money(pos.available), portions[CASH].orEmpty()) { portions[CASH] = it }
+            }
+            accounts.filterKeys { it != fixed }.forEach { (id, account) ->
                 SourceAmount(account, account.name + " · " + money(account.balance), portions[id].orEmpty()) {
                     portions[id] = it
                 }
@@ -144,8 +195,8 @@ internal fun TransferPanel(
         }
         if (starts && pending > 0) Line("Carried into today", money(pending))
         MovementNote(hints, amount, note) { note = it }
-        if (total != null && !split && from == CASH && !outside) Line("Available after", money(pos.available - total))
-        MoneyTotal("Transfer total", total.takeIf { dest != null || outside })
+        if (total != null && CASH in sources) Line("Available after", money(pos.available - sources.getValue(CASH)))
+        MoneyTotal("Transfer total", total)
         if (split) Text(problem ?: "Enter an amount for each account you want to use.",
             minLines = 2, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (!timed && !returning) Hint("Choose a time in today’s budget day.")
@@ -165,7 +216,8 @@ internal fun TransferPanel(
     if (create) CreateAccountPanel(model, home, busy, { create = false }) {
         to = it
         choseDestination = true
-        if (!split) external = false
+        if (distributing) mode = Split.None
+        outside = false
         create = false
     }
 }

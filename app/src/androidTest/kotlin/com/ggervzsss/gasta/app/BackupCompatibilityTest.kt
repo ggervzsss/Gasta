@@ -13,6 +13,46 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackupCompatibilityTest : LedgerScreenFixture() {
+    @Test fun splitAndArchiveSurvivePortableReplayAndRollback() {
+        val note = OpenSheet("Gift", amount = 1000)
+        show(OpenAccount("Bank", 1500), note) { _, _ -> }
+        runBlocking {
+            val backup = LedgerBackups(store, clock)
+            val initial = store.home()
+            val bank = initial.position.accounts.keys.single { it != wallet.id }
+            val id = initial.position.sheets.keys.single()
+            val source = requireNotNull(store.detail(id))
+            val original = backup.exportPortable()
+            val archive = source.entry.copy(action = note.copy(archived = true))
+            store.save(initial.command(replace = listOf(archive), reason = "Archive"))
+            val request = TransferRequest(mapOf(CASH to 3000L), null, mapOf(wallet.id to 1000L, bank to 2000L))
+            val split = request.command(store.home(), clock.instant(), clock.zone, "Split")
+            store.save(split)
+            store.save(split)
+            val updated = store.home()
+            assertEquals(initial.position.holdings, updated.position.holdings)
+            assertEquals(47000L, updated.position.available)
+            assertEquals(3500L, updated.position.balance(bank))
+            assertEquals(2, store.changes(id).size)
+            assertEquals(0L, store.report(day).spending)
+            val key = newId().toCharArray()
+            try {
+                lateinit var rollback: ByteArray
+                backup.restore(backup.preview(original, null), original, null, key) {
+                    rollback = it.copyOf()
+                    rollback
+                }
+                assertEquals(initial.position, store.home().position)
+                backup.restore(backup.preview(rollback, key), rollback, key, key) { it }
+                assertEquals(updated.position, store.home().position)
+                assertEquals(archive, store.detail(id)?.entry)
+                assertEquals(2, store.read(day, 20).count { it.entry.action is Move })
+            } finally {
+                key.fill(0.toChar())
+            }
+        }
+    }
+
     @Test fun restoreTreatAndRollBackToTheOriginalContribution() {
         val giver = PersonAmount("Kai", 4000)
         val buy = Purchase(4000, emptyMap(), contributions = listOf(giver))
