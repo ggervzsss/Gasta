@@ -144,9 +144,9 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         node(hasText("Write-offs")).performScrollTo()
         capture("loans")
         tap("How it works")
-        node(hasText("Got it"))
+        ui.onNodeWithText("Got it").assertDoesNotExist()
         capture("explanation")
-        tap("Got it")
+        node(hasContentDescription("Close")).performClick()
         val rows = runBlocking { store.all(day) }
         for ((title, action) in listOf("Principal paid" to paid, "Interest paid" to paid,
             "Gifts" to CloseDebt(gift.id, 7000, true), "Write-offs" to CloseDebt(loss.id, 6000, false))) {
@@ -185,7 +185,7 @@ class AnalyticsJourneyTest : LedgerScreenFixture() {
         tap("Calendar days")
         node(hasText("−₱30.00 ÷ 1 day"))
         capture("average")
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         icon("Choose period")
         tap("Year")
         tap("Show year")

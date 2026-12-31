@@ -100,7 +100,6 @@ internal fun SpendingEstimates(outlook: SpendingOutlook) {
         }
         Heading("Typical daily spending")
         for (weekday in DayOfWeek.entries) outlook.typical[weekday]?.let { Line(weekday.label, money(it)) }
-        Primary("Done") { details = false }
     }
 }
 

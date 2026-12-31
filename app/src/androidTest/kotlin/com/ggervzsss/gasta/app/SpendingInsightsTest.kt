@@ -46,7 +46,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         tap("How it works")
         node(hasText("Estimated for the rest of today")).assertIsDisplayed()
         captureFixtureWindow("outlook-detail-$theme")
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         tap("Weekly spending")
         node(hasText("Dec 25–31, 2026")).assertIsDisplayed()
         tap("View receipts")
@@ -73,7 +73,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         tap("How it works")
         node(hasText("Friday")).performScrollTo().assertIsDisplayed()
         captureFixtureWindow("outlook-large-$theme")
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         ui.onNodeWithText(ride).assertDoesNotExist()
         ui.runOnIdle { settings = settings.copy(spendingEstimates = false) }
         node(hasText("Spending patterns")).performScrollTo().assertIsDisplayed()
@@ -150,7 +150,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("₱620.00")).performScrollTo().assertIsDisplayed()
         tap("How it works")
         node(hasText("8 tracked Fridays", substring = true)).performScrollTo().assertIsDisplayed()
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         runBlocking {
             val head = store.home().cursor
             val result = requireNotNull(store.spendingOutlook(clock.instant(), head))
@@ -181,7 +181,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         node(hasText("Past spending after this time")).performScrollTo().assertIsDisplayed()
         node(hasText("₱20.00 – ₱70.00")).performScrollTo().assertIsDisplayed()
         node(hasText("8 fully tracked weeks", substring = true)).performScrollTo().assertIsDisplayed()
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         node(hasText("Spending estimates")).assertExists()
     }
 
@@ -207,7 +207,7 @@ class SpendingInsightsTest : LedgerScreenFixture() {
         tap("How it works")
         node(hasText("Increase for a larger budget")).performScrollTo().assertIsDisplayed()
         node(hasText("Unpaid bills due today")).performScrollTo().assertIsDisplayed()
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         runBlocking {
             val home = store.home()
             val before = requireNotNull(store.spendingOutlook(clock.instant(), home.cursor))

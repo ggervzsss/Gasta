@@ -26,7 +26,6 @@ internal fun SetupPanel(model: GastaModel, home: Dashboard, busy: Boolean, dismi
     if (home.active) {
         Panel("Budget already open", dismiss) {
             MoneyHero(R.drawable.art_wallet, "Available today", home.position.available)
-            Primary("Done", click = dismiss)
         }
     } else Panel("Start a budget", dismiss) {
         StartBudget(model, home, busy, dismiss)

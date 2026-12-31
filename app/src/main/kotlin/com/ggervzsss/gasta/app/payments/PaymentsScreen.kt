@@ -145,7 +145,6 @@ fun BillsScreen(home: Dashboard, model: GastaModel, busy: Boolean, back: () -> U
                         Line("Known total", money(data.knownTotal))
                         data.open.filter { it.remaining == null }.forEach { Choice(it.name, "Set amount") { inspect(it) } }
                         Text("Early and late payments stay in their due month. Unknown amounts are excluded from totals.")
-                        Primary("Done", click = close)
                     }
                 }
             }

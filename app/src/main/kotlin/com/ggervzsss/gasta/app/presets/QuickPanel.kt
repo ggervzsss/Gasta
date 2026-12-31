@@ -151,7 +151,6 @@ fun QuickPanel(
     } else if (inspecting != null) {
         Panel("Preset changed", { inspecting = null }) {
             Text("This item is no longer available. Review the current list.")
-            Primary("Done") { inspecting = null }
         }
     }
 }

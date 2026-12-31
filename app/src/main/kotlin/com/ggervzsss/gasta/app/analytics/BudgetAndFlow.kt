@@ -92,6 +92,5 @@ internal fun LoanExplanation(close: () -> Unit) {
         Text("Principal reduces what you owe or what someone owes you. It includes linked and record-only repayments.")
         Text("Financed purchases count as you pay. Interest and fees paid are spending. Interest received is income. Recording an existing payment won’t move money twice.")
         Text("Forgiven loans count as gifts when you choose that option. Write-offs are losses and stay out of spending.")
-        Primary("Got it", click = close)
     }
 }

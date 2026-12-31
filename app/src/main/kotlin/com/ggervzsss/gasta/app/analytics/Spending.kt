@@ -127,6 +127,5 @@ internal fun Summary.AveragePanel(
             }
             Choice(b.name + " days", detail + " · " + report.dayCount(b), basis == b) { changeBasis(b) }
         }
-        Primary("Done", click = close)
     }
 }

@@ -45,7 +45,7 @@ class PaymentJourneyTest : LedgerScreenFixture() {
         click("Left to pay")
         node(hasText("Recurring bills"))
         capture("summary")
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         click("Filter")
         tap("Loan payments")
         click("Alex Santos")

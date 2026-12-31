@@ -45,7 +45,6 @@ internal fun Reclassify(
                 history(HistoryFilter(EntryKind.Expense, from = start, through = end,
                     category = to, receiptIds = savedIds.toSet()))
             }
-            TextButton(done, Modifier.fillMaxWidth()) { Text("Done") }
         }
         command != null -> {
             val stale = home.cursor.revision != command.revision || home.cursor.generation != command.generation ||

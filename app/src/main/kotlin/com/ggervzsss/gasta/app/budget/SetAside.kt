@@ -83,7 +83,6 @@ internal fun SetAsideScreen(
         (creating && preset != null && linked == null) || (selected != null && existing == null) ->
             Panel("Money changed", close) {
                 Text("This preset or reserve is no longer available. Check the current list.")
-                Primary("Done", click = close)
             }
         creating || existing != null -> ReserveEditor(pos, existing, existing?.preset ?: linked, busy, close, buy) { plan ->
             model.submit(home.command(add = listOf(model.entry(plan.action))), close)
