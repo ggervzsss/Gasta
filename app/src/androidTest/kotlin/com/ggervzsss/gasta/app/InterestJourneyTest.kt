@@ -53,18 +53,64 @@ class InterestJourneyTest : LedgerScreenFixture() {
         assertEquals(0L, end.accounts.getValue(id).interest?.estimate)
     }
 
+    @Test fun mariBankTermsAreEditableAndOnlySavedOnConfirmation() {
+        val bank = entry(OpenAccount("MariBank", 100_000_000, AccountType.Bank, "MariBank"))
+        show(earlier = listOf(bank), dark = theme == "dark") { home, _ ->
+            AccountSettings(bank.id, home, model, back = {}, close = {})
+        }
+        tap("Interest")
+        tap("Fill MariBank rates")
+        node(hasContentDescription("Annual rate before tax (%)")).assertTextEquals("3.25")
+        node(hasContentDescription("First rate applies up to (₱)")).assertTextEquals("1000000.00")
+        node(hasContentDescription("Annual rate on excess (%)")).assertTextEquals("3.75")
+        node(hasContentDescription("Withholding tax (%)")).assertTextEquals("20.00")
+        assertNull(runBlocking { store.home().position.accounts.getValue(bank.id).interest })
+        captureFixtureWindow("mari-$theme")
+        val result = save("Use these rates from today").accounts.getValue(bank.id)
+        assertEquals(RateTiers(325, 100_000_000, 375, 2000), result.interest?.rates)
+        assertEquals(100_000_000L, result.balance)
+        tap("Interest")
+        tap("Review rates")
+        field("Annual rate before tax (%)", "3")
+        awaitKeyboardResize()
+        val update = save("Use these rates from today").accounts.getValue(bank.id)
+        assertEquals(300L, update.interest?.rates?.first)
+    }
+
+    @Test fun singleRateDoesNotRequireABalanceLimitOrAssumeTax() {
+        show(dark = theme == "dark") { home, _ ->
+            AccountSettings(wallet.id, home, model, back = {}, close = {})
+        }
+        tap("Interest")
+        field("Annual rate before tax (%)", "4")
+        ui.onNodeWithContentDescription("First rate applies up to (₱)").assertDoesNotExist()
+        node(hasText("Use these rates from today")).assertIsNotEnabled()
+        field("Withholding tax (%)", "0")
+        val result = save("Use these rates from today").accounts.getValue(wallet.id)
+        assertEquals(400L, result.interest?.rates?.first)
+        assertEquals(400L, result.interest?.rates?.excess)
+        tap("Interest")
+        node(hasText("4.00% on the full balance"))
+        tap("Review rates")
+        tap("Tiered rates")
+        node(hasContentDescription("First rate applies up to (₱)")).assertTextEquals("")
+        node(hasText("Use these rates from today")).assertIsNotEnabled()
+    }
+
     @Test fun validateRatesAndPauseWithoutChangingMoney() {
         show(dark = theme == "dark") { home, _ ->
             // Successful changes return to Account settings and dispose the editor.
             AccountSettings(wallet.id, home, model, back = {}, close = {})
         }
         tap("Interest")
-        field("Annual rate (%)", "4.5")
-        field("First tier limit (₱)", "10000")
-        field("Rate on excess (%)", "2")
-        field("Withholding (%)", "101")
+        ui.onNodeWithText("Fill MariBank rates").assertDoesNotExist()
+        tap("Tiered rates")
+        field("Annual rate before tax (%)", "4.5")
+        field("First rate applies up to (₱)", "10000")
+        field("Annual rate on excess (%)", "2")
+        field("Withholding tax (%)", "101")
         node(hasText("Use these rates from today")).assertIsNotEnabled()
-        field("Withholding (%)", "20")
+        field("Withholding tax (%)", "20")
         node(hasText("20") and hasSetTextAction()).assertIsDisplayed()
         ui.waitForIdle()
         captureFixtureWindow("rates-$theme")

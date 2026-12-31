@@ -70,7 +70,7 @@ internal fun interestStep(
                 Primary("Confirm reconciliation", fresh && !busy) { model.submit(command, close) }
                 TextButton(back) { Text("Keep editing") }
             }
-            page == "Interest settings" -> RateEditor(plan?.rates, !busy) {
+            page == "Interest settings" -> RateEditor(plan?.rates, account.institution == Institution.MariBank, !busy) {
                 save(SetInterest(id, it, plan?.enabled ?: true))
             }
             plan != null -> {
@@ -109,7 +109,7 @@ internal fun interestStep(
                     }
                 } else {
                     val rates = plan.rates
-                    Choice("Review rates", "${rates.first.decimal()}% up to ${money(rates.threshold)} · ${rates.excess.decimal()}% above") {
+                    Choice("Review rates", rates.description()) {
                         page = "Interest settings"
                     }
                     Line("Withholding", "${rates.withheld.decimal()}%")
@@ -122,24 +122,4 @@ internal fun interestStep(
             }
         }
     }
-}
-
-@Composable
-private fun RateEditor(rates: RateTiers?, enabled: Boolean, save: (RateTiers) -> Unit) {
-    var first by rememberSaveable { mutableStateOf(rates?.first?.decimal().orEmpty()) }
-    var threshold by rememberSaveable { mutableStateOf(rates?.threshold?.decimal().orEmpty()) }
-    var excess by rememberSaveable { mutableStateOf(rates?.excess?.decimal().orEmpty()) }
-    var withheld by rememberSaveable { mutableStateOf(rates?.withheld?.decimal().orEmpty()) }
-    ProtectSheetChanges(first != rates?.first?.decimal().orEmpty() || threshold != rates?.threshold?.decimal().orEmpty() ||
-        excess != rates?.excess?.decimal().orEmpty() || withheld != rates?.withheld?.decimal().orEmpty())
-    Text("Use the terms from your bank. For a single rate, enter it in both rate fields. Only confirmed credits affect your balance.")
-    Input("Annual rate (%)", first, { first = it }, true)
-    Input("First tier limit (₱)", threshold, { threshold = it }, true)
-    Input("Rate on excess (%)", excess, { excess = it }, true)
-    Input("Withholding (%)", withheld, { withheld = it }, true)
-    val tier = RateTiers(first.cents() ?: -1, threshold.cents() ?: -1, excess.cents() ?: -1, withheld.cents() ?: -1)
-    val valid = runCatching { tier.validate() }.isSuccess
-    Text("Use percentages from 0 to 100 and a positive tier limit.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Primary("Use these rates from today", enabled && valid) { save(tier) }
 }
