@@ -119,7 +119,7 @@ internal fun rememberHomeMotion(visible: Boolean = true, enabled: Boolean = true
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     // A dialog takes window focus while its underlying activity remains visible.
     val running = enabled && lifecycle == Lifecycle.State.RESUMED &&
-        scale > 0 && !powerSaver()
+        scale > 0 && !LocalReducedMotion.current && !powerSaver()
     val homeVisible by rememberUpdatedState(visible)
     LaunchedEffect(running, scale) {
         if (!running) return@LaunchedEffect

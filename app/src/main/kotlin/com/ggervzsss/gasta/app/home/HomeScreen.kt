@@ -75,7 +75,7 @@ internal fun HomeScreen(
     val hasAccount = position.accounts.values.any { !it.archived }
     Surface(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Spacer(Modifier.matchParentSize().homeSky(details.dark, list))
+            Spacer(Modifier.matchParentSize().homeSky(list))
             LazyColumn(
                 Modifier.systemBarsPadding().displayCutoutPadding().widthIn(max = 640.dp).fillMaxSize().then(frost).imePadding()
                     .then(if (menuOpen) Modifier.clearAndSetSemantics {} else Modifier),

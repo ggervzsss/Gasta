@@ -264,11 +264,11 @@ internal fun GastaNavigation(model: GastaModel, home: Dashboard, style: Appearan
                         history = { filter -> open(History); reviewed = filter })
                 }
             }
-            val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            val forward = if (LocalReducedMotion.current) 0 else if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
             val lift = with(LocalDensity.current) { 18.dp.roundToPx() }
             SharedTransitionLayout(Modifier.fillMaxSize()) {
                 CompositionLocalProvider(LocalAccountTransition provides
-                    if (direct) null else remember(this) { AccountTransition(this) }) {
+                    if (direct || forward == 0) null else remember(this) { AccountTransition(this) }) {
                     NavDisplay(
                         backStack = stack,
                         sharedTransitionScope = this,

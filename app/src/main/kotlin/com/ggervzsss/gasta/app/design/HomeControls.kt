@@ -92,7 +92,7 @@ internal fun HomeControls(
 }
 
 @Composable
-private fun entryColor() = if (LocalGastaColors.current.dark) LocalGastaColors.current.button else Color(0xFF0B60CF)
+private fun entryColor() = if (LocalPalette.current.blue && !LocalGastaColors.current.dark) Color(0xFF0B60CF) else LocalGastaColors.current.button
 
 @Composable
 private fun FloatingControl(
@@ -107,7 +107,7 @@ private fun FloatingControl(
     val pressed by interactions.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.95f else 1f,
-        animationSpec = tween(GastaMotion.Press),
+        animationSpec = tween(if (LocalReducedMotion.current) 0 else GastaMotion.Press),
         label = "Home control press",
     )
     Surface(

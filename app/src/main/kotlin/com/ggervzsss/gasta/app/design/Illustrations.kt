@@ -29,6 +29,8 @@ internal class IllustrationPalette(context: Context, dark: Boolean) {
     }
 }
 
+internal val LocalArtFilter = staticCompositionLocalOf<androidx.compose.ui.graphics.ColorFilter?> { null }
+internal val symbolArt = catalogSymbols.mapTo(mutableSetOf()) { it.art }
 internal val LocalIllustrations = staticCompositionLocalOf<IllustrationPalette?> { null }
 
 @Composable
@@ -48,5 +50,6 @@ internal fun Illustration(
 ) {
     val palette = LocalIllustrations.current
     val vector = palette?.vector(art) ?: ImageVector.vectorResource(art)
-    Image(vector, description, modifier.size(size))
+    Image(vector, description, modifier.size(size),
+        colorFilter = if (art in symbolArt) LocalArtFilter.current else null)
 }

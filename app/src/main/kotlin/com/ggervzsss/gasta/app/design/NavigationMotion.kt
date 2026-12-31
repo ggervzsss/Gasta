@@ -17,6 +17,7 @@ internal enum class PageOrigin { Parent, Dock, Shortcut, DirectStatement, SheetP
 internal fun PageOrigin.motion(
     depth: Int, direction: Int, lift: Int, back: Boolean = false, predictive: Boolean = false,
 ): ContentTransform {
+    if (direction == 0) return EnterTransition.None togetherWith ExitTransition.None
     if (depth != 1 || this == PageOrigin.Parent) {
         return pageSlide(if (back) -direction else direction,
             if (back) GastaMotion.PageBack else GastaMotion.PageOpen, predictive)
@@ -49,7 +50,7 @@ internal fun PageOrigin.motion(
 // during an interrupted transition or a cancelled predictive Back.
 @Composable
 internal fun <T : Any> NestedPages(path: List<T>, back: () -> Unit, page: @Composable (T) -> Unit) {
-    val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    val direction = if (LocalReducedMotion.current) 0 else if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
     NavDisplay(
         backStack = path,
         modifier = Modifier.fillMaxSize(),

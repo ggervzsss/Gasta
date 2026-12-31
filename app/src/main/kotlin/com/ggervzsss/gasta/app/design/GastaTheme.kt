@@ -7,6 +7,12 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import com.ggervzsss.gasta.app.settings.LocalPreferences
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -118,7 +124,7 @@ internal data class GastaColors(
     val dark: Boolean,
 )
 
-private val LightDetails = GastaColors(
+internal val LightDetails = GastaColors(
     Color(0xFF0A5ECB), Color(0xFF0B57B3), Color(0xFFC23B45), Color(0xFF0966D7),
     Color(0xFFECF5FF), Color(0xFFBCD6F3), Color(0xFFD9E5F3), dark = false,
 )
@@ -175,14 +181,23 @@ private val Balanced = Shapes(
 
 @Composable
 fun GastaTheme(dark: Boolean, systemFont: Boolean, content: @Composable () -> Unit) {
+    val options = LocalPreferences.current.theme
+    val context = LocalContext.current
+    val system = remember(context, LocalConfiguration.current, dark) { context.systemAccent(dark) }
+    val palette = remember(options, dark, system) { Palette(options, dark, system) }
+    val shapes = remember(palette.radius) { Balanced.copy(extraLarge = RoundedCornerShape(palette.radius)) }
+    val filter = remember(palette) { palette.artMatrix?.let { ColorFilter.colorMatrix(ColorMatrix(it)) } }
     CompositionLocalProvider(
-        LocalGastaColors provides if (dark) DarkDetails else LightDetails,
+        LocalGastaColors provides palette.details,
+        LocalPalette provides palette,
+        LocalReducedMotion provides options.reduced,
+        LocalArtFilter provides filter,
         LocalIllustrations provides rememberIllustrations(dark),
     ) {
         MaterialExpressiveTheme(
-            colorScheme = if (dark) Night else Day,
+            colorScheme = palette.scheme,
             typography = if (systemFont) SystemType else Branded,
-            shapes = Balanced,
+            shapes = shapes,
             content = content,
         )
     }

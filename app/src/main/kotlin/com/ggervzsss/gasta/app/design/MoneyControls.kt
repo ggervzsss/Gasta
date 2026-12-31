@@ -101,7 +101,7 @@ internal fun OptionStrip(options: List<String>, selected: Int, suggested: Int = 
     // Custom amounts and mixed roles have no thumb. Start a new animation
     // only after a valid selection has been drawn inside this track.
     val selection = if (selected in options.indices)
-        animateFloatAsState(selected.toFloat(), tween(GastaMotion.Tab), label = "Selected option") else null
+        animateFloatAsState(selected.toFloat(), tween(if (LocalReducedMotion.current) 0 else GastaMotion.Tab), label = "Selected option") else null
     val shape = MaterialTheme.shapes.small
     Row(Modifier.fillMaxWidth().selectableGroup().background(track, MaterialTheme.shapes.medium)
         .padding(3.dp).drawBehind {

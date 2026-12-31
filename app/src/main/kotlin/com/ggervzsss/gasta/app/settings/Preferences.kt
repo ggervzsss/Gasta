@@ -14,6 +14,7 @@ data class Appearance(
     val accountOrder: List<String> = emptyList(),
     val transactionSuggestions: Boolean = expenseSuggestions,
     val peopleSuggestions: Boolean = expenseSuggestions,
+    val theme: ThemeOptions = ThemeOptions(),
 ) {
     fun darkAt(now: LocalTime): Boolean {
         val from = LocalTime.parse(darkStart)
@@ -25,6 +26,7 @@ data class Appearance(
 internal object DisplayPreferences {
     // Read with the rest of the display preferences. Only Save order writes this key.
     val orderKey = stringPreferencesKey("accountOrder")
+    private val themeKey = stringPreferencesKey("visualTheme")
     private val font = booleanPreferencesKey("systemFont")
     internal val budgetMask = booleanPreferencesKey("budgetMask")
     private val mode = stringPreferencesKey("appearance")
@@ -48,9 +50,11 @@ internal object DisplayPreferences {
         }.orEmpty(),
         p[transactions] ?: p[suggestions] ?: true,
         p[people] ?: p[suggestions] ?: true,
+        theme = ThemeOptions.decode(p[themeKey]),
     )
 
     fun write(p: MutablePreferences, value: Appearance) {
+        p[themeKey] = kotlinx.serialization.json.Json.encodeToString(value.theme)
         p[font] = value.systemFont
         p[mode] = value.mode
         p[darkStart] = value.darkStart

@@ -101,7 +101,7 @@ internal fun FirstFlight(
     var active by remember { mutableStateOf(cold) }
     val skip = { active = false }
     val motion = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-    val flying = active && !interrupted && motion > 0f
+    val flying = active && !interrupted && motion > 0f && !com.ggervzsss.gasta.app.design.LocalReducedMotion.current
     val flight = if (flying) {
         val foreground = rememberGraphicsLayer()
         remember(foreground) { Flight(foreground) }

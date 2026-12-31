@@ -22,6 +22,7 @@ private class StepHistory {
  */
 @Composable
 internal fun Modifier.sheetTransition(step: Any, child: Boolean): Modifier {
+    if (LocalReducedMotion.current) return this
     val history = remember { StepHistory() }
     val start = remember(step) { history.height }
     val returning = remember(step) { step in history.path }

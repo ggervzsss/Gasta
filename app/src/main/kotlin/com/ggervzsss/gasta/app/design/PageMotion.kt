@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 // Each page moves one viewport. Matching travel and easing keep both edges together,
 // even on destinations that rely on the host background instead of painting their own.
 internal fun pageSlide(direction: Int, duration: Int, predictive: Boolean = false): ContentTransform {
+    if (direction == 0) return EnterTransition.None togetherWith ExitTransition.None
     val motion = tween<androidx.compose.ui.unit.IntOffset>(
         durationMillis = duration,
         easing = if (predictive) LinearEasing else FastOutSlowInEasing,
@@ -31,9 +32,10 @@ internal fun EntryLayer(
     visible: Boolean, origin: Rect,
     content: @Composable (Animatable<Float, AnimationVector1D>) -> Unit,
 ) {
+    val reduced = LocalReducedMotion.current
     val transition = updateTransition(visible, label = "Entry")
     val progress = transition.animateFloat(transitionSpec = {
-        tween(if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose)
+        tween(if (reduced) 0 else if (targetState) GastaMotion.EntryOpen else GastaMotion.EntryClose)
     }, label = "Reveal") { if (it) 1f else 0f }
     if (visible || transition.currentState) {
         // Retain the gesture fraction through dismissal so release never resets to full screen.

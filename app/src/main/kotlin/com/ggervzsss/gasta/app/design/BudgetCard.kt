@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.ggervzsss.gasta.app.R
+import com.ggervzsss.gasta.app.settings.Cards
 
 @Composable
 fun BudgetCard(
@@ -46,7 +47,8 @@ fun BudgetCard(
     val dark = LocalGastaColors.current.dark
     Surface(
         modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Transparent, contentColor = colors.onSurface, shadowElevation = if (dark) 0.dp else 5.dp,
+        color = Color.Transparent, contentColor = colors.onSurface,
+        shadowElevation = if (dark || LocalPalette.current.cards != Cards.Adaptive) 0.dp else 5.dp,
     ) {
         Column(
             Modifier.glassPanel(dark, GastaSize.cardRadius).padding(top = 10.dp, bottom = 4.dp),

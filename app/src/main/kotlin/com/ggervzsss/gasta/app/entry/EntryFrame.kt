@@ -49,7 +49,7 @@ internal fun EntryFrame(
     // Reset the choice on page change, keeping the same animated silhouette.
     var collapsed by remember(manual) { mutableStateOf(false) }
     val progress = animateFloatAsState(
-        if (collapsed) 1f else 0f, tween(if (quick) GastaMotion.PageOpen else 360), label = "Collapse expense dock",
+        if (collapsed) 1f else 0f, tween(if (com.ggervzsss.gasta.app.design.LocalReducedMotion.current) 0 else if (quick) GastaMotion.PageOpen else 360), label = "Collapse expense dock",
     ).value
     val reclaimed = (GastaSize.dockClearance + KeypadBottomGap - GastaSize.touch) * progress
     val bottom = if (hasDock) GastaSize.dockClearance - reclaimed else 0.dp

@@ -27,7 +27,7 @@ internal fun LoadingPlaceholder(label: String, content: @Composable ColumnScope.
         return
     }
     val alpha = remember { Animatable(.12f) }
-    val motion = (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0 && !powerSaver()
+    val motion = (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0 && !LocalReducedMotion.current && !powerSaver()
     LaunchedEffect(motion) {
         if (motion) repeat(3) {
             alpha.animateTo(.19f, tween(650))

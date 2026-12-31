@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.ggervzsss.gasta.app.settings.*
 
 class ThemeContrastTest {
     @Test fun dockTintLeavesBothBackgroundsVisibleAndIconsReadable() {
@@ -28,6 +29,31 @@ class ThemeContrastTest {
         }
         contrast(Night.onPrimary, Night.primary, 4.5f)
         contrast(Color.White, DarkDetails.button, 4.5f)
+    }
+
+    @Test fun accentsKeepFinancialRolesAndReadableButtons() {
+        for (night in listOf(false, true)) {
+            val base = Palette(ThemeOptions(), night, Color.Blue)
+            assertEquals(null, base.artMatrix)
+            for (high in listOf(false, true)) {
+                val colors = Accent.entries.map { Look(accent = it) } +
+                    listOf(0, 0xffffff, 0xffff00, 0x00ff00, 0x0000ff, 0x777777)
+                        .map { Look(accent = Accent.Custom, custom = it) }
+                for (look in colors) {
+                    val theme = ThemeOptions(light = look, contrast = high)
+                    val p = Palette(theme, night, Color.Magenta)
+                    val minimum = if (high) 7f else 4.5f
+                    contrast(p.accent, p.scheme.surfaceContainer, minimum)
+                    contrast(p.scheme.onPrimary, p.accent, 4.5f)
+                    contrast(p.amount, p.plate, minimum)
+                    contrast(Color.White, p.button, minimum)
+                    assertEquals(base.scheme.tertiary, p.scheme.tertiary)
+                    assertEquals(base.details.debit, p.details.debit)
+                    assertEquals(base.scheme.error, p.scheme.error)
+                    if (high) assertTrue(p.opaqueDock && !p.glassy)
+                }
+            }
+        }
     }
 
     private fun contrast(foreground: Color, background: Color, minimum: Float) {

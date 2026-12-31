@@ -96,7 +96,7 @@ internal fun GastaSheet(
         sheetState = exit.state,
         shape = GastaSize.sheetShape,
         dragHandle = null,
-        containerColor = if (details && !dark) Color(0xFFEDF5FF) else colors.surfaceContainerLowest,
+        containerColor = if (details && !dark && LocalPalette.current.blue && !LocalPalette.current.reducedGlass) Color(0xFFEDF5FF) else colors.surfaceContainerLowest,
         contentColor = colors.onSurface,
         scrimColor = colors.scrim.copy(alpha = if (dark) .41f else .27f),
     ) {
