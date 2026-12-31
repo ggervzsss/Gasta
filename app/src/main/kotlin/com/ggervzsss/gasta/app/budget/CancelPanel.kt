@@ -12,30 +12,18 @@ import com.ggervzsss.gasta.app.activity.ActivityRow
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.app.design.*
-import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.ledger.*
 
-private data class CancellationReview(
+internal data class CancellationReview(
     val plan: BudgetCancellation,
     val preview: Commit? = null,
     val error: IllegalArgumentException? = null,
 )
 
 @Composable
-fun CancelPanel(
-    model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit, transfer: (Funds) -> Unit,
-) {
+internal fun cancellationReview(model: GastaModel, home: Dashboard, back: () -> Unit): CancellationReview? {
     var review by remember(home.cursor.revision, home.today) { mutableStateOf<CancellationReview?>(null) }
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
-    if (!home.active) {
-        Panel("Budget no longer active", dismiss) {
-            Text("The budget day changed or the opening was removed. No additional records were changed.")
-            Primary("Done", click = dismiss)
-        }
-        return
-    }
-    LedgerRead(home.cursor.revision, home.today) {
+    LedgerRead(home.cursor.revision, home.today, onDismiss = back) {
         val plan = home.cancellation(model.store.all(Period(home.today, home.today)))
         review = try {
             CancellationReview(plan, plan.command?.let { model.store.preview(it) })
@@ -43,23 +31,13 @@ fun CancelPanel(
             CancellationReview(plan, error = error)
         }
     }
-    val ready = review
-    val step = when {
-        ready == null -> PanelStep("Review budget") { LoadingStatus("Checking affected activity") }
-        editing -> {
-            val opening = ready.plan.affected.first { it.entry.action is Start }.entry
-            openingStep(home, model, opening, busy, { editing = false }, dismiss)
-        }
-        else -> cancellationStep(ready, home, model, busy, dismiss, transfer, { editing = true }, { inspecting = it })
-    }
-    step.Show(dismiss)
-    inspecting?.let { ReceiptPanel(model, home, it, busy, { inspecting = null }) }
+    return review
 }
 
 @Composable
-private fun cancellationStep(
+internal fun cancellationStep(
     ready: CancellationReview, home: Dashboard, model: GastaModel, busy: Boolean, dismiss: () -> Unit,
-    transfer: (Funds) -> Unit, edit: () -> Unit, inspect: (String) -> Unit,
+    transfer: (Funds) -> Unit, edit: () -> Unit, inspect: (String) -> Unit, back: () -> Unit,
 ): PanelStep {
     val plan = ready.plan
     val reason = ready.error
@@ -67,7 +45,7 @@ private fun cancellationStep(
     val blocked = ready.preview == null
     val pos = home.position
     var unaffected by rememberSaveable { mutableStateOf(false) }
-    return PanelStep(if (blocked) "Budget can’t be cancelled" else "Cancel today’s budget?") {
+    return PanelStep(if (blocked) "Budget can’t be cancelled" else "Cancel today’s budget?", back) {
         if (blocked) {
             Text(reason?.message ?: "Review the linked activity before cancelling. No money has changed.",
                 color = MaterialTheme.colorScheme.error)

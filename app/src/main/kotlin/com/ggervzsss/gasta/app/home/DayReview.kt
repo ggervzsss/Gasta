@@ -1,6 +1,12 @@
 package com.ggervzsss.gasta.app.home
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.edit
@@ -39,32 +45,41 @@ fun DayReview(model: GastaModel, home: Dashboard, eligible: Boolean, history: ()
         model.launchChecked { prefs.edit { it[key] = marker } }
     }
     val yesterday = LocalDate.parse(home.today).minusDays(1).toString()
-    Panel(if (date == yesterday) "Yesterday’s summary" else "Day summary", ::acknowledge, details = true) {
-        Text(date.displayDate() + " · closed at 4 AM Manila")
-        with(totals.budget) {
-            Line("Starting budget", money(base))
-            if (carry != 0L) Line("Carried over", money(carry))
-            if (adjustment != 0L) Line("Budget adjustments", money(adjustment))
-            if (moved != 0L) Line("Net transfers", money(moved))
-            if (returned != 0L) Line("Budget credits", money(returned))
-            if (other != 0L) Line("Other cash movements", money(other))
-            Line("Paid from budget", money(-used))
-        }
-        MoneyTotal("Carry-over", home.position.pending[date] ?: 0L)
-        Primary("Set today’s budget", click = ::acknowledge)
-        Text("Across all balances", style = MaterialTheme.typography.titleMedium)
-        Line("Personal spending", money(totals.net))
-        Line("Money out", money(totals.outflow))
-        Line("Transfers", money(totals.transfer))
-        if (purchases.isNotEmpty()) {
-            Text("Latest activity", style = MaterialTheme.typography.titleMedium)
-            purchases.forEach { row ->
-                com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position) {
-                    acknowledge()
-                    history()
+    Dialog(onDismissRequest = ::acknowledge) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (date == yesterday) "Yesterday’s summary" else "Day summary",
+                    style = MaterialTheme.typography.titleLarge)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(date.displayDate() + " · closed at 4 AM Manila")
+                    with(totals.budget) {
+                        Line("Starting budget", money(base))
+                        if (carry != 0L) Line("Carried over", money(carry))
+                        if (adjustment != 0L) Line("Budget adjustments", money(adjustment))
+                        if (moved != 0L) Line("Net transfers", money(moved))
+                        if (returned != 0L) Line("Budget credits", money(returned))
+                        if (other != 0L) Line("Other cash movements", money(other))
+                        Line("Paid from budget", money(-used))
+                    }
+                    MoneyTotal("Carry-over", home.position.pending[date] ?: 0L)
+                    Text("Across all balances", style = MaterialTheme.typography.titleMedium)
+                    Line("Personal spending", money(totals.net))
+                    Line("Money out", money(totals.outflow))
+                    Line("Transfers", money(totals.transfer))
+                    if (purchases.isNotEmpty()) {
+                        Text("Latest activity", style = MaterialTheme.typography.titleMedium)
+                        purchases.forEach { row ->
+                            com.ggervzsss.gasta.app.activity.ActivityRow(row, home.position) {
+                                acknowledge()
+                                history()
+                            }
+                        }
+                        TextButton({ acknowledge(); history() }) { Text("All activity") }
+                    }
                 }
+                Primary("Set today’s budget", click = ::acknowledge)
             }
-            TextButton({ acknowledge(); history() }) { Text("All activity") }
         }
     }
 }

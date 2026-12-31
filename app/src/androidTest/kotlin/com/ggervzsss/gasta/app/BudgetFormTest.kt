@@ -18,6 +18,19 @@ class BudgetFormTest : LedgerScreenFixture() {
         ui.onNodeWithText("Save without starting today").assertDoesNotExist()
     }
 
+    @Test fun yesterdayOpensAsADialogWithAReachableBudgetAction() {
+        val prior = Entry(Start(12000), clock.millis() - 86400000, clock.zone.id)
+        show(earlier = listOf(prior), openBudget = false, dark = dark) { home, _ ->
+            com.ggervzsss.gasta.app.home.DayReview(model, home, true, {})
+        }
+        node(hasText("Yesterday’s summary") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        ui.onNodeWithContentDescription("Close").assertDoesNotExist()
+        captureFixtureWindow("summary-dialog-$dark")
+        tap("Set today’s budget", fixed = true)
+        ui.onNodeWithText("Yesterday’s summary").assertDoesNotExist()
+        assertEquals(12000L, runBlocking { store.home().position.pending.values.total() })
+    }
+
     @Test fun carryAndStartInOneCommit() {
         openWithLeftover()
         field("Add to your carry-over (₱)", "500")

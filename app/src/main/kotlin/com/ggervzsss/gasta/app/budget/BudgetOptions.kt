@@ -6,18 +6,20 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.ggervzsss.gasta.app.GastaModel
+import com.ggervzsss.gasta.app.Funds
+import com.ggervzsss.gasta.app.receipts.ReceiptPanel
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.activity.all
 import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
-private enum class Option { Main, Summary, Opening }
+private enum class Option { Main, Summary, Opening, Cancel, Correct }
 
 @Composable
 internal fun BudgetPanel(
     model: GastaModel, home: Dashboard, busy: Boolean, dismiss: () -> Unit,
-    reserve: () -> Unit, cancel: () -> Unit, setup: () -> Unit, activity: () -> Unit,
+    reserve: () -> Unit, transfer: (Funds) -> Unit, setup: () -> Unit, activity: () -> Unit,
 ) {
     val pos = home.position
     if (!home.active) {
@@ -33,7 +35,15 @@ internal fun BudgetPanel(
     }
     val data = summary
     val back = { section = Option.Main }
+    var inspecting by rememberSaveable { mutableStateOf<String?>(null) }
+    val checking = section == Option.Cancel || section == Option.Correct
+    // Keep the options window at its current height until the full preview is ready.
+    val review = if (checking) cancellationReview(model, home, back) else null
     val step = when {
+        section == Option.Correct && review != null && data?.opening != null ->
+            openingStep(home, model, requireNotNull(data.opening), busy, { section = Option.Cancel }, dismiss)
+        review != null -> cancellationStep(review, home, model, busy, dismiss, transfer,
+            { section = Option.Correct }, { inspecting = it }, back)
         section == Option.Opening && data?.opening != null ->
             openingStep(home, model, requireNotNull(data.opening), busy, back, dismiss)
         section == Option.Summary -> PanelStep("Day summary", back, details = true) {
@@ -52,7 +62,7 @@ internal fun BudgetPanel(
                 ActionRow(R.drawable.art_menu_history, "Transaction log", onClick = activity)
             }
         }
-        else -> PanelStep("Budget options") {
+        else -> PanelStep("Budget options", back.takeIf { checking }) {
             MoneyHero(R.drawable.art_wallet, "Available today", pos.available)
             Line("Daily cash", money(pos.cash))
             if (pos.reserved > 0) Line("Less set aside", money(-pos.reserved))
@@ -72,10 +82,11 @@ internal fun BudgetPanel(
             }
             Text("Your budget day ends at 4 AM Manila time.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(cancel, Modifier.fillMaxWidth()) {
-                Text("Cancel today’s budget", color = MaterialTheme.colorScheme.error)
+            TextButton({ section = Option.Cancel }, Modifier.fillMaxWidth(), enabled = !checking && data != null) {
+                Text(if (checking) "Checking activity…" else "Cancel today’s budget", color = MaterialTheme.colorScheme.error)
             }
         }
     }
     step.Show(dismiss)
+    inspecting?.let { ReceiptPanel(model, home, it, busy, { inspecting = null }) }
 }

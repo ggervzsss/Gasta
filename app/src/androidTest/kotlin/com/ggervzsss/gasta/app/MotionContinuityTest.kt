@@ -28,10 +28,13 @@ class MotionContinuityTest : LedgerScreenFixture() {
 
     @Test fun openingCorrectionReturnsToTheCancellationReview() {
         show(dark = theme == "dark") { home, busy ->
-            com.ggervzsss.gasta.app.budget.CancelPanel(model, home, busy, {}, {})
+            com.ggervzsss.gasta.app.budget.BudgetPanel(model, home, busy, {}, {}, {}, {}, {})
         }
         node(hasText("Edit starting budget"))
         val id = handle.fetchSemanticsNode().id
+        tap("Cancel today’s budget")
+        node(hasText("Confirm cancellation"))
+        assertEquals(id, handle.fetchSemanticsNode().id)
         tap("Edit starting budget")
         field("New cash (₱)", "430")
         tap("Review correction")
