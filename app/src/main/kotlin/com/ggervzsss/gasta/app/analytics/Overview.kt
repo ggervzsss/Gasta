@@ -1,5 +1,6 @@
 package com.ggervzsss.gasta.app.analytics
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.TextAutoSize
@@ -97,4 +98,22 @@ internal fun Summary.Overview(home: Dashboard, insights: () -> Unit, navigate: (
     Rule()
     Heading("Where my money went", "View all") { navigate(ReportTab.Spending) }
     Categories(home.position.catalog, compact = true)
+}
+
+/** Match the Summary hero and cash-flow columns without suggesting fake chart values. */
+@Composable
+internal fun LoadingOverview() {
+    LoadingPlaceholder("Preparing Analytics") {
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        val shape = MaterialTheme.shapes
+        Spacer(Modifier.fillMaxWidth().height(204.dp).background(color, shape.extraLarge))
+        Row(Modifier.padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            repeat(2) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Spacer(Modifier.fillMaxWidth(.52f).height(13.dp).background(color, shape.small))
+                    Spacer(Modifier.fillMaxWidth(.85f).height(22.dp).background(color, shape.small))
+                }
+            }
+        }
+    }
 }

@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
 /** Reserve the list area immediately. Short reads never paint a placeholder.
  * A finite pulse avoids continuous work if a read is interrupted or fails. */
 @Composable
-internal fun LoadingRows(label: String) {
+internal fun LoadingPlaceholder(label: String, content: @Composable ColumnScope.() -> Unit) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(160); visible = true }
     if (!visible) {
@@ -34,8 +34,14 @@ internal fun LoadingRows(label: String) {
             alpha.animateTo(.12f, tween(650))
         }
     }
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = label }
+        .graphicsLayer { this.alpha = alpha.value }, content = content)
+}
+
+@Composable
+internal fun LoadingRows(label: String) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = label }.graphicsLayer { this.alpha = alpha.value }) {
+    LoadingPlaceholder(label) {
         repeat(3) { index ->
             Row(Modifier.fillMaxWidth().height(68.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
