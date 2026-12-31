@@ -74,7 +74,7 @@ class SettingsJourneyTest : LedgerScreenFixture() {
         tap("Large")
         ui.waitUntil(10000) { model.appearance.value?.textSize == TextSize.Large }
         capture("text")
-        tap("Done")
+        node(hasContentDescription("Close")).performClick()
         icon("Back")
         tap("Categories")
         node(hasText("Food"))

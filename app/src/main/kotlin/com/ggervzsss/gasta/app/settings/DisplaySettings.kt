@@ -34,6 +34,7 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
     var sheet by rememberSaveable { mutableStateOf<DisplaySheet?>(null) }
     val close = { sheet = null }
     Page("Appearance", back, gap = 7.dp) {
+        PreviewRow()
         SettingsHeading("Theme")
         Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("System", "Light", "Dark").forEach { option ->
@@ -53,8 +54,6 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
         }) { sheet = DisplaySheet.Font }
         DividerLine()
         Choice(DisplaySheet.Size.title, style.textSize.name, leading = { PreferenceIcon(R.drawable.ic_settings) }) { sheet = DisplaySheet.Size }
-        SettingsHeading("Preview")
-        PreviewRow()
     }
     when (val current = sheet ?: return) {
         DisplaySheet.Schedule -> Panel(current.title, close) {
@@ -78,7 +77,6 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
             }
         }
         DisplaySheet.Font, DisplaySheet.Size -> Panel(current.title, close) {
-            val finish = sheetFinish()
             PreviewRow()
             if (current == DisplaySheet.Font) {
                 Choice("Plus Jakarta Sans", selected = !style.systemFont) { update(style.copy(systemFont = false)) }
@@ -86,21 +84,24 @@ internal fun DisplaySettings(style: Appearance, back: () -> Unit, update: (Appea
             } else TextSize.entries.forEach {
                 Choice(it.name, selected = style.textSize == it) { update(style.copy(textSize = it)) }
             }
-            Primary("Done") { finish(close) }
         }
     }
 }
 
 @Composable
 private fun PreviewRow() {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Illustration(R.drawable.art_food)
-        Column(Modifier.weight(1f)) {
-            Text("Lunch", style = MaterialTheme.typography.titleMedium)
-            Text("Food · Today, 12:30 PM", style = MaterialTheme.typography.bodySmall)
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Preview", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Available today", style = MaterialTheme.typography.titleMedium)
+            Text("₱1,250.00", style = MaterialTheme.typography.headlineMedium,
+                color = LocalGastaColors.current.amount)
+            Text("Daily budget · Today", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text("−₱120.00", color = LocalGastaColors.current.debit, style = MaterialTheme.typography.titleMedium)
     }
 }
 
