@@ -92,6 +92,7 @@ class FirstDayTest {
         action("Close expense entry")
         visible("₱315.00")
         tap("General")
+        action("Expense options")
         tap("Edit expense")
         field(0, "80")
         tap("Save changes")

@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.activity.LedgerRead
 import com.ggervzsss.gasta.app.activity.title
@@ -67,33 +69,41 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
             preview = cmd
         }
     }
+    if (details == null) return PanelStep(panelTitle, stepBack ?: dismiss.takeIf { ancestors.isNotEmpty() },
+        details = true, scrollKey = id to mode) {
+        if (missing) Text("This transaction is no longer available.")
+        else LoadingStatus("Opening receipt")
+    }
+    val item = details.item
+    val related = details.related
+    val entry = item.entry
+    val a = entry.action
+    val purchase = a as? Purchase
+    val routine = details.origin == null && purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
+        related.isEmpty() && ancestors.isEmpty()
+    val title = item.title(p)
+    val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
+    fun review(command: Command) {
+        val replacement = command.replace.singleOrNull()
+        if (routine && replacement?.day == home.today &&
+            (replacement.action as? Purchase)?.isSimpleExpense() == true) {
+            model.submit(command, dismiss)
+            return
+        }
+        val change = home.closedChange(command, entry)
+        if (change != null && (change.needed > 0 || change.allocate > 0)) reconciliation = change
+        else model.launchChecked { preview = command to model.store.preview(command) }
+    }
+    val expenseMenu = purchase != null && details.origin == null && mode == ReceiptMode.Details && command == null
+    fun remove(label: String) {
+        val removal = home.command(remove = listOf(id) + details.loanLabels, reason = label)
+        if (routine) model.deleteExpense(home, entry, removal, dismiss) else review(removal)
+    }
     return PanelStep(panelTitle, stepBack ?: dismiss.takeIf { ancestors.isNotEmpty() },
-        details = stepBack == null, scrollKey = id to (if (command != null) "review" else mode)) {
-        if (details == null) {
-            if (missing) Text("This transaction is no longer available.")
-            else LoadingStatus("Opening receipt")
-            return@PanelStep
-        }
-        val item = details.item
-        val related = details.related
-        val entry = item.entry
-        val a = entry.action
-        val purchase = a as? Purchase
-        val routine = details.origin == null && purchase != null && purchase.isSimpleExpense() && entry.day == home.today &&
-            related.isEmpty() && ancestors.isEmpty()
-        val title = item.title(p)
-        val zone = LocalDateTime.parse(entry.localTime).format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a"))
-        fun review(command: Command) {
-            val replacement = command.replace.singleOrNull()
-            if (routine && replacement?.day == home.today &&
-                (replacement.action as? Purchase)?.isSimpleExpense() == true) {
-                model.submit(command, dismiss)
-                return
-            }
-            val change = home.closedChange(command, entry)
-            if (change != null && (change.needed > 0 || change.allocate > 0)) reconciliation = change
-            else model.launchChecked { preview = command to model.store.preview(command) }
-        }
+        details = stepBack == null, scrollKey = id to (if (command != null) "review" else mode),
+        action = if (!expenseMenu) null else ({
+            ExpenseOptions(requireNotNull(purchase), busy, { mode = ReceiptMode.Expense }, ::remove)
+        })) {
         preview?.let { (change, outcome) ->
             ReceiptReview(home, entry, title, zone, change, outcome, busy, { preview = null }) {
                 model.submit(change, dismiss)
@@ -102,7 +112,7 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
         }
         editorState.SaveableStateProvider(id) {
             if (mode == ReceiptMode.Details) ReceiptHeader(item, p, zone)
-            else Text(zone + " · " + entry.zone)
+            else if (mode == ReceiptMode.Movement) Text(zone + " · " + entry.zone)
             if (entry.localTime.take(10) != entry.day)
                 Line("Budget day", entry.day.displayDate())
             when (mode) {
@@ -152,10 +162,10 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                     else if (a is External && a.kind in listOf(FlowKind.Increase, FlowKind.Decrease)) {
                         Text("Budget adjustments don’t count as expenses.", style = MaterialTheme.typography.bodySmall)
                     }
-                    val editLabel = if (purchase != null) "Edit expense" else a.movementEdit
-                    if (editLabel != null && details.origin == null && (purchase?.noteCredit ?: 0L) == 0L &&
+                    val editLabel = a.movementEdit
+                    if (purchase == null && editLabel != null && details.origin == null &&
                         (a as? External)?.contributor == null) Primary(editLabel, !busy) {
-                        mode = if (purchase == null) ReceiptMode.Movement else ReceiptMode.Expense
+                        mode = ReceiptMode.Movement
                     }
                     if (related.isNotEmpty()) {
                         Text("Linked activity",style = MaterialTheme.typography.titleMedium)
@@ -165,18 +175,13 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
                             }
                         }
                     }
-                    if (details.origin == null && a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
+                    if (purchase == null && details.origin == null && a !is OpenAccount && a !is Claim && a !is Start && a !is UpdateAccount) {
                         val removal = when (a) {
-                            is Purchase -> if (a.billCycle == null) "Delete expense" else "Undo payment"
                             is Repay -> if (a.offsets.isEmpty()) "Undo repayment" else "Undo offset"
                             is Settlement -> "Undo settlement"
                             else -> "Remove entry"
                         }
-                        TextButton({
-                            val command = home.command(remove = listOf(id) + details.loanLabels, reason = removal)
-                            if (routine) model.deleteExpense(home, entry, command, dismiss)
-                            else review(command)
-                        }, Modifier.fillMaxWidth(), enabled = !busy) {
+                        TextButton({ remove(removal) }, Modifier.fillMaxWidth(), enabled = !busy) {
                             Text(removal, color = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -185,6 +190,27 @@ private fun receiptStep(model: GastaModel, home: Dashboard, id: String, busy: Bo
         }
     }
 
+}
+
+@Composable
+private fun ExpenseOptions(purchase: Purchase, busy: Boolean, edit: () -> Unit, remove: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = if (purchase.billCycle == null) "Delete expense" else "Undo payment"
+    Box {
+        IconButton({ open = true }, enabled = !busy) {
+            Icon(painterResource(R.drawable.ic_more), "Expense options")
+        }
+        DropdownMenu(open && !busy, { open = false }) {
+            if (purchase.noteCredit == 0L) DropdownMenuItem({ Text("Edit expense") }, {
+                open = false
+                edit()
+            })
+            DropdownMenuItem({ Text(label, color = MaterialTheme.colorScheme.error) }, {
+                open = false
+                remove(label)
+            })
+        }
+    }
 }
 
 internal fun Purchase.isSimpleExpense() = noteCredit == 0L && groupShare == null && sources.size == 1 && plainPayment

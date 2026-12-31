@@ -2,6 +2,9 @@ package com.ggervzsss.gasta.app.design
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ggervzsss.gasta.ledger.budgetDay
@@ -51,16 +54,20 @@ fun TimePanel(
         requiredDay != null && budget != requiredDay -> "Choose a time in budget day $requiredDay. Use History for earlier expenses."
         else -> null
     }
-    Panel(title, dismiss) {
+    val today = Instant.ofEpochMilli(now)
+    val allowNow = requiredDay == null || requiredDay == budgetDay(today).toString()
+    Panel(title, dismiss, action = if (!allowNow) null else ({
+        val finish = sheetFinish()
+        TextButton({ finish { save(now) } }, modifier = Modifier.semantics { contentDescription = "Use current time" }) {
+            Text("Now")
+        }
+    })) {
         val finish = sheetFinish()
         ProtectSheetChanges(date != originalDate || time != originalTime)
         CalendarField("Date (YYYY-MM-DD)", date, { date = it })
         ClockField("Time", time, format12 = true) { time = it }
         Text(error ?: "Choose a date and time up to now.", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, minLines = 2)
-        if (requiredDay == null || requiredDay == budgetDay(Instant.ofEpochMilli(now)).toString()) {
-            TextButton({ finish { save(now) } }) { Text("Use current time") }
-        }
         Primary("Set time", instant != null && error == null) { finish { save(requireNotNull(instant).toEpochMilli()) } }
     }
 }

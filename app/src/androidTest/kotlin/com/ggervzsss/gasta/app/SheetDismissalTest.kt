@@ -101,7 +101,8 @@ class SheetDismissalTest : LedgerScreenFixture() {
             val receipt = home.recent.first { it.entry.action is Purchase }
             ReceiptPanel(model, home, receipt.entry.id, busy, {})
         }
-        tap("Edit expense")
+        node(hasContentDescription("Expense options")).performClick()
+        tap("Edit expense", fixed = true)
         field("Note", "An unsaved note")
         awaitKeyboardResize()
         // The shaded area above the sheet belongs to its modal window.
@@ -112,7 +113,8 @@ class SheetDismissalTest : LedgerScreenFixture() {
         node(hasText("Discard changes?")).assertIsDisplayed()
         tap("Discard", true)
         node(hasText("Expense details")).assertIsDisplayed()
-        tap("Edit expense")
+        node(hasContentDescription("Expense options")).performClick()
+        tap("Edit expense", fixed = true)
         node(hasContentDescription("Note")).assertTextEquals("")
         handle().performClick()
         node(hasText("Expense details")).assertIsDisplayed()

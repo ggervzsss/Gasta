@@ -81,7 +81,8 @@ class TransactionLogTest {
         await(hasText("−₱120.00")).assertIsDisplayed()
         tap("Lunch")
         await(hasText("Paid from")).assertIsDisplayed()
-        await(hasText("Edit expense")).assertExists()
+        await(hasContentDescription("Expense options")).assertExists()
+        ui.onNodeWithText("Edit expense").assertDoesNotExist()
         ui.onNodeWithText("Amounts hidden").assertDoesNotExist()
         assertEquals(before.cursor, runBlocking { store.home().cursor })
     }

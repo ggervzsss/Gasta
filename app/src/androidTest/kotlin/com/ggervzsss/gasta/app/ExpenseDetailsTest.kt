@@ -38,7 +38,8 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
             ReceiptPanel(model, h, id, busy, {})
         }
         val id = runBlocking { store.home() }.recent.first { it.entry.action is Purchase }.entry.id
-        tap("Edit expense")
+        node(hasContentDescription("Expense options")).performClick()
+        tap("Edit expense", fixed = true)
         tap("Payment")
         tap("Wallet")
         node(hasSetTextAction() and hasContentDescription("Amount (₱)") and hasText("40.00"))
@@ -60,7 +61,8 @@ class ExpenseDetailsTest : LedgerScreenFixture() {
         show(dark = theme == "dark", earlier = listOf(entry(Start(50000)), hold, original), openBudget = false) { h, busy ->
             ReceiptPanel(model, h, original.id, busy, {})
         }
-        tap("Edit expense")
+        node(hasContentDescription("Expense options")).performClick()
+        tap("Edit expense", fixed = true)
         field("Amount (₱)", "65")
         awaitKeyboardResize()
         node(hasContentDescription("Amount (₱)") and hasSetTextAction()).assertTextEquals("65")

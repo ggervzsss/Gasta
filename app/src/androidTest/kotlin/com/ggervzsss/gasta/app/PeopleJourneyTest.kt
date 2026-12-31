@@ -204,7 +204,8 @@ class PeopleJourneyTest : LedgerScreenFixture() {
         node(hasContentDescription("Close"))
         ui.onAllNodes(hasText("Treat for me") and hasClickAction()).onLast().performClick()
         node(hasText("Treat from Sam")).performScrollTo().assertIsDisplayed()
-        tap("Edit expense")
+        node(hasContentDescription("Expense options")).performClick()
+        tap("Edit expense", fixed = true)
         node(hasText("Treat for me · Sam")).assertExists()
         field("Amount (₱)", "65")
         // The IME can still be moving the sheet after text replacement. Invoke the

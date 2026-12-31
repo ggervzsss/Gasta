@@ -14,7 +14,9 @@ import com.ggervzsss.gasta.app.entry.recipientLabel
 import com.ggervzsss.gasta.app.entry.recipientDetail
 import com.ggervzsss.gasta.app.presets.CategoryPicker
 import com.ggervzsss.gasta.ledger.*
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private fun Purchase.plan(): Plan {
     val first = sources.keys.firstOrNull()
@@ -44,7 +46,8 @@ internal fun PurchaseEditor(
     ProtectSheetChanges(amount != purchase.cents.decimal() || note != entry.note || category != purchase.category ||
         at != entry.at || plan != originalPlan)
     val changed = if (entry.at == at) entry else Entry(entry.action, at, ZoneId.systemDefault().id, entry.id, entry.note)
-    Choice("Purchase time", changed.localTime.replace('T', ' ') + " · " + changed.zone) { changeTime = true }
+    Choice("Purchase time", LocalDateTime.parse(changed.localTime)
+        .format(DateTimeFormatter.ofPattern("MMM d, uuuu · h:mm a")) + " · " + changed.zone) { changeTime = true }
     if (changeTime) TimePanel(at, model.clock.millis(), { changeTime = false }) {
         at = it
         changeTime = false

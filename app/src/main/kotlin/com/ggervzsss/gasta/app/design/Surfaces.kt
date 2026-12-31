@@ -47,9 +47,10 @@ fun Page(
 @Composable
 fun Panel(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
-    scrollKey: Any? = null, hideRequested: Boolean = false, content: @Composable ColumnScope.() -> Unit,
+    scrollKey: Any? = null, hideRequested: Boolean = false, action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    GastaSheet(title, dismiss, details, stepBack, hideRequested, scrollKey ?: title) {
+    GastaSheet(title, dismiss, details, stepBack, hideRequested, scrollKey ?: title, action) {
         PanelBody(scrollKey, content)
     }
 }
@@ -62,7 +63,8 @@ internal val LocalBankHeader = compositionLocalOf { false }
 @Composable
 internal fun GastaSheet(
     title: String, dismiss: () -> Unit, details: Boolean = false, stepBack: (() -> Unit)? = null,
-    hideRequested: Boolean = false, stepKey: Any = title, content: @Composable ColumnScope.() -> Unit,
+    hideRequested: Boolean = false, stepKey: Any = title, action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
@@ -111,9 +113,13 @@ internal fun GastaSheet(
                     .padding(horizontal = GastaSize.gutter).padding(top = 36.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(title, Modifier.fillMaxWidth().padding(bottom = 10.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth().padding(bottom = if (action == null) 10.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge, maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (action != null) CompositionLocalProvider(LocalSheetFinish provides finish) { action() }
+                }
                 CompositionLocalProvider(LocalSheetDismissal provides guard, LocalSheetFinish provides finish) {
                     editor.SaveableStateProvider("form") { content() }
                 }

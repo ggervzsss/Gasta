@@ -68,6 +68,22 @@ class EntryControlsTest {
         capture("sorted-picker")
     }
 
+    @Test fun currentTimeShortcutKeepsExactTimeAndHonorsTheBudgetDay() {
+        val now = System.currentTimeMillis()
+        var saved by mutableStateOf<Long?>(null)
+        ui.setContent {
+            GastaTheme(theme == "dark", false) {
+                if (saved == null) TimePanel(now - 60000, now, {}) { saved = it }
+                else TimePanel(now - 86400000, now, {},
+                    requiredDay = budgetDay(java.time.Instant.ofEpochMilli(now - 86400000)).toString()) {}
+            }
+        }
+        icon("Use current time").performClick()
+        ui.waitForIdle()
+        assertEquals(now, saved)
+        icon("Use current time").assertDoesNotExist()
+    }
+
     @Test fun clockSelectsBothHandsStepsAcrossMidnightAndAcceptsTyping() {
         var result: LocalTime? = null
         ui.setContent {

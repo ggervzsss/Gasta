@@ -13,11 +13,12 @@ import androidx.compose.ui.unit.dp
 internal class PanelStep(
     val title: String, val back: (() -> Unit)? = null, val details: Boolean = false,
     val scrollKey: Any = title, val lazy: Boolean = false,
+    val action: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 ) {
     @Composable
     fun Show(close: () -> Unit) {
-        GastaSheet(title, close, details, back, stepKey = scrollKey) {
+        GastaSheet(title, close, details, back, stepKey = scrollKey, action = action) {
             if (lazy) content() else PanelBody(scrollKey, content)
         }
     }
