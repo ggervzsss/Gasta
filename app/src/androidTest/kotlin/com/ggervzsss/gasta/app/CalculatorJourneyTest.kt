@@ -29,7 +29,9 @@ class CalculatorJourneyTest {
         await(hasText("Set budget"))
         icon("Settings")
         tap("Appearance")
+        tap("Display mode")
         tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
         icon("Back")
         icon("Back")
         val before = runBlocking {

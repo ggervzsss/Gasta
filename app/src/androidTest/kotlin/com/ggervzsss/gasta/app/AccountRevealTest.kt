@@ -37,7 +37,9 @@ class AccountRevealTest {
         find(hasText("Set budget"))
         icon("Settings")
         tap("Appearance")
+        tap("Display mode")
         tap(if (theme == "dark") "Dark" else "Light")
+        icon("Back")
         icon("Back")
         icon("Back")
         val actions = Institution.entries.map { OpenAccount(it.title, 25000, it.kind, it.title) } +

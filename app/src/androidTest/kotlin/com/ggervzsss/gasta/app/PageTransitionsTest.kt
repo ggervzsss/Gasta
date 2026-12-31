@@ -72,9 +72,9 @@ class PageTransitionsTest {
         clock.advanceTimeBy(400)
         tap("Appearance")
         frame("child", 112)
-        val moving = ui.onNodeWithText("Text size").fetchSemanticsNode().boundsInRoot
+        val moving = ui.onNodeWithText("Display mode").fetchSemanticsNode().boundsInRoot
         clock.advanceTimeBy(400)
-        val resting = ui.onNodeWithText("Text size").fetchSemanticsNode().boundsInRoot
+        val resting = ui.onNodeWithText("Display mode").fetchSemanticsNode().boundsInRoot
         assertTrue(moving.left > resting.left)
         fun event(p: Float) = BackEventCompat(420f * p, 420f, p, BackEventCompat.EDGE_LEFT)
         ui.runOnUiThread { dispatcher.dispatchOnBackStarted(event(0f)) }
@@ -83,7 +83,7 @@ class PageTransitionsTest {
         frame("predict", 112)
         ui.runOnUiThread { dispatcher.dispatchOnBackCancelled() }
         frame("cancel", 840)
-        node(hasText("Text size")).assertIsDisplayed()
+        node(hasText("Display mode")).assertIsDisplayed()
         ui.runOnUiThread { dispatcher.onBackPressed() }
         frame("reverse", 112)
         clock.advanceTimeBy(500)

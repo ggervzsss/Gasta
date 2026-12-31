@@ -30,6 +30,16 @@ Open **⋯** in Expense details to edit or delete a purchase. Use **Now** in the
 
 To record an earlier time, tap **Now → Time**. Tap or drag on the clock to select the hour and minutes. You can also tap the digits to type, or use the arrows. Check AM or PM, then tap **Use time** and **Set time**.
 
+## Make Gasta your own
+
+Open **Settings → Appearance**. Try **Classic** for the blended background and glass cards, **Blend** for matte cards on a gradient, or **Minimal** for flat surfaces. **Azure** keeps the original clear dock. Changes apply as you choose them. Tap the preview to see sample screens without showing your records.
+
+- Open **Style → Separate styles** to customize light and dark independently. **Display mode** controls when Gasta switches between them.
+- In **Colors**, choose a preset, use Android’s accent or enter a hex color. Gasta adjusts shades for readability. The bird stays blue and income and spending keep their familiar colors.
+- Adjust the background, cards, dock and category icons separately. **Visual effects** can reduce motion and transparency or increase contrast. **Text** controls the font and size.
+- Use **My themes → +** to save the look you’re editing. Tap a saved theme to apply it. **Restore defaults** brings back Azure while keeping your library, display schedule, text and accessibility choices.
+- **Widgets** sets the default style and mode. In an individual widget’s setup, select **Gasta** for the shared style and **Default** for the shared mode. **Automatic** follows Android even when you pick a different default.
+
 ## Choose category and preset icons
 
 Open **Settings → Categories** or **Settings → Quick Add presets** and edit an item. Choose one of 42 icons, or tap a suggested icon to preview it. Save when the selection looks right. For example, you can keep Transportation as a bus and give individual fares their own tricycle or jeepney icons. For Gas, choose **Fuel pump** or **LPG cylinder**.

@@ -35,7 +35,9 @@ class TransactionLogTest {
         await(hasContentDescription("Settings")).performClick()
         ui.onNodeWithText("Hide amounts").assertDoesNotExist()
         tap("Appearance")
+        tap("Display mode")
         tap(if (theme == "dark") "Dark" else "Light")
+        await(hasContentDescription("Back")).performClick()
         await(hasContentDescription("Back")).performClick()
         await(hasContentDescription("Back")).performClick()
         val before = runBlocking {
