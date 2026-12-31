@@ -67,7 +67,7 @@ private class Timeline(val base: Links?) : Links {
 }
 
 /** Use a bounded read for an ordinary append. Revalidate the timeline on historical changes. */
-fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView): Commit {
+fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView, legacySnapshot: Boolean = false): Commit {
     require(cursor.generation == command.generation) { "Ledger replaced. Reopen this screen." }
     require(command.revision == cursor.revision) { "Balances changed. Review this entry again." }
     require(command.today == budgetDay(now).toString()) { "The budget day changed. Review the date." }
@@ -121,7 +121,7 @@ fun evaluate(cursor: Cursor, command: Command, now: Instant, view: JournalView):
     var latestAt = start.latestAt
     val timeline = Timeline(if (rebuild) null else view)
     for ((order, entry) in ordered) {
-        val step = Posting(entry, position, timeline).apply()
+        val step = Posting(entry, position, timeline, legacySnapshot).apply()
         position = step.position
         if (entry.action is Start) lastStart = entry.day
         latestAt = entry.at

@@ -6,6 +6,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 val MANILA = ZoneId.of("Asia/Manila")
+fun bankDate(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(MANILA).toLocalDate()
+
 private val cutoff = LocalTime.of(4, 0)
 
 /** The device zone is used for display only. Reports and balances share one Manila date. */

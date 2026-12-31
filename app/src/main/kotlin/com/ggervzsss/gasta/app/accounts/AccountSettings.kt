@@ -10,7 +10,7 @@ import com.ggervzsss.gasta.app.design.*
 import com.ggervzsss.gasta.ledger.*
 
 private enum class AccountPage(val title: String) {
-    Main("Account settings"), Interest("Interest"), Nickname("Edit nickname"),
+    Main("Account settings"), Nickname("Edit nickname"),
     Remove("Remove unused account"), Archive("Archive account"), Restore("Restore account")
 }
 
@@ -23,8 +23,7 @@ internal fun AccountSettings(
     var page by rememberSaveable { mutableStateOf(AccountPage.Main) }
     val root = { page = AccountPage.Main }
     val archive = if (account.archived) AccountPage.Restore else AccountPage.Archive
-    val step = if (page == AccountPage.Interest) interestStep(id, account, home, model, root)
-    else PanelStep(page.title, root.takeUnless { page == AccountPage.Main }) {
+    val step = PanelStep(page.title, root.takeUnless { page == AccountPage.Main }) {
         Line(account.name, money(account.balance))
         when (page) {
             AccountPage.Nickname -> {
@@ -47,8 +46,8 @@ internal fun AccountSettings(
             }
             AccountPage.Remove -> RemovalReview(id, account, home, model, busy, back, root)
             archive -> {
-                Text(if (account.archived) "Make this account available for new transactions again. Review any paused interest estimates separately."
-                    else "Keep its balance and history. This hides the account from funding choices and pauses interest estimates.")
+                Text(if (account.archived) "Make this account available for new transactions again."
+                    else "Keep its balance and history. This hides the account from funding choices.")
                 Primary(archive.title, !busy) {
                     val change = UpdateAccount(id, account.name, !account.archived)
                     model.submit(home.command(add = listOf(model.entry(change))), close)
@@ -56,11 +55,6 @@ internal fun AccountSettings(
             }
             else -> {
                 Choice(AccountPage.Nickname.title) { page = AccountPage.Nickname }
-                if (!account.archived) Choice(AccountPage.Interest.title, when (account.interest?.enabled) {
-                    true -> "Review estimates and bank credits"
-                    false -> "Estimates paused"
-                    null -> "Set up estimates"
-                }) { page = AccountPage.Interest }
                 if (home.position.held(id) > 0L) Text("Settle or move held funds before archiving.")
                 else Choice(archive.title, "Keep the balance and history") { page = archive }
                 TextButton({ page = AccountPage.Remove }) {

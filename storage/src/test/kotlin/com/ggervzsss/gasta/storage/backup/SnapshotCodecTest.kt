@@ -30,6 +30,7 @@ import com.ggervzsss.gasta.ledger.Start
 import com.ggervzsss.gasta.ledger.StarterCatalog
 import com.ggervzsss.gasta.ledger.budgetDay
 import com.ggervzsss.gasta.ledger.calculate
+import com.ggervzsss.gasta.ledger.held
 import com.ggervzsss.gasta.ledger.institution
 import com.ggervzsss.gasta.ledger.newId
 import com.ggervzsss.gasta.ledger.report
@@ -71,6 +72,25 @@ class SnapshotCodecTest {
         records: List<Record> = source.history(),
     ) = SnapshotCodec.encode(cursor, next.toEpochMilli()) { after ->
         records.subList(after.toInt(), minOf(records.size, after.toInt() + 2)).map { it.intentRow() }
+    }
+
+    // Synthetic portable export from 0.23.1 with a fractional remainder and a split credit.
+    @Test fun verifyOldInterestBeforeDroppingOnlyTheEstimate() = runBlocking {
+        val file = requireNotNull(javaClass.getResourceAsStream("/interest-v4.gasta")).use { it.readBytes() }
+        source = SnapshotCodec.stage(PortableBackup.open(file), next).journal
+        val p = source.cursor.position
+        val id = p.accounts.keys.single()
+        val state = requireNotNull(p.accounts.getValue(id).interest)
+        assertFalse(state.enabled)
+        assertEquals(0L, state.fraction)
+        assertEquals("2027-01-01", state.reconciled)
+        assertEquals(1500107L, p.balance(id))
+        assertEquals(1000070L, p.held(id))
+        assertEquals(37L, source.active().last().effect.income)
+        val restored = SnapshotCodec.stage(encode(), next).journal
+        assertEquals(source.cursor, restored.cursor)
+        assertEquals(source.history(), restored.history())
+        assertEquals(source.active(), restored.active())
     }
 
     @Test fun heldFundsReplayWithUnchangedLegacySnapshot() = runBlocking {
@@ -290,7 +310,7 @@ class SnapshotCodecTest {
         reject(build(frame = stripped))
         reject(build(frame = json.replace("\"fresh\":1000", "\"fresh\":123,\"fresh\":1000")))
         assertEquals(source.cursor, SnapshotCodec.stage(build(frame = json), next).journal.cursor)
-        reject(build(version = 5, frame = json))
+        reject(build(version = 6, frame = json))
         reject(build(length = Int.MAX_VALUE))
         reject(build(length = -1))
         val valid = encode()

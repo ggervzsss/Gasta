@@ -7,7 +7,16 @@ import kotlinx.serialization.Serializable
 data class Record(val command: Command, val committedAt: Long)
 
 /** The staging validator is also a deterministic reference implementation for repository tests. */
-class Journal(generation: String, starter: StarterCatalog = StarterCatalog.Illustrated) : JournalView {
+class Journal(
+    generation: String, starter: StarterCatalog = StarterCatalog.Illustrated,
+    private var legacySnapshot: Boolean = false,
+) : JournalView {
+    /** Call only after checking the old snapshot against its original cursor. */
+    fun finishLegacyImport() {
+        legacySnapshot = false
+        cursor = cursor.withoutEstimates()
+    }
+
     var cursor = Cursor(generation, starter)
         private set
     private val records = linkedMapOf<String, Record>()
@@ -28,7 +37,7 @@ class Journal(generation: String, starter: StarterCatalog = StarterCatalog.Illus
             require(it.command == command) { "This retry has different details." }
             return false
         }
-        val commit = evaluate(cursor, command, now, this)
+        val commit = evaluate(cursor, command, now, this, legacySnapshot)
         for (id in commit.removed + commit.changed.map { it.entry.id }) {
             rows.remove(id)?.entry?.action?.references()?.forEach { edges[it]?.remove(id) }
         }

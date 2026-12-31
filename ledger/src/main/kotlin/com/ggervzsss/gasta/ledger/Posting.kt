@@ -16,7 +16,7 @@ class AccountShortfall(
     name: String,
 ) : IllegalArgumentException("$name is short by ${money(shortfall)} on $day.")
 
-internal class Posting(val entry: Entry, initial: Position, val links: Links) {
+internal class Posting(val entry: Entry, initial: Position, val links: Links, val legacySnapshot: Boolean) {
     var position = initial.on(entry.day)
     private var delta = emptyMap<String, Long>()
 
@@ -51,7 +51,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
                 val old = requireNotNull(position.accounts[a.account]) { "Account unavailable." }
                 require(!a.archived || position.held(a.account) == 0L) { "Move or settle held funds before archiving." }
                 old.copy(name = a.name).validateIdentity()
-                val interest = old.interest?.until(bankDate(entry.at),old.balance)
+                val interest = old.legacyStateAtEntry()
                 account(a.account, old.copy(name = a.name, archived = a.archived,
                     interest = if (a.archived) interest?.copy(enabled = false) else interest))
                 Effect()
@@ -121,6 +121,9 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
         return Step(position, effect.copy(changes = delta))
     }
 
+    private fun Account.legacyStateAtEntry() =
+        if (legacySnapshot) interest?.until(bankDate(entry.at), balance) else interest
+
     private fun account(id: String, account: Account) {
         position = position.copy(accounts = position.accounts + (id to account))
     }
@@ -140,7 +143,7 @@ internal class Posting(val entry: Entry, initial: Position, val links: Links) {
             val after = Math.addExact(old.balance, signed)
             val free = after - position.held(id)
             if (free < 0) throw AccountShortfall(id, -free, entry.id, entry.day, old.name)
-            account(id, old.copy(balance = after, interest = old.interest?.until(bankDate(entry.at), old.balance)))
+            account(id, old.copy(balance = after, interest = old.legacyStateAtEntry()))
         }
         delta = delta + (id to signed)
     }

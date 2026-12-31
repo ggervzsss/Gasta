@@ -92,11 +92,11 @@ class HeldFundsTest {
         assertEquals(Totals(), report.totals)
     }
 
-    @Test fun interestUsesPhysicalClosingBalanceAndOnlyCreditsMyPortionToIncome() {
+    @Test fun legacyInterestOnlyCreditsMyPortionToIncome() {
         post(SetInterest(bank, RateTiers(365, 2000000, 365, 0), true))
         time = time.plusSeconds(120)
         post(FundEntry(bank, FundKind.Return, 1, id))
-        assertEquals(150, p.accounts.getValue(bank).interest!!.estimate)
+        assertEquals(0L, p.accounts.getValue(bank).interest!!.estimate)
         val credit = InterestCredit(bank, "2026-12-01", 150, HeldShare(id, bank, 100))
         post(credit)
         assertEquals(1500149, p.balance(bank))

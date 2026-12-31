@@ -7,6 +7,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.accounts.AccountSettings
 import com.ggervzsss.gasta.app.accounts.AccountsScreen
 import com.ggervzsss.gasta.app.accounts.CreateAccountPanel
 import com.ggervzsss.gasta.app.accounts.StatementScreen
@@ -209,6 +210,19 @@ class AccountsJourneyTest : LedgerScreenFixture() {
             icon("Back")
             node(hasContentDescription("Open " + bank.title))
         }
+    }
+
+    @Test fun settingsWithOldRatesOnlyOfferAccountManagement() {
+        val bank = entry(OpenAccount("Savings", 0))
+        val plan = entry(SetInterest(bank.id, RateTiers(325, 100_000_000, 375, 2000), true))
+        show(dark = theme == "dark", earlier = listOf(bank, plan)) { h, _ ->
+            AccountSettings(bank.id, h, model, {}, {})
+        }
+        node(hasText("Edit nickname"))
+        ui.onNodeWithText("Interest").assertDoesNotExist()
+        tap("Archive account")
+        ui.onNodeWithText("interest", substring = true, ignoreCase = true).assertDoesNotExist()
+        assertTrue(save("Archive account").accounts.getValue(bank.id).archived)
     }
 
     @Test fun keepTheRunningBalanceWhenFilteredAndPreserveAnArchivedStatement() {

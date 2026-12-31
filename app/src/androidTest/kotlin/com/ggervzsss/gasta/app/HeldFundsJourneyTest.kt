@@ -194,23 +194,36 @@ class HeldFundsJourneyTest : LedgerScreenFixture() {
         assertEquals(Totals(), runBlocking { store.report(day).totals })
     }
 
-    @Test fun heldInterest() {
+    @Test fun legacyCreditKeepsHeldAndPersonalSharesOnReceipt() {
         val earlier = (before + entry(SetInterest(bank.id, RateTiers(350, 5000000, 350, 2000), true))).map {
-            Entry(it.action, clock.millis() - 86400000L, clock.zone.id, it.id)
+            Entry(it.action, it.at - 86400000L, it.zone, it.id)
         }
-        show(dark = dark, earlier = earlier, openBudget = false) { h, _ ->
-            interestStep(bank.id, h.position.accounts.getValue(bank.id), h, model, {}).Show {}
+        val credit = entry(InterestCredit(bank.id, "2026-12-31", 115, HeldShare(deposit.id, bank.id, 77)))
+        show(dark = dark, earlier = earlier + credit, openBudget = false) { h, busy ->
+            ReceiptPanel(model, h, credit.id, busy) {}
         }
-        tap("Reconcile bank credit")
-        input("Interest actually received (₱)", "1.15")
-        tap("Split manually")
-        input("For Household bills (₱)", "0.77")
-        photo("interest")
-        tap("Review credit")
-        val p = save("Confirm reconciliation")
+        node(hasText("Held interest")).performScrollTo()
+        node(hasText("Your interest")).performScrollTo()
+        val p = runBlocking { store.home().position }
         assertEquals(1500115, p.balance(bank.id))
         assertEquals(500038, p.spendable(bank.id))
         assertEquals(38, runBlocking { store.report(day).income })
+        runBlocking {
+            val backups = LedgerBackups(store, clock)
+            val file = backups.exportPortable()
+            val add = entry(External(bank.id, 71, FlowKind.Deposit)).copy(note = "Savings Interest")
+            store.save(store.home().command(add = listOf(add)))
+            lateinit var rollback: ByteArray
+            backups.restore(backups.preview(file), file, null, null) {
+                rollback = it.copyOf()
+                rollback
+            }
+            assertEquals(p, store.home().position)
+            backups.restore(backups.preview(rollback), rollback, null, null) { it }
+            assertEquals(1500186, store.home().position.balance(bank.id))
+            assertEquals(1000077, store.home().position.held(bank.id))
+            assertEquals(38, store.report(day).income)
+        }
     }
 
     @Test fun refundBackToOriginalFund() {

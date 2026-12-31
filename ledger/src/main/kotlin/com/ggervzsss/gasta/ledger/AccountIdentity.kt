@@ -91,7 +91,7 @@ fun Position.requireDistinctAccount(name: String, except: String? = null) {
 fun Account.removalBlocker(hasActivity: Boolean): String? = when {
     balance != 0L -> "Move the remaining ${money(balance)} before closing this account. Archive it to keep its statement."
     hasActivity -> "This account has recorded activity. Archive it to keep its statement and receipts."
-    interest != null -> "Interest settings refer to this account. Archive it to keep its history."
+    interest != null -> "Earlier records reference this account. Archive it to keep its history."
     else -> null
 }
 

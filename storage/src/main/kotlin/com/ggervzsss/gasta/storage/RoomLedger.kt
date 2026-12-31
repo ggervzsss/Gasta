@@ -36,7 +36,9 @@ class RoomLedger internal constructor(
     override val revisions = dao.revisions().map { it ?: 0L }
     override fun close() = db.close()
 
-    internal suspend fun current() = dao.head()?.let { codec.decodeFromString<Cursor>(it.cursor) }
+    private fun Head.readCursor() = codec.decodeFromString<Cursor>(cursor).withoutEstimates()
+
+    internal suspend fun current() = dao.head()?.let { it.readCursor() }
         ?: error("The ledger could not be opened.")
 
     override suspend fun home() = load(includeRecent = true)
@@ -48,10 +50,10 @@ class RoomLedger internal constructor(
 
     private suspend fun load(includeRecent: Boolean): Dashboard {
         val existing = db.withReadTransaction {
-            dao.head()?.let { dashboard(codec.decodeFromString<Cursor>(it.cursor), includeRecent) }
+            dao.head()?.let { dashboard(it.readCursor(), includeRecent) }
         }
         return existing ?: db.withWriteTransaction {
-            val cursor = dao.head()?.let { codec.decodeFromString<Cursor>(it.cursor) } ?: run {
+            val cursor = dao.head()?.let { it.readCursor() } ?: run {
                 check(dao.hasHistory().not()) { "Ledger header missing. Recovery required." }
                 Cursor(newId()).also { dao.advance(Head(revision = 0, cursor = codec.encodeToString(it))) }
             }

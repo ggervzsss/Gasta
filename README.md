@@ -107,15 +107,12 @@ Your account shows the full balance. **Your money** is available for personal pa
 
 - In the fund’s **⋯** menu, use **Transfer funds** to move money between accounts for the same owner. **Return funds** records money sent back. **Make mine** counts money you can keep as personal money in, with no change to the bank balance.
 - Open the original expense and choose **⋯ → Refund held funds** to put a refund back into that fund. You can complete a fund at zero and reopen it from **Completed**.
-- Interest estimates use the full bank balance. When reconciling a credit, choose **Keep all** or **Split manually**. Assign a share to one fund and the rest counts as your income. Gasta records the bank credit once.
 
-## Estimate account interest
+## Record bank interest
 
-Open **Account settings → Interest**. Choose **Single rate** if the same annual rate applies to the entire balance. For **Tiered rates**, enter the first rate, the balance it covers and the rate on the excess. Enter percentages before tax. Withholding tax is the percentage taken from interest earned. If your bank only quotes a net rate, check its gross rate and withholding before saving.
+When your bank credits interest, open the account and tap **Deposit → My money**. Enter the amount received. You can type a note such as **Savings Interest** or accept a suggestion from your past deposits when personalization is on. The note is optional and the entry remains a regular deposit. If part belongs to someone else, record that share separately under **Held funds** and enter only your own share under **My money**.
 
-For MariBank Mobile Savings, **Fill MariBank rates** copies the [published example for Philippine residents](https://www.maribank.ph/help-center/article/10034) into the form. It is an offline example effective January 15, 2026. Check the terms for your account and edit any field before tapping **Use these rates from today**.
-
-Estimates use completed Manila calendar days and carry fractions of a centavo forward. They do not compound unconfirmed credits. When the bank pays interest, reconcile the actual net amount. If you already entered the credit as a deposit, choose **Already recorded as a deposit** to avoid counting it twice.
+Gasta no longer estimates interest. Previously confirmed credits and their held shares stay in your history. Unconfirmed estimates never change your balance. Older backups still open. If an account had interest settings, use Gasta 0.23.2 or later to restore newly exported backups.
 
 ## Beyond today’s budget
 

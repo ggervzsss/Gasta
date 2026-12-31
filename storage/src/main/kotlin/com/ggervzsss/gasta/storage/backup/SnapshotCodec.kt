@@ -29,7 +29,7 @@ internal class StagedSnapshot(val exportedAt: Long, val journal: Journal)
 
 /** V1 framed the entire position. V2 and V3 imply a starter. V4 stores it explicitly. */
 internal object SnapshotCodec {
-    private const val VERSION = 4
+    private const val VERSION = 5
     private const val MAX_RECORDS = 100_000L
     private const val MAX_EXPANDED = 64 * 1024 * 1024
 
@@ -52,7 +52,8 @@ internal object SnapshotCodec {
         checkCapacity(expected.revision in 0..MAX_RECORDS)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(DeflaterOutputStream(bytes)).use { out ->
-            out.writeInt(VERSION)
+            // V5 excludes retired accruals. Keep V4 for unaffected ledgers.
+            out.writeInt(if (expected.position.accounts.values.any { it.interest != null }) VERSION else 4)
             out.writeLong(exportedAt)
             fun writeFrame(json: String) {
                 val data = json.encodeToByteArray(throwOnInvalidSequence = true)
@@ -105,11 +106,11 @@ internal object SnapshotCodec {
                 val generation = legacy?.generation ?: frames.read<String>()
                 require(generation.isNotBlank())
                 val starter = when (version) {
-                    4 -> frames.read<StarterCatalog>()
+                    4, 5 -> frames.read<StarterCatalog>()
                     3 -> StarterCatalog.Everyday
                     else -> StarterCatalog.Original
                 }
-                val journal = Journal(generation, starter)
+                val journal = Journal(generation, starter, legacySnapshot = version <= 4)
                 repeat(revision.toInt()) {
                     currentCoroutineContext().ensureActive()
                     val record = frames.read<Record>()
@@ -119,6 +120,7 @@ internal object SnapshotCodec {
                 require(input.read() == -1 && inflater.finished() && inflater.bytesRead == compressed.size.toLong())
                 if (legacy != null) require(journal.cursor == legacy)
                 else require(checksum(journal.cursor).contentEquals(expected))
+                if (version <= 4) journal.finishLegacyImport()
                 return StagedSnapshot(exportedAt, journal)
             }
         } catch (e: CancellationException) {

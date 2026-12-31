@@ -1,19 +1,16 @@
 package com.ggervzsss.gasta.ledger
 
 import java.math.BigInteger
-import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Rates and deductions in hundredths of one percent. No provider data is fetched. */
+/** Persisted actions from earlier releases. Keep the wire names and credit allocations intact. */
 @Serializable
 data class RateTiers(val first: Long, val threshold: Long, val excess: Long, val withheld: Long) {
     fun validate() {
-        require(first in 0..10000 && excess in 0..10000 && withheld in 0..10000 && threshold > 0) {
-            "Review both rates, the tier limit and withholding."
-        }
+        require(first in 0..10000 && excess in 0..10000 && withheld in 0..10000 && threshold > 0)
     }
 }
 
@@ -26,8 +23,6 @@ data class InterestCredit(val account: String, val through: String, val actual: 
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val held: HeldShare? = null,
 ) : Action
-
-fun bankDate(at: Long): LocalDate = Instant.ofEpochMilli(at).atZone(MANILA).toLocalDate()
 
 // Exact common denominator for 365 and 366, including two basis-point factors.
 private const val yearFactor = 365L * 366L
@@ -42,8 +37,8 @@ data class InterestState(
     val fraction: Long = 0,
     val reconciled: String? = null,
 ) {
-    /** The balance stays constant until the next movement. Accrue only completed Manila dates. */
-    fun until(date: LocalDate, balance: Long): InterestState {
+    // Only snapshots through V4 checksum the accrued estimate. Never run on live movements.
+    internal fun until(date: LocalDate, balance: Long): InterestState {
         var cursor = LocalDate.parse(since)
         require(date >= cursor)
         if (date == cursor) return this
@@ -75,10 +70,11 @@ internal fun Posting.setInterest(a: SetInterest): Effect {
     a.rates.validate()
     val account = requireNotNull(position.accounts[a.account])
     require(!account.archived)
-    val date = bankDate(entry.at)
-    val current = account.interest?.until(date,account.balance)
-    val plan = current?.copy(rates = a.rates, enabled = a.enabled)
-        ?: InterestState(a.rates,date.toString(),a.enabled)
+    val plan = if (legacySnapshot) {
+        val date = bankDate(entry.at)
+        account.interest?.until(date, account.balance)?.copy(rates = a.rates, enabled = a.enabled)
+            ?: InterestState(a.rates, date.toString(), a.enabled)
+    } else InterestState(a.rates, "", false, reconciled = account.interest?.reconciled)
     position = position.copy(accounts = position.accounts + (a.account to account.copy(interest = plan)))
     return Effect()
 }
@@ -86,7 +82,8 @@ internal fun Posting.setInterest(a: SetInterest): Effect {
 internal fun Posting.creditInterest(a: InterestCredit): Effect {
     val account = requireNotNull(position.accounts[a.account])
     val date = bankDate(entry.at)
-    val plan = requireNotNull(account.interest).until(date,account.balance)
+    val prior = requireNotNull(account.interest)
+    val plan = if (legacySnapshot) prior.until(date, account.balance) else prior
     require(!account.archived && a.actual >= 0 && date.minusDays(1).toString() == a.through)
     require(plan.reconciled == null || plan.reconciled < a.through) { "This period was already reconciled." }
     val updated = account.copy(interest = plan.copy(estimate = 0, reconciled = a.through))
@@ -98,4 +95,14 @@ internal fun Posting.creditInterest(a: InterestCredit): Effect {
     adjustFund(share.fund, a.account, share.cents) { it.copy(received = Math.addExact(it.received, share.cents)) }
     val mine = a.actual - share.cents
     return Effect(income = mine, personalChanges = if (mine == 0L) emptyMap() else mapOf(a.account to mine))
+}
+
+/** Drop derived accruals from old Room headers and verified backups. Keep the
+ * last reconciliation for duplicate checks. Original actions remain in the journal. */
+fun Cursor.withoutEstimates(): Cursor {
+    if (position.accounts.values.none { it.interest?.since?.isNotEmpty() == true }) return this
+    return copy(position = position.copy(accounts = position.accounts.mapValues { (_, account) ->
+        val plan = account.interest ?: return@mapValues account
+        account.copy(interest = InterestState(plan.rates, "", false, reconciled = plan.reconciled))
+    }))
 }

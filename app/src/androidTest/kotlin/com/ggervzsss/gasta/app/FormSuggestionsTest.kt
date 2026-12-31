@@ -29,6 +29,25 @@ class FormSuggestionsTest : LedgerScreenFixture() {
     }
     private fun use(description: String) = node(hasContentDescription(description)).performScrollTo().performClick()
 
+    @Test fun savingsInterestIsAnOptionalDepositNoteAndDoesNotChangeHeldMoney() {
+        val history = listOf(bank) + (3 downTo 1).map {
+            prior(it, External(bank.id, 71, FlowKind.Deposit), "Savings Interest")
+        } + prior(1, FundEntry(bank.id, FundKind.Deposit, 500000, owner = "Sam"))
+        show(dark = dark, earlier = history, openBudget = false) { h, _ ->
+            AccountMovement(bank.id, AccountAction.Deposit, model, h) {}
+        }
+        field("Amount (₱)", "0.71")
+        awaitKeyboardResize()
+        use("Use suggested note, Savings Interest")
+        node(hasContentDescription("Note (optional)")).assertTextEquals("Savings Interest")
+        val result = save("Deposit")
+        assertEquals(284L, result.spendable(bank.id))
+        assertEquals(500000L, result.held(bank.id))
+        val deposit = runBlocking { store.read(day, 20) }.single { it.entry.action is External }
+        assertEquals("Savings Interest", deposit.entry.note)
+        assertEquals(External(bank.id, 71, FlowKind.Deposit), deposit.entry.action)
+    }
+
     @Test fun chooseTransferDetailsThenReviewBeforePosting() {
         show(dark = dark, earlier = transfers) { h, busy -> TransferPanel(h, model, Funds(CASH, null), busy, {}) }
         use("Use suggested destination, Savings")
