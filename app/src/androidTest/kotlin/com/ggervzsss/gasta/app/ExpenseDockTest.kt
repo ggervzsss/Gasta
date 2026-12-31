@@ -70,7 +70,7 @@ class ExpenseDockTest : LedgerScreenFixture() {
         ui.onNodeWithText("Save expense · ₱81.00").assertIsEnabled()
     }
 
-    @Test fun inspectDockWhileItsShadowIsFading() {
+    @Test fun inspectDockDuringMorph() {
         open()
         ui.mainClock.autoAdvance = false
         try {

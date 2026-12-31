@@ -85,15 +85,15 @@ internal fun EntryFrame(
                 contentAlignment = Alignment.BottomCenter) {
                 val collapse = { collapsed = true }
                 val enabled = manual && !menu && !collapsed
-                if (progress < 1f) HomeControls(
+                HomeControls(
                     onAccounts = { choose(Accounts) }, onEntry = close, onMenu = if (menu) dismiss else open,
                     modifier = Modifier.padding(bottom = GastaSize.dockInset)
                         .widthIn(max = GastaSize.dockWidth).expenseDock(progress, enabled, collapse),
-                    expanded = true, menuOpen = menu,
+                    expanded = true, menuOpen = menu, collapse = progress,
                     entryModifier = if (enabled) Modifier.collapseAction(collapse) else Modifier,
                     menuModifier = Modifier.menuGesture(gesture, open, dismiss, choose),
                 )
-                if (collapsed) RestoreDock(progress) { collapsed = false }
+                if (progress == 1f) RestoreDock { collapsed = false }
             }
         }
     }

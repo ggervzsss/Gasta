@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -46,32 +47,53 @@ internal fun HomeControls(
     menuModifier: Modifier = Modifier,
     expanded: Boolean = false,
     menuOpen: Boolean = false,
+    collapse: Float = 0f,
     motion: HomeMotion? = null,
 ) {
     val dark = LocalGastaColors.current.dark
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(
-            modifier = Modifier.guide(Tour.Start, GuideSpot.Dock).widthIn(max = GastaSize.dockWidth).fillMaxWidth().height(GastaSize.dockHeight)
-                .dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
+        // Only the glass and side controls fade. Keep one continuous
+        // silhouette from the close button to the restore handle.
+        val visibility = (1f - 2f * collapse).coerceAtLeast(0f)
+        if (visibility > 0f) Row(
+            modifier = Modifier.guide(Tour.Start, GuideSpot.Dock).widthIn(max = GastaSize.dockWidth)
+                .fillMaxWidth().height(GastaSize.dockHeight).graphicsLayer {
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                    alpha = visibility
+                    scaleX = 1f - .6f * collapse
+                    scaleY = 1f - .85f * collapse
+                }.dockGlass(dark).dockFlow(dark, motion).padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FloatingControl(R.drawable.ic_wallet, "Accounts", onAccounts)
             FloatingControl(
-                if (expanded) R.drawable.ic_close else null,
-                if (expanded) "Close expense entry" else stringResource(R.string.manual_expense),
-                onEntry,
-                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird),
-                primary = true, motion = motion,
-            )
-            FloatingControl(
                 if (menuOpen) R.drawable.ic_close else R.drawable.ic_grid,
                 if (menuOpen) "Close App Menu" else stringResource(R.string.app_menu),
                 onMenu, menuModifier,
             )
+        } else Spacer(Modifier.height(GastaSize.dockHeight))
+        val label = if (expanded) "Close expense entry" else stringResource(R.string.manual_expense)
+        if (collapse == 0f) {
+            FloatingControl(if (expanded) R.drawable.ic_close else null, label, onEntry,
+                modifier = entryModifier.guide(Tour.Start, GuideSpot.Bird), primary = true, motion = motion)
+        } else {
+            Surface(
+                modifier = Modifier.size(54.dp + 4.dp * collapse, 54.dp - 49.dp * collapse),
+                shape = CircleShape, shadowElevation = 4.dp * visibility,
+                color = androidx.compose.ui.graphics.lerp(entryColor(), MaterialTheme.colorScheme.onSurfaceVariant, collapse),
+            ) {
+                if (visibility > 0f) Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_close), null, Modifier.size(GastaSize.toolbarIcon * visibility),
+                        tint = Color.White.copy(alpha = visibility))
+                }
+            }
         }
     }
 }
+
+@Composable
+private fun entryColor() = if (LocalGastaColors.current.dark) LocalGastaColors.current.button else Color(0xFF0B60CF)
 
 @Composable
 private fun FloatingControl(
@@ -101,11 +123,7 @@ private fun FloatingControl(
                 scaleY = scale
             },
         shape = CircleShape,
-        color = when {
-            !primary -> Color.Transparent
-            LocalGastaColors.current.dark -> LocalGastaColors.current.button
-            else -> Color(0xFF0B60CF)
-        },
+        color = if (primary) entryColor() else Color.Transparent,
         contentColor = if (primary) Color.White else scheme.onSurface,
         shadowElevation = if (primary) 4.dp else 0.dp,
     ) {
