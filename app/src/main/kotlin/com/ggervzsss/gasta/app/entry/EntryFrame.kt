@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.GastaSize
+import com.ggervzsss.gasta.app.design.GastaMotion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,11 +46,11 @@ internal fun EntryFrame(
     val choose: (NavKey) -> Unit = { menu = false; navigate(it) }
     val hasDock = !history && !floating
     val manual = hasDock && !quick
-    // Leaving Manual Entry drops both the choice and any in-flight animation.
+    // Reset the choice on page change, keeping the same animated silhouette.
     var collapsed by remember(manual) { mutableStateOf(false) }
-    val progress = if (manual) animateFloatAsState(
-        if (collapsed) 1f else 0f, tween(360), label = "Collapse expense dock",
-    ).value else 0f
+    val progress = animateFloatAsState(
+        if (collapsed) 1f else 0f, tween(if (quick) GastaMotion.PageOpen else 360), label = "Collapse expense dock",
+    ).value
     val reclaimed = (GastaSize.dockClearance + KeypadBottomGap - GastaSize.touch) * progress
     val bottom = if (hasDock) GastaSize.dockClearance - reclaimed else 0.dp
     Box(Modifier.fillMaxSize().imePadding()) {
@@ -93,7 +94,7 @@ internal fun EntryFrame(
                     entryModifier = if (enabled) Modifier.collapseAction(collapse) else Modifier,
                     menuModifier = Modifier.menuGesture(gesture, open, dismiss, choose),
                 )
-                if (progress == 1f) RestoreDock { collapsed = false }
+                if (manual && progress == 1f) RestoreDock { collapsed = false }
             }
         }
     }
