@@ -2,7 +2,10 @@ package com.ggervzsss.gasta.app
 
 import androidx.compose.ui.test.*
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ggervzsss.gasta.app.budget.BudgetForm
 import com.ggervzsss.gasta.app.budget.SetupPanel
+import com.ggervzsss.gasta.app.home.DayReview
+import com.ggervzsss.gasta.app.home.HomeScreen
 import com.ggervzsss.gasta.ledger.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -18,17 +21,24 @@ class BudgetFormTest : LedgerScreenFixture() {
         ui.onNodeWithText("Save without starting today").assertDoesNotExist()
     }
 
-    @Test fun yesterdayOpensAsADialogWithAReachableBudgetAction() {
-        val prior = Entry(Start(12000), clock.millis() - 86400000, clock.zone.id)
-        show(earlier = listOf(prior), openBudget = false, dark = dark) { home, _ ->
-            com.ggervzsss.gasta.app.home.DayReview(model, home, true)
+    @Test fun yesterdayShowsBalancesInASheetWithoutActivity() {
+        fun prior(action: Action) = Entry(action, clock.millis() - 86400000, clock.zone.id)
+        val bank = prior(OpenAccount("Savings", 0))
+        val entries = listOf(bank, prior(Start(25000)), prior(Purchase(8000)),
+            prior(Move(mapOf(CASH to 5000L), bank.id)))
+        show(earlier = entries, openBudget = false, dark = dark) { home, busy ->
+            HomeScreen(home, false, {}, {}, { BudgetForm(home, busy, {}) },
+                {}, {}, {}, {}, {}, {}, {}, {}, {}, motion = null)
+            DayReview(model, home, true)
         }
-        node(hasText("Yesterday’s summary") and hasAnyAncestor(isDialog())).assertIsDisplayed()
-        ui.onNodeWithContentDescription("Close").assertDoesNotExist()
+        node(hasText("Yesterday’s summary")).assertIsDisplayed()
+        node(hasContentDescription("Close")).assertIsDisplayed()
+        node(hasText("Across all balances")).assertIsDisplayed()
         ui.onNodeWithText("Latest activity").assertDoesNotExist()
-        captureFixtureWindow("summary-dialog-$dark")
-        tap("Set today’s budget", fixed = true)
-        ui.onNodeWithText("Yesterday’s summary").assertDoesNotExist()
+        ui.onNodeWithText("All activity").assertDoesNotExist()
+        captureFixtureWindow("summary-sheet-$dark")
+        tap("Set today’s budget")
+        ui.waitUntil(5000) { ui.onAllNodesWithText("Yesterday’s summary").fetchSemanticsNodes().isEmpty() }
         assertEquals(12000L, runBlocking { store.home().position.pending.values.total() })
     }
 
