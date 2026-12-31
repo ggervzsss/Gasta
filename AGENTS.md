@@ -100,11 +100,16 @@ or deployment instructions in the current request.
 
 - Install on the named target only, or on each connected, authorized
   physical phone when no target was specified.
-- Build `:app:assembleRelease` using the normal release configuration.
-  Use the existing owner signing helper at
-  `~/.local/share/gasta-signing/sign-release`. Verify the release signature,
-  package `com.ggervzsss.gasta.app`, and version. Keep the signed APK in
-  `dist/` and archive its matching R8 mapping privately.
+- Keep the signed universal APK for general distribution. Build it with
+  `:app:assembleRelease` and use it when a phone's architecture is unknown.
+- For HOT 70 and NOTE 12, install the signed ARM64 APK by default. Build
+  it with `-PgastaArm64=true :app:assembleRelease` and confirm the phone
+  supports `arm64-v8a`. Keep the `-arm64-v8a.apk` suffix in `dist/`.
+- Sign each build with `~/.local/share/gasta-signing/sign-release`.
+  Verify the signature, package `com.ggervzsss.gasta.app`, version and
+  included architectures. Save each signed APK in `dist/` and archive
+  its matching R8 mapping privately before building the next variant,
+  since both builds share the same Gradle output paths.
 - Use `adb -s <serial> install --user <current-user> -r <signed-apk>` to
   preserve existing app data. Never clear data, uninstall an existing app,
   downgrade, substitute a debug build or replace the signing key to force
