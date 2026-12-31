@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import com.ggervzsss.gasta.app.Funds
 import com.ggervzsss.gasta.app.GastaModel
 import com.ggervzsss.gasta.app.R
@@ -106,74 +107,81 @@ internal fun TransferPanel(
                 mode = side
                 choseDestination = true
             }
-            BalanceField("From", pos, source, {
-                from = it
-                if (combining) mode = Split.None
-                if (it == CASH && outside) {
-                    outside = false
-                    to = null
-                }
-            }, includeCash = true, except = dest, special = "Several balances".takeIf { combining }) { finish ->
-                if (!distributing && !outside && dest != null && count - (if (starts) 0 else 1) >= 2) {
-                    Choice("Combine balances", "Enter an amount from each source.", combining) {
-                        finish { splitBy(Split.Sources, source) }
+            fun destination(id: String?) {
+                if (distributing) mode = Split.None
+                choseDestination = true
+                outside = id == null
+                to = id
+            }
+            val canReverse = page.to == null && !outside && !starts &&
+                (combining || source != null) && (distributing || dest != null)
+            // The switch already has a full touch target. Avoid the sheet's extra gaps on both sides.
+            Column(verticalArrangement = Arrangement.spacedBy(if (canReverse) 2.dp else 10.dp)) {
+                BalanceField("From", pos, source, {
+                    from = it
+                    if (combining) mode = Split.None
+                    if (it == CASH && outside) {
+                        outside = false
+                        to = null
+                    }
+                }, includeCash = true, except = dest, special = "Several balances".takeIf { combining }) { finish ->
+                    if (!distributing && !outside && dest != null && count - (if (starts) 0 else 1) >= 2) {
+                        Choice("Combine balances", "Enter an amount from each source.", combining) {
+                            finish { splitBy(Split.Sources, source) }
+                        }
                     }
                 }
+                if (page.to == null) {
+                    if (canReverse) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            IconButton({
+                                choseDestination = true
+                                reversed = !reversed
+                                val old = from
+                                from = to
+                                to = old
+                                mode = when (mode) {
+                                    Split.Sources -> Split.Destinations
+                                    Split.Destinations -> Split.Sources
+                                    Split.None -> Split.None
+                                }
+                            }) {
+                                Icon(painterResource(R.drawable.ic_transfer), "Reverse direction",
+                                    Modifier.size(GastaSize.toolbarIcon).rotate(90f), tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                    val special = when {
+                        outside -> "Outside Gasta"
+                        distributing -> "Several accounts"
+                        starts -> "Start budget"
+                        else -> null
+                    }
+                    BalanceField("To", pos, dest, ::destination, includeCash = true, except = source,
+                        create = { create = true }, special = special) { finish ->
+                        if (!home.active) Choice("Start budget", "Fund today from the selected accounts", starts) {
+                            finish { destination(CASH) }
+                        }
+                        if (!combining && source != null && count >= 3) {
+                            Choice("Use several accounts", "Enter an amount for each destination.", distributing) {
+                                finish { outside = false; splitBy(Split.Destinations, dest.takeUnless { starts }) }
+                            }
+                        }
+                        if (source != null && source != CASH) {
+                            Choice("Outside Gasta", "Leaves tracked balances without recording an expense.", outside) {
+                                finish { destination(null) }
+                            }
+                        }
+                    }
+                } else Line("To", pos.label(page.to))
             }
             if (page.to == null) {
-                if (!outside && !starts && (combining || source != null) && (distributing || dest != null)) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        IconButton({
-                            choseDestination = true
-                            reversed = !reversed
-                            val old = from
-                            from = to
-                            to = old
-                            mode = when (mode) {
-                                Split.Sources -> Split.Destinations
-                                Split.Destinations -> Split.Sources
-                                Split.None -> Split.None
-                            }
-                        }) {
-                            Icon(painterResource(R.drawable.ic_transfer), "Reverse direction",
-                                Modifier.size(GastaSize.toolbarIcon).rotate(90f), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-                fun destination(id: String?) {
-                    if (distributing) mode = Split.None
-                    choseDestination = true
-                    outside = id == null
-                    to = id
-                }
-                val special = when {
-                    outside -> "Outside Gasta"
-                    distributing -> "Several accounts"
-                    starts -> "Start budget"
-                    else -> null
-                }
-                BalanceField("To", pos, dest, ::destination, includeCash = true, except = source,
-                    create = { create = true }, special = special) { finish ->
-                    if (!home.active) Choice("Start budget", "Fund today from the selected accounts", starts) {
-                        finish { destination(CASH) }
-                    }
-                    if (!combining && source != null && count >= 3) {
-                        Choice("Use several accounts", "Enter an amount for each destination.", distributing) {
-                            finish { outside = false; splitBy(Split.Destinations, dest.takeUnless { starts }) }
-                        }
-                    }
-                    if (source != null && source != CASH) {
-                        Choice("Outside Gasta", "Leaves tracked balances without recording an expense.", outside) {
-                            finish { destination(null) }
-                        }
-                    }
-                }
                 val target = hints?.destination
                 if (!choseDestination && target != null && target != dest && target != from &&
                     (target in accounts || target == CASH && home.active)) {
                     AccountSuggestion("destination", pos.label(target)) { destination(target) }
                 }
-            } else Line("To", pos.label(page.to))
+            }
             if (!split && splitEntered) Hint("Switch back to see your split amounts.")
             if (split && fixed != null && !portions[fixed].isNullOrEmpty()) {
                 Hint("The amount entered for ${pos.label(fixed)} is excluded.")

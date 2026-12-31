@@ -48,7 +48,14 @@ class SheetNavigationTest : LedgerScreenFixture() {
 
     @Test fun transferOffersCreationOnlyInTheDestinationPicker() {
         show(dark = dark) { h, b -> TransferPanel(h, model, Funds(CASH, null), b, {}) }
-        node(hasContentDescription("Reverse direction")).performClick()
+        val reverse = node(hasContentDescription("Reverse direction"))
+        val from = node(hasContentDescription("From")).fetchSemanticsNode().boundsInRoot
+        val to = node(hasContentDescription("To")).fetchSemanticsNode().boundsInRoot
+        val switch = reverse.fetchSemanticsNode().boundsInRoot
+        assertEquals(from.center.x, switch.center.x, 1f)
+        assertTrue(switch.top >= from.bottom && switch.bottom <= to.top)
+        captureFixtureWindow("transfer-compact-" + if (dark) "dark" else "light")
+        reverse.performClick()
         ui.onNodeWithText("Outside Gasta").assertDoesNotExist()
         ui.onNodeWithText("New account").assertDoesNotExist()
         node(hasContentDescription("To")).performClick()
