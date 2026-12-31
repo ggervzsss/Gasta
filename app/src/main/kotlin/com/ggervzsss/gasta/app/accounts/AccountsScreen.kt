@@ -121,7 +121,7 @@ fun AccountsScreen(
                         }
                     }
                 }
-                if (archived.isNotEmpty()) {
+                if (archived.isNotEmpty() && (simple || current == null)) {
                     if (current != null) item {
                         TextButton({ showArchived = !showArchived }, gutter) {
                             Text(if (showArchived) "Hide archived accounts" else "Archived accounts (${archived.size})")

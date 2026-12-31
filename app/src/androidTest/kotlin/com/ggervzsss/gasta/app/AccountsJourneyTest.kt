@@ -242,6 +242,21 @@ class AccountsJourneyTest : LedgerScreenFixture() {
         assertEquals(setOf(wallet.id), end.accounts.keys)
     }
 
+    @Test fun archivedRowsBelongOnlyToListMode() {
+        show(OpenAccount("Savings", 30000), UpdateAccount(wallet.id, "Wallet", true),
+            dark = theme == "dark") { home, _ ->
+            AccountsScreen(home, model, {}, {}, {}, {})
+        }
+        node(hasText("Recent activity"))
+        ui.onNodeWithText("Archived accounts (1)").assertDoesNotExist()
+        icon("Simple view")
+        click("Archived accounts (1)")
+        node(hasText("Archived")).assertExists()
+        icon("Card view")
+        node(hasText("Recent activity"))
+        ui.onNodeWithText("Archived").assertDoesNotExist()
+    }
+
     @Test fun archivedOnlyListKeepsTheStatementReachable() {
         var opened by mutableStateOf<String?>(null)
         show(UpdateAccount(wallet.id, "Wallet", true), dark = theme == "dark") { home, _ ->
