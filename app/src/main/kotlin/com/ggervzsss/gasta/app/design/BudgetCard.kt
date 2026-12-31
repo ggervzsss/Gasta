@@ -46,7 +46,7 @@ fun BudgetCard(
     val dark = LocalGastaColors.current.dark
     Surface(
         modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
-        color = Color.Transparent, contentColor = colors.onSurface, shadowElevation = 5.dp,
+        color = Color.Transparent, contentColor = colors.onSurface, shadowElevation = if (dark) 0.dp else 5.dp,
     ) {
         Column(
             Modifier.glassPanel(dark, GastaSize.cardRadius).padding(top = 10.dp, bottom = 4.dp),
@@ -99,9 +99,9 @@ fun BudgetActions(
     val decrease = stringResource(R.string.budget_decrease)
     val transfer = stringResource(R.string.budget_transfer)
     val dark = LocalGastaColors.current.dark
-    HorizontalDivider(color = if (dark) Color(0x338FC8FB) else Color(0x33629FDB))
+    HorizontalDivider(color = if (dark) Color(0x24A0BDD3) else Color(0x33629FDB))
     BoxWithConstraints(Modifier.fillMaxWidth()
-        .background(if (dark) Color(0x0E759DD8) else Color(0x59FFFFFF)).padding(horizontal = 14.dp)) {
+        .background(if (dark) Color.Transparent else Color(0x59FFFFFF)).padding(horizontal = 14.dp)) {
         val width = maxWidth / LocalDensity.current.fontScale
         if (width < 224.dp) {
             Column {

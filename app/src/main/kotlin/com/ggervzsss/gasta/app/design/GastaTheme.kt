@@ -22,13 +22,16 @@ import com.ggervzsss.gasta.app.R
 
 private val Ink = Color(0xFF112746)
 private val Sky = Color(0xFFCBE4FF)
-internal const val NightAccentArgb = 0xFF86B6FC
+internal val NightBackground = Color(0xFF0D141E)
+internal const val NightCardArgb = 0xFF182435
+internal val NightCard = Color(NightCardArgb)
+internal const val NightAccentArgb = 0xFF63AFFF
 internal val NightAccent = Color(NightAccentArgb)
-internal const val NightAmountArgb = 0xFF9BBFFF
+internal const val NightAmountArgb = 0xFF9BCBFF
 internal val NightAmount = Color(NightAmountArgb)
 private val Link = Color(0xFF0B5EC4)
 
-private val Day = lightColorScheme(
+internal val Day = lightColorScheme(
     primary = Link,
     onPrimary = Color.White,
     primaryContainer = Sky,
@@ -66,15 +69,15 @@ private val Day = lightColorScheme(
     scrim = Color(0xFF071D3A),
 )
 
-private val Night = darkColorScheme(
+internal val Night = darkColorScheme(
     primary = NightAccent,
     onPrimary = Ink,
-    primaryContainer = Color(0xFF203E62),
+    primaryContainer = Color(0xFF1D3856),
     onPrimaryContainer = Color(0xFFF2F7FF),
     inversePrimary = Link,
     secondary = Color(0xFFB4CDDF),
     onSecondary = Color(0xFF0D3043),
-    secondaryContainer = Color(0xFF213F55),
+    secondaryContainer = Color(0xFF1C3349),
     onSecondaryContainer = NightAccent,
     tertiary = Color(0xFF80DFC3),
     onTertiary = Color(0xFF00382C),
@@ -84,23 +87,23 @@ private val Night = darkColorScheme(
     onError = Color(0xFF51091A),
     errorContainer = Color(0xFF751F30),
     onErrorContainer = Color(0xFFFFDADF),
-    background = Color(0xFF0C182A),
+    background = NightBackground,
     onBackground = Color(0xFFF2F7FF),
-    surface = Color(0xFF0C182A),
+    surface = NightBackground,
     onSurface = Color(0xFFF2F7FF),
-    surfaceVariant = Color(0xFF203958),
-    onSurfaceVariant = Color(0xFFA8BED9),
+    surfaceVariant = Color(0xFF243347),
+    onSurfaceVariant = Color(0xFFAAB9CF),
     inverseSurface = Color(0xFFF2F7FF),
     inverseOnSurface = Color(0xFF112746),
-    surfaceContainerLowest = Color(0xFF152841),
-    surfaceContainerLow = Color(0xFF0E1E34),
-    surfaceContainer = Color(0xFF203958),
-    surfaceContainerHigh = Color(0xFF203958),
-    surfaceContainerHighest = Color(0xFF294765),
+    surfaceContainerLowest = NightCard,
+    surfaceContainerLow = Color(0xFF111D2D),
+    surfaceContainer = Color(0xFF243347),
+    surfaceContainerHigh = Color(0xFF243347),
+    surfaceContainerHighest = Color(0xFF2C3C50),
     surfaceBright = Color(0xFF344454),
-    surfaceDim = Color(0xFF152841),
+    surfaceDim = NightCard,
     outline = Color(0xFF8DA2B6),
-    outlineVariant = Color(0xFF263E5C),
+    outlineVariant = Color(0xFF304156),
     scrim = Color(0xFF030912),
 )
 
@@ -119,9 +122,9 @@ private val LightDetails = GastaColors(
     Color(0xFF0A5ECB), Color(0xFF0B57B3), Color(0xFFC23B45), Color(0xFF0966D7),
     Color(0xFFECF5FF), Color(0xFFBCD6F3), Color(0xFFD9E5F3), dark = false,
 )
-private val DarkDetails = GastaColors(
-    NightAccent, NightAmount, Color(0xFFFF929B), Color(0xFF216AC9),
-    Color(0xFF0C2037), Color(0xFF325172), Color(0xFF1F3551), dark = true,
+internal val DarkDetails = GastaColors(
+    NightAccent, NightAmount, Color(0xFFFF929B), Color(0xFF176ECB),
+    Color(0xFF101D2E), Color(0xFF39516B), Color(0xFF233041), dark = true,
 )
 internal val LocalGastaColors = staticCompositionLocalOf { LightDetails }
 

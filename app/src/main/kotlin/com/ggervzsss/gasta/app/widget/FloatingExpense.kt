@@ -200,7 +200,7 @@ class FloatingExpense : ComponentActivity() {
                     // The translucent activity already dims the launcher. EntryFrame owns IME insets.
                     scrimColor = Color.Transparent,
                     contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-                    containerColor = if (LocalGastaColors.current.dark) Color(0xFF122339) else Color.White,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 ) {
                     Box(Modifier.fillMaxHeight(.9f).consumeWindowInsets(WindowInsets.statusBars)
                         .sheetLight(LocalGastaColors.current.dark, details = false)) {

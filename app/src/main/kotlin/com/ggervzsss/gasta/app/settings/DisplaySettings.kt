@@ -119,10 +119,10 @@ private fun ThemeOption(name: String, selected: Boolean, modifier: Modifier, cho
                     for (dark in listOf(false, true)) {
                         if (name == "Light" && dark || name == "Dark" && !dark) continue
                         clipRect(left = if (name == "System" && dark) w / 2 else 0f) {
-                            drawRect(if (dark) Color(0xff0d1b30) else Color.White)
+                            drawRect(if (dark) NightBackground else Color.White)
                             val blue = if (dark) NightAccent else Color(0xff0964d6)
                             drawRoundRect(blue, Offset(w * .09f, h * .31f), Size(w * .82f, h * .26f), CornerRadius(6.dp.toPx()))
-                            drawRoundRect(if (dark) Color(0xff183454) else Color(0xffdaeaff),
+                            drawRoundRect(if (dark) NightCard else Color(0xffdaeaff),
                                 Offset(w * .09f, h * .33f), Size(w * .82f, h * .25f), CornerRadius(6.dp.toPx()))
                             repeat(2) { i ->
                                 val y = h * (.69f + i * .12f)

@@ -1,6 +1,12 @@
 package com.ggervzsss.gasta.app.design
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -13,6 +19,24 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SharedComponentsTest {
     @get:Rule val ui = createComposeRule()
+
+    @Test fun nightBudgetHasAnEvenFillAfterSwitchingThemes() {
+        var dark by mutableStateOf(false)
+        ui.setContent {
+            GastaTheme(dark, systemFont = false) {
+                BudgetCard(Modifier.testTag("budget")) { Spacer(Modifier.height(128.dp)) }
+            }
+        }
+        val card = ui.onNodeWithTag("budget")
+        val light = card.captureToImage().asAndroidBitmap()
+        val x = light.width * 3 / 4
+        check(light.getPixel(x, light.height / 4) != light.getPixel(x, light.height * 3 / 4))
+        ui.runOnIdle { dark = true }
+        val night = card.captureToImage().asAndroidBitmap()
+        for (column in 1..3) for (row in 1..3) {
+            assertEquals(NightCard.toArgb(), night.getPixel(night.width * column / 4, night.height * row / 4))
+        }
+    }
 
     @Test fun editingAndClosingTheSheetPreservesTheExactAmount() {
         var amount = "1.01"

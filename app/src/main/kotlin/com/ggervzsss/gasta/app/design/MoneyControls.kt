@@ -97,7 +97,7 @@ internal fun OptionStrip(options: List<String>, selected: Int, suggested: Int = 
     val colors = MaterialTheme.colorScheme
     val dark = LocalGastaColors.current.dark
     val track = if (dark) colors.surfaceContainer else Color(0xFFE3EFFD)
-    val thumb = if (dark) Color(0xFF0F233D) else colors.surfaceContainerLowest
+    val thumb = if (dark) colors.surfaceContainerLow else colors.surfaceContainerLowest
     // Custom amounts and mixed roles have no thumb. Start a new animation
     // only after a valid selection has been drawn inside this track.
     val selection = if (selected in options.indices)

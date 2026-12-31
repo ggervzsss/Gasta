@@ -9,6 +9,7 @@ import androidx.core.graphics.createBitmap
 import com.ggervzsss.gasta.app.R
 import com.ggervzsss.gasta.app.design.NightAccentArgb
 import com.ggervzsss.gasta.app.design.NightAmountArgb
+import com.ggervzsss.gasta.app.design.NightCardArgb
 import com.ggervzsss.gasta.ledger.money
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -70,18 +71,19 @@ internal class Panel(
         // Keep blue labels legible at both ends of dark glass even over white wallpaper.
         val first = when {
             system -> context.getColor(if (dark) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50)
-            glass -> if (dark) 0xde0c182a.toInt() else 0xe6ffffff.toInt()
-            dark -> 0xff0c182a.toInt()
+            glass -> if (dark) 0xde0d141e.toInt() else 0xe6ffffff.toInt()
+            dark -> NightCardArgb.toInt()
             else -> Color.WHITE
         }
         val last = when {
             system -> context.getColor(if (dark) android.R.color.system_accent1_900 else android.R.color.system_accent1_100)
-            glass -> if (dark) 0xe917315a.toInt() else 0xc8daefff.toInt()
-            dark -> 0xff193963.toInt()
+            glass -> if (dark) 0xe9182435.toInt() else 0xc8daefff.toInt()
+            dark -> first
             else -> 0xffdcedff.toInt()
         }
         val radius = min(25f, min(w, h) * .34f)
-        paint.shader = LinearGradient(0f, h, w, 0f, first, last, Shader.TileMode.CLAMP)
+        if (first == last) paint.color = first
+        else paint.shader = LinearGradient(0f, h, w, 0f, first, last, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(0f, 0f, w, h, radius, radius, paint)
         paint.shader = null
         paint.style = Paint.Style.STROKE
