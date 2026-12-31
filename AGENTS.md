@@ -89,6 +89,10 @@ Use `documents/Gasta-Changelog.docx` as the editable source and export
   argument `-e disposable GastaVerification`. Use synthetic records and
   leave the owner's release and permanent debug data untouched. Restore
   temporary test settings afterward.
+- After testing, remove only the disposable verification runner and
+  verification target from the test phone. Check for remaining widget
+  providers and recent tasks. Never remove the release or personal Debug
+  app. The fixture needs real widget providers during host tests.
 
 ## Install after implementation
 

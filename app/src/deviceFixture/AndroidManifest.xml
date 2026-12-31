@@ -2,7 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- The isolated instrumentation target never adds a second launcher icon. -->
     <application android:label="Gasta verification" tools:replace="android:label">
-        <activity android:name=".MainActivity" android:exported="false" tools:replace="android:exported">
+        <activity android:name="androidx.activity.ComponentActivity" android:excludeFromRecents="true" />
+        <activity android:name=".MainActivity" android:excludeFromRecents="true" android:exported="false" tools:replace="android:exported">
             <intent-filter tools:node="removeAll" />
         </activity>
     </application>
